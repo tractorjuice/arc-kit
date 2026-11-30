@@ -62,7 +62,7 @@ Blocks writes to:
 ```text
 $ echo '{"tool_name": "Write", "tool_input": {"file_path": ".env", "content": "DB_HOST=localhost"}}' \
     | node plugins/arckit-claude/hooks/file-protection.mjs
-# Output: {"decision":"block","reason":"Protected: Protected file: .env*\nFile: .env\n..."}
+# Output: {"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Protected: Protected file: .env*\nFile: .env\n..."}}
 ```
 
 ### secret-file-scanner.mjs (Content Scanner)
@@ -174,7 +174,7 @@ echo '{"tool_name": "Write", "tool_input": {"file_path": ".env", "content": "VAL
     | node plugins/arckit-claude/hooks/file-protection.mjs
 ```
 
-Expected: `{"decision":"block", ...}`
+Expected: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny", ...}}`
 
 ### Test secret detection blocks API keys in prompts
 
@@ -193,7 +193,7 @@ echo '{"tool_name": "Write", "tool_input": {"file_path": "test.md", "content": "
     | node plugins/arckit-claude/hooks/secret-file-scanner.mjs
 ```
 
-Expected: `{"decision":"block", ...}`
+Expected: `{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny", ...}}`
 
 ### Test that allowed files pass through
 

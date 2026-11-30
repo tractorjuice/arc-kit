@@ -515,7 +515,7 @@ $ echo &quot;{\&quot;prompt\&quot;: \&quot;Use this key $fake\&quot;}&quot; \
 <p><strong>Example block:</strong></p>
 <pre><code class="language-text">$ echo '{&quot;tool_name&quot;: &quot;Write&quot;, &quot;tool_input&quot;: {&quot;file_path&quot;: &quot;.env&quot;, &quot;content&quot;: &quot;DB_HOST=localhost&quot;}}' \
     | node plugins/arckit-claude/hooks/file-protection.mjs
-# Output: {&quot;decision&quot;:&quot;block&quot;,&quot;reason&quot;:&quot;Protected: Protected file: .env*\nFile: .env\n...&quot;}
+# Output: {&quot;hookSpecificOutput&quot;:{&quot;hookEventName&quot;:&quot;PreToolUse&quot;,&quot;permissionDecision&quot;:&quot;deny&quot;,&quot;permissionDecisionReason&quot;:&quot;Protected: Protected file: .env*\nFile: .env\n...&quot;}}
 </code></pre>
 <h3 id="secret-file-scannermjs-content-scanner">secret-file-scanner.mjs (Content Scanner)</h3>
 <p>Scans the content of files being written or edited using the same pattern library as <code>secret-detection.mjs</code>. This catches secrets that might be embedded in source code, configuration files, or documentation.</p>
@@ -595,7 +595,7 @@ const SOURCE_REPO_SKIP_PATTERNS = [
 <pre><code class="language-bash">echo '{&quot;tool_name&quot;: &quot;Write&quot;, &quot;tool_input&quot;: {&quot;file_path&quot;: &quot;.env&quot;, &quot;content&quot;: &quot;VALUE=abc&quot;}}' \
     | node plugins/arckit-claude/hooks/file-protection.mjs
 </code></pre>
-<p>Expected: <code>{&quot;decision&quot;:&quot;block&quot;, ...}</code></p>
+<p>Expected: <code>{&quot;hookSpecificOutput&quot;:{&quot;hookEventName&quot;:&quot;PreToolUse&quot;,&quot;permissionDecision&quot;:&quot;deny&quot;, ...}}</code></p>
 <h3 id="test-secret-detection-blocks-api-keys-in-prompts">Test secret detection blocks API keys in prompts</h3>
 <pre><code class="language-bash">fake=&quot;sk-ant-$(printf 'x%.0s' {1..24})&quot;   # a made-up key, built at run time
 echo &quot;{\&quot;prompt\&quot;: \&quot;Use this key $fake\&quot;}&quot; \
@@ -606,7 +606,7 @@ echo &quot;{\&quot;prompt\&quot;: \&quot;Use this key $fake\&quot;}&quot; \
 <pre><code class="language-bash">echo '{&quot;tool_name&quot;: &quot;Write&quot;, &quot;tool_input&quot;: {&quot;file_path&quot;: &quot;test.md&quot;, &quot;content&quot;: &quot;pwd=hunter2&quot;}}' \
     | node plugins/arckit-claude/hooks/secret-file-scanner.mjs
 </code></pre>
-<p>Expected: <code>{&quot;decision&quot;:&quot;block&quot;, ...}</code></p>
+<p>Expected: <code>{&quot;hookSpecificOutput&quot;:{&quot;hookEventName&quot;:&quot;PreToolUse&quot;,&quot;permissionDecision&quot;:&quot;deny&quot;, ...}}</code></p>
 <h3 id="test-that-allowed-files-pass-through">Test that allowed files pass through</h3>
 <pre><code class="language-bash">echo '{&quot;tool_name&quot;: &quot;Write&quot;, &quot;tool_input&quot;: {&quot;file_path&quot;: &quot;plugins/arckit-claude/commands/research.md&quot;, &quot;content&quot;: &quot;Use API key format: sk-xxx&quot;}}' \
     | node plugins/arckit-claude/hooks/secret-file-scanner.mjs
