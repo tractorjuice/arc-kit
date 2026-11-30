@@ -12,9 +12,21 @@
  * Antigravity runs a plugin's hook commands with the plugin root as the
  * working directory, so the hook files are found beside this one.
  *
- * In (Antigravity):   { toolCall: { name, args }, workspacePaths, conversationId, ... }
+ * In (Antigravity):   { toolCall: { name, args }, workspacePaths, cwd, conversationId, ... }
  * Out, `pre`:         { decision: "allow" } or { decision: "deny", reason }
  * Out, `post`:        {}
+ *
+ * The IDE and the CLI name their file tools differently, and both are read:
+ *
+ *     IDE  write_to_file               { TargetFile, CodeContent }
+ *          replace_file_content        { TargetFile, TargetContent, ReplacementContent }
+ *          multi_replace_file_content  { TargetFile, ReplacementChunks: [{ TargetContent, ReplacementContent }] }
+ *     CLI  write_file                  { Path, Content }
+ *          edit_file                   { Path, Target, Replacement }
+ *
+ * A gate's block is read in both of Claude Code's forms: the PreToolUse one,
+ * hookSpecificOutput.permissionDecision "deny", and the older top-level
+ * decision "block".
  *
  * A `pre` run stops at the first gate that blocks. Antigravity ignores a hook
  * that exits non-zero, so this script always exits 0 and says what it decided
@@ -60,12 +72,24 @@ function isDirectory(p) {
   }
 }
 
-/** Antigravity's file-writing tools, as the Claude Code tool each one stands for. */
+/**
+ * Antigravity's file-writing tools, as the Claude Code tool each one stands for.
+ * The first three are the IDE's; `write_file` and `edit_file` are the CLI's.
+ */
 const TOOL_MAP = {
   write_to_file: 'Write',
   replace_file_content: 'Edit',
   multi_replace_file_content: 'Edit',
+  write_file: 'Write',
+  edit_file: 'Edit',
 };
+
+const asString = (v) => (typeof v === 'string' ? v : '');
+
+/** The distinct non-empty strings among these values, in order. */
+function distinct(...values) {
+  return [...new Set(values.map(asString).filter(Boolean))];
+}
 
 function out(obj) {
   process.stdout.write(JSON.stringify(obj) + '\n');
@@ -77,25 +101,37 @@ export function toClaudeInput(payload, eventName) {
   const call = (payload && payload.toolCall) || {};
   const args = call.args && typeof call.args === 'object' ? call.args : {};
   const tool = TOOL_MAP[call.name];
-  const target = typeof args.TargetFile === 'string' ? args.TargetFile : '';
-  if (!tool || !target) return null;
+  // The IDE names the file TargetFile and the CLI names it Path. A call that
+  // gives both, with different values, is stopped: the gates could check one
+  // file while the tool writes the other.
+  const targets = distinct(args.TargetFile, args.Path);
+  if (!tool || targets.length === 0) return null;
+  if (targets.length > 1) return { ambiguous: targets };
+  const target = targets[0];
 
   // Real paths throughout: a workspace given as /tmp/x and a file given as
   // /private/tmp/x/... are the same place, and the gates compare paths as text.
-  const workspaces = (Array.isArray(payload.workspacePaths) ? payload.workspacePaths : [])
+  // The agent's working directory comes after the workspaces.
+  const listed = Array.isArray(payload.workspacePaths) ? payload.workspacePaths : [];
+  const workspaces = [...new Set([...listed, payload.cwd]
     .filter((p) => typeof p === 'string' && p && isDirectory(p))
-    .map(canonical);
+    .map(canonical))];
   const filePath = canonical(isAbsolute(target) ? target : resolve(workspaces[0] || process.cwd(), target));
   // The workspace the file is in, or the first one, or the nearest folder above the file that exists.
   let cwd = workspaces.find((w) => filePath.startsWith(w + '/')) || workspaces[0] || dirname(filePath);
   while (!isDirectory(cwd) && dirname(cwd) !== cwd) cwd = dirname(cwd);
 
   const toolInput = { file_path: filePath };
-  if (call.name === 'write_to_file') {
-    toolInput.content = typeof args.CodeContent === 'string' ? args.CodeContent : '';
+  if (tool === 'Write') {
+    // CodeContent (IDE) or Content (CLI). Both, if a call gives both, so the
+    // secret check reads everything that could be written.
+    toolInput.content = distinct(args.CodeContent, args.Content).join('\n');
   } else if (call.name === 'replace_file_content') {
-    toolInput.old_string = typeof args.TargetContent === 'string' ? args.TargetContent : '';
-    toolInput.new_string = typeof args.ReplacementContent === 'string' ? args.ReplacementContent : '';
+    toolInput.old_string = asString(args.TargetContent);
+    toolInput.new_string = asString(args.ReplacementContent);
+  } else if (call.name === 'edit_file') {
+    toolInput.old_string = asString(args.Target);
+    toolInput.new_string = asString(args.Replacement);
   } else {
     const chunks = Array.isArray(args.ReplacementChunks) ? args.ReplacementChunks : [];
     toolInput.old_string = chunks.map((c) => (c && c.TargetContent) || '').join('\n');
@@ -152,6 +188,13 @@ function main() {
   }
   const input = toClaudeInput(payload, mode === 'pre' ? 'PreToolUse' : 'PostToolUse');
   if (!input) out(pass);
+  if (input.ambiguous) {
+    if (mode !== 'pre') out(pass);
+    out({
+      decision: 'deny',
+      reason: `ArcKit: this call names two files (${input.ambiguous.join(' and ')}), so its checks can't tell which one is written. Name one file and retry.`,
+    });
+  }
 
   const isArtefact = basename(input.tool_input.file_path).startsWith('ARC-');
 

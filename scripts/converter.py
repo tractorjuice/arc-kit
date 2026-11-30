@@ -2428,8 +2428,13 @@ ANTIGRAVITY_HOOK_MODULES = (
 ANTIGRAVITY_HOOK_ADAPTER = "scripts/antigravity/agy-hook.mjs"
 ANTIGRAVITY_RULES_DIR = "scripts/antigravity"
 ANTIGRAVITY_RULE_FILES = ("arckit-artefacts.md",)
-ANTIGRAVITY_WRITE_TOOLS = "write_to_file"
-ANTIGRAVITY_EDIT_TOOLS = "replace_file_content|multi_replace_file_content"
+# Hook matchers are regexes on the tool name. The IDE writes with write_to_file
+# and edits with replace_file_content / multi_replace_file_content; the CLI uses
+# write_file and edit_file. Matching only the IDE's names meant no check ran in
+# the CLI, found in a live `agy -p` run (agy 1.5.14). agy-hook.mjs reads both
+# sets of argument names.
+ANTIGRAVITY_WRITE_TOOLS = "write_to_file|write_file"
+ANTIGRAVITY_EDIT_TOOLS = "replace_file_content|multi_replace_file_content|edit_file"
 
 
 def generate_antigravity_hooks(plugin_dir, extension_dir):

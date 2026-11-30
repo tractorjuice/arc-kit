@@ -277,13 +277,42 @@ def test_hooks_json_is_in_the_documented_shape():
                         assert (EXT / "hooks" / f"{gate}.mjs").is_file(), gate
 
 
-def test_the_file_name_gate_runs_on_new_files_only():
+IDE_WRITE, IDE_EDITS = "write_to_file", ("replace_file_content", "multi_replace_file_content")
+CLI_WRITE, CLI_EDIT = "write_file", "edit_file"
+
+
+def gate_for(tool):
+    """The gate command whose matcher Antigravity would run for this tool name."""
     gates = json.loads((EXT / "hooks.json").read_text(encoding="utf-8"))["arckit-gates"]["PreToolUse"]
-    by_matcher = {e["matcher"]: e["hooks"][0]["command"] for e in gates}
-    assert "validate-arc-filename" in by_matcher["write_to_file"]
-    assert "validate-arc-filename" not in by_matcher["replace_file_content|multi_replace_file_content"]
-    for command in by_matcher.values():
-        assert "file-protection" in command and "secret-file-scanner" in command
+    found = [e["hooks"][0]["command"] for e in gates if re.fullmatch(e["matcher"], tool)]
+    assert len(found) == 1, (tool, found)
+    return found[0]
+
+
+def hook_args(tool):
+    """The adapter's mode and gates for this tool, as hooks.json runs them."""
+    return " ".join(gate_for(tool).split()[2:])
+
+
+def test_the_file_name_gate_runs_on_new_files_only():
+    for tool in (IDE_WRITE, CLI_WRITE):
+        assert "validate-arc-filename" in gate_for(tool), tool
+    for tool in (*IDE_EDITS, CLI_EDIT):
+        assert "validate-arc-filename" not in gate_for(tool), tool
+    for tool in (IDE_WRITE, CLI_WRITE, *IDE_EDITS, CLI_EDIT):
+        command = gate_for(tool)
+        assert "file-protection" in command and "secret-file-scanner" in command, tool
+
+
+def test_the_matchers_name_the_cli_tools_as_well_as_the_ide_ones():
+    """A live `agy -p` run (agy 1.5.14) wrote with write_file and edited with edit_file, and no check ran."""
+    hooks = json.loads((EXT / "hooks.json").read_text(encoding="utf-8"))
+    pre = {e["matcher"] for e in hooks["arckit-gates"]["PreToolUse"]}
+    assert pre == {"write_to_file|write_file", "replace_file_content|multi_replace_file_content|edit_file"}
+    post = {e["matcher"] for e in hooks["arckit-manifest"]["PostToolUse"]}
+    assert post == {"write_to_file|write_file"}
+    for tool in ("run_command", "view_file", "read_file"):
+        assert not any(re.fullmatch(m, tool) for m in pre | post), tool
 
 
 def run_hook(mode_and_gates, payload):
@@ -403,6 +432,97 @@ def test_the_adapter_answers_when_reached_through_a_linked_folder(workspace, tmp
     res = subprocess.run(["node", str(link / "hooks" / "agy-hook.mjs"), *ALL_GATES.split()], capture_output=True, text=True,
                          input=write_call(workspace, "projects/001-demo/ARC-001-ZZZZ-v1.0.md"), timeout=60)
     assert res.returncode == 0 and json.loads(res.stdout)["decision"] == "deny"
+
+
+# The Antigravity CLI's own file tools, in the shape its transcript records them.
+# Built at run time: a literal token here would trip the secret scanner on this file.
+FAKE_GITHUB_TOKEN = "ghp_" + "A1b2C3d4E5f6" * 3
+
+
+def cli_call(workspace, name, args):
+    return json.dumps({"toolCall": {"name": name, "args": args}, "workspacePaths": [str(workspace)],
+                       "cwd": str(workspace), "hookEventName": "PreToolUse", "conversationId": "c1"})
+
+
+def cli_write(workspace, rel, content="# Test"):
+    return cli_call(workspace, CLI_WRITE, {"Path": str(workspace / rel), "Content": content})
+
+
+@needs_node
+def test_the_cli_write_tool_lets_a_well_named_artefact_through(workspace):
+    assert run_hook(hook_args(CLI_WRITE), cli_write(workspace, "projects/001-demo/ARC-001-REQ-v1.0.md")) == {"decision": "allow"}
+
+
+@needs_node
+def test_the_cli_write_tool_is_stopped_on_an_unknown_document_type(workspace):
+    verdict = run_hook(hook_args(CLI_WRITE), cli_write(workspace, "projects/001-demo/ARC-001-ZZZ-v1.0.md"))
+    assert verdict["decision"] == "deny" and "Unknown document type code 'ZZZ'" in verdict["reason"]
+
+
+@needs_node
+def test_the_cli_write_tool_is_stopped_on_a_token_in_the_content(workspace):
+    verdict = run_hook(hook_args(CLI_WRITE),
+                       cli_write(workspace, "projects/001-demo/ARC-001-RISK-v1.0.md", f"# Risks\n\ntoken {FAKE_GITHUB_TOKEN}\n"))
+    assert verdict["decision"] == "deny" and "GitHub personal access token" in verdict["reason"]
+
+
+@needs_node
+def test_the_cli_edit_tool_is_stopped_on_a_protected_file_and_on_a_token(workspace):
+    gates = hook_args(CLI_EDIT)
+    protected = run_hook(gates, cli_call(workspace, CLI_EDIT, {"Path": str(workspace / ".env"), "Target": "a", "Replacement": "b"}))
+    assert protected["decision"] == "deny" and "Protected" in protected["reason"]
+    doc = "projects/001-demo/ARC-001-REQ-v1.0.md"
+    token = run_hook(gates, cli_call(workspace, CLI_EDIT, {"Path": str(workspace / doc), "Target": "a", "Replacement": FAKE_GITHUB_TOKEN}))
+    assert token["decision"] == "deny" and "GitHub personal access token" in token["reason"]
+    clean = run_hook(gates, cli_call(workspace, CLI_EDIT, {"Path": str(workspace / doc), "Target": "a", "Replacement": "b"}))
+    assert clean == {"decision": "allow"}
+
+
+@needs_node
+def test_a_relative_cli_path_is_read_against_the_agents_working_directory(workspace):
+    """With no workspace listed, the payload's cwd is the base, not the plugin folder the hook runs in."""
+    payload = json.dumps({"toolCall": {"name": CLI_WRITE, "args": {"Path": "projects/001-demo/ARC-001-ADR-v1.0.md", "Content": "# x"}},
+                          "cwd": str(workspace), "hookEventName": "PreToolUse"})
+    verdict = run_hook(ALL_GATES, payload)
+    assert verdict["decision"] == "deny"
+    assert str(workspace.resolve() / "projects" / "001-demo" / "decisions" / "ARC-001-ADR-001-v1.0.md") in verdict["reason"]
+
+
+@needs_node
+def test_a_call_that_names_two_different_files_is_stopped(workspace):
+    payload = cli_call(workspace, CLI_WRITE, {"Path": str(workspace / ".env"), "TargetFile": str(workspace / "notes.md"), "Content": "A=1"})
+    verdict = run_hook(ALL_GATES, payload)
+    assert verdict["decision"] == "deny" and "names two files" in verdict["reason"]
+
+
+@needs_node
+def test_the_cli_write_is_recorded_in_the_manifest(workspace):
+    doc = workspace / "projects" / "001-demo" / "ARC-001-REQ-v1.0.md"
+    doc.write_text("# Requirements\n\n| **Document ID** | ARC-001-REQ-v1.0 |\n", encoding="utf-8")
+    manifest = workspace / "docs" / "manifest.json"
+    manifest.parent.mkdir()
+    manifest.write_text(json.dumps({"projects": []}), encoding="utf-8")
+    assert run_hook("post update-manifest", cli_write(workspace, "projects/001-demo/ARC-001-REQ-v1.0.md", doc.read_text())) == {}
+    assert "ARC-001-REQ-v1.0.md" in manifest.read_text(encoding="utf-8")
+
+
+@needs_node
+@pytest.mark.parametrize("printed, blocked, reason", [
+    ({"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "new form"}},
+     True, "new form"),
+    ({"decision": "block", "reason": "old form"}, True, "old form"),
+    ({"hookSpecificOutput": {"hookEventName": "PreToolUse", "additionalContext": "a note"}}, False, None),
+    ({}, False, None),
+])
+def test_a_gates_block_is_read_in_either_form(printed, blocked, reason):
+    """The gates block with permissionDecision "deny"; the adapter still reads the older top-level decision."""
+    script = (f"import({json.dumps((REPO / 'scripts' / 'antigravity' / 'agy-hook.mjs').as_uri())})"
+              f".then((m) => process.stdout.write(JSON.stringify(m.readVerdict(process.argv[1]))))")
+    res = subprocess.run(["node", "--input-type=module", "-e", script, json.dumps(printed)], capture_output=True, text=True, timeout=30)
+    assert res.returncode == 0, res.stderr
+    verdict = json.loads(res.stdout)
+    assert verdict["blocked"] is blocked
+    assert verdict.get("reason") == reason
 
 
 def test_the_gates_share_a_budget_inside_the_time_antigravity_allows():
