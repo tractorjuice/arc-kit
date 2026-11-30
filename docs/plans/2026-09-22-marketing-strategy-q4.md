@@ -8,6 +8,7 @@
 > **Updated 19 October:** a scan of public UK government code shows where AI coding assistants are already in use, and that controls lag behind them. It changes where to start (§2), adds an audience and a message (§2, §3), and adds a way to find adopters without telemetry (§4–§7). The scan covers public GitHub repositories only, so every figure from it is a lower bound.
 > **Updated 30 November:** the first two adopters (#923, #924) are listed in `ADOPTERS.md` as they asked, seven weeks after they wrote in. The 18 October reply held the listing, the case study and the pilot back until three questions were answered, and nothing followed. They are now listed under the one sector that is true for both, the pilot is offered without conditions, and the details are theirs to correct (§5).
 > **Also 30 November:** a review against Will Guidara's *Unreasonable Hospitality* found the plan strong on service (getting the right thing to the right person) and thin on hospitality (how people feel about it). Almost every step asked adopters for something and gave them little they didn't expect. Calendar statuses are now checked against the repository and GitHub (§5), with a progress snapshot (§7). The update also adds commitments to the people who come forward (§1), a rule that the ask leads with what people get (§3), a rule for contacting people found in public code (§4), new rows for weeks 9–13 (§5, §6), measures of how people are treated (§7), a time allowance for gestures in place of the paid boost (§8), and a risk that has already happened once (§9).
+> **Decided 30 November:** the primary objective moves to 31 March 2027, with a smaller December target in its place (§1, §7). ArcKit on GitHub stays public (§4).
 
 ---
 
@@ -24,7 +25,15 @@
 - **ArcKit deliberately collects no telemetry.** So we cannot count users from the product. They have to be *asked*, and that is the campaign.
 - **ArcKit's prerequisite is now visible in public code.** ArcKit needs an approved AI coding assistant. On 19 October a scan of 25,362 public UK government GitHub repositories found a clear sign of one in 1,607 of them, and in one in six (16.3%) of those changed in the past year. GitHub Copilot appears in 817 repositories and Claude in 570. Repositories showing their first AI co-authored commit or AI-opened pull request rose from 12 a quarter in early 2025 to 410 in the second quarter of 2026. Departments are no longer asking whether to use AI in delivery but how to control it, which is the question ArcKit answers.
 
-**Primary objective (SMART):** By 31 December 2026, **10 organisations publicly confirmed as ArcKit users** (at least 6 of them UK public sector) and **3 published case studies**, at least one co-published on a department or NHS blog.
+**Primary objective (SMART):** By **31 March 2027**, **10 organisations publicly confirmed as ArcKit users** (at least 6 of them UK public sector) and **3 published case studies**, at least one co-published on a department or NHS blog.
+
+*Moved from 31 December 2026 on 30 November.* By week 9 there were 2 confirmed organisations and no case studies (§7), and the person-to-person work had barely started. The target stays the same; only the date moves.
+
+**December target** (replaces the primary objective for the four weeks left):
+
+1. The first adopters' pilot workshop delivered, if they take it up, and every adopter submission answered within 48 hours.
+2. One office-hours session held and recorded, so the monthly promise on the site has a first date behind it.
+3. Case study #1 drafted with the first adopters, if they agree, ready to publish in January.
 
 **Secondary objectives:**
 
@@ -147,7 +156,7 @@ Always write "GitHub Copilot" in full. Never write "Copilot" alone.
 | **Supplier and consultancy outreach** | Earned | Secondary audience, faster to publish case studies | Direct outreach to 10 G-Cloud suppliers already using or forking ArcKit | Low–Medium |
 | **AI-builder shows**: [The Next New Thing](https://thenextnewthing.ai)'s weekly GitHub roundup (added 11 October) | Earned | Not the primary audience: about 63.5K YouTube subscribers, mostly AI founders and builders. But the show has featured Archify (number one on 4 September), Paperclip and several Claude Code plugins, and ends each Friday episode with audience submissions. A feature would bring stars and GitHub traffic rather than adopters | One email pitch, plus a 60-second screen recording if they ask | Low |
 | **Data article: AI in UK government code** (added 19 October) | Earned + owned | The scan is new evidence from public sources that trade press and the architecture community can use. It carries messages 3 and 6 without selling, and a quarterly refresh gives a recurring reason to post | Article on arckit.org and Medium, a LinkedIn post, a pitch to PublicTechnology and Computer Weekly. Repeat each quarter | Medium (re-run, write-up) |
-| **Adopter trace search** (added 19 October) | Owned | The scan's method, pointed at ArcKit: an exact GitHub code search of public UK government repositories for ArcKit's own traces (a `.arckit/` folder, `ARC-` file names, the "Generated by: ArcKit" footer, the provenance block). It finds users without adding telemetry. govreposcrape's semantic search doesn't find these files, so it has to be GitHub's exact search. A hit is a warm contact, not an adopter, until they say yes. Eleven Madison Park researched its guests to tailor a gift, never to open a sale. So the first contact from a hit gives something useful, such as a fix for the template version they use, and asks for nothing: a cold "we found your files" message would undercut "nothing phones home" | Monthly search, results kept out of the public repo. Since the week of 9 November it runs weekly in public instead, as [ArcKit on GitHub](../on-github.html), with an opt-out link | Low |
+| **Adopter trace search** (added 19 October) | Owned | The scan's method, pointed at ArcKit: an exact GitHub code search of public UK government repositories for ArcKit's own traces (a `.arckit/` folder, `ARC-` file names, the "Generated by: ArcKit" footer, the provenance block). It finds users without adding telemetry. govreposcrape's semantic search doesn't find these files, so it has to be GitHub's exact search. A hit is a warm contact, not an adopter, until they say yes. Eleven Madison Park researched its guests to tailor a gift, never to open a sale. So the first contact from a hit gives something useful, such as a fix for the template version they use, and asks for nothing: a cold "we found your files" message would undercut "nothing phones home" | Monthly search, results kept out of the public repo. Since the week of 9 November it runs weekly in public instead, as [ArcKit on GitHub](../on-github.html), with an opt-out link. Decided 30 November: it stays public. The listing only shows what is already public, the opt-out is honoured the next week, and first contact still gives and asks for nothing | Low |
 
 **Deliberately not used this quarter:** paid ads (no budget, and a poor fit for public-sector buyers); star-chasing launches on Hacker News or Product Hunt (they don't serve the adoption goal, but keep one in reserve for the v7 release). The Next New Thing pitch is the one exception: a single email, and the show already covers the tools ArcKit builds on.
 
@@ -245,8 +254,8 @@ About 20% of LinkedIn slots stay open for release news and anything reactive (ne
 
 | KPI | Target (by 31 Dec) | How tracked |
 |-----|-------------------|-------------|
-| **Organisations publicly confirmed (primary)** | **10** (≥6 UK public sector) | `ADOPTERS.md` named entries |
-| **Published case studies (primary)** | **3** (≥1 co-published by an adopter) | Articles listing |
+| **Organisations publicly confirmed (primary)** | **10** (≥6 UK public sector), now by 31 March 2027 | `ADOPTERS.md` named entries |
+| **Published case studies (primary)** | **3** (≥1 co-published by an adopter), now by 31 March 2027 | Articles listing |
 | Adopter-form submissions (named + anonymous) | 25 | GitHub issues with the adopter label |
 | Pilot workshops delivered | 4 | Calendar |
 | Time saved on one workshop task (opt-in, timed) | 1 honest number to publish | Timed during pilot workshops with the team's consent. Our answer to vendor productivity claims |
@@ -299,7 +308,7 @@ About 20% of LinkedIn slots stay open for release news and anything reactive (ne
 | External contributors who come back | ≥2 | 1 | `trednets` had pull requests merged in both October and November |
 | Referrals from Microsoft Teams | Up on the baseline | 20 GitHub views from 13 people | 14 days to 30 Nov. This is the baseline |
 
-**Read:** the half of the campaign that was built is done. The adopter form, `ADOPTERS.md`, the landing page, the launch article and a public weekly search all went live. The half that depends on people has little on record: no office hours, pilots, outreach or case studies show in the repository or on GitHub. Ten confirmed organisations and three case studies by 31 December are out of reach. The four weeks left are best spent on the first adopters' pilot, one office-hours session, and carrying the targets into Q1 (§10).
+**Read:** the half of the campaign that was built is done. The adopter form, `ADOPTERS.md`, the landing page, the launch article and a public weekly search all went live. The half that depends on people has little on record: no office hours, pilots, outreach or case studies show in the repository or on GitHub. Ten confirmed organisations and three case studies by 31 December were out of reach, so both now fall due on 31 March 2027 (§1). The four weeks left go to the December target: the first adopters' pilot, one office-hours session and a first case-study draft.
 
 **Tracking notes:**
 
@@ -370,8 +379,8 @@ Optional cash spend, only if a case study lands early: about £300 to boost the 
 
 **Decisions needed:**
 
-- Carry the primary objective (10 organisations, 3 case studies) into Q1 2027, and set a smaller target for the four weeks left (§7)?
-- Keep ArcKit on GitHub public, now that it lists repositories without asking first? The plan assumed a private list. If it stays public, the §4 rule still applies: first contact gives something and asks for nothing.
+- ~~Carry the primary objective into Q1 2027?~~ **Decided 30 November: yes.** It now falls due on 31 March 2027, with a December target in its place (§1).
+- ~~Keep ArcKit on GitHub public?~~ **Decided 30 November: yes**, with the opt-out and the §4 give-first rule.
 - Publish the "AI in UK government code" article in week 4? If yes, re-run the scan first and publish the method with it.
 - Is Cursor, at 103 public government repositories, worth a distribution format in Q1?
 - Can adopters be listed anonymously, and if so, what counts as "confirmed"?
