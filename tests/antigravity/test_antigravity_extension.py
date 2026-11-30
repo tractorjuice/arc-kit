@@ -36,6 +36,7 @@ import converter  # noqa: E402
 
 EXT = REPO / "extensions" / "arckit-antigravity"
 SKILLS = EXT / "skills"
+PLUGIN = REPO / "plugins" / "arckit-claude"
 MANIFEST_KEYS = {"$schema", "name", "displayName", "description", "version", "disabled", "logo", "suggestedPrompts", "skills",
                  "author", "homepage", "repository", "license", "keywords", "extensions"}
 SKILL_KEYS = {"name", "description", "disable-model-invocation", "license", "compatibility"}
@@ -247,6 +248,57 @@ def test_a_subagent_is_in_the_documented_shape_and_carries_the_whole_prompt(agen
     assert not front["description"].endswith("..") and ". Does the reading" in front["description"]
     assert len(body) > 2000
     assert "Claude Code" not in body and "CLAUDE_PLUGIN_ROOT" not in body
+
+
+@pytest.mark.parametrize("agent", DELEGATED)
+def test_a_subagent_lists_the_tools_it_needs_to_write_its_report(agent):
+    """Antigravity gives an agent with no `tools` only a small read-only set (its builtin
+    migrate-agent-settings skill, read 30 November 2026). Live, a research subagent with no list
+    searched but could not write its report, and passed a draft back to the main agent."""
+    front, _ = front_and_body(EXT / "agents" / f"{agent}.md")
+    tools = front["tools"]
+    assert isinstance(tools, list)
+    assert set(tools) <= set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER)
+    assert {"read_file", "list_dir", "write_file"} <= set(tools)
+    source = PLUGIN / "agents" / f"{agent[:-len('-agent')]}.md"
+    claude_tools = front_and_body(source)[0]["tools"]
+    if isinstance(claude_tools, str):
+        claude_tools = [t.strip() for t in claude_tools.split(",")]
+    if "WebFetch" in claude_tools:
+        assert {"search_web", "read_url_content"} <= set(tools)
+    if "Bash" in claude_tools:
+        assert "run_command" in tools
+
+
+def test_the_research_subagent_gets_exactly_these_tools():
+    """A fixed list, so a wrong mapping can't pass by agreeing with itself."""
+    front, _ = front_and_body(EXT / "agents" / "arckit-research-agent.md")
+    assert front["tools"] == [
+        "read_file", "list_dir", "write_file", "run_command", "manage_task", "search_web", "read_url_content"]
+
+
+def test_only_names_a_live_cli_subagent_started_with_are_listed():
+    """One name the CLI doesn't know stops the subagent: `view_content_chunk` did, live."""
+    assert set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER) == {
+        "read_file", "list_dir", "edit_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content"}
+
+
+def test_the_claude_tool_names_map_to_antigravity_tools(tmp_path):
+    agent = tmp_path / "arckit-x.md"
+    agent.write_text('---\nname: arckit-x\ndescription: x\ntools: ["Read", "Glob", "Write", "Bash", "TodoWrite", '
+                     '"WebFetch", "mcp__plugin_arckit_uk-tenders__search_tenders"]\n---\n\nBody\n', encoding="utf-8")
+    assert converter.antigravity_agent_tools(str(agent)) == [
+        "read_file", "list_dir", "write_file", "run_command", "manage_task", "search_web", "read_url_content"]
+    agent.write_text("---\nname: arckit-x\ndescription: x\ntools: Read, Edit\n---\n\nBody\n", encoding="utf-8")
+    assert converter.antigravity_agent_tools(str(agent)) == ["read_file", "edit_file"]
+
+
+@pytest.mark.parametrize("tools", ['["Read", "Webfetch"]', '["WebFetch", "mcp__x__y"]', '[]'])
+def test_a_tool_the_converter_cannot_map_stops_the_build(tmp_path, tools):
+    agent = tmp_path / "arckit-x.md"
+    agent.write_text(f"---\nname: arckit-x\ndescription: x\ntools: {tools}\n---\n\nBody\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        converter.antigravity_agent_tools(str(agent))
 
 
 @pytest.mark.parametrize("agent", DELEGATED)
