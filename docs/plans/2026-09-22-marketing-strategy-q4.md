@@ -7,7 +7,8 @@
 > **Updated 12 October:** a traction snapshot and progress against the KPIs (§7), the first two adopter submissions, and two 60-second videos (§5, §6).
 > **Updated 19 October:** a scan of public UK government code shows where AI coding assistants are already in use, and that controls lag behind them. It changes where to start (§2), adds an audience and a message (§2, §3), and adds a way to find adopters without telemetry (§4–§7). The scan covers public GitHub repositories only, so every figure from it is a lower bound.
 > **Updated 30 November:** the first two adopters (#923, #924) are listed in `ADOPTERS.md` as they asked, seven weeks after they wrote in. The 18 October reply held the listing, the case study and the pilot back until three questions were answered, and nothing followed. They are now listed under the one sector that is true for both, the pilot is offered without conditions, and the details are theirs to correct (§5).
-> **Also 30 November:** a review against Will Guidara's *Unreasonable Hospitality* found the plan strong on service (getting the right thing to the right person) and thin on hospitality (how people feel about it). Almost every step asked adopters for something and gave them little they didn't expect. This update adds commitments to the people who come forward (§1), a rule that the ask leads with what people get (§3), a rule for contacting people found in public code (§4), new rows for weeks 9–13 (§5, §6), measures of how people are treated (§7), a time allowance for gestures in place of the paid boost (§8), and a risk that has already happened once (§9).
+> **Also 30 November:** a review against Will Guidara's *Unreasonable Hospitality* found the plan strong on service (getting the right thing to the right person) and thin on hospitality (how people feel about it). Almost every step asked adopters for something and gave them little they didn't expect. Calendar statuses are now checked against the repository and GitHub (§5), with a progress snapshot (§7). The update also adds commitments to the people who come forward (§1), a rule that the ask leads with what people get (§3), a rule for contacting people found in public code (§4), new rows for weeks 9–13 (§5, §6), measures of how people are treated (§7), a time allowance for gestures in place of the paid boost (§8), and a risk that has already happened once (§9).
+> **Decided 30 November:** the primary objective moves to 31 March 2027, with a smaller December target in its place (§1, §7). ArcKit on GitHub stays public (§4).
 
 ---
 
@@ -24,7 +25,15 @@
 - **ArcKit deliberately collects no telemetry.** So we cannot count users from the product. They have to be *asked*, and that is the campaign.
 - **ArcKit's prerequisite is now visible in public code.** ArcKit needs an approved AI coding assistant. On 19 October a scan of 25,362 public UK government GitHub repositories found a clear sign of one in 1,607 of them, and in one in six (16.3%) of those changed in the past year. GitHub Copilot appears in 817 repositories and Claude in 570. Repositories showing their first AI co-authored commit or AI-opened pull request rose from 12 a quarter in early 2025 to 410 in the second quarter of 2026. Departments are no longer asking whether to use AI in delivery but how to control it, which is the question ArcKit answers.
 
-**Primary objective (SMART):** By 31 December 2026, **10 organisations publicly confirmed as ArcKit users** (at least 6 of them UK public sector) and **3 published case studies**, at least one co-published on a department or NHS blog.
+**Primary objective (SMART):** By **31 March 2027**, **10 organisations publicly confirmed as ArcKit users** (at least 6 of them UK public sector) and **3 published case studies**, at least one co-published on a department or NHS blog.
+
+*Moved from 31 December 2026 on 30 November.* By week 9 there were 2 confirmed organisations and no case studies (§7), and the person-to-person work had barely started. The target stays the same; only the date moves.
+
+**December target** (replaces the primary objective for the four weeks left):
+
+1. The first adopters' pilot workshop delivered, if they take it up, and every adopter submission answered within 48 hours.
+2. One office-hours session held and recorded, so the monthly promise on the site has a first date behind it.
+3. Case study #1 drafted with the first adopters, if they agree, ready to publish in January.
 
 **Secondary objectives:**
 
@@ -147,7 +156,7 @@ Always write "GitHub Copilot" in full. Never write "Copilot" alone.
 | **Supplier and consultancy outreach** | Earned | Secondary audience, faster to publish case studies | Direct outreach to 10 G-Cloud suppliers already using or forking ArcKit | Low–Medium |
 | **AI-builder shows**: [The Next New Thing](https://thenextnewthing.ai)'s weekly GitHub roundup (added 11 October) | Earned | Not the primary audience: about 63.5K YouTube subscribers, mostly AI founders and builders. But the show has featured Archify (number one on 4 September), Paperclip and several Claude Code plugins, and ends each Friday episode with audience submissions. A feature would bring stars and GitHub traffic rather than adopters | One email pitch, plus a 60-second screen recording if they ask | Low |
 | **Data article: AI in UK government code** (added 19 October) | Earned + owned | The scan is new evidence from public sources that trade press and the architecture community can use. It carries messages 3 and 6 without selling, and a quarterly refresh gives a recurring reason to post | Article on arckit.org and Medium, a LinkedIn post, a pitch to PublicTechnology and Computer Weekly. Repeat each quarter | Medium (re-run, write-up) |
-| **Adopter trace search** (added 19 October) | Owned | The scan's method, pointed at ArcKit: an exact GitHub code search of public UK government repositories for ArcKit's own traces (a `.arckit/` folder, `ARC-` file names, the "Generated by: ArcKit" footer, the provenance block). It finds users without adding telemetry. govreposcrape's semantic search doesn't find these files, so it has to be GitHub's exact search. A hit is a warm contact, not an adopter, until they say yes. Eleven Madison Park researched its guests to tailor a gift, never to open a sale. So the first contact from a hit gives something useful, such as a fix for the template version they use, and asks for nothing: a cold "we found your files" message would undercut "nothing phones home" | Monthly search, results kept out of the public repo | Low |
+| **Adopter trace search** (added 19 October) | Owned | The scan's method, pointed at ArcKit: an exact GitHub code search of public UK government repositories for ArcKit's own traces (a `.arckit/` folder, `ARC-` file names, the "Generated by: ArcKit" footer, the provenance block). It finds users without adding telemetry. govreposcrape's semantic search doesn't find these files, so it has to be GitHub's exact search. A hit is a warm contact, not an adopter, until they say yes. Eleven Madison Park researched its guests to tailor a gift, never to open a sale. So the first contact from a hit gives something useful, such as a fix for the template version they use, and asks for nothing: a cold "we found your files" message would undercut "nothing phones home" | Monthly search, results kept out of the public repo. Since the week of 9 November it runs weekly in public instead, as [ArcKit on GitHub](../on-github.html), with an opt-out link. Decided 30 November: it stays public. The listing only shows what is already public, the opt-out is honoured the next week, and first contact still gives and asks for nothing | Low |
 
 **Deliberately not used this quarter:** paid ads (no budget, and a poor fit for public-sector buyers); star-chasing launches on Hacker News or Product Hunt (they don't serve the adoption goal, but keep one in reserve for the v7 release). The Next New Thing pitch is the one exception: a single email, and the show already covers the tools ArcKit builds on.
 
@@ -157,37 +166,37 @@ Always write "GitHub Copilot" in full. Never write "Copilot" alone.
 
 ## 5. Content Calendar
 
-Weeks start on Monday. Status is *Planned* for every row until work starts.
+Weeks start on Monday. Statuses were brought up to date on 30 November from the repository and GitHub. *Done*, *Not published* and *Partly done* are checked there. *No record* means nothing shows in the repository or on GitHub; the work may still have happened on LinkedIn, Discord, Slack or by email, so confirm or correct those rows. *Planned* means not yet due.
 
 | Week | Content piece | Channel | Owner/Notes | Status |
 |------|--------------|---------|-------------|--------|
-| Prep (28 Sep) | `ADOPTERS.md` + "I use ArcKit" issue form (named/anonymous tiers) | GitHub | Maintainer. **Must be live before any public ask** | Planned |
-| Prep (28 Sep) | Case-study template + 30-min interview script | Internal | Maintainer. Reused for every case study | Planned |
-| 1 (5 Oct) | "For UK public sector" landing page on arckit.org (messages 1–3, security/classification FAQ, adopter CTA) | Website | Depends on the adopter form | Planned |
-| 1 (5 Oct) | Campaign launch article: *"Show your working: who uses ArcKit?"* (why we're asking, how to join anonymously) | Articles, Medium, LinkedIn | Follow RELEASING.md article rules | Planned |
-| 1 (5 Oct) | Pitch to The Next New Thing's GitHub roundup (audience submissions), sent to hi@thenextnewthing.ai on 11 Oct. It opened with Archify and covered enterprise-architecture support and the regional and sector add-ons | Email (earned) | Maintainer. No reply yet | Sent |
+| Prep (28 Sep) | `ADOPTERS.md` + "I use ArcKit" issue form (named/anonymous tiers) | GitHub | Maintainer. **Must be live before any public ask** | Done (23 Sep) |
+| Prep (28 Sep) | Case-study template + 30-min interview script | Internal | Maintainer. Reused for every case study. In the campaign kit, §5 | Done (23 Sep) |
+| 1 (5 Oct) | "For UK public sector" landing page on arckit.org (messages 1–3, security/classification FAQ, adopter CTA) | Website | Depends on the adopter form. `docs/public-sector.html` | Done (23 Sep) |
+| 1 (5 Oct) | Campaign launch article: *"Show your working: who uses ArcKit?"* (why we're asking, how to join anonymously) | Articles, Medium, LinkedIn | Follow RELEASING.md article rules. `docs/articles/2026-09-23-show-your-working.md` | Done (23 Sep) |
+| 1 (5 Oct) | Pitch to The Next New Thing's GitHub roundup (audience submissions), sent to hi@thenextnewthing.ai on 11 Oct. It opened with Archify and covered enterprise-architecture support and the regional and sector add-ons | Email (earned) | Maintainer. No reply yet. No reply recorded by 30 Nov | Sent |
 | 1 (5 Oct) | 10-second intro videos: 16:9 and 9:16, each with a fade-in title and with the logo built from its parts | Video | Made with HyperFrames on 11 Oct. Not yet posted | Done |
-| 2 (12 Oct) | Check the Friday 16 Oct episode, and the following Fridays, for ArcKit in audience submissions. If it's featured, post on the page, then the group, then Discord, and offer the 60-second recording | LinkedIn, Discord | Reactive slot. Same channel order as every other post | Planned |
+| 2 (12 Oct) | Check the Friday 16 Oct episode, and the following Fridays, for ArcKit in audience submissions. If it's featured, post on the page, then the group, then Discord, and offer the 60-second recording | LinkedIn, Discord | Reactive slot. Same channel order as every other post | No record |
 | 2 (12 Oct) | 60-second video, *"What we can see, and what we can't"*: stars, forks, contributors and releases, arckit.org visitors from 93 countries, where people find ArcKit (Microsoft Teams highlighted), "ArcKit never phones home", then the adopter ask | LinkedIn (4:5), Discord | Made with HyperFrames 12 Oct. Not yet posted | Done |
 | 2 (12 Oct) | 60-second video on the first two adopter use cases (#923 Vpnet Cloud Solutions, #924 Vpnet Consulting): "the AI drafts, people decide" | LinkedIn (4:5), Discord | Made 12 Oct. **Not to be posted until `eoskl` approves the on-screen wording**, as both submissions asked | Waiting on approval |
 | 2 (12 Oct) | Reply to #923 and #924: add both to `ADOPTERS.md` (both asked to be named), ask for wording approval for the video, and offer the case-study conversation and pilot workshop they ticked | GitHub | Maintainer. First candidates for case study #1 and the first pilots. Replied 18 Oct with questions; listed and pilot offered 30 Nov | Done (late) |
-| 2 (12 Oct) | Office hours #1 announced (held week 4) | LinkedIn, community Slack | Book a recurring slot (e.g. first Thursday of the month) | Planned |
-| 2 (12 Oct) | LinkedIn series begins, "One artefact, 20 minutes": SOBC on a public test repo | LinkedIn | 2 posts a week from here, alternating artefact walkthroughs and community posts | Planned |
-| 3 (19 Oct) | Pilot workshop offer: 4 free slots, direct outreach to known forkers, issue filers and article commenters | Email/DM, LinkedIn | Prioritise contacts with a public-sector link, then teams in the departments in §2 whose public code shows an AI coding assistant | Planned |
-| 3 (19 Oct) | Adopter trace search, first run. Add hits, and teams with public `CLAUDE.md`, `AGENTS.md` or Copilot instruction files in the §2 departments, to the warm-contact list | Internal | Results stay out of the public repo. Ask before listing anyone | Planned |
-| 3 (19 Oct) | Submit to a cross-government architecture community show-and-tell | Earned | Lead time varies. Ask early | Planned |
-| 3 (19 Oct) | Article: *"AI you can defend in a review"* (ENFORCEMENT.md for non-maintainers), brought forward from week 8 after the competitive brief | Articles, LinkedIn | Answers the top objection before pilots start | Planned |
-| 4 (26 Oct) | **Office hours #1** + recording | Owned | Collect adopter-form signups live | Planned |
-| 4 (26 Oct) | Supplier outreach: 10 G-Cloud/DOS suppliers | Direct | Source from uk-gcloud overlay users and forks | Planned |
-| 4 (26 Oct) | Article: *"One in six: AI-assisted development in UK government code"*, from a fresh re-run of the 19 October scan | Articles, Medium, LinkedIn, trade press pitch | Only if the §10 decision is yes. Lead with what teams are doing and the lower-bound caveat, not a ranking | Planned |
-| 5 (2 Nov) | Pilot workshops 1–2 | Owned | Ask each team for a case-study interview at the end | Planned |
-| 5 (2 Nov) | **Anchor asset:** *"Same AI, with its working shown"*, a plain-prompt versus ArcKit TCoP review side by side | Articles, landing page, LinkedIn | Use a public test repo. Carries message 1 | Planned |
-| 6 (9 Nov) | **Case study #1** (supplier or consultancy, fastest to publish) | Website, LinkedIn | Interview → draft → adopter approval | Planned |
-| 6 (9 Nov) | Adopter spotlight post (first named adopters) | LinkedIn | Only with explicit permission | Planned |
-| 7 (16 Nov) | Pilot workshops 3–4 | Owned | — | Planned |
-| 7 (16 Nov) | **Mid-campaign review**: adopter count, office-hours attendance, GA4 landing-page sessions, adopter trace search re-run | Internal | Rebalance weeks 8–13 | Planned |
-| 8 (23 Nov) | **Office hours #2** (theme: security, classification, "can I use this on OFFICIAL-SENSITIVE work?", and what to have in place before coding agents open pull requests) | Owned | Answer the top objection directly. Message 6 | Planned |
-| 8 (23 Nov) | Article: *"ArcKit alongside Bizzdesign, Ardoq and LeanIX"* (the EA tool holds the inventory, ArcKit produces the evidence) | Articles, LinkedIn | Message 4 | Planned |
+| 2 (12 Oct) | Office hours #1 announced (held week 4) | LinkedIn, community Slack | Book a recurring slot (e.g. first Thursday of the month). The site promises monthly office hours, but no date or event page is recorded | No record |
+| 2 (12 Oct) | LinkedIn series begins, "One artefact, 20 minutes": SOBC on a public test repo | LinkedIn | 2 posts a week from here, alternating artefact walkthroughs and community posts | No record |
+| 3 (19 Oct) | Pilot workshop offer: 4 free slots, direct outreach to known forkers, issue filers and article commenters | Email/DM, LinkedIn | Prioritise contacts with a public-sector link, then teams in the departments in §2 whose public code shows an AI coding assistant. The first offer on record went to #923 on 30 Nov | No record |
+| 3 (19 Oct) | Adopter trace search, first run. Add hits, and teams with public `CLAUDE.md`, `AGENTS.md` or Copilot instruction files in the §2 departments, to the warm-contact list | Internal | Results stay out of the public repo. Ask before listing anyone. Since the week of 9 Nov it runs weekly as the public [ArcKit on GitHub](../on-github.html) page, with an opt-out link, rather than as a private list | Done, in public |
+| 3 (19 Oct) | Submit to a cross-government architecture community show-and-tell | Earned | Lead time varies. Ask early | No record |
+| 3 (19 Oct) | Article: *"AI you can defend in a review"* (ENFORCEMENT.md for non-maintainers), brought forward from week 8 after the competitive brief | Articles, LinkedIn | Answers the top objection before pilots start. A section of the landing page carries it. No article yet | Partly done |
+| 4 (26 Oct) | **Office hours #1** + recording | Owned | Collect adopter-form signups live | No record |
+| 4 (26 Oct) | Supplier outreach: 10 G-Cloud/DOS suppliers | Direct | Source from uk-gcloud overlay users and forks | No record |
+| 4 (26 Oct) | Article: *"One in six: AI-assisted development in UK government code"*, from a fresh re-run of the 19 October scan | Articles, Medium, LinkedIn, trade press pitch | Only if the §10 decision is yes. Lead with what teams are doing and the lower-bound caveat, not a ranking | Not published |
+| 5 (2 Nov) | Pilot workshops 1–2 | Owned | Ask each team for a case-study interview at the end | No record |
+| 5 (2 Nov) | **Anchor asset:** *"Same AI, with its working shown"*, a plain-prompt versus ArcKit TCoP review side by side | Articles, landing page, LinkedIn | Use a public test repo. Carries message 1 | Not published |
+| 6 (9 Nov) | **Case study #1** (supplier or consultancy, fastest to publish) | Website, LinkedIn | Interview → draft → adopter approval | Not published |
+| 6 (9 Nov) | Adopter spotlight post (first named adopters) | LinkedIn | Only with explicit permission | No record |
+| 7 (16 Nov) | Pilot workshops 3–4 | Owned | — | No record |
+| 7 (16 Nov) | **Mid-campaign review**: adopter count, office-hours attendance, GA4 landing-page sessions, adopter trace search re-run | Internal | Rebalance weeks 8–13. This 30 Nov update stands in for it | Not done |
+| 8 (23 Nov) | **Office hours #2** (theme: security, classification, "can I use this on OFFICIAL-SENSITIVE work?", and what to have in place before coding agents open pull requests) | Owned | Answer the top objection directly. Message 6 | No record |
+| 8 (23 Nov) | Article: *"ArcKit alongside Bizzdesign, Ardoq and LeanIX"* (the EA tool holds the inventory, ArcKit produces the evidence) | Articles, LinkedIn | Message 4. The landing page covers it in a paragraph | Not published |
 | 9 (30 Nov) | **Case study #2** (UK public sector, anonymous tier acceptable) | Website, LinkedIn | Comms sign-off may need 3+ weeks. Start the draft in week 6 | Planned |
 | 9 (30 Nov) | First adopters listed (#1154), replies posted on #923 and #924 with the pilot offered without conditions | GitHub | Seven weeks late. Merge #1154 so the listing is live | Done |
 | 9 (30 Nov) | Legends log started. One gesture a fortnight from here, starting with the first adopters' pilot | Internal | 95/5 time (§8). Kept out of the public repo | Planned |
@@ -245,8 +254,8 @@ About 20% of LinkedIn slots stay open for release news and anything reactive (ne
 
 | KPI | Target (by 31 Dec) | How tracked |
 |-----|-------------------|-------------|
-| **Organisations publicly confirmed (primary)** | **10** (≥6 UK public sector) | `ADOPTERS.md` named entries |
-| **Published case studies (primary)** | **3** (≥1 co-published by an adopter) | Articles listing |
+| **Organisations publicly confirmed (primary)** | **10** (≥6 UK public sector), now by 31 March 2027 | `ADOPTERS.md` named entries |
+| **Published case studies (primary)** | **3** (≥1 co-published by an adopter), now by 31 March 2027 | Articles listing |
 | Adopter-form submissions (named + anonymous) | 25 | GitHub issues with the adopter label |
 | Pilot workshops delivered | 4 | Calendar |
 | Time saved on one workshop task (opt-in, timed) | 1 honest number to publish | Timed during pilot workshops with the team's consent. Our answer to vendor productivity claims |
@@ -279,6 +288,27 @@ About 20% of LinkedIn slots stay open for release news and anything reactive (ne
 - **GitHub (last 14 days):** 1,360 repo views from 480 unique visitors, and 3,530 clones by 675 unique cloners. Referrers, in order: Google, github.com, arckit.org, Bing, Medium, LinkedIn, **Microsoft Teams**, Ecosia. Teams also appears among arckit.org's GA4 sources: people are passing ArcKit links around inside organisations, which fits the enterprise and public-sector audience.
 - **Totals:** 2,253 stars, 282 forks, 14 contributors and 240 releases.
 - **Read:** the stars have stalled, but website and clone traffic shows steady use. The first named adopters arrived through the form, which is the campaign's conversion step working. The next job is turning them into a listing, a case study and a pilot.
+
+**Where we are on 30 November** (week 9, with four weeks left):
+
+| KPI | Target | Now | Notes |
+|-----|--------|-----|-------|
+| Organisations publicly confirmed | 10 (≥6 UK public sector) | 2, neither UK public sector | Vpnet Cloud Solutions and VPnet Consulting, listed 30 Nov (#1154) |
+| Published case studies | 3 | 0 | No case study started |
+| Adopter-form submissions | 25 | 2 | Both on 9 Oct. None since |
+| Pilot workshops delivered | 4 | 0 | One requested on 9 Oct, offered on 30 Nov |
+| Office-hours attendance | 15+ per session | No sessions recorded | — |
+| UK public sector landing-page sessions | 1,500 | Not checked | GA4 can't be reached from here. The site has also loaded Cloudflare Web Analytics since 14 Nov |
+| Star rate outside release weeks | ≥3/day | about 0.9/day | 2,266 on 1 Nov, 2,293 on 30 Nov, in a month with seven minor releases (6.19 to 6.25) |
+| External PR authors | ≥5 | 5 | Met. Merged since 1 Oct: `johnfelipe` (16), `trednets` (4), `chrismckelt` (3), `chrisns` (2), `thomas-jardinet` (1) |
+| Repositories with ArcKit's traces | Baseline, then higher | 28 use ArcKit, 277 mention it | From ArcKit on GitHub. Covers all public GitHub, not only UK government |
+| Median time to a first personal reply | ≤48 hours | 9 days | The only two submissions so far |
+| Pilot requests met within two weeks | All | 0 of 1 | Requested 9 Oct |
+| Legends delivered | 1 a fortnight | 0 | Log starts this week |
+| External contributors who come back | ≥2 | 1 | `trednets` had pull requests merged in both October and November |
+| Referrals from Microsoft Teams | Up on the baseline | 20 GitHub views from 13 people | 14 days to 30 Nov. This is the baseline |
+
+**Read:** the half of the campaign that was built is done. The adopter form, `ADOPTERS.md`, the landing page, the launch article and a public weekly search all went live. The half that depends on people has little on record: no office hours, pilots, outreach or case studies show in the repository or on GitHub. Ten confirmed organisations and three case studies by 31 December were out of reach, so both now fall due on 31 March 2027 (§1). The four weeks left go to the December target: the first adopters' pilot, one office-hours session and a first case-study draft.
 
 **Tracking notes:**
 
@@ -349,6 +379,8 @@ Optional cash spend, only if a case study lands early: about £300 to boost the 
 
 **Decisions needed:**
 
+- ~~Carry the primary objective into Q1 2027?~~ **Decided 30 November: yes.** It now falls due on 31 March 2027, with a December target in its place (§1).
+- ~~Keep ArcKit on GitHub public?~~ **Decided 30 November: yes**, with the opt-out and the §4 give-first rule.
 - Publish the "AI in UK government code" article in week 4? If yes, re-run the scan first and publish the method with it.
 - Is Cursor, at 103 public government repositories, worth a distribution format in Q1?
 - Can adopters be listed anonymously, and if so, what counts as "confirmed"?
