@@ -24,7 +24,8 @@ To change or remove a listing, comment on your issue or open a pull request agai
 
 | Organisation | Sector | What they use ArcKit for |
 |--------------|--------|--------------------------|
-| *Be the first.* | | |
+| Vpnet Cloud Solutions Sdn. Bhd. | Supplier or consultancy | An autonomous-first enterprise architecture operating model: AI agents draft requirements, architecture and the business case and open pull requests, and only a human code owner can merge them. ([#923](https://github.com/tractorjuice/arc-kit/issues/923)) |
+| VPnet Consulting LLC | Supplier or consultancy | An independent 15-week architecture assessment of the move from GSM-R to FRMCS rail radio, and of an AI layer that watches the network but never acts on it, kept as an evidence log, ADRs and review-board minutes. ([#924](https://github.com/tractorjuice/arc-kit/issues/924)) |
 
 ## Anonymous adopters
 
