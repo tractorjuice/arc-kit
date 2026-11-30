@@ -2506,36 +2506,59 @@ ANTIGRAVITY_DELEGATING_SKILL_BODY = (
 )
 
 
-# Claude Code tool -> Antigravity tools, from Antigravity's own guide to moving
-# Claude Code agents across (builtin skill migrate-agent-settings). That guide maps
-# WebFetch to `search_web` only; live, a subagent with only that could not open a
-# page, so WebFetch also gets `read_url_content` and `view_content_chunk`, the CLI's
-# page-reading tools (permission name `read_url`). MCP tools come through
-# `inheritMcp`; TodoWrite and Agent have no equivalent and are dropped.
+# Claude Code tool -> Antigravity tools. An agent that names a tool Antigravity
+# doesn't know never starts: live in the CLI (agy 1.5.14, 30 November 2026) a
+# subagent listing `view_content_chunk` failed with 'tool "view_content_chunk" not
+# found in registry' and the main agent did the work itself. So only names a live
+# CLI subagent started with are listed: read_file, list_dir, edit_file, write_file,
+# run_command, manage_task, search_web and read_url_content. The IDE's file-tool
+# names (view_file, write_to_file, replace_file_content, grep_search) are not
+# listed: untested, and one unknown name would stop the agent. Antigravity's own
+# guide to moving Claude Code agents across (builtin skill migrate-agent-settings)
+# maps WebFetch to search_web only; read_url_content is the CLI's page tool
+# (permission name read_url), added because a subagent without it couldn't open a
+# page. MCP tools come through `inheritMcp` (live, a subagent with a tools list
+# still searched through govreposcrape).
 ANTIGRAVITY_AGENT_TOOL_MAP = {
     "Read": ["read_file"],
-    "Glob": ["read_file"],
+    "Glob": ["list_dir"],
     "Grep": ["read_file"],
     "Edit": ["edit_file"],
     "MultiEdit": ["edit_file"],
     "Write": ["write_file"],
     "Bash": ["run_command", "manage_task"],
     "WebSearch": ["search_web"],
-    "WebFetch": ["search_web", "read_url_content", "view_content_chunk"],
+    "WebFetch": ["search_web", "read_url_content"],
 }
+ANTIGRAVITY_AGENT_TOOL_ORDER = [
+    "read_file", "list_dir", "edit_file", "write_file", "run_command", "manage_task",
+    "search_web", "read_url_content",
+]
+# Dropped on purpose: no Antigravity equivalent, or reached another way.
+ANTIGRAVITY_AGENT_TOOLS_DROPPED = {"TodoWrite", "Agent", "Task"}
 
 
 def antigravity_agent_tools(agent_path):
-    """Antigravity tool names for a Claude Code agent's `tools:` allowlist, in a fixed order."""
+    """Antigravity tool names for a Claude Code agent's `tools:` allowlist, in a fixed order.
+
+    Fails on a tool it can't map (other than an MCP tool or a deliberate drop) and on
+    an agent left with no file-reading tool: in Antigravity a short or empty list
+    means fewer tools than none at all, and nothing else would notice.
+    """
     with open(agent_path, "r", encoding="utf-8") as f:
         front, _prompt = extract_frontmatter_and_prompt(f.read())
     claude_tools = front.get("tools") or []
     if isinstance(claude_tools, str):
         claude_tools = [t.strip() for t in claude_tools.split(",")]
-    order = ["read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web",
-             "read_url_content", "view_content_chunk"]
+    unknown = [t for t in claude_tools
+               if t not in ANTIGRAVITY_AGENT_TOOL_MAP and t not in ANTIGRAVITY_AGENT_TOOLS_DROPPED
+               and not t.startswith("mcp__")]
+    if unknown:
+        raise ValueError(f"{agent_path}: no Antigravity tool for {unknown}; add it to ANTIGRAVITY_AGENT_TOOL_MAP")
     wanted = {t for name in claude_tools for t in ANTIGRAVITY_AGENT_TOOL_MAP.get(name, [])}
-    return [t for t in order if t in wanted]
+    if "read_file" not in wanted:
+        raise ValueError(f"{agent_path}: its Antigravity subagent would have no tool to read files")
+    return [t for t in ANTIGRAVITY_AGENT_TOOL_ORDER if t in wanted]
 
 
 def generate_antigravity_agents(agents_dir, skills_dir, extension_dir):
