@@ -259,8 +259,7 @@ def test_a_subagent_lists_the_tools_it_needs_to_write_its_report(agent):
     tools = front["tools"]
     assert isinstance(tools, list)
     assert set(tools) <= set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER)
-    # Both the CLI's and the IDE's names for reading and writing.
-    assert {"read_file", "view_file", "write_file", "write_to_file"} <= set(tools)
+    assert {"read_file", "write_file"} <= set(tools)
     source = PLUGIN / "agents" / f"{agent[:-len('-agent')]}.md"
     claude_tools = front_and_body(source)[0]["tools"]
     if isinstance(claude_tools, str):
@@ -275,8 +274,7 @@ def test_the_research_subagent_gets_exactly_these_tools():
     """A fixed list, so a wrong mapping can't pass by agreeing with itself."""
     front, _ = front_and_body(EXT / "agents" / "arckit-research-agent.md")
     assert front["tools"] == [
-        "read_file", "view_file", "write_file", "write_to_file", "run_command", "manage_task",
-        "search_web", "read_url_content"]
+        "read_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content"]
 
 
 def test_only_names_the_cli_registry_accepted_are_listed():
@@ -284,10 +282,10 @@ def test_only_names_the_cli_registry_accepted_are_listed():
     names it logs as deprecated have no effect (list_dir, find_by_name, grep_search,
     multi_replace_file_content). Probed in agy 1.5.14 on 30 November 2026."""
     assert set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER) == {
-        "read_file", "view_file", "edit_file", "replace_file_content", "write_file", "write_to_file",
-        "run_command", "manage_task", "search_web", "read_url_content"}
-    assert not {"view_content_chunk", "list_dir", "find_by_name", "grep_search",
-                "multi_replace_file_content"} & set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER)
+        "read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content"}
+    # Refused, no effect, or (the IDE's names) not yet tried beside the CLI name for the same tool.
+    assert not {"view_content_chunk", "list_dir", "find_by_name", "grep_search", "multi_replace_file_content",
+                "view_file", "write_to_file", "replace_file_content"} & set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER)
 
 
 def test_the_claude_tool_names_map_to_antigravity_tools(tmp_path):
@@ -295,14 +293,13 @@ def test_the_claude_tool_names_map_to_antigravity_tools(tmp_path):
     agent.write_text('---\nname: arckit-x\ndescription: x\ntools: ["Read", "Glob", "Write", "Bash", "TodoWrite", '
                      '"WebFetch", "mcp__plugin_arckit_uk-tenders__search_tenders"]\n---\n\nBody\n', encoding="utf-8")
     assert converter.antigravity_agent_tools(str(agent)) == [
-        "read_file", "view_file", "write_file", "write_to_file", "run_command", "manage_task",
-        "search_web", "read_url_content"]
+        "read_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content"]
     agent.write_text("---\nname: arckit-x\ndescription: x\ntools: Read, Edit\n---\n\nBody\n", encoding="utf-8")
-    assert converter.antigravity_agent_tools(str(agent)) == [
-        "read_file", "view_file", "edit_file", "replace_file_content"]
+    assert converter.antigravity_agent_tools(str(agent)) == ["read_file", "edit_file"]
 
 
-@pytest.mark.parametrize("tools", ['["Read", "Webfetch"]', '["WebFetch", "mcp__x__y"]', '[]'])
+@pytest.mark.parametrize("tools", ['["Read", "Webfetch"]', '["WebFetch", "mcp__x__y"]', '[]',
+                                   '["Read", "Glob", "Write"]'])
 def test_a_tool_the_converter_cannot_map_stops_the_build(tmp_path, tools):
     agent = tmp_path / "arckit-x.md"
     agent.write_text(f"---\nname: arckit-x\ndescription: x\ntools: {tools}\n---\n\nBody\n", encoding="utf-8")

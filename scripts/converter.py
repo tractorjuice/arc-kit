@@ -2520,29 +2520,31 @@ ANTIGRAVITY_DELEGATING_SKILL_BODY = (
 #     manage_task, search_web, read_url_content, and the IDE's view_file,
 #     write_to_file and replace_file_content;
 #   - logged 'is deprecated and has no effect': list_dir, find_by_name,
-#     grep_search, multi_replace_file_content (so none is listed);
+#     grep_search, multi_replace_file_content;
 #   - refused: view_content_chunk.
-# The CLI and the IDE name their file tools differently and the same plugin serves
-# both, so each file tool maps to both names, as the hooks' matchers do. Glob and
-# Grep map to read_file (the CLI's listing and search tools have no effect;
-# run_command covers find and rg). Antigravity's guide to moving Claude Code agents
-# across (builtin skill migrate-agent-settings) maps WebFetch to search_web only;
-# read_url_content (permission name read_url) is added because a subagent without
-# it couldn't open a page. MCP tools come through `inheritMcp`.
+# Only the CLI names are listed: a subagent has run live with them together. The
+# IDE's names were accepted one at a time but never beside the CLI name for the
+# same tool, and a refusal would stop every subagent, so they wait for a test.
+# The IDE itself hasn't been tried and may not know the CLI names. Glob and Grep
+# map to read_file, since the CLI's listing and search tools have no effect;
+# run_command covers find and rg, so an agent with Glob or Grep must also have
+# Bash. Antigravity's guide to moving Claude Code agents across (builtin skill
+# migrate-agent-settings) maps WebFetch to search_web only; read_url_content
+# (permission name read_url) is added because a subagent without it couldn't open
+# a page. MCP tools come through `inheritMcp`.
 ANTIGRAVITY_AGENT_TOOL_MAP = {
-    "Read": ["read_file", "view_file"],
+    "Read": ["read_file"],
     "Glob": ["read_file"],
     "Grep": ["read_file"],
-    "Edit": ["edit_file", "replace_file_content"],
-    "MultiEdit": ["edit_file", "replace_file_content"],
-    "Write": ["write_file", "write_to_file"],
+    "Edit": ["edit_file"],
+    "MultiEdit": ["edit_file"],
+    "Write": ["write_file"],
     "Bash": ["run_command", "manage_task"],
     "WebSearch": ["search_web"],
     "WebFetch": ["search_web", "read_url_content"],
 }
 ANTIGRAVITY_AGENT_TOOL_ORDER = [
-    "read_file", "view_file", "edit_file", "replace_file_content", "write_file", "write_to_file",
-    "run_command", "manage_task", "search_web", "read_url_content",
+    "read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content",
 ]
 # Dropped on purpose: no Antigravity equivalent, or reached another way.
 ANTIGRAVITY_AGENT_TOOLS_DROPPED = {"TodoWrite", "Agent", "Task"}
@@ -2568,6 +2570,8 @@ def antigravity_agent_tools(agent_path):
     wanted = {t for name in claude_tools for t in ANTIGRAVITY_AGENT_TOOL_MAP.get(name, [])}
     if "read_file" not in wanted:
         raise ValueError(f"{agent_path}: its Antigravity subagent would have no tool to read files")
+    if {"Glob", "Grep"} & set(claude_tools) and "Bash" not in claude_tools:
+        raise ValueError(f"{agent_path}: Glob and Grep need Bash in Antigravity, where run_command does the finding")
     return [t for t in ANTIGRAVITY_AGENT_TOOL_ORDER if t in wanted]
 
 
