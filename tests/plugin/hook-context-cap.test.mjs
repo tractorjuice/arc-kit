@@ -163,6 +163,28 @@ test('fitHookContext fills by priority, keeps head, tail and keep sections, and 
   assert.match(text, /Left out: Big table \(\d+ of 500 rows\); Last \(all 5 rows\)\. Read the file for the rest\.$/);
 });
 
+test('fitHookContext keeps keep sections in priority order and never shows a section without the one it needs', () => {
+  const summary = (name, priority) => ({ keep: true, priority, title: name, open: [`### ${name} ${'s'.repeat(1000)}`] });
+  const old = summary('old', 2);
+  const newest = summary('newest', 0);
+  const middle = summary('middle', 1);
+  const short = { keep: true, priority: 3, title: 'short', open: ['### short'] };
+  const list = (parent, priority) => ({ title: `${parent.title} list`, unit: 'files', open: ['- **List**:'], items: ['  - a', '  - b'], priority, needs: parent });
+  const text = fitHookContext({
+    head: ['HEAD'],
+    // Page order: alphabetical. Priority: newest first.
+    sections: [middle, list(middle, 1), newest, list(newest, 0), old, list(old, 2), short, list(short, 3)],
+    tail: ['TAIL'],
+    budget: 2750,
+  });
+  assert.ok(text.length <= 2750, String(text.length));
+  assert.ok(text.includes('### newest') && text.includes('### middle'));
+  assert.ok(!text.includes('### old'), 'the oldest summary does not fit');
+  assert.ok(!text.includes('### short'), 'a shorter, lower-priority summary does not jump the queue');
+  assert.equal((text.match(/- \*\*List\*\*:/g) || []).length, 2, 'only lists whose heading is kept appear');
+  assert.match(text, /Left out: old; short\./, 'lists without their heading are named through it');
+});
+
 test('fitHookContext stays within budget even when head and tail alone are too long', () => {
   const text = fitHookContext({ head: ['h'.repeat(5000)], tail: ['t'.repeat(5000)], rest: 'Narrow the query.' });
   assert.ok(text.length <= HOOK_CONTEXT_BUDGET, String(text.length));
@@ -269,6 +291,57 @@ test('project context over a large repository stays under the budget and keeps e
     }
     assert.equal((context.match(/```/g) || []).length, 2, 'one text fence, opened and closed');
     assert.ok(context.endsWith("for example with Glob on projects/<name>/**), or read the folder named."));
+    assert.match(context, /summaries and lists are kept for the most recently changed projects first\./);
+    assert.match(context, /The Path and Project ID lines are left out: each project is at projects\/<name>\/ in the repository, and its Project ID is the three-digit number its name starts with\./);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('with about 100 projects the newest summaries win and no list appears without its heading', () => {
+  // Project NNN's files are NNN minutes newer than project 001's, so the
+  // newest projects sort last by name: the order in which the bug showed.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-context-many-'));
+  try {
+    const base = new Date('2026-01-01T00:00:00Z').getTime();
+    for (let p = 1; p <= 100; p++) {
+      const num = String(p).padStart(3, '0');
+      const dir = join(root, 'projects', `${num}-programme-with-a-long-descriptive-name-${p}`);
+      const when = new Date(base + p * 60000);
+      const files = [
+        ...['REQ', 'RISK', 'STKE', 'SOBC', 'PLAN'].map(t => join(dir, `ARC-${num}-${t}-v1.0.md`)),
+        ...[1, 2, 3].map(i => join(dir, 'external', `briefing-${i}-for-programme-${p}.pdf`)),
+      ];
+      for (const f of files) {
+        mkdirSync(join(f, '..'), { recursive: true });
+        writeFileSync(f, 'x');
+        utimesSync(f, when, when);
+      }
+    }
+    const context = buildProjectContext(root);
+    assertCapped(context, 'buildProjectContext, 100 projects');
+    assert.match(context, /^### 100-programme-with-a-long-descriptive-name-100: 5 artifacts/m, 'the newest project keeps its summary');
+    assert.doesNotMatch(context, /^### 001-programme/m, 'the oldest project gives way');
+
+    // Every list item belongs to the project whose heading it sits under.
+    let heading = null;
+    let listed = 0;
+    for (const line of context.split('\n')) {
+      const h = line.match(/^### (\d{3})-programme-with-a-long-descriptive-name-(\d+):/);
+      if (h) {
+        heading = h[1];
+        continue;
+      }
+      if (/^- \*\*/.test(line)) assert.ok(heading, `a list with no project heading: ${line}`);
+      const artefact = line.match(/^ {2}- `ARC-(\d{3})-/);
+      if (artefact) {
+        assert.equal(artefact[1], heading, `ARC-${artefact[1]} listed under project ${heading}`);
+        listed++;
+      }
+      const external = line.match(/^ {2}- `briefing-\d-for-programme-(\d+)\.pdf`/);
+      if (external) assert.equal(String(external[1]).padStart(3, '0'), heading, `programme ${external[1]}'s file listed under project ${heading}`);
+    }
+    assert.ok(listed > 0, 'some artifact lists are kept');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -324,6 +397,8 @@ test('every graph-inject recipe stays under the budget over a large repository',
       assert.ok(out, `${prompt}: no output`);
       assertCapped(out.hookSpecificOutput.additionalContext, prompt);
     }
+    const analyze = runGraphInject({ prompt: '/arckit:analyze 002', cwd: root }).hookSpecificOutput.additionalContext;
+    assert.match(analyze, /Grep the REQ or PRIN files named in Scan Parameters, or the risk register \(Glob projects\/002-programme-with-a-long-descriptive-name-2\/ARC-\*-RISK-\*\)/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -334,11 +409,52 @@ test('a shortened health report points at docs/health.json for every finding', (
   try {
     const ctx = runGraphInject({ prompt: '/arckit:health', cwd: root }).hookSpecificOutput.additionalContext;
     assert.match(ctx, /Every finding, including those left out here, is in docs\/health\.json/);
-    const first = ctx.indexOf('#### PROJECT:');
-    const findings = ctx.slice(first).match(/^\[(HIGH|MEDIUM|LOW)\]/gm);
     const rank = { '[HIGH]': 0, '[MEDIUM]': 1, '[LOW]': 2 };
-    const order = findings.map(f => rank[f]);
-    assert.deepEqual(order, [...order].sort((a, b) => a - b), 'HIGH findings come first');
+    for (const block of ctx.split('#### PROJECT:').slice(1)) {
+      const order = (block.match(/^\[(HIGH|MEDIUM|LOW)\]/gm) || []).map(f => rank[f]);
+      assert.deepEqual(order, [...order].sort((a, b) => a - b), 'HIGH findings come first in each project');
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a later project's HIGH findings outrank an earlier project's MEDIUM and LOW ones", () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-health-tiers-'));
+  const doc = (id, type, status, review) => `# ${type}
+
+| Field | Value |
+|---|---|
+| **Document ID** | ${id} |
+| **Document Type** | ${type} |
+| **Status** | ${status} |
+| **Version** | 1.0 |
+| **Created Date** | 2025-01-10 |
+| **Last Modified** | 2025-02-01 |
+| **Next Review Date** | ${review} |
+`;
+  try {
+    // 001: 150 stale drafts (MEDIUM each) and one version drift (LOW).
+    const first = join(root, 'projects', '001-busy');
+    mkdirSync(join(first, 'diagrams'), { recursive: true });
+    for (let i = 1; i <= 150; i++) {
+      const id = `ARC-001-DIAG-${String(i).padStart(3, '0')}-v1.0`;
+      writeFileSync(join(first, 'diagrams', `${id}.md`), doc(id, 'DIAG', 'DRAFT', '2099-01-01'));
+    }
+    // 005: three approved documents past their review date (HIGH each).
+    const fifth = join(root, 'projects', '005-overdue');
+    mkdirSync(fifth, { recursive: true });
+    for (const type of ['REQ', 'STKE', 'RISK']) {
+      writeFileSync(join(fifth, `ARC-005-${type}-v1.0.md`), doc(`ARC-005-${type}-v1.0`, type, 'APPROVED', '2025-06-01'));
+    }
+
+    const ctx = runGraphInject({ prompt: '/arckit:health', cwd: root }).hookSpecificOutput.additionalContext;
+    assertCapped(ctx, 'health');
+    const fifthBlock = ctx.slice(ctx.indexOf('#### PROJECT: 005-overdue'));
+    assert.ok(ctx.includes('#### PROJECT: 005-overdue'), "005's heading is kept");
+    assert.equal((fifthBlock.match(/^\[HIGH\] REVIEW-OVERDUE: ARC-005-/gm) || []).length, 3, "all three of 005's HIGH findings are kept");
+    assert.ok((ctx.match(/^\[MEDIUM\] STALE-DRAFT: diagrams\/ARC-001-/gm) || []).length < 150, "001's MEDIUM findings are cut instead");
+    assert.match(ctx, /Left out: MEDIUM findings for 001-busy \(\d+ of 150 findings\)/);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -359,6 +475,9 @@ test('a shortened search index puts the best matches for the query first', () =>
     const ctx = runGraphInject({ prompt: '/arckit:search penetration', cwd: root }).hookSpecificOutput.additionalContext;
     const firstRecord = ctx.split('\n').find(l => l.startsWith('{"relPath"'));
     assert.match(firstRecord, /"docType":"HLDR"/, 'the review that mentions the term comes first');
+    assert.doesNotMatch(firstRecord, /"controlFields"/);
+    assert.match(ctx, /The records are already ranked by the command's scoring .* keep this order rather than scoring again/);
+    assert.doesNotMatch(ctx, /^- Score results:/m, 'no instruction to score fields the records no longer carry');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -169,10 +169,12 @@ function renderFull(repoRoot, arckitVersion, projects, policies) {
 }
 
 /**
- * The inventory shortened to `budget`. Every project keeps one summary line
- * with its counts; lists are filled most recently changed project first:
+ * The inventory shortened to `budget`. Each project gets one summary line
+ * with its counts, most recently changed project first, until they stop
+ * fitting. Lists are then filled most recently changed project first:
  * artifacts, then new external documents, then global policies, then vendors,
- * tech notes and the other external documents.
+ * tech notes and the other external documents. A list appears only under its
+ * own project's summary line. The page stays in name order.
  */
 function renderBudgeted(repoRoot, arckitVersion, projects, policies, budget) {
   const head = [
@@ -181,7 +183,7 @@ function renderBudgeted(repoRoot, arckitVersion, projects, policies, budget) {
     '## ArcKit Project Context (auto-detected by hook)\n',
     `Repository: ${sanitizeContextValue(repoRoot)}`,
     `ArcKit Version: ${sanitizeContextValue(arckitVersion)}\n`,
-    `**${projects.length} project(s) found.** Each is at projects/<name>/ in the repository. The inventory is too long to list in full, so the most recently changed projects are listed first.\n`,
+    `**${projects.length} project(s) found.** The inventory is too long to show in full, so summaries and lists are kept for the most recently changed projects first. The Path and Project ID lines are left out: each project is at projects/<name>/ in the repository, and its Project ID is the three-digit number its name starts with.\n`,
   ];
 
   const recency = new Map(
@@ -201,9 +203,10 @@ function renderBudgeted(repoRoot, arckitVersion, projects, policies, budget) {
     if (p.techNotes.length > 0) counts.push(`${p.techNotes.length} tech notes`);
     if (p.external.length > 0) counts.push(`${p.external.length} external documents${newExternal.length > 0 ? ` (${newExternal.length} NEW)` : ''}`);
 
-    sections.push({ keep: true, title: `${name} (whole project)`, open: [`### ${name}: ${counts.join(', ')}`] });
+    const summary = { keep: true, priority: rank, title: `${name} (whole project)`, open: [`### ${name}: ${counts.join(', ')}`] };
+    sections.push(summary);
     const list = (title, label, items, priority) => {
-      if (items.length > 0) sections.push({ title: `${name} ${title}`, unit: 'files', open: [label], items, priority });
+      if (items.length > 0) sections.push({ title: `${name} ${title}`, unit: 'files', open: [label], items, priority, needs: summary });
     };
     list('artifacts', '- **Artifacts**:', p.artifacts, rank);
     list('new external documents', '- **New external documents** in `external/`:', newExternal, n + rank);

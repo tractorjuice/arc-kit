@@ -449,7 +449,16 @@ function formatSearch(graph, prompt) {
     innerOpen: ['```json'],
     sections: [{ title: 'search index', unit: 'artifacts', items }],
     innerClose: ['```'],
-    tail: instructions,
+    // The shortened records leave out control fields and the filename and
+    // trim the preview, so Claude can't score them as the full index allows.
+    tail: [
+      '',
+      '### Instructions',
+      '- Parse the query for keywords, --type=XXX, --project=NNN, --id=XX-NNN filters',
+      `- The records are already ranked by the command's scoring (title match=10, control fields=5, preview=3, filename=2), worked out from the full records. The lines above leave out control fields and the filename (it is the end of relPath) and trim previews to ${SEARCH_PREVIEW_SHORT} characters, so keep this order rather than scoring again`,
+      '- Output ranked table with top result preview',
+      '- If no results, suggest broadening the search',
+    ],
     rest: "To search the artifacts left out, Grep projects/ for the query's terms and IDs; for those artifacts this replaces the command's rule against scanning directories.",
   });
 }
@@ -1268,7 +1277,7 @@ function formatAnalyzeProject(projectName, graph, arckitVersion) {
       '',
       'Passes A, C, K need zero file reads — hook data is sufficient. Passes B, D, E, F, G, H, I, J may need surgical Grep reads for specific evidence sections only.',
     ],
-    rest: 'Rule 1 and "zero file reads" cover only the rows shown: for anything left out, make targeted reads under Rule 2, for example Grep the REQ, RISK or PRIN files named in Scan Parameters for the IDs you need.',
+    rest: `Rule 1 and "zero file reads" cover only the rows shown: for anything left out, make targeted reads under Rule 2, for example Grep the REQ or PRIN files named in Scan Parameters, or the risk register (Glob projects/${inline(projectName)}/ARC-*-RISK-*), for the IDs you need.`,
   });
 }
 
@@ -1696,22 +1705,34 @@ function formatHealth(graph, prompt, repoRoot) {
   }
   lines.push('');
 
-  // One section per project, HIGH findings first within each. When the scan
-  // is too long for one hook, docs/health.json still holds every finding.
-  const severityRank = f => -(SEVERITY_ORDER[f.severity] || 0);
-  const sections = projectResults.map(pr => {
-    const open = [`#### PROJECT: ${inline(pr.projectId)}`, `Artifacts scanned: ${pr.artifactCount}`, ''];
-    if (pr.findings.length === 0) return section(`findings for ${inline(pr.projectId)}`, 'findings', [...open, 'No issues found.'], []);
-    const items = pr.findings
-      .map((f, i) => ({ f, i }))
-      .sort((a, b) => severityRank(a.f) - severityRank(b.f) || a.i - b.i)
-      .map(({ f }) => [
-        `[${f.severity}] ${f.rule}: ${inline(f.file)}`,
-        ...f.message.split('\n').map(msgLine => `  ${neutralize(msgLine)}`),
-        `  Action: ${f.action}`,
-      ].join('\n'));
-    return section(`findings for ${inline(pr.projectId)}`, 'findings', open, items.map(item => `${item}\n`), { close: [] });
-  });
+  // Each project lists its HIGH, then MEDIUM, then LOW findings. When the scan
+  // is too long for one hook, HIGH findings in every project are kept before
+  // any MEDIUM, and MEDIUM before LOW; a project's lower findings appear only
+  // under its own heading. docs/health.json still holds every finding.
+  const renderFinding = f => `${[
+    `[${f.severity}] ${f.rule}: ${inline(f.file)}`,
+    ...f.message.split('\n').map(msgLine => `  ${neutralize(msgLine)}`),
+    `  Action: ${f.action}`,
+  ].join('\n')}\n`;
+  const sections = [];
+  for (const pr of projectResults) {
+    const name = inline(pr.projectId);
+    const open = [`#### PROJECT: ${name}`, `Artifacts scanned: ${pr.artifactCount}`, ''];
+    if (pr.findings.length === 0) {
+      sections.push(section(`${name} (no issues)`, '', [...open, 'No issues found.'], [], { priority: 3 }));
+      continue;
+    }
+    const bySeverity = severity => pr.findings.filter(f => f.severity === severity).map(renderFinding);
+    const [high, medium, low] = ['HIGH', 'MEDIUM', 'LOW'].map(bySeverity);
+    const heading = section(`HIGH findings for ${name}`, 'findings', open, high, {
+      close: [],
+      priority: high.length > 0 ? 0 : medium.length > 0 ? 1 : 2,
+      leftOut: `all ${pr.findings.length} findings for ${name}`,
+    });
+    sections.push(heading);
+    if (medium.length > 0) sections.push(section(`MEDIUM findings for ${name}`, 'findings', [], medium, { close: [], priority: 1, needs: heading }));
+    if (low.length > 0) sections.push(section(`LOW findings for ${name}`, 'findings', [], low, { close: [], priority: 2, needs: heading }));
+  }
 
   return fitFenced({
     head: lines,

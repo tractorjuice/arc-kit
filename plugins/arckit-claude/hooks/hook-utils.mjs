@@ -555,13 +555,20 @@ export function shortenedNote(missing, rest = '') {
  * change. Otherwise sections are filled one item at a time, highest value
  * first, and a closing line says what was left out and how to get it.
  *
- * Each section is `{ title, unit, open, items, close, priority, keep }`:
+ * Each section is `{ title, unit, open, items, close, priority, keep, needs }`:
  *   - `open` and `close` frame the items (a heading, a table header, a code
  *     fence) and appear only when the section does;
- *   - `keep: true` sections are placed first, whole or not at all;
+ *   - `keep: true` sections are placed first, whole or not at all, in
+ *     ascending `priority`; the first that can't fit and every keep section
+ *     after it are left out;
  *   - the others are filled in ascending `priority` (default 0), ties in
  *     the order given. The first one that can't fit is cut short, and every
- *     section after it is left out, so the order is the order of value.
+ *     section after it is left out, so the order is the order of value;
+ *   - `needs` names another section (the object) that must be kept for this
+ *     one to appear, such as the heading a list sits under. Without it the
+ *     section is skipped, and isn't named in the note on its own;
+ *   - `leftOut`, if given, is how the note names the section when none of it
+ *     is kept (so a heading can speak for the sections that need it).
  * Output always keeps the order given; only what is filled first changes.
  * `head` and `tail` are always kept: put fences and instructions there.
  *
@@ -579,22 +586,22 @@ export function fitHookContext({ head = [], sections = [], tail = [], rest = '',
 
   let room = budget - linesCost(head) - linesCost(tail) - NOTE_MAX - 2;
   const kept = sections.map(() => null);
-
-  sections.forEach((s, i) => {
-    if (!s.keep) return;
-    const cost = linesCost(sectionLines(s));
-    if (cost <= room) {
-      kept[i] = (s.items || []).length;
-      room -= cost;
-    }
-  });
-
-  const order = sections
+  const byPriority = keep => sections
     .map((s, i) => i)
-    .filter(i => !sections[i].keep)
+    .filter(i => Boolean(sections[i].keep) === keep)
     .sort((a, b) => (sections[a].priority || 0) - (sections[b].priority || 0) || a - b);
-  for (const i of order) {
+  const blocked = s => Boolean(s.needs) && kept[sections.indexOf(s.needs)] === null;
+
+  for (const i of byPriority(true)) {
+    const cost = linesCost(sectionLines(sections[i]));
+    if (blocked(sections[i]) || cost > room) break;
+    kept[i] = (sections[i].items || []).length;
+    room -= cost;
+  }
+
+  for (const i of byPriority(false)) {
     const s = sections[i];
+    if (blocked(s)) continue;
     const items = s.items || [];
     const frame = linesCost([...(s.open || []), ...(s.close || [])]);
     const first = items.length > 0 ? String(items[0]).length + 1 : 0;
@@ -617,7 +624,10 @@ export function fitHookContext({ head = [], sections = [], tail = [], rest = '',
     const items = s.items || [];
     const unit = s.unit ? ` ${s.unit}` : '';
     if (kept[i] === null) {
-      if (s.title && (items.length > 0 || (s.open || []).length > 0)) {
+      if (blocked(s)) return; // named through the section it needs
+      if (s.leftOut) {
+        missing.push(s.leftOut);
+      } else if (s.title && (items.length > 0 || (s.open || []).length > 0)) {
         missing.push(items.length > 0 ? `${s.title} (all ${items.length}${unit})` : s.title);
       }
       return;
