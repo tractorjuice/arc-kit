@@ -83,6 +83,7 @@ const TOOL_MAP = {
   write_file: 'Write',
   edit_file: 'Edit',
 };
+const CLI_TOOLS = new Set(['write_file', 'edit_file']);
 
 const asString = (v) => (typeof v === 'string' ? v : '');
 
@@ -113,10 +114,18 @@ export function toClaudeInput(payload, eventName) {
   // /private/tmp/x/... are the same place, and the gates compare paths as text.
   // The agent's working directory comes after the workspaces.
   const listed = Array.isArray(payload.workspacePaths) ? payload.workspacePaths : [];
-  const workspaces = [...new Set([...listed, payload.cwd]
+  const agentCwd = typeof payload.cwd === 'string' && isAbsolute(payload.cwd) ? payload.cwd : '';
+  const workspaces = [...new Set([...listed, agentCwd]
     .filter((p) => typeof p === 'string' && p && isDirectory(p))
     .map(canonical))];
-  const filePath = canonical(isAbsolute(target) ? target : resolve(workspaces[0] || process.cwd(), target));
+  // A relative path must be read from the folder the tool itself reads it
+  // from, or the gates check one file while another is written. The CLI reads
+  // its Path from the agent's working directory; the IDE's TargetFile is read
+  // from the first workspace, as before.
+  const base = CLI_TOOLS.has(call.name)
+    ? agentCwd || workspaces[0] || process.cwd()
+    : workspaces[0] || process.cwd();
+  const filePath = canonical(isAbsolute(target) ? target : resolve(base, target));
   // The workspace the file is in, or the first one, or the nearest folder above the file that exists.
   let cwd = workspaces.find((w) => filePath.startsWith(w + '/')) || workspaces[0] || dirname(filePath);
   while (!isDirectory(cwd) && dirname(cwd) !== cwd) cwd = dirname(cwd);

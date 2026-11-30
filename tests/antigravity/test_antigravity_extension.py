@@ -488,6 +488,40 @@ def test_a_relative_cli_path_is_read_against_the_agents_working_directory(worksp
     assert str(workspace.resolve() / "projects" / "001-demo" / "decisions" / "ARC-001-ADR-001-v1.0.md") in verdict["reason"]
 
 
+@pytest.fixture
+def other_folder(tmp_path_factory):
+    """A second ArcKit folder, for an agent whose working directory isn't the first workspace."""
+    folder = tmp_path_factory.mktemp("agent-cwd")
+    (folder / "projects" / "001-demo").mkdir(parents=True)
+    (folder / ".arckit").mkdir()
+    subprocess.run(["git", "init", "-q", str(folder)], check=True)
+    return folder
+
+
+RELATIVE_ADR = "projects/001-demo/ARC-001-ADR-v1.0.md"
+CORRECTED_ADR = ("projects", "001-demo", "decisions", "ARC-001-ADR-001-v1.0.md")
+
+
+@needs_node
+def test_a_relative_cli_path_is_read_from_cwd_when_it_differs_from_the_first_workspace(workspace, other_folder):
+    """The CLI reads a relative Path from its working directory, so the gates must check that file, not one in the workspace."""
+    payload = json.dumps({"toolCall": {"name": CLI_WRITE, "args": {"Path": RELATIVE_ADR, "Content": "# x"}},
+                          "workspacePaths": [str(workspace)], "cwd": str(other_folder), "hookEventName": "PreToolUse"})
+    verdict = run_hook(ALL_GATES, payload)
+    assert verdict["decision"] == "deny"
+    assert str(other_folder.resolve().joinpath(*CORRECTED_ADR)) in verdict["reason"]
+    assert str(workspace.resolve()) not in verdict["reason"]
+
+
+@needs_node
+def test_a_relative_ide_target_is_still_read_from_the_first_workspace(workspace, other_folder):
+    payload = json.dumps({"toolCall": {"name": IDE_WRITE, "args": {"TargetFile": RELATIVE_ADR, "CodeContent": "# x"}},
+                          "workspacePaths": [str(workspace)], "cwd": str(other_folder), "hookEventName": "PreToolUse"})
+    verdict = run_hook(ALL_GATES, payload)
+    assert verdict["decision"] == "deny"
+    assert str(workspace.resolve().joinpath(*CORRECTED_ADR)) in verdict["reason"]
+
+
 @needs_node
 def test_a_call_that_names_two_different_files_is_stopped(workspace):
     payload = cli_call(workspace, CLI_WRITE, {"Path": str(workspace / ".env"), "TargetFile": str(workspace / "notes.md"), "Content": "A=1"})
