@@ -18,10 +18,19 @@
  * builder as `arckit-context.mjs` and `inject-agent-context.mjs`. No
  * new marker-file convention; the filesystem is the source of truth.
  *
+ * The builder keeps the context under Claude Code's 10,000-character
+ * limit. Over it, Claude Code would pass Claude only a file path and a
+ * 2,000-character preview, so this hook would do nothing in exactly the
+ * large repositories it exists for.
+ *
  * Hook Type:  PostCompact (Claude Code v2.1.76+; current ArcKit floor v2.1.319)
  * Input:      JSON hook input (no fields used)
  * Output:     JSON with hookSpecificOutput.additionalContext when a
  *             projects/ directory exists; empty object otherwise.
+ *
+ * No process.exit() after writing: on macOS a pipe takes about 8 KB at
+ * once, and exiting straight after console.log drops the rest, leaving
+ * Claude Code half a JSON object.
  */
 
 import { findRepoRoot, parseHookInput } from './hook-utils.mjs';
@@ -30,22 +39,8 @@ import { buildProjectContext } from './project-context-builder.mjs';
 const data = parseHookInput();
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
+const contextText = repoRoot ? buildProjectContext(repoRoot) : null;
 
-if (!repoRoot) {
-  console.log(JSON.stringify({}));
-  process.exit(0);
-}
-
-const contextText = buildProjectContext(repoRoot);
-if (!contextText) {
-  console.log(JSON.stringify({}));
-  process.exit(0);
-}
-
-console.log(JSON.stringify({
-  hookSpecificOutput: {
-    hookEventName: 'PostCompact',
-    additionalContext: contextText,
-  },
-}));
-process.exit(0);
+console.log(JSON.stringify(contextText
+  ? { hookSpecificOutput: { hookEventName: 'PostCompact', additionalContext: contextText } }
+  : {}));
