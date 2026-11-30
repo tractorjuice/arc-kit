@@ -585,8 +585,8 @@ export function shortenedNote(missing, rest = '') {
  *   - `open` and `close` frame the items (a heading, a table header, a code
  *     fence) and appear only when the section does;
  *   - `keep: true` sections are placed first, whole or not at all, in
- *     ascending `priority`; the first that can't fit and every keep section
- *     after it are left out;
+ *     ascending `priority`, within `keepShare` of the room; the first that
+ *     can't fit and every keep section after it are left out;
  *   - the others are filled in ascending `priority` (default 0), ties in
  *     the order given. The first one that can't fit is cut short, and every
  *     section after it is left out, so the order is the order of value;
@@ -604,9 +604,11 @@ export function shortenedNote(missing, rest = '') {
  * @param {string[]} [parts.tail]
  * @param {string} [parts.rest]    How to get what was left out.
  * @param {number} [parts.budget]  Characters to stay within.
+ * @param {number} [parts.keepShare]  The most of the room, after head, tail
+ *   and note, that keep sections may take (default 1, all of it).
  * @returns {string}
  */
-export function fitHookContext({ head = [], sections = [], tail = [], rest = '', budget = HOOK_CONTEXT_BUDGET } = {}) {
+export function fitHookContext({ head = [], sections = [], tail = [], rest = '', budget = HOOK_CONTEXT_BUDGET, keepShare = 1 } = {}) {
   const full = [...head, ...sections.flatMap(sectionLines), ...tail].join('\n');
   if (full.length <= budget) return full;
 
@@ -618,10 +620,14 @@ export function fitHookContext({ head = [], sections = [], tail = [], rest = '',
     .sort((a, b) => (sections[a].priority || 0) - (sections[b].priority || 0) || a - b);
   const blocked = s => Boolean(s.needs) && kept[sections.indexOf(s.needs)] === null;
 
+  // Keep sections may use only `keepShare` of the room, so a long run of
+  // them (one summary line per project) can't leave the rest nothing.
+  let keepRoom = Math.floor(room * keepShare);
   for (const i of byPriority(true)) {
     const cost = linesCost(sectionLines(sections[i]));
-    if (blocked(sections[i]) || cost > room) break;
+    if (blocked(sections[i]) || cost > keepRoom) break;
     kept[i] = (sections[i].items || []).length;
+    keepRoom -= cost;
     room -= cost;
   }
 

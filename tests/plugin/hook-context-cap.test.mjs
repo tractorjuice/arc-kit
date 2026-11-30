@@ -185,6 +185,16 @@ test('fitHookContext keeps keep sections in priority order and never shows a sec
   assert.match(text, /Left out: old; short\./, 'lists without their heading are named through it');
 });
 
+test('fitHookContext keeps room for other sections when keepShare limits the keep sections', () => {
+  const summaries = Array.from({ length: 200 }, (_, i) => ({ keep: true, priority: i, title: `p${i}`, open: [`### p${i} ${'s'.repeat(40)}`] }));
+  const list = { title: 'newest list', unit: 'files', open: ['- **List**:'], items: ['  - a', '  - b'], needs: summaries[0] };
+  const parts = { head: ['HEAD'], sections: [list, ...summaries], tail: ['TAIL'], budget: 4000 };
+  const text = fitHookContext({ ...parts, keepShare: 0.6 });
+  assert.ok(text.length <= 4000, String(text.length));
+  assert.ok(text.includes('- **List**:\n  - a\n  - b'), 'with a share, the list keeps its room');
+  assert.ok(text.includes('### p0 '), 'and its heading is kept');
+});
+
 test('fitHookContext stays within budget even when head and tail alone are too long', () => {
   const text = fitHookContext({ head: ['h'.repeat(5000)], tail: ['t'.repeat(5000)], rest: 'Narrow the query.' });
   assert.ok(text.length <= HOOK_CONTEXT_BUDGET, String(text.length));
@@ -342,6 +352,12 @@ test('with about 100 projects the newest summaries win and no list appears witho
       if (external) assert.equal(String(external[1]).padStart(3, '0'), heading, `programme ${external[1]}'s file listed under project ${heading}`);
     }
     assert.ok(listed > 0, 'some artifact lists are kept');
+    // Summaries take at most 60% of the room, so the newest project's own
+    // list is kept however long the repository path is.
+    const lines = context.split('\n');
+    const newest = lines.findIndex(l => l.startsWith('### 100-programme-with-a-long-descriptive-name-100:'));
+    assert.equal(lines[newest + 1], '- **Artifacts**:', 'the newest project keeps its artifact list');
+    assert.ok(lines.slice(newest + 2, newest + 7).some(l => l.includes('`ARC-100-REQ-v1.0.md`')));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
