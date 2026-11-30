@@ -493,6 +493,181 @@ export function emitUpdatedToolOutput(text) {
   writeSync(1, JSON.stringify(payload));
 }
 
+// ── Hook Context Budget ──
+//
+// Claude Code caps a hook's additionalContext, systemMessage and
+// initialUserMessage strings, and its plain stdout, at 10,000 characters each.
+// Over that, it saves the text to a file in the session directory and passes
+// Claude only the path and the first 2,000 characters. Nothing raises the cap
+// and Claude isn't asked to read the file, so a hook that goes over silently
+// loses most of what it injects. https://code.claude.com/docs/en/hooks
+
+/** Claude Code's limit on one hook context string, in characters. */
+export const HOOK_CONTEXT_LIMIT = 10000;
+
+/** What ArcKit hooks aim for, leaving headroom under HOOK_CONTEXT_LIMIT. */
+export const HOOK_CONTEXT_BUDGET = 9500;
+
+/** Room kept for the closing note when context is shortened. */
+const NOTE_MAX = 600;
+
+function linesCost(lines) {
+  let n = 0;
+  for (const line of lines) n += String(line).length + 1;
+  return n;
+}
+
+function sectionLines(s) {
+  return [...(s.open || []), ...(s.items || []), ...(s.close || [])];
+}
+
+/**
+ * The closing line of a shortened context: what was left out and how to get
+ * it. Kept on one line and under NOTE_MAX characters.
+ *
+ * @param {string[]} missing  Descriptions of what was left out.
+ * @param {string} rest       How to get what was left out.
+ * @returns {string}
+ */
+export function shortenedNote(missing, rest = '') {
+  const lead = "**Shortened:** this hook output was cut to stay under Claude Code's 10,000-character limit on hook context.";
+  const how = String(rest || '').replace(/\s*\n\s*/g, ' ').trim();
+  const build = (shown, more) => {
+    const parts = [...shown];
+    if (more > 0) parts.push(`and ${more} more`);
+    const left = parts.length > 0 ? ` Left out: ${parts.join('; ')}.` : '';
+    return `${lead}${left}${how ? ` ${how}` : ''}`;
+  };
+  let shown = missing.length;
+  let note = build(missing, 0);
+  while (note.length > NOTE_MAX && shown > 0) {
+    shown--;
+    note = build(missing.slice(0, shown), missing.length - shown);
+  }
+  return note.length > NOTE_MAX ? `${note.slice(0, NOTE_MAX - 3)}...` : note;
+}
+
+/**
+ * Join a hook's context so it stays under Claude Code's limit.
+ *
+ * When everything fits in `budget`, the result is exactly `head`, every
+ * section and `tail` joined with newlines, so small repositories see no
+ * change. Otherwise sections are filled one item at a time, highest value
+ * first, and a closing line says what was left out and how to get it.
+ *
+ * Each section is `{ title, unit, open, items, close, priority, keep }`:
+ *   - `open` and `close` frame the items (a heading, a table header, a code
+ *     fence) and appear only when the section does;
+ *   - `keep: true` sections are placed first, whole or not at all;
+ *   - the others are filled in ascending `priority` (default 0), ties in
+ *     the order given. The first one that can't fit is cut short, and every
+ *     section after it is left out, so the order is the order of value.
+ * Output always keeps the order given; only what is filled first changes.
+ * `head` and `tail` are always kept: put fences and instructions there.
+ *
+ * @param {object} parts
+ * @param {string[]} [parts.head]
+ * @param {object[]} [parts.sections]
+ * @param {string[]} [parts.tail]
+ * @param {string} [parts.rest]    How to get what was left out.
+ * @param {number} [parts.budget]  Characters to stay within.
+ * @returns {string}
+ */
+export function fitHookContext({ head = [], sections = [], tail = [], rest = '', budget = HOOK_CONTEXT_BUDGET } = {}) {
+  const full = [...head, ...sections.flatMap(sectionLines), ...tail].join('\n');
+  if (full.length <= budget) return full;
+
+  let room = budget - linesCost(head) - linesCost(tail) - NOTE_MAX - 2;
+  const kept = sections.map(() => null);
+
+  sections.forEach((s, i) => {
+    if (!s.keep) return;
+    const cost = linesCost(sectionLines(s));
+    if (cost <= room) {
+      kept[i] = (s.items || []).length;
+      room -= cost;
+    }
+  });
+
+  const order = sections
+    .map((s, i) => i)
+    .filter(i => !sections[i].keep)
+    .sort((a, b) => (sections[a].priority || 0) - (sections[b].priority || 0) || a - b);
+  for (const i of order) {
+    const s = sections[i];
+    const items = s.items || [];
+    const frame = linesCost([...(s.open || []), ...(s.close || [])]);
+    const first = items.length > 0 ? String(items[0]).length + 1 : 0;
+    if (frame + first > room) break;
+    room -= frame;
+    let n = 0;
+    for (const item of items) {
+      const cost = String(item).length + 1;
+      if (cost > room) break;
+      room -= cost;
+      n++;
+    }
+    kept[i] = n;
+    if (n < items.length) break;
+  }
+
+  const out = [...head];
+  const missing = [];
+  sections.forEach((s, i) => {
+    const items = s.items || [];
+    const unit = s.unit ? ` ${s.unit}` : '';
+    if (kept[i] === null) {
+      if (s.title && (items.length > 0 || (s.open || []).length > 0)) {
+        missing.push(items.length > 0 ? `${s.title} (all ${items.length}${unit})` : s.title);
+      }
+      return;
+    }
+    out.push(...(s.open || []), ...items.slice(0, kept[i]), ...(s.close || []));
+    if (kept[i] < items.length && s.title) {
+      missing.push(`${s.title} (${items.length - kept[i]} of ${items.length}${unit})`);
+    }
+  });
+  out.push(...tail);
+
+  // A blank line first, so Markdown doesn't fold the note into a list above.
+  const note = shortenedNote(missing, rest);
+  let text = `${out.join('\n')}\n\n${note}`;
+  // Last resort: `head` and `tail` alone were too long. Cut, keep the note.
+  if (text.length > budget) text = `${text.slice(0, budget - note.length - 2)}\n\n${note}`;
+  return text;
+}
+
+/**
+ * Fit several independent blocks (one per project) into one budget. When all
+ * of them fit they are joined unchanged; otherwise each block gets an equal
+ * share, no less than `minShare`, and blocks that can't have one are named in
+ * a closing note.
+ *
+ * @param {Array<{name: string, parts: object}>} blocks  `parts` as for fitHookContext.
+ * @param {object} opts
+ * @param {string} [opts.separator]
+ * @param {string} [opts.rest]      How to get the blocks left out.
+ * @param {number} [opts.minShare]
+ * @param {number} [opts.budget]
+ * @returns {string}
+ */
+export function fitHookBlocks(blocks, { separator = '\n\n---\n\n', rest = '', minShare = 3000, budget = HOOK_CONTEXT_BUDGET } = {}) {
+  if (blocks.length === 1) return fitHookContext({ ...blocks[0].parts, budget });
+  const whole = blocks.map(b => fitHookContext({ ...b.parts, budget: Infinity })).join(separator);
+  if (whole.length <= budget) return whole;
+
+  const shareOf = count => Math.floor((budget - separator.length * (count - 1)) / count);
+  if (shareOf(blocks.length) >= minShare) {
+    return blocks.map(b => fitHookContext({ ...b.parts, budget: shareOf(blocks.length) })).join(separator);
+  }
+  const room = budget - NOTE_MAX - 2;
+  const fitting = Math.max(1, Math.floor((room + separator.length) / (minShare + separator.length)));
+  const share = Math.floor((room - separator.length * (fitting - 1)) / fitting);
+  const shown = blocks.slice(0, fitting).map(b => fitHookContext({ ...b.parts, budget: share }));
+  const note = shortenedNote(blocks.slice(fitting).map(b => b.name), rest);
+  return `${shown.join(separator)}\n\n${note}`;
+}
+
 // ── Hook Input ──
 
 /**

@@ -10,6 +10,25 @@ For which rules the hooks enforce in code, which rules are only asked of the mod
 
 The shared external directory walker follows a project's `external/` folder when that folder is itself a symbolic link, but no links inside it. It visits directories at most 16 levels deep and scans at most 2,000 entries per external root. These limits also apply to the FileChanged hook's watched directories. Deeper or later entries are omitted from the inventory and watch list.
 
+## Hook Context Size Limit
+
+Claude Code caps a hook's `additionalContext`, `systemMessage` and `initialUserMessage` strings, and its plain stdout, at 10,000 characters each ([hooks reference](https://code.claude.com/docs/en/hooks), read 30 November 2026). Over the cap, Claude Code saves the text to a file in the session directory. Claude gets only the file path and the first 2,000 characters. No setting or environment variable raises the cap, and Claude Code doesn't ask Claude to read the file. So a hook that goes over loses most of what it says, and nothing tells Claude.
+
+ArcKit's hooks that inject repository-sized context stay under 9,500 characters, which leaves headroom. `fitHookContext` in `hook-utils.mjs` does the work. When everything fits, the output is unchanged. When it doesn't, the hook keeps the most useful parts first, closes any untrusted-data block and code fence, and ends with one line starting **Shortened:**. That line names what was left out and says how to get it.
+
+- **Project context** (`project-context-builder.mjs`, used by `arckit-context.mjs` on UserPromptSubmit, `inject-agent-context.mjs` on SubagentStart, `postcompact-rehydrate.mjs` on PostCompact and `external-context-watch.mjs` on FileChanged). Every project keeps one line with its counts. The most recently changed projects keep their full lists: artefacts first, then new external documents and global policies, then vendors, tech notes and older external documents. The note says to list the project's folder. `external-context-watch.mjs` gives the builder only what its own header leaves. Without this, PostCompact rehydration did nothing in exactly the large repositories it exists for.
+- **`/arckit:search`** (`graph-inject.mjs`). The index becomes one shorter record per line, best matches for the query first, scored the way the command scores. The note says to Grep `projects/` for the rest.
+- **`/arckit:impact`**. The hook does the reverse traversal from the query itself and lists the documents it reaches in order, each with its `depth` and the `via` documents it was reached through. The rest of the graph follows if there is room.
+- **`/arckit:analyze` and `/arckit:traceability`**. Summaries and coverage come first, then the artefact and requirement tables, then the detail tables. The note tells the command that its rules against re-reading files don't cover what was left out. `/arckit:analyze all projects` shares the budget between projects and names any it couldn't fit.
+- **`/arckit:health`**. HIGH findings come first in each project. `docs/health.json` still holds every finding, and the note points there.
+- **`/arckit:navigator` and `/arckit:graph-report`**. Long lists and per-project rows are cut, and the note names the command that shows the rest.
+
+Measured on 30 November 2026 on the five largest public test repositories, `graph-inject.mjs` produced up to 316,902 characters for `/arckit:search` and 159,696 for `/arckit:impact`, and the project context reached 13,784. All of these now stay under 9,500. `tests/plugin/hook-context-cap.test.mjs` runs each hook over a large generated repository and checks the budget, the closed fences and the closing note.
+
+Three hooks can't go over and are unchanged. `arckit-session.mjs` caps each of its two lists at 4,000 characters, so it peaks at about 9,100. `notify-stale-artifacts.mjs` and the `session-learner.mjs` nudge print one line each. The Codex extension keeps its own copies of these hooks in `extensions/arckit-codex/hooks/`, and they are unchanged.
+
+A hook that prints more than about 8 KB must not call `process.exit()` straight after `console.log`. On macOS a pipe takes about 8 KB at once, and exiting drops the rest, so Claude Code gets half a JSON object. `postcompact-rehydrate.mjs`, `inject-agent-context.mjs` and `kimi-hook-adapter.mjs` did this. They now let Node exit on its own.
+
 ## `args:` Exec Form (v2.1.139+)
 
 All entries use the **exec form** of the command field — `command` is the executable name and `args: string[]` is the argument list, no shell involved:
