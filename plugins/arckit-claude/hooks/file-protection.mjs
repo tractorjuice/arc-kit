@@ -5,7 +5,8 @@
  *
  * Hook Type: PreToolUse
  * Matcher: Edit|Write (plus NotebookEdit)
- * Blocking is via JSON {"decision": "block"} on stdout.
+ * Blocks with a PreToolUse deny on stdout
+ * ({"hookSpecificOutput": {"permissionDecision": "deny", ...}}).
  * Exit code is always 0.
  *
  * The target is checked twice: as requested and with symlinks resolved, so a
@@ -15,7 +16,7 @@
 import { existsSync, lstatSync, readlinkSync, realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseHookInput } from './hook-utils.mjs';
+import { parseHookInput, preToolUseDeny } from './hook-utils.mjs';
 
 // Environment files: `.env` and every `.env.*` variant, except placeholders
 // that are meant to be committed without real values.
@@ -252,11 +253,9 @@ if (!isBlocked && resolvedPath !== requestedPath) {
 
 if (isBlocked) {
   const target = resolvedPath !== requestedPath ? `\nResolves to: ${resolvedPath}` : '';
-  const output = {
-    decision: 'block',
-    reason: `Protected: ${reason}\nFile: ${filePath}${target}\nEdit manually outside Claude Code, or add an exception in file-protection.mjs.`,
-  };
-  console.log(JSON.stringify(output));
+  console.log(JSON.stringify(preToolUseDeny(
+    `Protected: ${reason}\nFile: ${filePath}${target}\nEdit manually outside Claude Code, or add an exception in file-protection.mjs.`,
+  )));
   process.exit(0);
 }
 

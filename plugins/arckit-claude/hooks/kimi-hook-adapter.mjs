@@ -7,8 +7,9 @@
  * blocks on exit 2 (stderr becomes the reason) or a
  * `hookSpecificOutput.permissionDecision: "deny"` payload. ArcKit's hooks were
  * written for Claude, which instead reads structured stdout JSON
- * (`decision: "block"`, `hookSpecificOutput.additionalContext`, `updatedInput`,
- * `updatedToolOutput`, `permissionDecision`).
+ * (`hookSpecificOutput.permissionDecision` on PreToolUse, top-level
+ * `decision: "block"` on UserPromptSubmit, `hookSpecificOutput.additionalContext`,
+ * `updatedInput`, `updatedToolOutput`). `translate()` reads both block forms.
  *
  * This wrapper lets the UNMODIFIED Claude hooks run under Kimi. Kimi invokes:
  *

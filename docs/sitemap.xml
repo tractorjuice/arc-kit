@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
         <loc>https://arckit.org/</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-11-30</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
     </url>
@@ -26,7 +26,7 @@
     </url>
     <url>
         <loc>https://arckit.org/articles.html</loc>
-        <lastmod>2026-11-22</lastmod>
+        <lastmod>2026-11-30</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -80,7 +80,7 @@
     </url>
     <url>
         <loc>https://arckit.org/on-github.html</loc>
-        <lastmod>2026-11-16</lastmod>
+        <lastmod>2026-11-30</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.5</priority>
     </url>
@@ -98,7 +98,7 @@
     </url>
     <url>
         <loc>https://arckit.org/certification/index.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-11-30</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -855,7 +855,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/hooks.html</loc>
-        <lastmod>2026-11-19</lastmod>
+        <lastmod>2026-11-30</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -1293,7 +1293,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/security-hooks.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-11-30</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -2128,6 +2128,12 @@
     <url>
         <loc>https://arckit.org/share/2026-11-22-arckit-v6-25-google-antigravity-plugin-agent-skills.html</loc>
         <lastmod>2026-11-22</lastmod>
+        <changefreq>yearly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/share/2026-11-30-arckit-v6-26-allergen-matrix-for-caterers.html</loc>
+        <lastmod>2026-11-30</lastmod>
         <changefreq>yearly</changefreq>
         <priority>0.6</priority>
     </url>
