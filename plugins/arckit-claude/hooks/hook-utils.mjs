@@ -631,10 +631,62 @@ export function fitHookContext({ head = [], sections = [], tail = [], rest = '',
 
   // A blank line first, so Markdown doesn't fold the note into a list above.
   const note = shortenedNote(missing, rest);
-  let text = `${out.join('\n')}\n\n${note}`;
-  // Last resort: `head` and `tail` alone were too long. Cut, keep the note.
-  if (text.length > budget) text = `${text.slice(0, budget - note.length - 2)}\n\n${note}`;
-  return text;
+  const body = out.join('\n');
+  if (body.length + 2 + note.length <= budget) return `${body}\n\n${note}`;
+  // Last resort: `head` and `tail` alone were too long. Cut at a line, close
+  // whatever block or fence the cut leaves open, then add the note outside.
+  return `${cutClosingFrames(body.split('\n'), budget - note.length - 2)}\n\n${note}`;
+}
+
+// A whole line that opens or closes an untrusted-data block, as written by
+// graph-inject.mjs and arckit-session.mjs. A line merely quoting a tag, such
+// as the "> **Untrusted data:** everything between `<...>`" notice, isn't one.
+const UNTRUSTED_OPEN_RE = /^<(untrusted-[a-z]+-data) id="([0-9a-f]+)">$/;
+// A Markdown code fence: up to three spaces, then three or more ` or ~.
+const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+
+/** The frames open after `line`, given those open before it (innermost last). */
+function framesAfter(stack, line) {
+  const top = stack[stack.length - 1];
+  if (top?.fence) {
+    // Inside a code fence only its own closing fence counts.
+    const m = line.match(FENCE_RE);
+    if (m && m[1][0] === top.fence[0] && m[1].length >= top.fence.length && !m[2].trim()) return stack.slice(0, -1);
+    return stack;
+  }
+  if (top?.closer && line === top.closer) return stack.slice(0, -1);
+  const fence = line.match(FENCE_RE);
+  if (fence) return [...stack, { fence: fence[1], closer: fence[1] }];
+  const tag = line.match(UNTRUSTED_OPEN_RE);
+  if (tag) return [...stack, { closer: `</${tag[1]} id="${tag[2]}">` }];
+  return stack;
+}
+
+/**
+ * Keep whole lines from the start while they fit in `max` characters
+ * together with the lines needed to close every untrusted-data block and
+ * code fence still open, then close them. A cut never leaves a frame open,
+ * so nothing after it can read as part of untrusted data.
+ *
+ * @param {string[]} lines
+ * @param {number} max
+ * @returns {string}
+ */
+export function cutClosingFrames(lines, max) {
+  const closing = stack => stack.reduceRight((n, f) => n + f.closer.length + 1, 0);
+  const kept = [];
+  let used = 0;
+  let stack = [];
+  for (const line of lines) {
+    const next = framesAfter(stack, line);
+    const cost = line.length + 1;
+    if (used + cost + closing(next) > max + 1) break;
+    kept.push(line);
+    used += cost;
+    stack = next;
+  }
+  for (let i = stack.length - 1; i >= 0; i--) kept.push(stack[i].closer);
+  return kept.join('\n');
 }
 
 /**
