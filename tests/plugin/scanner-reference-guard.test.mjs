@@ -21,7 +21,7 @@ function scannerBlocks(content) {
     tool_input: { file_path: 'main.tf', content },
   });
   const r = spawnSync('node', [SCANNER], { input, encoding: 'utf-8' });
-  return r.stdout.includes('"decision":"block"');
+  return r.stdout.includes('"permissionDecision":"deny"');
 }
 
 // Run the UserPromptSubmit detection hook with `prompt`. Returns true if blocked.

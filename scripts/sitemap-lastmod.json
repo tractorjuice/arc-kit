@@ -1,15 +1,15 @@
 {
   "articles.html": {
-    "lastmod": "2026-11-22",
-    "text_sha256": "33293a2f7864b672e729277192c2ce30758141de8b70f4f474e3e57444cc4bed"
+    "lastmod": "2026-11-30",
+    "text_sha256": "222bde04acc0f214566e301e6a2de3fb27836f785d1d7523ce1ef7f29eac478d"
   },
   "certification/awareness.html": {
     "lastmod": "2026-10-14",
     "text_sha256": "5c5834f46a0182f6d68484ffb37737fae72d1a131f4a70231dac757927379486"
   },
   "certification/index.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "bac0a5a87f9f83525828624f8a5e78429b00fa02412b21e9765aab14403acbe6"
+    "lastmod": "2026-11-30",
+    "text_sha256": "47c6a3c869bb87169bccc24fa9d0475fa566ce2191b29f7793e95fae876e30b1"
   },
   "certification/policies.html": {
     "lastmod": "2026-10-14",
@@ -536,8 +536,8 @@
     "text_sha256": "5ad3fe7b834b959c2344fba57cbd7d0cba4d050f3c98fa94482c0d30d8dbb39b"
   },
   "guide/hooks.html": {
-    "lastmod": "2026-11-19",
-    "text_sha256": "d4e90a4272758c0bd4d00b11c1dcc147589a1a369102ba02fdd9d4e66655c1c5"
+    "lastmod": "2026-11-30",
+    "text_sha256": "df8dbae4a13b60abf994ec1f6d15f70989fcc33780d74a42c486d8385bbc728a"
   },
   "guide/impact.html": {
     "lastmod": "2026-03-09",
@@ -824,8 +824,8 @@
     "text_sha256": "1cb3adaefc9cc89d7444277d00675b012af3d3afc67b4973e4e600afa066b8ee"
   },
   "guide/security-hooks.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "bf63d6ebb305da05602912a6ec9a0cef45686600214b2e9df64109bce9e6188f"
+    "lastmod": "2026-11-30",
+    "text_sha256": "bfa42ee0e764688b5011cea18fe94f79bc439646e9602a1fe3ffcb5c369a432e"
   },
   "guide/security.html": {
     "lastmod": "2026-10-07",
@@ -1140,16 +1140,16 @@
     "text_sha256": "dbcb8242e2e022b868154c511e94bec1e7cd4c823006c36b23bfefe70370a62d"
   },
   "index.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "6232c599f3813271260aba6507c3c7645a39e858351322bf135c0d5d78784237"
+    "lastmod": "2026-11-30",
+    "text_sha256": "9182a4443a70296cd78d58bee0acf08611ec08499ea78a4ec0bf9d01ca2ede37"
   },
   "llms.txt": {
     "lastmod": "2026-11-25",
     "text_sha256": "a0b7a7d8c928423a7419e99f9b109adf074b44fffdad36fb96a1cfa08891bc69"
   },
   "on-github.html": {
-    "lastmod": "2026-11-16",
-    "text_sha256": "45ee62d70861630efea04cd6c6a6e204cb8e293e6c229ce738a543ac1d740992"
+    "lastmod": "2026-11-30",
+    "text_sha256": "541d545949a28de855e45f22daf49d5112375ce6000ab2e241a421a2ec8cf1f7"
   },
   "privacy.html": {
     "lastmod": "2026-11-25",

@@ -64,7 +64,7 @@ test('a file that is not an object is blocked with a reason, not a crash', () =>
     encoding: 'utf8',
   });
   assert.equal(run.status, 0, run.stderr);
-  assert.equal(JSON.parse(run.stdout).decision, 'block');
+  assert.equal(JSON.parse(run.stdout).hookSpecificOutput.permissionDecision, 'deny');
 });
 
 test('evidence or a weight of the wrong type is a warning, not a crash', () => {
@@ -86,7 +86,7 @@ test('a Windows path is validated like any other', () => {
     input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: 'C:\\repo\\projects\\001-x\\vendors\\scores.json', content: 'not json' } }),
     encoding: 'utf8',
   });
-  assert.equal(JSON.parse(run.stdout).decision, 'block');
+  assert.equal(JSON.parse(run.stdout).hookSpecificOutput.permissionDecision, 'deny');
 });
 
 test('a list is required', () => {

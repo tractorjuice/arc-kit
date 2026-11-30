@@ -493,6 +493,32 @@ export function emitUpdatedToolOutput(text) {
   writeSync(1, JSON.stringify(payload));
 }
 
+/**
+ * The output a PreToolUse gate prints to stop a tool call. Claude Code shows
+ * the reason to the model, so it can correct the call and try again.
+ *
+ * This is the current form. PreToolUse used to take a top-level
+ * `{decision: "block", reason}`; Claude Code's hooks reference now marks that
+ * deprecated for this event. Top-level `decision` is still the current form for
+ * UserPromptSubmit, PostToolUse and Stop, so those hooks keep it.
+ *
+ * Print it and exit 0. Claude Code would also block on exit 2, but the
+ * Antigravity adapter (`scripts/antigravity/agy-hook.mjs`) reads a non-zero
+ * exit as a gate that could not run, which it blocks only for an ARC-* file.
+ *
+ * @param {string} reason - What was wrong and how to fix it.
+ * @returns {object} The payload to `JSON.stringify` to stdout.
+ */
+export function preToolUseDeny(reason) {
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: reason,
+    },
+  };
+}
+
 // ── Hook Context Budget ──
 //
 // Claude Code caps a hook's additionalContext, systemMessage and

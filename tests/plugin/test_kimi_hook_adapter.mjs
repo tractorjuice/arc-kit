@@ -296,3 +296,22 @@ test('e2e: the path guard reads Kimi tool_input.path', () => {
     kimiWrite('projects/001-x/ARC-001-NOTATYPE-v1.0.md', '# x'));
   assert.equal(r.status, 2, r.stderr);
 });
+
+// The gates deny with hookSpecificOutput.permissionDecision, the current
+// PreToolUse form. Each one Kimi wires must still come out as an exit-2 block.
+test('e2e: every PreToolUse gate Kimi wires still blocks through the adapter', () => {
+  const cases = [
+    ['validate-arc-filename.mjs', '/projects/', 'projects/001-x/ARC-001-NOTATYPE-v1.0.md', '# x', /Unknown document type code/],
+    ['score-validator.mjs', '/vendors/scores.json', 'projects/001-x/vendors/scores.json', 'null', /must hold a JSON object/],
+    ['validate-wardley-math.mjs', '/wardley-maps/', 'projects/001-x/wardley-maps/ARC-001-WARD-001-v1.0.md',
+      '| Portal | 0.50 | 0.90 | Genesis | x |\n', /Stage-Evolution Mismatches/],
+    ['validate-backlog-totals.mjs', '-BKLG-', 'projects/001-x/ARC-001-BKLG-v1.0.json', '{ not json', /Invalid JSON/],
+    ['file-protection.mjs', null, '.env', 'X=1', /Protected/],
+    ['secret-file-scanner.mjs', null, 'notes.md', `key: ${FAKE_AWS_KEY}`, /AWS access key ID/],
+  ];
+  for (const [hook, guard, path, content, reason] of cases) {
+    const r = runAdapter(guard ? [hook, guard] : [hook], kimiWrite(path, content));
+    assert.equal(r.status, 2, `${hook}: ${r.stderr}`);
+    assert.match(r.stderr, reason, hook);
+  }
+});

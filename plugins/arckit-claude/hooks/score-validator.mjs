@@ -16,12 +16,13 @@
  * Hook Type: PreToolUse
  * Matcher: Write
  * Input (stdin):  JSON { tool_name, tool_input: { file_path, content }, ... }
- * Output (stdout): JSON with decision 'block' (invalid JSON) or
- *                  hookSpecificOutput.additionalContext (non-blocking warnings)
+ * Output (stdout): a PreToolUse deny (`hookSpecificOutput.permissionDecision:
+ *                  'deny'`) for invalid JSON, or hookSpecificOutput.additionalContext
+ *                  for non-blocking warnings
  */
 
 import { basename } from 'node:path';
-import { parseHookInput } from './hook-utils.mjs';
+import { parseHookInput, preToolUseDeny } from './hook-utils.mjs';
 
 const data = parseHookInput();
 
@@ -40,15 +41,12 @@ let scores;
 try {
   scores = JSON.parse(content);
 } catch (e) {
-  console.log(JSON.stringify({
-    decision: 'block',
-    reason: `Invalid JSON in scores.json: ${e.message}`,
-  }));
+  console.log(JSON.stringify(preToolUseDeny(`Invalid JSON in scores.json: ${e.message}`)));
   process.exit(0);
 }
 
 if (!scores || typeof scores !== 'object' || Array.isArray(scores)) {
-  console.log(JSON.stringify({ decision: 'block', reason: 'scores.json must hold a JSON object' }));
+  console.log(JSON.stringify(preToolUseDeny('scores.json must hold a JSON object')));
   process.exit(0);
 }
 

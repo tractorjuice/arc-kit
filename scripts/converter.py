@@ -2428,8 +2428,13 @@ ANTIGRAVITY_HOOK_MODULES = (
 ANTIGRAVITY_HOOK_ADAPTER = "scripts/antigravity/agy-hook.mjs"
 ANTIGRAVITY_RULES_DIR = "scripts/antigravity"
 ANTIGRAVITY_RULE_FILES = ("arckit-artefacts.md",)
-ANTIGRAVITY_WRITE_TOOLS = "write_to_file"
-ANTIGRAVITY_EDIT_TOOLS = "replace_file_content|multi_replace_file_content"
+# Hook matchers are regexes on the tool name. The IDE writes with write_to_file
+# and edits with replace_file_content / multi_replace_file_content; the CLI uses
+# write_file and edit_file. Matching only the IDE's names meant no check ran in
+# the CLI, found in a live `agy -p` run (agy 1.5.14). agy-hook.mjs reads both
+# sets of argument names.
+ANTIGRAVITY_WRITE_TOOLS = "write_to_file|write_file"
+ANTIGRAVITY_EDIT_TOOLS = "replace_file_content|multi_replace_file_content|edit_file"
 
 
 def generate_antigravity_hooks(plugin_dir, extension_dir):
@@ -2506,6 +2511,61 @@ ANTIGRAVITY_DELEGATING_SKILL_BODY = (
 )
 
 
+# Claude Code tool -> Antigravity tools. An agent that names a tool Antigravity
+# doesn't know never starts: live in the CLI (agy 1.5.14, 30 November 2026) a
+# subagent listing `view_content_chunk` failed with 'tool "view_content_chunk" not
+# found in registry' and the main agent did the work itself. So only names a live
+# CLI subagent started with are listed: read_file, list_dir, edit_file, write_file,
+# run_command, manage_task, search_web and read_url_content. The IDE's file-tool
+# names (view_file, write_to_file, replace_file_content, grep_search) are not
+# listed: untested, and one unknown name would stop the agent. Antigravity's own
+# guide to moving Claude Code agents across (builtin skill migrate-agent-settings)
+# maps WebFetch to search_web only; read_url_content is the CLI's page tool
+# (permission name read_url), added because a subagent without it couldn't open a
+# page. MCP tools come through `inheritMcp` (live, a subagent with a tools list
+# still searched through govreposcrape).
+ANTIGRAVITY_AGENT_TOOL_MAP = {
+    "Read": ["read_file"],
+    "Glob": ["list_dir"],
+    "Grep": ["read_file"],
+    "Edit": ["edit_file"],
+    "MultiEdit": ["edit_file"],
+    "Write": ["write_file"],
+    "Bash": ["run_command", "manage_task"],
+    "WebSearch": ["search_web"],
+    "WebFetch": ["search_web", "read_url_content"],
+}
+ANTIGRAVITY_AGENT_TOOL_ORDER = [
+    "read_file", "list_dir", "edit_file", "write_file", "run_command", "manage_task",
+    "search_web", "read_url_content",
+]
+# Dropped on purpose: no Antigravity equivalent, or reached another way.
+ANTIGRAVITY_AGENT_TOOLS_DROPPED = {"TodoWrite", "Agent", "Task"}
+
+
+def antigravity_agent_tools(agent_path):
+    """Antigravity tool names for a Claude Code agent's `tools:` allowlist, in a fixed order.
+
+    Fails on a tool it can't map (other than an MCP tool or a deliberate drop) and on
+    an agent left with no file-reading tool: in Antigravity a short or empty list
+    means fewer tools than none at all, and nothing else would notice.
+    """
+    with open(agent_path, "r", encoding="utf-8") as f:
+        front, _prompt = extract_frontmatter_and_prompt(f.read())
+    claude_tools = front.get("tools") or []
+    if isinstance(claude_tools, str):
+        claude_tools = [t.strip() for t in claude_tools.split(",")]
+    unknown = [t for t in claude_tools
+               if t not in ANTIGRAVITY_AGENT_TOOL_MAP and t not in ANTIGRAVITY_AGENT_TOOLS_DROPPED
+               and not t.startswith("mcp__")]
+    if unknown:
+        raise ValueError(f"{agent_path}: no Antigravity tool for {unknown}; add it to ANTIGRAVITY_AGENT_TOOL_MAP")
+    wanted = {t for name in claude_tools for t in ANTIGRAVITY_AGENT_TOOL_MAP.get(name, [])}
+    if "read_file" not in wanted:
+        raise ValueError(f"{agent_path}: its Antigravity subagent would have no tool to read files")
+    return [t for t in ANTIGRAVITY_AGENT_TOOL_ORDER if t in wanted]
+
+
 def generate_antigravity_agents(agents_dir, skills_dir, extension_dir):
     """Give each research command a subagent, and make its skill hand the work over.
 
@@ -2516,15 +2576,19 @@ def generate_antigravity_agents(agents_dir, skills_dir, extension_dir):
     and the full prompt also stays beside the skill as `instructions.md` for a
     session where no subagent can be started. Run after the skills are final.
 
-    The agent takes every tool and the plugin's MCP servers (`inheritMcp`), as
-    the inline prompt did. It is not offered as a session agent.
+    The agent takes the plugin's MCP servers (`inheritMcp`) and the Antigravity
+    tools that match its Claude Code `tools:` list (`antigravity_agent_tools`).
+    Antigravity gives an agent with no `tools` only a small read-only set, so
+    without the list a subagent can search but can't write its report. It is
+    not offered as a session agent.
     """
     out_dir = os.path.join(extension_dir, "agents")
     if os.path.isdir(out_dir):
         shutil.rmtree(out_dir)
     os.makedirs(out_dir)
     made = []
-    for command_filename in sorted(build_agent_map(agents_dir)):
+    agent_map = build_agent_map(agents_dir)
+    for command_filename in sorted(agent_map):
         if command_filename in ANTIGRAVITY_INLINE_COMMANDS:
             continue
         skill = antigravity_skill_name(command_filename[:-len('.md')])
@@ -2552,6 +2616,7 @@ def generate_antigravity_agents(agents_dir, skills_dir, extension_dir):
             "mainAgent: false",
             "subagent: true",
             "model: inherit",
+            "tools: [" + ", ".join(antigravity_agent_tools(agent_map[command_filename][0])) + "]",
             "inheritMcp: true",
             "---",
             "",

@@ -638,7 +638,7 @@ window.</p>
 </table>
 <h2 id="troubleshooting">Troubleshooting</h2>
 <p><strong>Hook not firing?</strong> Check that the hook is registered in <code>hooks.json</code> and the matcher pattern matches the tool or command name.</p>
-<p><strong>Hook blocking unexpectedly?</strong> PreToolUse hooks that exit with code 2 and output JSON with <code>&quot;decision&quot;: &quot;block&quot;</code> will block the tool call. Check stderr output for the hook's reasoning.</p>
+<p><strong>Hook blocking unexpectedly?</strong> A PreToolUse hook blocks a tool call by printing JSON with <code>&quot;permissionDecision&quot;: &quot;deny&quot;</code> inside <code>hookSpecificOutput</code>. Its <code>permissionDecisionReason</code> says why, and Claude Code shows it to the model. The prompt check (<code>secret-detection.mjs</code>, on UserPromptSubmit) blocks with a top-level <code>&quot;decision&quot;: &quot;block&quot;</code> and a <code>reason</code>.</p>
 <p><strong>Timeout errors?</strong> Each hook has a timeout (5–30 seconds) defined in <code>hooks.json</code>. Long-running invocations of <code>graph-inject</code> (e.g. for <code>/arckit:health</code> or <code>/arckit:analyze</code>) have 30-second timeouts. If a hook times out, it passes silently.</p>
 </div>
         </div>

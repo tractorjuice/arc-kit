@@ -216,10 +216,10 @@ test('hook: blocks on mismatched totals and reads the latest REQ version', () =>
     const b = consistent();
     b.summary.total_points = 30;
     const out = runHook(join(project, 'ARC-001-BKLG-v1.0.json'), JSON.stringify(b));
-    assert.equal(out.decision, 'block');
-    assert.match(out.reason, /total_points` is 30/);
-    assert.match(out.reason, /FR-002 is Must Have/);
-    assert.match(out.reason, /Recompute every total from the items/);
+    assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /total_points` is 30/);
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /FR-002 is Must Have/);
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /Recompute every total from the items/);
   });
 });
 
@@ -232,8 +232,8 @@ test('hook: skips the priority check when the project has no requirements docume
 test('hook: blocks invalid JSON', () => {
   withProject((project) => {
     const out = runHook(join(project, 'ARC-001-BKLG-v1.0.json'), '{ "stories": [ ');
-    assert.equal(out.decision, 'block');
-    assert.match(out.reason, /Invalid JSON in ARC-001-BKLG-v1.0.json/);
+    assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
+    assert.match(out.hookSpecificOutput.permissionDecisionReason, /Invalid JSON in ARC-001-BKLG-v1.0.json/);
   });
 });
 

@@ -37,6 +37,9 @@ function tree(root) {
   return out.sort();
 }
 
+/** The reason a PreToolUse deny gives the model. */
+const reasonOf = (out) => out.hookSpecificOutput.permissionDecisionReason;
+
 function run(filePath, cwd) {
   const r = spawnSync(process.execPath, [HOOK], {
     input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: filePath, content: '# x' }, cwd }),
@@ -62,11 +65,11 @@ test('a traversal path through a decoy projects/ segment creates nothing outside
     // Splitting the raw string at its first "projects/" put the base in <base>/outside/X.
     const crafted = [base, 'outside', 'Xprojects', 'B', '..', '..', '..', 'repo', 'projects', '001-x', 'ARC-001-ADR-v1.0.md'].join(sep);
     const out = run(crafted, repo);
-    assert.equal(out.decision, 'block');
+    assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
     const named = join(repo, 'projects', '001-x', 'decisions', 'ARC-001-ADR-001-v1.0.md');
-    assert.ok(out.reason.includes(named), out.reason);
-    assert.ok(!out.reason.includes(join(base, 'outside')), out.reason);
-    assert.ok(!out.reason.includes('..'), out.reason);
+    assert.ok(reasonOf(out).includes(named), reasonOf(out));
+    assert.ok(!reasonOf(out).includes(join(base, 'outside')), reasonOf(out));
+    assert.ok(!reasonOf(out).includes('..'), reasonOf(out));
   });
 });
 
@@ -88,20 +91,20 @@ test('a misnamed artefact in the project is still corrected, without creating it
     const project = join(repo, 'projects', '001-x');
 
     const adr = run(join(project, 'ARC-001-ADR-v1.0.md'), repo);
-    assert.equal(adr.decision, 'block');
-    assert.ok(adr.reason.includes(join(project, 'decisions', 'ARC-001-ADR-001-v1.0.md')), adr.reason);
+    assert.equal(adr.hookSpecificOutput.permissionDecision, 'deny');
+    assert.ok(reasonOf(adr).includes(join(project, 'decisions', 'ARC-001-ADR-001-v1.0.md')), reasonOf(adr));
 
     const wdoc = run(join(project, 'ARC-001-WDOC-v1.0.md'), repo);
-    assert.equal(wdoc.decision, 'block');
-    assert.ok(wdoc.reason.includes(join(project, 'wardley-maps', 'ARC-001-WDOC-v1.0.md')), wdoc.reason);
+    assert.equal(wdoc.hookSpecificOutput.permissionDecision, 'deny');
+    assert.ok(reasonOf(wdoc).includes(join(project, 'wardley-maps', 'ARC-001-WDOC-v1.0.md')), reasonOf(wdoc));
 
     const relative = run(join('projects', '001-x', 'ARC-1-REQ-v1.md'), repo);
-    assert.equal(relative.decision, 'block');
-    assert.ok(relative.reason.includes(join(project, 'ARC-001-REQ-v1.0.md')), relative.reason);
+    assert.equal(relative.hookSpecificOutput.permissionDecision, 'deny');
+    assert.ok(reasonOf(relative).includes(join(project, 'ARC-001-REQ-v1.0.md')), reasonOf(relative));
 
     const fromSubdir = run(join(project, 'ARC-001-ADR-002-v1.0.md'), project);
-    assert.equal(fromSubdir.decision, 'block');
-    assert.ok(fromSubdir.reason.includes(join(project, 'decisions', 'ARC-001-ADR-002-v1.0.md')), fromSubdir.reason);
+    assert.equal(fromSubdir.hookSpecificOutput.permissionDecision, 'deny');
+    assert.ok(reasonOf(fromSubdir).includes(join(project, 'decisions', 'ARC-001-ADR-002-v1.0.md')), reasonOf(fromSubdir));
 
     assert.equal(run(join(project, 'ARC-001-REQ-v1.0.md'), repo), null, 'a correct name passes');
   });
