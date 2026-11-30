@@ -527,6 +527,64 @@ def test_a_call_that_names_two_different_files_is_stopped(workspace):
     payload = cli_call(workspace, CLI_WRITE, {"Path": str(workspace / ".env"), "TargetFile": str(workspace / "notes.md"), "Content": "A=1"})
     verdict = run_hook(ALL_GATES, payload)
     assert verdict["decision"] == "deny" and "names two files" in verdict["reason"]
+    relative = cli_call(workspace, CLI_WRITE, {"Path": ".env", "TargetFile": str(workspace / "notes.md"), "Content": "A=1"})
+    verdict = run_hook(ALL_GATES, relative)
+    assert verdict["decision"] == "deny" and "names two files" in verdict["reason"]
+
+
+@needs_node
+def test_the_same_file_named_relative_and_absolute_is_one_file(workspace):
+    payload = cli_call(workspace, CLI_WRITE, {"Path": "notes.md", "TargetFile": str(workspace / "notes.md"), "Content": "hello"})
+    assert run_hook(ALL_GATES, payload) == {"decision": "allow"}
+
+
+@needs_node
+@pytest.mark.parametrize("tool, args", [
+    (CLI_EDIT, {"TargetContent": "a", "ReplacementContent": FAKE_GITHUB_TOKEN}),
+    (IDE_EDITS[0], {"Target": "a", "Replacement": FAKE_GITHUB_TOKEN}),
+    (IDE_EDITS[1], {"Replacement": FAKE_GITHUB_TOKEN, "ReplacementChunks": [{"TargetContent": "a", "ReplacementContent": "b"}]}),
+])
+def test_an_edit_is_scanned_whatever_names_its_text_is_under(workspace, tool, args):
+    """Text given under the other tool's argument names still reaches the secret check."""
+    target = workspace / "projects" / "001-demo" / "ARC-001-REQ-v1.0.md"
+    key = "Path" if tool == CLI_EDIT else "TargetFile"
+    verdict = run_hook(hook_args(tool), cli_call(workspace, tool, {key: str(target), **args}))
+    assert verdict["decision"] == "deny" and "GitHub personal access token" in verdict["reason"], tool
+
+
+@needs_node
+@pytest.mark.parametrize("tool, key", [(CLI_WRITE, "Path"), (IDE_WRITE, "TargetFile")])
+@pytest.mark.parametrize("name", ["projects/001-demo/ARC-001-REQ-v1.0.md", "notes.md"])
+def test_a_relative_path_with_no_folder_to_read_it_from_is_stopped(tool, key, name):
+    """With no workspace and no cwd, the only folder left is the plugin's own, which is the wrong one."""
+    payload = json.dumps({"toolCall": {"name": tool, "args": {key: name, "Content": "# x", "CodeContent": "# x"}},
+                          "hookEventName": "PreToolUse"})
+    verdict = run_hook(hook_args(tool), payload)
+    assert verdict["decision"] == "deny" and "relative path" in verdict["reason"]
+
+
+@needs_node
+def test_a_relative_cli_path_is_stopped_when_cwd_is_not_a_folder(workspace):
+    """The CLI would read it from that cwd, so the first workspace can't stand in."""
+    payload = json.dumps({"toolCall": {"name": CLI_WRITE, "args": {"Path": "notes.md", "Content": "# x"}},
+                          "workspacePaths": [str(workspace)], "cwd": str(workspace / "not-there"), "hookEventName": "PreToolUse"})
+    verdict = run_hook(hook_args(CLI_WRITE), payload)
+    assert verdict["decision"] == "deny" and "relative path" in verdict["reason"]
+
+
+@needs_node
+def test_a_relative_cli_path_falls_back_to_the_workspace_only_when_no_cwd_is_given(workspace):
+    payload = json.dumps({"toolCall": {"name": CLI_WRITE, "args": {"Path": RELATIVE_ADR, "Content": "# x"}},
+                          "workspacePaths": [str(workspace)], "hookEventName": "PreToolUse"})
+    verdict = run_hook(ALL_GATES, payload)
+    assert verdict["decision"] == "deny"
+    assert str(workspace.resolve().joinpath(*CORRECTED_ADR)) in verdict["reason"]
+
+
+@needs_node
+def test_a_relative_path_with_no_folder_is_not_stopped_after_the_write(workspace):
+    payload = json.dumps({"toolCall": {"name": CLI_WRITE, "args": {"Path": "notes.md", "Content": "# x"}}})
+    assert run_hook("post update-manifest", payload) == {}
 
 
 @needs_node
@@ -586,7 +644,9 @@ def test_the_rule_is_triggered_by_artefacts_not_always_on():
 
 def test_the_readme_says_the_new_parts_are_unproven_in_a_live_session():
     readme = (EXT / "README.md").read_text(encoding="utf-8")
-    assert "They have not yet been run in a live Antigravity session." in readme
+    assert "None has been run live in the Antigravity IDE." in readme
+    assert "A live run in the Antigravity CLI (agy 1.5.14) on 30 November 2026 found that no write check ran there" in readme
+    assert "The subagents and the rule have not yet been run in a live session." in readme
     assert "Twelve subagents." in readme and "`/arckit-evaluate` and `/arckit-score` stay in your conversation." in readme
 
 
