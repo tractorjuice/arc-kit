@@ -47,7 +47,12 @@ Two more need a key and are left out, because a plugin with an unfilled key inst
 
 ## Subagents, checks and a rule
 
-These three parts are generated in the format Antigravity documents and pass `agy plugin validate --strict`. None has been run live in the Antigravity IDE. A live run in the Antigravity CLI (agy 1.5.14) on 30 November 2026 found that no write check ran there, because the CLI names its file tools `write_file` and `edit_file` and the checks watched only the IDE's. The checks now watch both. The subagents and the rule have not yet been run in a live session.
+These three parts are generated in the format Antigravity documents and pass `agy plugin validate --strict`. None has been run live in the Antigravity IDE. Live runs in the Antigravity CLI (agy 1.5.14) on 30 November 2026 showed this:
+
+- **The write checks work.** They stopped a file with an unknown document type, a file holding a token and an edit to `.env`, and let a good file and a good edit through. The manifest updated after a write. The first run had found that no check ran, because the CLI names its file tools `write_file` and `edit_file` and the checks watched only the IDE's; they now watch both.
+- **The handover works.** A research command started its subagent, and the subagent searched through the MCP server. Each subagent lists its tools under both the CLI's and the IDE's names, checked against the CLI's tool registry.
+- **A subagent writing a whole report hasn't been seen yet.** The runs stopped on commands a headless run can't approve, then on Antigravity's usage limit.
+- **The rule** hasn't been run live.
 
 - **Twelve subagents.** The research commands (`/arckit-research`, `/arckit-datascout`, `/arckit-grants`, `/arckit-tenders`, `/arckit-competitors`, the three cloud research commands, the three government code commands and `/arckit-framework`) hand their work to a subagent, so the pages they read stay out of your conversation. If a subagent can't be started, the command does the work itself. `/arckit-evaluate` and `/arckit-score` stay in your conversation.
 - **Checks on what gets written.** Before Antigravity creates or edits a file, the plugin stops a wrongly named `ARC-` document and names the right path, stops a write to a protected file such as `.env`, a lock file or a private key, and stops text that looks like a credential. After a write it updates the project's manifest where there is one. The checks watch the file tools of the Antigravity IDE (`write_to_file`, `replace_file_content`, `multi_replace_file_content`) and of the CLI (`write_file`, `edit_file`). These need Node.js 18 or later. If a check can't run, a write to an `ARC-` document is stopped; any other write goes ahead.
