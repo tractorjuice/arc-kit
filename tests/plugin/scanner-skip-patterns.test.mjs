@@ -16,7 +16,7 @@ function scannerBlocks(filePath, cwd = REPO) {
     tool_input: { file_path: filePath, content: SECRET_CONTENT },
   });
   const r = spawnSync('node', [SCANNER], { input, encoding: 'utf-8', cwd });
-  return r.stdout.includes('"decision":"block"');
+  return r.stdout.includes('"permissionDecision":"deny"');
 }
 
 const SCANNED = [

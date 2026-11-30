@@ -9,6 +9,10 @@ Releases before 6.15.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Changed
+
+- **ArcKit's write checks block in the form Claude Code now asks for.** The six checks that run before a write (file names, protected files, secrets in a file, vendor scores, Wardley Maps and backlog totals) now block with `hookSpecificOutput.permissionDecision: "deny"`. Claude Code has deprecated the top-level `decision: "block"` they used before. What they check, and the reasons they give, are unchanged. The prompt check keeps `decision: "block"`, which is still current for prompts. `ENFORCEMENT.md` also now says that the supplier-document gate doesn't see a shell command a skill runs as it loads; ArcKit's own skills have none.
+
 ### Fixed
 
 - **Migrating old file names puts G-Cloud and DOS documents where ArcKit expects them.** `migrate-filenames.sh` moved G-Cloud and DOS files out of `procurement/` to the project root, where ArcKit's file-name check blocks them. They now go to `procurement/`. It also no longer renames a correctly numbered document in a folder that holds several types (an AWS research document became `RSCH`), still numbers an old `ARC-…-v1.0` name that lacks a sequence number, and numbers migrated files after the highest number already in the folder, so `--force` can't overwrite an existing document. A dry run now shows the same numbers a real run gives.

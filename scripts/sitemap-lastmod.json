@@ -536,8 +536,8 @@
     "text_sha256": "5ad3fe7b834b959c2344fba57cbd7d0cba4d050f3c98fa94482c0d30d8dbb39b"
   },
   "guide/hooks.html": {
-    "lastmod": "2026-11-19",
-    "text_sha256": "d4e90a4272758c0bd4d00b11c1dcc147589a1a369102ba02fdd9d4e66655c1c5"
+    "lastmod": "2026-11-30",
+    "text_sha256": "df8dbae4a13b60abf994ec1f6d15f70989fcc33780d74a42c486d8385bbc728a"
   },
   "guide/impact.html": {
     "lastmod": "2026-03-09",
@@ -824,8 +824,8 @@
     "text_sha256": "1cb3adaefc9cc89d7444277d00675b012af3d3afc67b4973e4e600afa066b8ee"
   },
   "guide/security-hooks.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "bf63d6ebb305da05602912a6ec9a0cef45686600214b2e9df64109bce9e6188f"
+    "lastmod": "2026-11-30",
+    "text_sha256": "bfa42ee0e764688b5011cea18fe94f79bc439646e9602a1fe3ffcb5c369a432e"
   },
   "guide/security.html": {
     "lastmod": "2026-10-07",

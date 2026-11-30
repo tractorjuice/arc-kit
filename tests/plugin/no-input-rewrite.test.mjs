@@ -116,13 +116,15 @@ test('a misnamed artefact is blocked with the corrected path, never moved', () =
     const project = join(root, 'projects', '001-payments');
 
     const padded = run(join(project, 'ARC-1-REQ-v1.md'));
-    assert.equal(padded.decision, 'block');
-    assert.ok(padded.reason.includes(join(project, 'ARC-001-REQ-v1.0.md')), padded.reason);
+    assert.equal(padded.hookSpecificOutput.permissionDecision, 'deny');
+    const paddedReason = padded.hookSpecificOutput.permissionDecisionReason;
+    assert.ok(paddedReason.includes(join(project, 'ARC-001-REQ-v1.0.md')), paddedReason);
     assert.ok(!('updatedInput' in padded));
 
     const adr = run(join(project, 'ARC-001-ADR-v1.0.md'));
-    assert.equal(adr.decision, 'block');
-    assert.ok(adr.reason.includes(join(project, 'decisions', 'ARC-001-ADR-001-v1.0.md')), adr.reason);
+    assert.equal(adr.hookSpecificOutput.permissionDecision, 'deny');
+    const adrReason = adr.hookSpecificOutput.permissionDecisionReason;
+    assert.ok(adrReason.includes(join(project, 'decisions', 'ARC-001-ADR-001-v1.0.md')), adrReason);
 
     assert.equal(run(join(project, 'ARC-001-REQ-v1.0.md')), null, 'a correct name passes');
   } finally {

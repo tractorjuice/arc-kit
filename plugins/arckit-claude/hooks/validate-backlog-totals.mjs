@@ -23,15 +23,16 @@
  * under projects/.
  *
  * Input (stdin):  JSON { tool_name, tool_input: { file_path, content }, ... }
- * Output (stdout): JSON { decision: "block", reason } on failure; empty on pass.
- * Exit code:       0 in all cases (block via JSON decision so the reason is fed
- *                  back to the model instead of producing a hard permission error).
+ * Output (stdout): a PreToolUse deny (`hookSpecificOutput.permissionDecision:
+ *                  "deny"`) on failure; empty on pass.
+ * Exit code:       0 in all cases (the deny carries the reason back to the model
+ *                  instead of producing a hard permission error).
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 
-import { parseHookInput } from './hook-utils.mjs';
+import { parseHookInput, preToolUseDeny } from './hook-utils.mjs';
 import { checkBacklog, parseRequirementPriorities } from './backlog-totals.mjs';
 
 const data = parseHookInput();
@@ -46,10 +47,9 @@ let backlog;
 try {
   backlog = JSON.parse(content);
 } catch (e) {
-  console.log(JSON.stringify({
-    decision: 'block',
-    reason: `Invalid JSON in ${filename}: ${e.message}\n\nFix the JSON and re-issue the Write.`,
-  }));
+  console.log(JSON.stringify(preToolUseDeny(
+    `Invalid JSON in ${filename}: ${e.message}\n\nFix the JSON and re-issue the Write.`,
+  )));
   process.exit(0);
 }
 
@@ -92,7 +92,7 @@ if (parts.length > 0) {
   const reason = `Backlog validation errors in ${filename}:\n\n${parts.join('\n\n')}\n\n`
     + 'Recompute every total from the items rather than editing the numbers to match, '
     + 'carry the corrected figures into the Markdown backlog, and re-issue the Write.';
-  console.log(JSON.stringify({ decision: 'block', reason }));
+  console.log(JSON.stringify(preToolUseDeny(reason)));
 }
 
 process.exit(0);
