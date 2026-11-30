@@ -183,13 +183,48 @@ const SESSION_EVENTS = [
   '{"hook_event_name":"PreToolUse","tool_name":"SubagentHandback","agent_type":"arckit:arckit-evaluate-reader","tool_input":{"message":"{}"}}',
 ];
 
+// Top-level `decision` and `reason` stay allowed: they are the current form on
+// UserPromptSubmit, PostToolUse and Stop. On PreToolUse, Claude Code's hooks
+// reference marks them deprecated; a PreToolUse hook decides in
+// `hookSpecificOutput.permissionDecision`, checked below.
 const TOP_LEVEL = new Set(['decision', 'reason', 'hookSpecificOutput', 'continue', 'stopReason', 'suppressOutput', 'systemMessage']);
+const DEPRECATED_ON_PRE_TOOL_USE = ['decision', 'reason'];
+const PERMISSION_DECISIONS = new Set(['allow', 'deny', 'ask', 'defer']);
+
+/** The events a hook script is registered on in hooks.json. */
+const eventsOf = (name) => Object.keys(hooks).filter((event) => entries(event).some((h) => script(h) === name));
+
+/** The event a run stands for: the input's own, or the only one the gate is registered on. */
+function eventFor(gate, input) {
+  let parsed = null;
+  try { parsed = JSON.parse(input); } catch { /* not JSON */ }
+  if (parsed && typeof parsed === 'object' && typeof parsed.hook_event_name === 'string') return parsed.hook_event_name;
+  const events = eventsOf(gate);
+  return events.length === 1 ? events[0] : undefined;
+}
+
+function assertPreToolUseOutput(gate, input, parsed) {
+  for (const key of DEPRECATED_ON_PRE_TOOL_USE) {
+    assert.ok(!(key in parsed), `${gate} printed the deprecated top-level ${key} on PreToolUse: ${input}`);
+  }
+  const specific = parsed.hookSpecificOutput;
+  if (!specific) return;
+  assert.equal(specific.hookEventName, 'PreToolUse', `${gate} on ${input}`);
+  if (specific.permissionDecision === undefined) return;
+  assert.ok(PERMISSION_DECISIONS.has(specific.permissionDecision), `${gate} on ${input}`);
+  if (specific.permissionDecision === 'deny') {
+    assert.equal(typeof specific.permissionDecisionReason, 'string', `${gate} denied with no reason on ${input}`);
+    assert.ok(specific.permissionDecisionReason.length > 0, `${gate} denied with no reason on ${input}`);
+  }
+}
+
 function assertValidOutput(gate, input, out) {
   const parsed = JSON.parse(out);
   assert.equal(typeof parsed, 'object', input);
   assert.notEqual(parsed, null, input);
   for (const key of Object.keys(parsed)) assert.ok(TOP_LEVEL.has(key), `${gate} printed unknown key ${key} on ${input}`);
   if (parsed.hookSpecificOutput) assert.ok(parsed.hookSpecificOutput.hookEventName, `${gate} on ${input}`);
+  if (eventFor(gate, input) === 'PreToolUse') assertPreToolUseOutput(gate, input, parsed);
 }
 
 for (const gate of [...GATES, 'supplier-isolation.mjs']) {
@@ -202,3 +237,45 @@ for (const gate of [...GATES, 'supplier-isolation.mjs']) {
     }
   });
 }
+
+// One call each gate stops. The credential is built at run time: written out in
+// full here, it would trip the scanner on this file itself.
+const FAKE_CREDENTIAL = ['pass', 'word'].join('') + ' = ' + ['hunter', '2-not-real'].join('');
+const STOPPED = {
+  'validate-arc-filename.mjs': (dir) => ({ file_path: join(dir, 'projects', '001-x', 'ARC-001-ZZZZ-v1.0.md'), content: '# x' }),
+  'score-validator.mjs': (dir) => ({ file_path: join(dir, 'projects', '001-x', 'vendors', 'scores.json'), content: 'null' }),
+  'validate-wardley-math.mjs': (dir) => ({
+    file_path: join(dir, 'projects', '001-x', 'wardley-maps', 'ARC-001-WARD-001-v1.0.md'),
+    content: '| Portal | 0.50 | 0.90 | Genesis | x |\n',
+  }),
+  'validate-backlog-totals.mjs': (dir) => ({ file_path: join(dir, 'projects', '001-x', 'ARC-001-BKLG-v1.0.json'), content: '{ not json' }),
+  'file-protection.mjs': (dir) => ({ file_path: join(dir, '.env'), content: 'A=1' }),
+  'secret-file-scanner.mjs': (dir) => ({ file_path: join(dir, 'notes.md'), content: FAKE_CREDENTIAL }),
+};
+
+test('every PreToolUse-only gate is checked for the deny form', () => {
+  const preOnly = [...new Set(entries('PreToolUse').map(script))].filter((name) => eventsOf(name).length === 1);
+  assert.deepEqual(Object.keys(STOPPED).sort(), preOnly.sort());
+});
+
+for (const [gate, toolInput] of Object.entries(STOPPED)) {
+  test(`${gate} stops a call with permissionDecision deny, not the deprecated top-level decision`, () => {
+    const dir = mkdtempSync(join(tmpdir(), 'arckit-deny-'));
+    const input = JSON.stringify({ hook_event_name: 'PreToolUse', tool_name: 'Write', cwd: dir, tool_input: toolInput(dir) });
+    const run = spawnSync('node', [resolve(HOOKS, gate)], { input, encoding: 'utf8', cwd: dir, timeout: 15000 });
+    assert.equal(run.status, 0, run.stderr);
+    const out = JSON.parse(run.stdout);
+    assert.equal(out.decision, undefined);
+    assert.equal(out.reason, undefined);
+    assert.equal(out.hookSpecificOutput.hookEventName, 'PreToolUse');
+    assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
+    assert.ok(out.hookSpecificOutput.permissionDecisionReason.length > 0);
+  });
+}
+
+test('no PreToolUse-only hook writes a top-level decision', () => {
+  for (const name of Object.keys(STOPPED)) {
+    const source = readFileSync(resolve(HOOKS, name), 'utf8');
+    assert.doesNotMatch(source, /\bdecision\s*:\s*['"]/, `${name} uses the top-level form PreToolUse no longer takes`);
+  }
+});

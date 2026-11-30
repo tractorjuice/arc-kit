@@ -35,9 +35,10 @@
  *   correctness; the two hooks therefore coexist without overlap.
  *
  * Input (stdin):  JSON { tool_name, tool_input: { file_path, content }, ... }
- * Output (stdout): JSON { decision: "block", reason } on failure; empty on pass.
- * Exit code:       0 in all cases (block via JSON decision so the reason is fed
- *                  back to the model instead of producing a hard permission error).
+ * Output (stdout): a PreToolUse deny (`hookSpecificOutput.permissionDecision:
+ *                  "deny"`) on failure; empty on pass.
+ * Exit code:       0 in all cases (the deny carries the reason back to the model
+ *                  instead of producing a hard permission error).
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
@@ -52,6 +53,7 @@ import {
   docTypeOf,
 } from './wardley-provenance.mjs';
 import { KNOWN_TYPES } from '../config/doc-types.mjs';
+import { preToolUseDeny } from './hook-utils.mjs';
 
 const VALID_OWM_STYLES = new Set(['wardley', 'colour', 'plain', 'handwritten', 'dark']);
 // OWM statement keywords that must NOT be treated as edges even if a line
@@ -566,7 +568,7 @@ if (visibilityErrors.length > 0) {
 if (reportParts.length > 0) {
   const report = reportParts.join('\n\n');
   const reason = `Wardley Map validation errors in ${filename}:\n\n${report}\n\nFix these errors and re-issue the Write.`;
-  console.log(JSON.stringify({ decision: 'block', reason }));
+  console.log(JSON.stringify(preToolUseDeny(reason)));
 }
 
 process.exit(0);
