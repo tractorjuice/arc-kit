@@ -294,7 +294,9 @@ function main() {
   const action = translate(child.stdout, child.status, child.stderr);
   if (action.stdout) process.stdout.write(action.stdout);
   if (action.stderr) process.stderr.write(action.stderr);
-  process.exit(action.exitCode || 0);
+  // Set the code rather than exit: on macOS a pipe takes about 8 KB at once,
+  // and exiting straight after a write drops the rest of the context.
+  process.exitCode = action.exitCode || 0;
 }
 
 // Run only when executed directly, so importing the module for unit tests does

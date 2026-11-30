@@ -80,8 +80,9 @@ export function decide(data, build = buildProjectContext) {
   };
 }
 
+// No process.exit() after writing: on macOS a pipe takes about 8 KB at once,
+// and exiting straight after console.log drops the rest of the JSON.
 if (isMainModule(import.meta.url)) {
   const out = decide(parseHookInput());
   if (out) console.log(JSON.stringify(out));
-  process.exit(0);
 }
