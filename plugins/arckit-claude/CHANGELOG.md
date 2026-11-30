@@ -9,6 +9,8 @@ Releases before 6.15.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+## [6.26.1] — 2026-12-01
+
 ### Changed
 
 - **ArcKit's write checks block in the form Claude Code now asks for.** The six checks that run before a write (file names, protected files, secrets in a file, vendor scores, Wardley Maps and backlog totals) now block with `hookSpecificOutput.permissionDecision: "deny"`. Claude Code has deprecated the top-level `decision: "block"` they used before. What they check, and the reasons they give, are unchanged. The prompt check keeps `decision: "block"`, which is still current for prompts. `ENFORCEMENT.md` also now says that the supplier-document gate doesn't see a shell command a skill runs as it loads; ArcKit's own skills have none.
@@ -20,6 +22,10 @@ Releases before 6.15.0 are in the [changelog archive](https://github.com/tractor
 - **Re-running a research command gives the next numbered report.** `/arckit:research`, `datascout`, `gov-reuse`, `grants`, `gov-landscape`, `gov-code-search` and the three cloud-research commands could produce an ID such as `GLND-002-v1.1`. Each run now writes the next report at `v1.0`, as `/arckit:tenders` already did, in Claude Code and in the other assistants ArcKit supports.
 - **Antigravity: research subagents can write their reports.** Antigravity gives an agent that lists no tools only a small read-only set, and ArcKit's twelve research subagents listed none. In a live run on 30 November 2026, `/arckit-gov-code-search` handed over and searched, but its subagent couldn't write the report or open a repository page, so it passed a draft back instead. Each subagent now lists the Antigravity tools that match its Claude Code tools: reading, writing, running commands, editing where the Claude Code agent edits, and for those that fetch pages, `search_web` and `read_url_content`. Each name was checked one at a time against the CLI's tool registry, because one name Antigravity doesn't know stops the subagent from starting. The IDE's names for the same tools were accepted too, but aren't listed until they've been tried beside the CLI's.
 - **Project context reaches Claude in large repositories.** Claude Code passes Claude only a file path and the first 2,000 characters of any hook context over 10,000 characters. ArcKit's project inventory went over that in larger repositories, so after `/compact` it was effectively lost, and `/arckit:search`, `impact`, `analyze`, `traceability` and `health` handed their commands up to 300,000 characters of which Claude saw 2,000. These hooks now stay under 9,500 characters: they keep the most useful part first (every project's counts and the most recently changed projects' files, the best search matches, the documents an impact query reaches, HIGH health findings) and end with a line saying what was left out and how to get it. Small repositories see no change. On macOS the context after `/compact`, a subagent's context and the Kimi adapter's output could also be cut off at 8 KB, because the hook exited before its output was written; that is fixed.
+
+### Documentation
+
+- **The command guides match what the commands do.** A documentation audit on 25 November 2026 corrected the guides that ship with the plugin: the research guides say a re-run writes the next numbered report, design reviews are found in `vendors/<vendor>/`, and the security hooks guide describes the Node hooks that run today.
 
 ## [6.26.0] — 2026-11-24
 
