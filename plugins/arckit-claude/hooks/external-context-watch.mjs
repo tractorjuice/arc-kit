@@ -7,7 +7,7 @@
  */
 
 import { dirname } from 'node:path';
-import { findRepoRoot, isMainModule, parseHookInput } from './hook-utils.mjs';
+import { findRepoRoot, isMainModule, parseHookInput, HOOK_CONTEXT_BUDGET } from './hook-utils.mjs';
 import { buildProjectContext, sanitizeContextValue } from './project-context-builder.mjs';
 import {
   collectExternalWatchPaths,
@@ -33,9 +33,6 @@ export function runExternalContextWatch(data) {
   const change = findExternalDocumentChange(repoRoot, eventPath, output.hookSpecificOutput.watchPaths);
   if (!change) return output;
 
-  const contextText = buildProjectContext(repoRoot);
-  if (!contextText) return output;
-
   const verbByEvent = {
     add: 'added',
     change: 'changed',
@@ -44,7 +41,7 @@ export function runExternalContextWatch(data) {
   const event = data.event || 'change';
   const verb = verbByEvent[event] || sanitizeContextValue(event);
 
-  output.hookSpecificOutput.additionalContext = [
+  const header = [
     '## ArcKit External Document Update',
     '',
     `A project external document was ${verb}:`,
@@ -56,8 +53,13 @@ export function runExternalContextWatch(data) {
     '',
     'Use the refreshed project context below when deciding whether existing artifacts should be updated.',
     '',
-    contextText,
   ].join('\n');
+
+  // The header and the inventory share Claude Code's 10,000-character limit.
+  const contextText = buildProjectContext(repoRoot, { budget: HOOK_CONTEXT_BUDGET - header.length - 1 });
+  if (!contextText) return output;
+
+  output.hookSpecificOutput.additionalContext = `${header}\n${contextText}`;
 
   return output;
 }
