@@ -259,7 +259,7 @@ def test_a_subagent_lists_the_tools_it_needs_to_write_its_report(agent):
     tools = front["tools"]
     assert isinstance(tools, list)
     assert set(tools) <= set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER)
-    assert {"read_file", "list_dir", "write_file"} <= set(tools)
+    assert {"read_file", "write_file"} <= set(tools)
     source = PLUGIN / "agents" / f"{agent[:-len('-agent')]}.md"
     claude_tools = front_and_body(source)[0]["tools"]
     if isinstance(claude_tools, str):
@@ -274,13 +274,18 @@ def test_the_research_subagent_gets_exactly_these_tools():
     """A fixed list, so a wrong mapping can't pass by agreeing with itself."""
     front, _ = front_and_body(EXT / "agents" / "arckit-research-agent.md")
     assert front["tools"] == [
-        "read_file", "list_dir", "write_file", "run_command", "manage_task", "search_web", "read_url_content"]
+        "read_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content"]
 
 
-def test_only_names_a_live_cli_subagent_started_with_are_listed():
-    """One name the CLI doesn't know stops the subagent: `view_content_chunk` did, live."""
+def test_only_names_the_cli_registry_accepted_are_listed():
+    """One name the CLI doesn't know stops the subagent (`view_content_chunk` did, live), and
+    names it logs as deprecated have no effect (list_dir, find_by_name, grep_search,
+    multi_replace_file_content). Probed in agy 1.5.14 on 30 November 2026."""
     assert set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER) == {
-        "read_file", "list_dir", "edit_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content"}
+        "read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content"}
+    # Refused, no effect, or (the IDE's names) not yet tried beside the CLI name for the same tool.
+    assert not {"view_content_chunk", "list_dir", "find_by_name", "grep_search", "multi_replace_file_content",
+                "view_file", "write_to_file", "replace_file_content"} & set(converter.ANTIGRAVITY_AGENT_TOOL_ORDER)
 
 
 def test_the_claude_tool_names_map_to_antigravity_tools(tmp_path):
@@ -288,12 +293,13 @@ def test_the_claude_tool_names_map_to_antigravity_tools(tmp_path):
     agent.write_text('---\nname: arckit-x\ndescription: x\ntools: ["Read", "Glob", "Write", "Bash", "TodoWrite", '
                      '"WebFetch", "mcp__plugin_arckit_uk-tenders__search_tenders"]\n---\n\nBody\n', encoding="utf-8")
     assert converter.antigravity_agent_tools(str(agent)) == [
-        "read_file", "list_dir", "write_file", "run_command", "manage_task", "search_web", "read_url_content"]
+        "read_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content"]
     agent.write_text("---\nname: arckit-x\ndescription: x\ntools: Read, Edit\n---\n\nBody\n", encoding="utf-8")
     assert converter.antigravity_agent_tools(str(agent)) == ["read_file", "edit_file"]
 
 
-@pytest.mark.parametrize("tools", ['["Read", "Webfetch"]', '["WebFetch", "mcp__x__y"]', '[]'])
+@pytest.mark.parametrize("tools", ['["Read", "Webfetch"]', '["WebFetch", "mcp__x__y"]', '[]',
+                                   '["Read", "Glob", "Write"]'])
 def test_a_tool_the_converter_cannot_map_stops_the_build(tmp_path, tools):
     agent = tmp_path / "arckit-x.md"
     agent.write_text(f"---\nname: arckit-x\ndescription: x\ntools: {tools}\n---\n\nBody\n", encoding="utf-8")
@@ -697,8 +703,10 @@ def test_the_rule_is_triggered_by_artefacts_not_always_on():
 def test_the_readme_says_the_new_parts_are_unproven_in_a_live_session():
     readme = (EXT / "README.md").read_text(encoding="utf-8")
     assert "None has been run live in the Antigravity IDE." in readme
-    assert "A live run in the Antigravity CLI (agy 1.5.14) on 30 November 2026 found that no write check ran there" in readme
-    assert "The subagents and the rule have not yet been run in a live session." in readme
+    assert "Live runs in the Antigravity CLI (agy 1.5.14) on 30 November 2026 showed this:" in readme
+    assert "**The write checks work.**" in readme and "**The handover works.**" in readme
+    assert "**A subagent writing a whole report hasn't been seen yet.**" in readme
+    assert "**The rule** hasn't been run live." in readme
     assert "Twelve subagents." in readme and "`/arckit-evaluate` and `/arckit-score` stay in your conversation." in readme
 
 
