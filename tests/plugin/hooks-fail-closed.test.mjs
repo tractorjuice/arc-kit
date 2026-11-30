@@ -273,9 +273,26 @@ for (const [gate, toolInput] of Object.entries(STOPPED)) {
   });
 }
 
+// A `decision` key in any spelling: `decision:`, `"decision":`, `'decision' :`,
+// `out.decision =`, `out['decision'] =`. Read from the source, so a block path
+// the runs above never reach is covered too. `permissionDecision` doesn't match.
+// Comments are read as well, so a gate describes the old form in other words.
+const TOP_LEVEL_DECISION = /(?<![\w$])['"]?decision['"]?\s*:(?!:)|\.decision\s*=(?!=)|\[\s*['"]decision['"]\s*\]\s*=(?!=)/;
+
+test('the source check catches a decision key however it is written', () => {
+  for (const written of [
+    "{ decision: 'block' }", '{"decision": "block"}', "{ 'decision' : 'block' }", '{ decision: verdict }',
+    "out.decision = 'block'", "out['decision'] = 'block'", 'out["decision"]=x',
+  ]) assert.match(written, TOP_LEVEL_DECISION, written);
+  for (const fine of [
+    "{ permissionDecision: 'deny' }", '{"permissionDecision":"deny"}', 'out.permissionDecision = x',
+    "if (out.decision === 'block')", 'preToolUseDeny(reason)',
+  ]) assert.doesNotMatch(fine, TOP_LEVEL_DECISION, fine);
+});
+
 test('no PreToolUse-only hook writes a top-level decision', () => {
   for (const name of Object.keys(STOPPED)) {
     const source = readFileSync(resolve(HOOKS, name), 'utf8');
-    assert.doesNotMatch(source, /\bdecision\s*:\s*['"]/, `${name} uses the top-level form PreToolUse no longer takes`);
+    assert.doesNotMatch(source, TOP_LEVEL_DECISION, `${name} uses the top-level form PreToolUse no longer takes`);
   }
 });
