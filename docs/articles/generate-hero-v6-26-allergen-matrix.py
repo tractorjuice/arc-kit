@@ -9,6 +9,11 @@ style and five-step layout as the v6.23.0 hero.
 
 With no argument it writes the published hero's file name, so pass a path to
 start a new design without overwriting a hero the maintainer has restyled.
+
+The published hero is the maintainer's restyle of this design (1 December 2026). The restyling tool added three
+tick lines beside the headline: "Check a dish's allergens", "Use your own labels" and "See what it does
+not contain". The third was changed to "Say what it does not contain" before publishing, because every
+"does not contain" is said by the person, never found by ArcKit.
 """
 
 import sys

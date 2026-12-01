@@ -95,7 +95,7 @@ No real business has used it yet. That's why it's marked experimental.
 
 ## Help wanted
 
-I'm looking for a food safety co-maintainer. If you're an environmental health practitioner or a food safety consultant, please [open an issue](https://github.com/tractorjuice/arc-kit/issues) tagged `co-maintainer: uk-food`.
+I'm looking for a food safety co-maintainer. If you're an environmental health practitioner or a food safety consultant, please [open an issue](https://github.com/tractorjuice/arc-kit/issues/new) with "co-maintainer: uk-food" in its title.
 
 ## For existing ArcKit users
 
