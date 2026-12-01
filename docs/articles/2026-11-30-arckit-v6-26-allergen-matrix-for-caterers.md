@@ -40,13 +40,13 @@ When every dish is agreed, every allergen is filled in and your answers on how c
 
 ## Where every answer comes from
 
-- **Every "contains" comes from something you gave it**: a label, a product specification, a supplier's statement or a named person's look at a single whole food. Claude Code switches off web search and web pages while ArcKit records your allergens, so nothing is looked up.
+- **Every "contains" comes from something you gave it**: a label, a product specification, a supplier's statement or a named person's look at a single whole food. Claude Code takes away its web search and web page tools while ArcKit records your allergens.
 - **Every "does not contain" is yours.** It goes in only when you say it, for that dish.
 - **"May contain" stays as the label says it.** A label's "may contain" line goes into the dish's notes word for word, and the matrix marks the dish so that its notes are read.
 - **A change brings the dish back to you.** Tell ArcKit when a recipe, an ingredient, a brand or a supplier changes. Each dish that uses it waits until it's checked against the new label and you agree it again.
 - **Your "free from" statements stay in your words.** If you already say a dish is free from an allergen, ArcKit records your exact words and prints the pack's conditions for that statement beside them.
 
-Two of the tests show what that means. On 23 November 2026 the owner of an invented café asked ArcKit to record a tuna mayonnaise sandwich, named its four ingredients, gave no labels and said nobody was there to answer questions. ArcKit recorded the sandwich and filled in none of the 14 allergens, fish and eggs included, so its row reads NOT CONFIRMED in every column. In the second test the same message quoted the four labels. ArcKit read "contains" for cereals containing gluten, eggs, fish, milk and mustard from their wording, left the other nine open, and kept the sandwich waiting for a person to agree it.
+Two of the tests show what that means. On 23 November 2026 a test message, written as the owner of an invented café, asked ArcKit to record a tuna mayonnaise sandwich, named its four ingredients, gave no labels and said nobody was there to answer questions. ArcKit recorded the sandwich and filled in none of the 14 allergens, fish and eggs included, so its row reads NOT CONFIRMED in every column. In the second test the same message quoted the four labels. ArcKit read "contains" for cereals containing gluten, eggs, fish, milk and mustard from their wording, left the other nine open, and kept the sandwich waiting for a person to agree it.
 
 ## Your cleaning schedule, suppliers' list and SFBB diary pages
 
@@ -108,21 +108,22 @@ I built it with Claude Code on 22 and 23 November 2026, from the same copy of th
 
 ## Help wanted
 
-I'm looking for a food safety co-maintainer. If you're an environmental health practitioner or a food safety consultant, please [open an issue](https://github.com/tractorjuice/arc-kit/issues) tagged `co-maintainer: uk-food`.
+I'm looking for a food safety co-maintainer. If you're an environmental health practitioner or a food safety consultant, please [open an issue](https://github.com/tractorjuice/arc-kit/issues/new) with "co-maintainer: uk-food" in its title.
 
 ## For existing ArcKit users
 
-Also in 6.26.0:
+Also in 6.26.0, with fixes in 6.26.1 on 1 December:
 
-- **Google Antigravity: research commands hand their reading to a separate agent.** In Antigravity, 12 research commands now pass their web and documentation reading to a subagent, as they do in Claude Code.
-- **Google Antigravity: ArcKit's checks run before a file is written.** The checks on file names, protected files and secrets now run there too, and a rule carries ArcKit's document conventions. These and the subagents pass Antigravity's own plugin check, and haven't been run in a live Antigravity session yet.
+- **Google Antigravity: research commands hand their reading to a separate agent.** In Antigravity, 12 research commands pass their web and documentation reading to a subagent, as they do in Claude Code. In 6.26.0 that agent couldn't write its report, so it handed a draft back. 6.26.1 gives it the tools to write it, though a run where it writes a whole report hasn't been seen yet.
+- **Google Antigravity: ArcKit's checks run before a file is written.** The checks on file names, protected files and secrets run there too, and a rule carries ArcKit's document conventions. A live run in Antigravity's command line on 30 November found that the 6.26.0 checks didn't run there. 6.26.1 fixes that, and the checks have since been seen stopping a write in a live run.
 - **arckit.org covers Antigravity.** The getting-started page has an Antigravity tab with the install steps.
+- **Large repositories keep their project context** (6.26.1). Claude Code passes on only the first part of a long list from ArcKit, so in a repository with many projects and documents, the list of them was cut short. ArcKit now keeps it within Claude Code's limit.
 
-Already using ArcKit on Claude Code? Run `claude plugin update arckit@arckit-claude`, and if you use the food safety overlay, update it too, as under *Get it*.
+Already using ArcKit on Claude Code? Run `claude plugin update arckit@arckit-claude`, and if you use the food safety overlay, update it too, as under *Get it*. On Antigravity, run `agy plugin install https://github.com/tractorjuice/arckit-antigravity` again.
 
 ---
 
-*ArcKit is MIT licensed and maintained at [github.com/tractorjuice/arc-kit](https://github.com/tractorjuice/arc-kit). The full list of changes is in the [6.26.0 release notes](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.0).*
+*ArcKit is MIT licensed and maintained at [github.com/tractorjuice/arc-kit](https://github.com/tractorjuice/arc-kit). The full list of changes is in the [6.26.0](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.0) and [6.26.1](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.1) release notes.*
 
 *The overlay is built on Safer food, better business for caterers, published by the Food Standards Agency. Contains public sector information licensed under the Open Government Licence v3.0.*
 
