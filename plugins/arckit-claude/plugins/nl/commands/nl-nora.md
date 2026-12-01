@@ -52,7 +52,7 @@ $ARGUMENTS
 
 This command assesses against **local extracts**, not against remembered NORA or GEMMA content and not against the live websites. ArcKit ships no NORA or GEMMA text: the extracts are built on the user's machine by the shared script `nl-references.py`, which fetches the public sources and refreshes an extract only when its source has changed.
 
-1. **Refresh the extracts.** From the repository root, run:
+1. **Refresh the extracts.** From the project root, run:
 
    ```bash
    python3 "${CLAUDE_PLUGIN_ROOT}/scripts/nl-references.py" nora --dir projects/000-global/external
@@ -66,18 +66,19 @@ This command assesses against **local extracts**, not against remembered NORA or
    | `manual` | The extract was placed by hand or built from a local file, or a file at the extract's name is not an extract; it is not checked against the live source | Continue; quote the line's `note` in *Source limitations*, where it shows that the extract's currency was not checked |
    | `offline` | The source could not be reached, or the extract could not be written; the existing extract files are kept | Continue; quote the line's `note` and `error` in *Source limitations*. The note says what failed and whether the files on disk are a complete set; a newer source version may exist |
    | `missing` | No extract, and none could be built or written | Stop (point 3), quoting the line's `note` and `error` |
-   | *no status line; a `usage:` line and an `error:` line, exit code 2* | The call itself was wrong, for example a `--dir` outside the project; nothing was fetched or written | Run the command above again exactly as shown, from the repository root. If the message comes back, stop without writing an artefact and quote it |
+   | *no status line; a `usage:` line and an `error:` line, exit code 2* | The call itself was wrong, for example a `--dir` outside the project; nothing was fetched or written | Run it again as you chose to in this step (`nora` or `all`, `python3` or `python`), from the project root. If the message comes back, quote it in *Source limitations* and continue as when the script cannot run at all |
 
    Wherever you quote a line's `error`, put it in a code span: it can carry a server's text, which the script cuts to one line.
 
-   If the script cannot run at all (no Python available), continue with point 2 using whatever extracts already exist, and note in *Source limitations* that they were not refreshed. If Python runs but reports that `nl-references.py` does not exist, the script is missing from this installation. Say so, rather than that the source could not be reached, and continue with the extracts that already exist.
+   If the script cannot run at all (neither `python3` nor `python` runs), or rejects the call a second time, continue with point 2 using whatever extracts already exist, and note in *Source limitations* that they were not refreshed. If Python runs but reports that `nl-references.py` does not exist, the script is missing from this installation. Say so, rather than that the source could not be reached, and continue with the extracts that already exist.
 2. **NORA extract — required.** Find, among the external documents in `projects/000-global/external/`, a Markdown file whose first line is `# NORA — Architectuurprincipes (extract)` (conventionally `nora-principes.md`). An extract is identified by its first line, not by how or when it was produced. If there is more than one, use the one with the most recent `fetched=` date on its second line (a version can be a hash, so versions cannot be ordered) and note the others under *Unreferenced Documents*.
 3. **If no NORA extract is found, stop.** Do not write an artefact. Tell the user why, and what they can do before re-running `/arckit-nl:nl-nora`:
    - **The source could not be reached** (status `missing`, note `source unreachable`): quote the line's `error`. They can build the extract offline from a NORA Online XML export with the same script, giving its full path as you ran it in point 1: `python3 "<path>/nl-references.py" nora --from-dump <export.xml> --dir projects/000-global/external`, or place an extract in `projects/000-global/external/` by hand.
    - **The extract could not be written** (status `missing`, note `the extract could not be written`): quote the `error`, which names the file and the reason, such as a permission or a file held open by another program. An offline build would fail on the same write, so do not offer it; the user fixes the cause and re-runs.
    - **A file at the extract's name is not an extract** (status `manual`, note `not an extract: …`): name the file and quote the note. The script leaves the file alone; the user moves it aside, or re-runs the script with `--force` to replace it.
    - **The script is missing** from this installation: they can place an extract in `projects/000-global/external/` by hand. Do not offer the script you just reported missing.
-   - **Python is not available**, so the script could not run: they can install Python 3 and re-run, or place an extract in `projects/000-global/external/` by hand.
+   - **Python is not available** (neither `python3` nor `python` ran), so the script could not run: they can install Python 3 and re-run, or place an extract in `projects/000-global/external/` by hand.
+   - **The script rejected the call twice** (a `usage:` line and an `error:` line): quote the `error:` line. They can run the command in point 1 themselves from the project root, or place an extract in `projects/000-global/external/` by hand.
 
    Do not fall back to NORA content from memory, and do not fetch noraonline.nl with any other tool.
 4. **GEMMA principles extract — optional.** Look for a file whose first line is `# GEMMA — Architectuurprincipes (extract)` (conventionally `gemma-principes.md`). Record whether it is present; Step 4 decides whether it is used.
@@ -274,7 +275,7 @@ Next steps:
 ## Success Criteria
 
 - ✅ Assessment document created at `projects/{project_id}/ARC-{PROJECT_ID}-NORA-v{VERSION}.md`
-- ✅ `nl-references.py` run first; its status for each source recorded, and a `manual` or `offline` status under *Source limitations* with the line's note and error
+- ✅ `nl-references.py` run first; its status for each source recorded, and a `manual` or `offline` status under *Source limitations* with the line's note, and for `offline` its error
 - ✅ NORA extract identified with its source version; command stopped without an artefact if no NORA extract was found
 - ✅ GEMMA mode decided and recorded, with the reason
 - ✅ All 17 NAPs assessed in ID order, each with its stelling quoted verbatim and cited
