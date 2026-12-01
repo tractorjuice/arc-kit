@@ -74,7 +74,7 @@ A DRAFT grants artefact at `projects/{P}-{NAME}/research/ARC-{P}-GRNT-NN-vN.N.md
 Resolve in this order — do not skip ahead:
 
 1. If the user's `$ARGUMENTS` contains an explicit `projects/{NNN}-{name}/` path, use that path verbatim.
-2. If `$ARGUMENTS` contains a bare project number (e.g. `001`) or name fragment, glob `projects/{NUMBER}-*/` or `projects/*-*{NAME}*/` and use the unique match. If multiple match, ask the user to disambiguate before proceeding — do not default to "most recent".
+2. If `$ARGUMENTS` contains a bare project number (e.g. `001`) or name fragment, glob `projects/{NUMBER}-*/` or `projects/*-*{NAME}*/` and use the unique match. If multiple match, list the matches, then use the AskUserQuestion tool to ask which, offering them as the choices with none marked as recommended (`${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`, section 5). With no answer, stop — do not default to "most recent".
 3. Otherwise (no project hint at all), glob `projects/[0-9][0-9][0-9]-*/`, exclude `000-global`, and pick the directory with the most-recently-modified file. Echo the chosen path back in your first message so the user can correct you if wrong.
 
 Once `{P}-{NAME}` is locked, read:
@@ -231,12 +231,9 @@ The scoring is a pure function of `(evidence, rubric, project_profile)` — no L
 - Build the **application calendar**: sorted list of `{date_iso, action, programme}` from each programme's deadline / status.
 - Compute **total potential funding range**: sum of `award_min_gbp` and `award_max_gbp` across all High-band programmes.
 
-### Step 9: Detect version
+### Step 9: Allocate the document ID
 
-Glob `projects/{project-dir}/research/ARC-{PROJECT_ID}-GRNT-*-v*.md`. If none, version = `1.0`. If existing, read the highest-version file to compute the increment:
-
-- Minor (1.0 → 1.1) if scope unchanged (refresh, additions within existing categories)
-- Major (1.0 → 2.0) if categories added/removed or fundamentally different funder mix
+`GRNT` is a multi-instance type: each run writes a new document with the next sequence number in `research/`, at `v1.0`. Allocate the ID with `node "${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs" {PROJECT_ID} GRNT --next-num "projects/{project-dir}/research"`, which returns, for example, `ARC-{PROJECT_ID}-GRNT-002-v1.0`.
 
 ### Step 10: Dispatch writer subagent
 
@@ -253,8 +250,8 @@ Build the writer's input. Each entry in `scored_programmes` carries the full `pr
   "project_path": "projects/{P}-{NAME}",
   "project_id": "{P}",
   "project_name": "{NAME}",
-  "document_id": "ARC-{P}-GRNT-{NNN}-v{VERSION}",
-  "version": "{VERSION}",
+  "document_id": "ARC-{P}-GRNT-{NNN}-v1.0",
+  "version": "1.0",
   "date_iso": "<today>",
   "classification": "OFFICIAL",
   "rubric_used": "grants-uk-gov",

@@ -34,7 +34,7 @@ Also detects:
 
 ### version-check
 
-Compares the local plugin version against the latest GitHub release tag. Shows a notification if an update is available.
+Compares the local plugin version against the latest GitHub release tag. If a newer ArcKit is out, it shows a notice with the command to update now, how to turn automatic updates on (`/plugin`, the Marketplaces tab, `arckit-claude`), and how to pin a release on a regulated engagement. It also warns when Claude Code is older than the version ArcKit needs.
 
 ## Stop / StopFailure Hooks
 
@@ -165,6 +165,6 @@ These are shared libraries, not hooks themselves:
 
 **Hook not firing?** Check that the hook is registered in `hooks.json` and the matcher pattern matches the tool or command name.
 
-**Hook blocking unexpectedly?** PreToolUse hooks that exit with code 2 and output JSON with `"decision": "block"` will block the tool call. Check stderr output for the hook's reasoning.
+**Hook blocking unexpectedly?** A PreToolUse hook blocks a tool call by printing JSON with `"permissionDecision": "deny"` inside `hookSpecificOutput`. Its `permissionDecisionReason` says why, and Claude Code shows it to the model. The prompt check (`secret-detection.mjs`, on UserPromptSubmit) blocks with a top-level `"decision": "block"` and a `reason`.
 
 **Timeout errors?** Each hook has a timeout (5–30 seconds) defined in `hooks.json`. Long-running invocations of `graph-inject` (e.g. for `/arckit:health` or `/arckit:analyze`) have 30-second timeouts. If a hook times out, it passes silently.

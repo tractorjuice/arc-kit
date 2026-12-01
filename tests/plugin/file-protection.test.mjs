@@ -15,7 +15,7 @@ function runHook(toolName, toolInput, cwd) {
 }
 
 function blocks(filePath, cwd, toolName = 'Write') {
-  return runHook(toolName, { file_path: filePath, content: 'x' }, cwd).decision === 'block';
+  return runHook(toolName, { file_path: filePath, content: 'x' }, cwd).hookSpecificOutput?.permissionDecision === 'deny';
 }
 
 function makeRepo() {
@@ -103,7 +103,7 @@ test('NotebookEdit notebook_path and MultiEdit are checked', (t) => {
   const root = makeRepo();
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const out = runHook('NotebookEdit', { notebook_path: join(root, 'src', 'api_key.ipynb'), new_source: 'x' }, root);
-  assert.equal(out.decision, 'block');
+  assert.equal(out.hookSpecificOutput.permissionDecision, 'deny');
   assert.equal(blocks(join(root, '.env.staging'), root, 'MultiEdit'), true);
 });
 
@@ -112,7 +112,7 @@ test('ordinary files and non-edit tools pass', (t) => {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   assert.equal(blocks(join(root, 'src', 'main.py'), root), false);
   assert.equal(blocks(join(root, 'docs', 'Mapping.md'), root), false);
-  assert.equal(runHook('Read', { file_path: join(root, '.env') }, root).decision, undefined);
+  assert.deepEqual(runHook('Read', { file_path: join(root, '.env') }, root), {});
 });
 
 test('block reason names the resolved target of a symlink', (t) => {
@@ -120,5 +120,5 @@ test('block reason names the resolved target of a symlink', (t) => {
   t.after(() => rmSync(root, { recursive: true, force: true }));
   symlinkSync('../.git/config', join(root, 'docs', 'x.md'));
   const out = runHook('Write', { file_path: join(root, 'docs', 'x.md'), content: 'x' }, root);
-  assert.match(out.reason, /Resolves to: .*\.git[\\/]config/);
+  assert.match(out.hookSpecificOutput.permissionDecisionReason, /Resolves to: .*\.git[\\/]config/);
 });

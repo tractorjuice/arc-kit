@@ -243,6 +243,20 @@ def kimi_skill_invocation(command_name):
     return f"/skill:{kimi_skill_name(command_name)}"
 
 
+def antigravity_skill_name(command_name):
+    """Return the Antigravity skill name for an ArcKit command name.
+
+    Antigravity does not namespace a plugin's skills, so the name carries the
+    prefix, and it must match the skill's folder name.
+    """
+    return f"arckit-{command_name.replace('.', '-')}"
+
+
+def antigravity_skill_invocation(command_name):
+    """Return the invocation string for an Antigravity skill-backed command."""
+    return f"/{antigravity_skill_name(command_name)}"
+
+
 def titleize_arckit_name(name):
     """Return a human-readable ArcKit display name."""
     stem = name.replace("arckit-", "", 1).replace(".", "-")
@@ -430,6 +444,25 @@ AGENT_CONFIG = {
         "has_context_hook": False,
         "has_sync_guides_hook": False,
     },
+    "antigravity": {
+        "name": "Antigravity",
+        "output_dir": "extensions/arckit-antigravity/skills",
+        "format": "antigravity_skill",
+        # A skill in an Antigravity plugin can read only its own folder by a
+        # relative path, and a plugin-level folder is not documented as
+        # reachable, so templates and scripts come from the project's .arckit/
+        # (scaffolded by `arckit init --ai antigravity`), as they do for Kimi.
+        "path_prefix": ".arckit",
+        "extension_dir": "extensions/arckit-antigravity",
+        "copy_commands_to_extension": False,
+        "copy_agents_to_extension": False,
+        "copy_scripts_to_extension": True,
+        "copy_references_to_extension": True,
+        "copy_schemas_to_extension": True,
+        "clean_output_dir": True,
+        "has_context_hook": False,
+        "has_sync_guides_hook": False,
+    },
 }
 
 
@@ -522,6 +555,10 @@ _QUESTION_TOOL_RULES = [
     (r"If the skill calls `AskUserQuestion`", "If the skill asks the user a question"),
     (r"AskUserQuestion choices made", "Question choices made"),
     (r"Skipping the AskUserQuestion triage", "Skipping the triage questions"),
+    # A rule that holds only where a selector exists (#1135) stays conditional on any runtime: one that
+    # can show a question with options uses it, and one that cannot asks in plain text.
+    (r"Where you have (?:the )?(?:\*\*|`)?AskUserQuestion(?:\*\*|`)?(?: tool)?",
+     "Where the assistant you are running in has a tool that shows a question with its options to choose from"),
     # Catch-alls. Anything the rules above did not phrase away.
     (r"the \*\*AskUserQuestion\*\* tool", "a question to the user"),
     (r"\*\*AskUserQuestion\*\* tool", "question to the user"),
@@ -795,6 +832,8 @@ def convert(commands_dirs, agents_dir):
                 cmd_fmt = lambda cmd: f"/{vibe_skill_name(cmd)}"
             elif config["format"] == "kimi_skill":
                 cmd_fmt = kimi_skill_invocation
+            elif config["format"] == "antigravity_skill":
+                cmd_fmt = antigravity_skill_invocation
             else:
                 cmd_fmt = "/arckit:{cmd}"
 
@@ -868,8 +907,16 @@ def convert(commands_dirs, agents_dir):
                     f.write(skill_md)
                 print(f"  {config['name'] + ':':14s}{source_label} -> {out_path}")
                 counts[agent_id] += 1
-            elif config["format"] == "kimi_skill":
-                skill_name = kimi_skill_name(base_name)
+            elif config["format"] in ("kimi_skill", "antigravity_skill"):
+                # Antigravity reads the same Agent Skills layout. Its plugin
+                # loader requires `name` to equal the folder name and accepts
+                # name, description, disable-model-invocation, license and
+                # compatibility: the two fields written here are legal in both.
+                skill_name = (
+                    kimi_skill_name(base_name)
+                    if config["format"] == "kimi_skill"
+                    else antigravity_skill_name(base_name)
+                )
                 skill_dir = os.path.join(config["output_dir"], skill_name)
                 os.makedirs(skill_dir, exist_ok=True)
 
@@ -2077,8 +2124,12 @@ def _rewrite_skill_content(
     # contain command-name dots, such as $arckit-wardley.climate.
     # The capture must end in an alphanumeric so a trailing full stop is not
     # re-consumed (otherwise it undoes the trailing-punctuation fix above).
+    # A prefix that opens with a slash (`/arckit-`) also sits inside file paths
+    # such as `/tmp/arckit-wardley.owm`, which are not invocations: only a
+    # slash that does not follow a word character or another slash counts.
+    _not_in_a_path = r"(?<![\w/])" if inv_prefix.startswith("/") else ""
     content = re.sub(
-        re.escape(inv_prefix) + r"([A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z0-9.-]*[A-Za-z0-9])",
+        _not_in_a_path + re.escape(inv_prefix) + r"([A-Za-z0-9][A-Za-z0-9.-]*\.[A-Za-z0-9.-]*[A-Za-z0-9])",
         normalize_invocation,
         content,
     )
@@ -2214,6 +2265,407 @@ def rewrite_codex_skills(skills_dir):
 
     if count:
         print(f"  Rewrote {count} skill files for Codex skill invocation format")
+
+
+ANTIGRAVITY_PLUGIN_DESCRIPTION = (
+    "Enterprise architecture governance: commands that draft requirements, business cases, design "
+    "reviews and UK government assessments from templates."
+)
+
+
+def generate_antigravity_plugin(mcp_json_path, version, extension_dir):
+    """Write the Antigravity plugin manifest and its MCP configuration.
+
+    `plugin.json` sits at the plugin root. Its schema allows no unknown key, so
+    only documented fields are written. Skills are found in `skills/` without
+    being listed.
+
+    `mcp_config.json` takes the keyless remote servers only. A server that needs
+    a key has to declare it under `variables`, and a plugin with an unset
+    variable installs disabled until the user fills it in: two optional servers
+    would switch off all of ArcKit. The README says how to add them by hand.
+    """
+    servers, left_out = {}, []
+    if os.path.isfile(mcp_json_path):
+        with open(mcp_json_path, "r", encoding="utf-8") as f:
+            mcp_config = json.load(f)
+        for name, entry in mcp_config.get("mcpServers", {}).items():
+            # A key from the user's configuration, or a path inside the Claude
+            # plugin, cannot be carried over: leave the server out and say so.
+            if "user_config" in json.dumps(entry) or "${" in json.dumps(entry):
+                left_out.append(name)
+            elif entry.get("url"):
+                # `url` and `serverUrl` are both read; `url` is what the plugin
+                # documentation's own example uses.
+                servers[name] = {"url": entry["url"]}
+            elif entry.get("command"):
+                mapped = {"command": entry["command"]}
+                for key in ("args", "env"):
+                    if entry.get(key):
+                        mapped[key] = entry[key]
+                servers[name] = mapped
+            else:
+                left_out.append(name)
+
+    manifest = {
+        "$schema": "https://antigravity.google/schemas/v1/plugin.json",
+        "name": "arckit",
+        "displayName": "ArcKit",
+        "version": version,
+        "description": ANTIGRAVITY_PLUGIN_DESCRIPTION,
+        "logo": "assets/logo.svg",
+        "suggestedPrompts": [
+            "/arckit-start",
+            "/arckit-requirements Build a payment processing system",
+            "/arckit-navigator",
+        ],
+        "author": {"name": "ArcKit", "url": "https://arckit.org"},
+        "homepage": "https://arckit.org",
+        "repository": "https://github.com/tractorjuice/arckit-antigravity",
+        "license": "MIT AND CC-BY-SA-4.0",
+        "keywords": ["enterprise-architecture", "governance", "procurement", "public-sector", "uk-government"],
+    }
+    os.makedirs(extension_dir, exist_ok=True)
+    with open(os.path.join(extension_dir, "plugin.json"), "w", encoding="utf-8") as f:
+        f.write(json.dumps(manifest, indent=2, ensure_ascii=False) + "\n")
+    with open(os.path.join(extension_dir, "mcp_config.json"), "w", encoding="utf-8") as f:
+        f.write(json.dumps({"mcpServers": servers}, indent=2, ensure_ascii=False) + "\n")
+    print(f"  Generated: {extension_dir}/plugin.json and mcp_config.json "
+          f"({len(servers)} MCP servers; left out, needing a key or not mappable: {', '.join(left_out) or 'none'})")
+    return servers, left_out
+
+
+def prefix_antigravity_reference_skills(skills_dir):
+    """Give the reference skills the `arckit-` prefix every other skill has.
+
+    Antigravity does not namespace a plugin's skills, so a bare
+    `mermaid-syntax` would collide with any other plugin's skill of that name.
+    The folder and the `name:` field change together, because the loader
+    requires them to match.
+    """
+    if not os.path.isdir(skills_dir):
+        return []
+    renamed = []
+    for entry in sorted(os.listdir(skills_dir)):
+        src = os.path.join(skills_dir, entry)
+        if entry.startswith("arckit-") or not os.path.isfile(os.path.join(src, "SKILL.md")):
+            continue
+        dst = os.path.join(skills_dir, f"arckit-{entry}")
+        if os.path.isdir(dst):
+            shutil.rmtree(dst)
+        os.rename(src, dst)
+        skill_md = os.path.join(dst, "SKILL.md")
+        with open(skill_md, "r", encoding="utf-8") as f:
+            text = f.read()
+        text, count = re.subn(rf"(?m)^name:\s*{re.escape(entry)}\s*$", f"name: arckit-{entry}", text, count=1)
+        if count != 1:
+            raise ValueError(f"{skill_md}: no `name: {entry}` line to rename")
+        with open(skill_md, "w", encoding="utf-8") as f:
+            f.write(text)
+        renamed.append(entry)
+    if renamed:
+        print(f"  Prefixed {len(renamed)} reference skills: {', '.join(renamed)}")
+    return renamed
+
+
+# Antigravity loads the first 24,000 bytes of a SKILL.md body and drops the rest
+# (`agy plugin validate` reports it; the limit is not in the documentation).
+ANTIGRAVITY_SKILL_BODY_LIMIT = 24000
+ANTIGRAVITY_INSTRUCTIONS_FILE = "instructions.md"
+ANTIGRAVITY_LONG_SKILL_BODY = (
+    "This command's instructions are longer than Antigravity loads from a skill file, so they are in "
+    "`" + ANTIGRAVITY_INSTRUCTIONS_FILE + "`, in this skill's folder.\n\n"
+    "Before you do anything else, read `" + ANTIGRAVITY_INSTRUCTIONS_FILE + "` from its first line to its last. "
+    "Then follow it exactly as if it were written here. Do not act on a part of it, and do not answer from this "
+    "description alone.\n\n"
+    "Whatever the user typed after the command is the input those instructions call the arguments.\n"
+)
+
+
+def split_long_antigravity_skills(skills_dir, limit=ANTIGRAVITY_SKILL_BODY_LIMIT):
+    """Move a skill body the loader would cut short into a file beside it.
+
+    A skill may read its own folder by a relative path, so the whole body goes
+    into `instructions.md` and SKILL.md keeps its frontmatter and a short body
+    that says to read that file first. Run after every rewrite, so the body is
+    measured as it will ship.
+    """
+    moved = []
+    if not os.path.isdir(skills_dir):
+        return moved
+    for entry in sorted(os.listdir(skills_dir)):
+        skill_md = os.path.join(skills_dir, entry, "SKILL.md")
+        if not os.path.isfile(skill_md):
+            continue
+        with open(skill_md, "r", encoding="utf-8") as f:
+            text = f.read()
+        if not text.startswith("---\n"):
+            continue
+        front, body = text[4:].split("\n---\n", 1)
+        if len(body.encode("utf-8")) <= limit:
+            continue
+        with open(os.path.join(skills_dir, entry, ANTIGRAVITY_INSTRUCTIONS_FILE), "w", encoding="utf-8") as f:
+            f.write(body.lstrip("\n"))
+        with open(skill_md, "w", encoding="utf-8") as f:
+            f.write("---\n" + front + "\n---\n\n" + ANTIGRAVITY_LONG_SKILL_BODY)
+        moved.append(entry)
+    if moved:
+        print(f"  Moved {len(moved)} skill bodies over {limit} bytes into {ANTIGRAVITY_INSTRUCTIONS_FILE}")
+    return moved
+
+
+# ArcKit's gates that run in Antigravity, and the modules they import. They are
+# copied unchanged; scripts/antigravity/agy-hook.mjs translates Antigravity's
+# hook input and output to the Claude Code shapes they are written for.
+ANTIGRAVITY_HOOK_MODULES = (
+    "validate-arc-filename.mjs",
+    "file-protection.mjs",
+    "secret-file-scanner.mjs",
+    "update-manifest.mjs",
+    "hook-utils.mjs",
+    "okf-frontmatter.mjs",
+)
+ANTIGRAVITY_HOOK_ADAPTER = "scripts/antigravity/agy-hook.mjs"
+ANTIGRAVITY_RULES_DIR = "scripts/antigravity"
+ANTIGRAVITY_RULE_FILES = ("arckit-artefacts.md",)
+# Hook matchers are regexes on the tool name. The IDE writes with write_to_file
+# and edits with replace_file_content / multi_replace_file_content; the CLI uses
+# write_file and edit_file. Matching only the IDE's names meant no check ran in
+# the CLI, found in a live `agy -p` run (agy 1.5.14). agy-hook.mjs reads both
+# sets of argument names.
+ANTIGRAVITY_WRITE_TOOLS = "write_to_file|write_file"
+ANTIGRAVITY_EDIT_TOOLS = "replace_file_content|multi_replace_file_content|edit_file"
+
+
+def generate_antigravity_hooks(plugin_dir, extension_dir):
+    """Ship ArcKit's write gates as Antigravity lifecycle hooks.
+
+    Antigravity reads `hooks.json` at the plugin root and runs each command with
+    the plugin root as its working directory, so commands use relative paths.
+    One adapter call runs every gate for a tool call, so a write costs one
+    hook start, not one per gate. The file-name gate applies to new files only,
+    as it does in Claude Code.
+    """
+    hooks_dir = os.path.join(extension_dir, "hooks")
+    os.makedirs(hooks_dir, exist_ok=True)
+    for name in ANTIGRAVITY_HOOK_MODULES:
+        shutil.copy2(os.path.join(plugin_dir, "hooks", name), os.path.join(hooks_dir, name))
+    shutil.copy2(ANTIGRAVITY_HOOK_ADAPTER, os.path.join(hooks_dir, "agy-hook.mjs"))
+
+    def handler(mode, gates, timeout):
+        return {"type": "command", "command": f"node ./hooks/agy-hook.mjs {mode} {' '.join(gates)}", "timeout": timeout}
+
+    hooks = {
+        "arckit-gates": {
+            "PreToolUse": [
+                {
+                    "matcher": ANTIGRAVITY_WRITE_TOOLS,
+                    "hooks": [handler("pre", ["validate-arc-filename", "file-protection", "secret-file-scanner"], 30)],
+                },
+                {
+                    "matcher": ANTIGRAVITY_EDIT_TOOLS,
+                    "hooks": [handler("pre", ["file-protection", "secret-file-scanner"], 30)],
+                },
+            ],
+        },
+        "arckit-manifest": {
+            "PostToolUse": [
+                {"matcher": ANTIGRAVITY_WRITE_TOOLS, "hooks": [handler("post", ["update-manifest"], 15)]},
+            ],
+        },
+    }
+    with open(os.path.join(extension_dir, "hooks.json"), "w", encoding="utf-8") as f:
+        json.dump(hooks, f, indent=2)
+        f.write("\n")
+    print("  Generated: " + os.path.join(extension_dir, "hooks.json") + " (3 gates before a write, the manifest after)")
+
+
+def generate_antigravity_rules(extension_dir):
+    """Copy the rules Antigravity applies while an ArcKit artefact is in context."""
+    rules_dir = os.path.join(extension_dir, "rules")
+    if os.path.isdir(rules_dir):
+        shutil.rmtree(rules_dir)
+    os.makedirs(rules_dir)
+    for name in ANTIGRAVITY_RULE_FILES:
+        shutil.copy2(os.path.join(ANTIGRAVITY_RULES_DIR, name), os.path.join(rules_dir, name))
+    print(f"  Generated: {rules_dir} ({len(ANTIGRAVITY_RULE_FILES)} rule)")
+
+
+def antigravity_agent_name(command_filename):
+    """`research.md` -> `arckit-research-agent`. The suffix keeps it apart from the skill of the same command."""
+    return antigravity_skill_name(command_filename[:-len('.md')]) + "-agent"
+
+
+# Scoring a supplier's bid is a judgement the person running it follows and may
+# need to answer questions about, so these two stay in the main conversation.
+ANTIGRAVITY_INLINE_COMMANDS = frozenset({"evaluate.md", "score.md"})
+
+ANTIGRAVITY_DELEGATING_SKILL_BODY = (
+    "This command reads a great deal, so it runs in a subagent to keep that reading out of this conversation.\n\n"
+    "1. Start the `{agent}` subagent, which comes with the ArcKit plugin. Give it the user's request word for word, "
+    "the absolute path of this workspace, and the project the request is about if you know it.\n"
+    "2. Wait for it to finish. Then tell the user what it found and which files it wrote.\n\n"
+    "If you cannot start a subagent, read `" + ANTIGRAVITY_INSTRUCTIONS_FILE + "` in this skill's folder from its first "
+    "line to its last, and follow it yourself.\n\n"
+    "## User Input\n\n```text\n$ARGUMENTS\n```\n"
+)
+
+
+# Claude Code tool -> Antigravity tools. An agent that names a tool Antigravity
+# doesn't know never starts: live in the CLI (agy 1.5.14, 30 November 2026) a
+# subagent listing `view_content_chunk` failed with 'tool "view_content_chunk" not
+# found in registry' and the main agent did the work itself. A probe of the CLI's
+# registry the same day, one name at a time:
+#   - started a subagent: read_file, edit_file, write_file, run_command,
+#     manage_task, search_web, read_url_content, and the IDE's view_file,
+#     write_to_file and replace_file_content;
+#   - logged 'is deprecated and has no effect': list_dir, find_by_name,
+#     grep_search, multi_replace_file_content;
+#   - refused: view_content_chunk.
+# Only the CLI names are listed: a subagent has run live with them together. The
+# IDE's names were accepted one at a time but never beside the CLI name for the
+# same tool, and a refusal would stop every subagent, so they wait for a test.
+# The IDE itself hasn't been tried and may not know the CLI names. Glob and Grep
+# map to read_file, since the CLI's listing and search tools have no effect;
+# run_command covers find and rg, so an agent with Glob or Grep must also have
+# Bash. Antigravity's guide to moving Claude Code agents across (builtin skill
+# migrate-agent-settings) maps WebFetch to search_web only; read_url_content
+# (permission name read_url) is added because a subagent without it couldn't open
+# a page. MCP tools come through `inheritMcp`.
+ANTIGRAVITY_AGENT_TOOL_MAP = {
+    "Read": ["read_file"],
+    "Glob": ["read_file"],
+    "Grep": ["read_file"],
+    "Edit": ["edit_file"],
+    "MultiEdit": ["edit_file"],
+    "Write": ["write_file"],
+    "Bash": ["run_command", "manage_task"],
+    "WebSearch": ["search_web"],
+    "WebFetch": ["search_web", "read_url_content"],
+}
+ANTIGRAVITY_AGENT_TOOL_ORDER = [
+    "read_file", "edit_file", "write_file", "run_command", "manage_task", "search_web", "read_url_content",
+]
+# Dropped on purpose: no Antigravity equivalent, or reached another way.
+ANTIGRAVITY_AGENT_TOOLS_DROPPED = {"TodoWrite", "Agent", "Task"}
+
+
+def antigravity_agent_tools(agent_path):
+    """Antigravity tool names for a Claude Code agent's `tools:` allowlist, in a fixed order.
+
+    Fails on a tool it can't map (other than an MCP tool or a deliberate drop) and on
+    an agent left with no file-reading tool: in Antigravity a short or empty list
+    means fewer tools than none at all, and nothing else would notice.
+    """
+    with open(agent_path, "r", encoding="utf-8") as f:
+        front, _prompt = extract_frontmatter_and_prompt(f.read())
+    claude_tools = front.get("tools") or []
+    if isinstance(claude_tools, str):
+        claude_tools = [t.strip() for t in claude_tools.split(",")]
+    unknown = [t for t in claude_tools
+               if t not in ANTIGRAVITY_AGENT_TOOL_MAP and t not in ANTIGRAVITY_AGENT_TOOLS_DROPPED
+               and not t.startswith("mcp__")]
+    if unknown:
+        raise ValueError(f"{agent_path}: no Antigravity tool for {unknown}; add it to ANTIGRAVITY_AGENT_TOOL_MAP")
+    wanted = {t for name in claude_tools for t in ANTIGRAVITY_AGENT_TOOL_MAP.get(name, [])}
+    if "read_file" not in wanted:
+        raise ValueError(f"{agent_path}: its Antigravity subagent would have no tool to read files")
+    if {"Glob", "Grep"} & set(claude_tools) and "Bash" not in claude_tools:
+        raise ValueError(f"{agent_path}: Glob and Grep need Bash in Antigravity, where run_command does the finding")
+    return [t for t in ANTIGRAVITY_AGENT_TOOL_ORDER if t in wanted]
+
+
+def generate_antigravity_agents(agents_dir, skills_dir, extension_dir):
+    """Give each research command a subagent, and make its skill hand the work over.
+
+    On every other non-Claude target a research command carries the whole agent
+    prompt inline, because those runtimes cannot start a subagent. Antigravity
+    can: a plugin's `agents/<name>.md` is a subagent the main agent may start.
+    So the prompt goes into the agent file, the skill becomes a short handover,
+    and the full prompt also stays beside the skill as `instructions.md` for a
+    session where no subagent can be started. Run after the skills are final.
+
+    The agent takes the plugin's MCP servers (`inheritMcp`) and the Antigravity
+    tools that match its Claude Code `tools:` list (`antigravity_agent_tools`).
+    Antigravity gives an agent with no `tools` only a small read-only set, so
+    without the list a subagent can search but can't write its report. It is
+    not offered as a session agent.
+    """
+    out_dir = os.path.join(extension_dir, "agents")
+    if os.path.isdir(out_dir):
+        shutil.rmtree(out_dir)
+    os.makedirs(out_dir)
+    made = []
+    agent_map = build_agent_map(agents_dir)
+    for command_filename in sorted(agent_map):
+        if command_filename in ANTIGRAVITY_INLINE_COMMANDS:
+            continue
+        skill = antigravity_skill_name(command_filename[:-len('.md')])
+        skill_md = os.path.join(skills_dir, skill, "SKILL.md")
+        if not os.path.isfile(skill_md):
+            continue
+        with open(skill_md, "r", encoding="utf-8") as f:
+            text = f.read()
+        front, body = text[4:].split("\n---\n", 1)
+        instructions = os.path.join(skills_dir, skill, ANTIGRAVITY_INSTRUCTIONS_FILE)
+        if os.path.isfile(instructions):
+            with open(instructions, "r", encoding="utf-8") as f:
+                body = f.read()
+        body = body.lstrip("\n")
+        # A skill is given what the user typed in place of this; a subagent is given it by the main agent.
+        agent_body = body.replace("$ARGUMENTS", "the request you were given")
+        description = str(yaml.safe_load(front).get("description") or "").strip().rstrip(".")
+        agent = antigravity_agent_name(command_filename)
+        agent_front = "\n".join([
+            "---",
+            f"name: {agent}",
+            "description: " + json.dumps(
+                f"{description}. Does the reading and the writing for /{skill} in its own context and reports back."
+            ),
+            "mainAgent: false",
+            "subagent: true",
+            "model: inherit",
+            "tools: [" + ", ".join(antigravity_agent_tools(agent_map[command_filename][0])) + "]",
+            "inheritMcp: true",
+            "---",
+            "",
+        ])
+        with open(os.path.join(out_dir, agent + ".md"), "w", encoding="utf-8") as f:
+            f.write(agent_front + "\n" + agent_body)
+        with open(instructions, "w", encoding="utf-8") as f:
+            f.write(body)
+        with open(skill_md, "w", encoding="utf-8") as f:
+            f.write("---\n" + front + "\n---\n\n" + ANTIGRAVITY_DELEGATING_SKILL_BODY.format(agent=agent))
+        made.append(agent)
+    print(f"  Generated: {out_dir} ({len(made)} subagents; their skills hand the work over)")
+    return made
+
+
+def rewrite_antigravity_skills(skills_dir):
+    """Rewrite Claude Code-specific references for the Antigravity plugin."""
+    if not os.path.isdir(skills_dir):
+        return
+    count = 0
+    for root, _dirs, files in os.walk(skills_dir):
+        for filename in files:
+            if not filename.endswith(".md"):
+                continue
+            filepath = os.path.join(root, filename)
+            with open(filepath, "r", encoding="utf-8") as f:
+                content = f.read()
+            rewritten = _rewrite_skill_content(
+                content,
+                skill_dir_name=os.path.basename(root),
+                invocation_fn=antigravity_skill_invocation,
+                platform_label="Antigravity",
+                plugin_root_prefix=".arckit",
+            )
+            if rewritten != content:
+                with open(filepath, "w", encoding="utf-8") as f:
+                    f.write(rewritten)
+                count += 1
+    if count:
+        print(f"  Rewrote {count} skill files for Antigravity skill invocation format")
 
 
 def rewrite_kimi_skills(skills_dir):
@@ -2758,6 +3210,36 @@ if __name__ == "__main__":
     print()
     print("Rewriting Kimi extension skills for Kimi command format...")
     rewrite_kimi_skills("extensions/arckit-kimi/skills")
+
+    print()
+    print("Generating Antigravity plugin config...")
+    antigravity_version = "0.0.0"
+    antigravity_version_path = "extensions/arckit-antigravity/VERSION"
+    if os.path.isfile(antigravity_version_path):
+        with open(antigravity_version_path, "r", encoding="utf-8") as f:
+            antigravity_version = f.read().strip() or antigravity_version
+    generate_antigravity_plugin(
+        os.path.join(plugin_dir, ".mcp.json"),
+        antigravity_version,
+        "extensions/arckit-antigravity",
+    )
+    copy_reference_skills(
+        os.path.join(plugin_dir, "skills"),
+        "extensions/arckit-antigravity/skills",
+    )
+    prefix_antigravity_reference_skills("extensions/arckit-antigravity/skills")
+    rewrite_antigravity_skills("extensions/arckit-antigravity/skills")
+    split_long_antigravity_skills("extensions/arckit-antigravity/skills")
+    generate_antigravity_agents(
+        os.path.join(plugin_dir, "agents"),
+        "extensions/arckit-antigravity/skills",
+        "extensions/arckit-antigravity",
+    )
+    generate_antigravity_hooks(plugin_dir, "extensions/arckit-antigravity")
+    generate_antigravity_rules("extensions/arckit-antigravity")
+    # The logo the plugin list shows; without one it gets a generic icon.
+    os.makedirs("extensions/arckit-antigravity/assets", exist_ok=True)
+    shutil.copy2("docs/assets/ArcKit_Logo_Stacked_Light.svg", "extensions/arckit-antigravity/assets/logo.svg")
 
     print()
     total = sum(counts.values())

@@ -342,6 +342,9 @@ test('an ungrounded component in a Source-bearing table is blocked with a fix hi
 
 // --- end to end through the hook ------------------------------------------
 
+/** The reason a PreToolUse deny gives the model. */
+const reasonOf = (out) => out.hookSpecificOutput.permissionDecisionReason;
+
 function runHook(filePath, content) {
   const stdout = execFileSync('node', [HOOK], {
     input: JSON.stringify({ tool_name: 'Write', tool_input: { file_path: filePath, content } }),
@@ -422,9 +425,9 @@ test('hook: an invented component is blocked and the reason names it', () => {
       mapPath,
       mapDocument('| Booking Portal | 0.95 | 0.65 | Product | d | n | ARC-001-RSCH-v1.0 |')
     );
-    assert.equal(result?.decision, 'block');
-    assert.match(result.reason, /Component Provenance/);
-    assert.match(result.reason, /ARC-001-RSCH-v1\.0 is not an artefact in this repository/);
+    assert.equal(result?.hookSpecificOutput?.permissionDecision, 'deny');
+    assert.match(reasonOf(result), /Component Provenance/);
+    assert.match(reasonOf(result), /ARC-001-RSCH-v1\.0 is not an artefact in this repository/);
   });
 });
 
@@ -440,8 +443,8 @@ test('hook: a self-authored Citations row does not launder an invented document'
       '',
     ].join('\n');
     const result = runHook(mapPath, doc);
-    assert.equal(result?.decision, 'block');
-    assert.match(result.reason, /citation RSCH-C1 cites ARC-001-RSCH-v1\.0, which is not an artefact/i);
+    assert.equal(result?.hookSpecificOutput?.permissionDecision, 'deny');
+    assert.match(reasonOf(result), /citation RSCH-C1 cites ARC-001-RSCH-v1\.0, which is not an artefact/i);
   });
 });
 
@@ -451,9 +454,9 @@ test('hook: the value-chain visibility join blocks a contradicting number', () =
       mapPath,
       mapDocument('| Identity Service | 0.88 | 0.55 | Product | d | n | ARC-001-WVCH-001-v1.0 |')
     );
-    assert.equal(result?.decision, 'block');
-    assert.match(result.reason, /Value-Chain Visibility Mismatches/);
-    assert.match(result.reason, /puts it at 0\.62/);
+    assert.equal(result?.hookSpecificOutput?.permissionDecision, 'deny');
+    assert.match(reasonOf(result), /Value-Chain Visibility Mismatches/);
+    assert.match(reasonOf(result), /puts it at 0\.62/);
   });
 });
 
@@ -507,8 +510,8 @@ test('hook: a large external/ drop is not walked and cannot take the math checks
       mapPath,
       mapDocument('| Booking Portal | 1.50 | 0.65 | Product | d | n | ARC-001-WVCH-001-v1.0 |')
     );
-    assert.equal(result?.decision, 'block');
-    assert.match(result.reason, /Coordinate|range|1\.50/i);
+    assert.equal(result?.hookSpecificOutput?.permissionDecision, 'deny');
+    assert.match(reasonOf(result), /Coordinate|range|1\.50/i);
   });
 });
 
@@ -518,7 +521,7 @@ test('hook: the pre-existing math checks still fire alongside the new ones', () 
       mapPath,
       mapDocument('| Booking Portal | 0.95 | 0.65 | Genesis | d | n | ARC-001-WVCH-001-v1.0 |')
     );
-    assert.equal(result?.decision, 'block');
-    assert.match(result.reason, /Stage-Evolution Mismatches/);
+    assert.equal(result?.hookSpecificOutput?.permissionDecision, 'deny');
+    assert.match(reasonOf(result), /Stage-Evolution Mismatches/);
   });
 });

@@ -5,14 +5,15 @@
  *
  * Hook Type: PreToolUse
  * Matcher: Edit|Write
- * Blocking is via JSON {"decision": "block"} on stdout.
+ * Blocks with a PreToolUse deny on stdout
+ * ({"hookSpecificOutput": {"permissionDecision": "deny", ...}}).
  * Exit code is always 0.
  */
 
 import { realpathSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseHookInput } from './hook-utils.mjs';
+import { parseHookInput, preToolUseDeny } from './hook-utils.mjs';
 
 // Secret patterns - synced with secret-detection.mjs
 // Reference guard: treat a value as a (non-secret) reference — not literal
@@ -170,11 +171,9 @@ if (findings.length > 0) {
   const secretTypes = findings.map(([stype, count]) => `${stype} (${count}x)`);
   const warning = `Potential secrets detected in file content: ${secretTypes.join(', ')}`;
 
-  const output = {
-    decision: 'block',
-    reason: `Warning: ${warning}\n\nFile: ${filePath}\n\nPlease remove sensitive data before writing.`,
-  };
-  console.log(JSON.stringify(output));
+  console.log(JSON.stringify(preToolUseDeny(
+    `Warning: ${warning}\n\nFile: ${filePath}\n\nPlease remove sensitive data before writing.`,
+  )));
   process.exit(0);
 }
 

@@ -493,6 +493,275 @@ export function emitUpdatedToolOutput(text) {
   writeSync(1, JSON.stringify(payload));
 }
 
+/**
+ * The output a PreToolUse gate prints to stop a tool call. Claude Code shows
+ * the reason to the model, so it can correct the call and try again.
+ *
+ * This is the current form. PreToolUse used to take a top-level
+ * `{decision: "block", reason}`; Claude Code's hooks reference now marks that
+ * deprecated for this event. Top-level `decision` is still the current form for
+ * UserPromptSubmit, PostToolUse and Stop, so those hooks keep it.
+ *
+ * Print it and exit 0. Claude Code would also block on exit 2, but the
+ * Antigravity adapter (`scripts/antigravity/agy-hook.mjs`) reads a non-zero
+ * exit as a gate that could not run, which it blocks only for an ARC-* file.
+ *
+ * @param {string} reason - What was wrong and how to fix it.
+ * @returns {object} The payload to `JSON.stringify` to stdout.
+ */
+export function preToolUseDeny(reason) {
+  return {
+    hookSpecificOutput: {
+      hookEventName: 'PreToolUse',
+      permissionDecision: 'deny',
+      permissionDecisionReason: reason,
+    },
+  };
+}
+
+// ── Hook Context Budget ──
+//
+// Claude Code caps a hook's additionalContext, systemMessage and
+// initialUserMessage strings, and its plain stdout, at 10,000 characters each.
+// Over that, it saves the text to a file in the session directory and passes
+// Claude only the path and the first 2,000 characters. Nothing raises the cap
+// and Claude isn't asked to read the file, so a hook that goes over silently
+// loses most of what it injects. https://code.claude.com/docs/en/hooks
+
+/** Claude Code's limit on one hook context string, in characters. */
+export const HOOK_CONTEXT_LIMIT = 10000;
+
+/** What ArcKit hooks aim for, leaving headroom under HOOK_CONTEXT_LIMIT. */
+export const HOOK_CONTEXT_BUDGET = 9500;
+
+/** Room kept for the closing note when context is shortened. */
+const NOTE_MAX = 600;
+
+function linesCost(lines) {
+  let n = 0;
+  for (const line of lines) n += String(line).length + 1;
+  return n;
+}
+
+function sectionLines(s) {
+  return [...(s.open || []), ...(s.items || []), ...(s.close || [])];
+}
+
+/**
+ * The closing line of a shortened context: what was left out and how to get
+ * it. Kept on one line and under NOTE_MAX characters.
+ *
+ * @param {string[]} missing  Descriptions of what was left out.
+ * @param {string} rest       How to get what was left out.
+ * @returns {string}
+ */
+export function shortenedNote(missing, rest = '') {
+  const lead = "**Shortened:** this hook output was cut to stay under Claude Code's 10,000-character limit on hook context.";
+  const how = String(rest || '').replace(/\s*\n\s*/g, ' ').trim();
+  const build = (shown, more) => {
+    const parts = [...shown];
+    if (more > 0) parts.push(`and ${more} more`);
+    const left = parts.length > 0 ? ` Left out: ${parts.join('; ')}.` : '';
+    return `${lead}${left}${how ? ` ${how}` : ''}`;
+  };
+  let shown = missing.length;
+  let note = build(missing, 0);
+  while (note.length > NOTE_MAX && shown > 0) {
+    shown--;
+    note = build(missing.slice(0, shown), missing.length - shown);
+  }
+  return note.length > NOTE_MAX ? `${note.slice(0, NOTE_MAX - 3)}...` : note;
+}
+
+/**
+ * Join a hook's context so it stays under Claude Code's limit.
+ *
+ * When everything fits in `budget`, the result is exactly `head`, every
+ * section and `tail` joined with newlines, so small repositories see no
+ * change. Otherwise sections are filled one item at a time, highest value
+ * first, and a closing line says what was left out and how to get it.
+ *
+ * Each section is `{ title, unit, open, items, close, priority, keep, needs }`:
+ *   - `open` and `close` frame the items (a heading, a table header, a code
+ *     fence) and appear only when the section does;
+ *   - `keep: true` sections are placed first, whole or not at all, in
+ *     ascending `priority`, within `keepShare` of the room; the first that
+ *     can't fit and every keep section after it are left out;
+ *   - the others are filled in ascending `priority` (default 0), ties in
+ *     the order given. The first one that can't fit is cut short, and every
+ *     section after it is left out, so the order is the order of value;
+ *   - `needs` names another section (the object) that must be kept for this
+ *     one to appear, such as the heading a list sits under. Without it the
+ *     section is skipped, and isn't named in the note on its own;
+ *   - `leftOut`, if given, is how the note names the section when none of it
+ *     is kept (so a heading can speak for the sections that need it).
+ * Output always keeps the order given; only what is filled first changes.
+ * `head` and `tail` are always kept: put fences and instructions there.
+ *
+ * @param {object} parts
+ * @param {string[]} [parts.head]
+ * @param {object[]} [parts.sections]
+ * @param {string[]} [parts.tail]
+ * @param {string} [parts.rest]    How to get what was left out.
+ * @param {number} [parts.budget]  Characters to stay within.
+ * @param {number} [parts.keepShare]  The most of the room, after head, tail
+ *   and note, that keep sections may take (default 1, all of it).
+ * @returns {string}
+ */
+export function fitHookContext({ head = [], sections = [], tail = [], rest = '', budget = HOOK_CONTEXT_BUDGET, keepShare = 1 } = {}) {
+  const full = [...head, ...sections.flatMap(sectionLines), ...tail].join('\n');
+  if (full.length <= budget) return full;
+
+  let room = budget - linesCost(head) - linesCost(tail) - NOTE_MAX - 2;
+  const kept = sections.map(() => null);
+  const byPriority = keep => sections
+    .map((s, i) => i)
+    .filter(i => Boolean(sections[i].keep) === keep)
+    .sort((a, b) => (sections[a].priority || 0) - (sections[b].priority || 0) || a - b);
+  const blocked = s => Boolean(s.needs) && kept[sections.indexOf(s.needs)] === null;
+
+  // Keep sections may use only `keepShare` of the room, so a long run of
+  // them (one summary line per project) can't leave the rest nothing.
+  let keepRoom = Math.floor(room * keepShare);
+  for (const i of byPriority(true)) {
+    const cost = linesCost(sectionLines(sections[i]));
+    if (blocked(sections[i]) || cost > keepRoom) break;
+    kept[i] = (sections[i].items || []).length;
+    keepRoom -= cost;
+    room -= cost;
+  }
+
+  for (const i of byPriority(false)) {
+    const s = sections[i];
+    if (blocked(s)) continue;
+    const items = s.items || [];
+    const frame = linesCost([...(s.open || []), ...(s.close || [])]);
+    const first = items.length > 0 ? String(items[0]).length + 1 : 0;
+    if (frame + first > room) break;
+    room -= frame;
+    let n = 0;
+    for (const item of items) {
+      const cost = String(item).length + 1;
+      if (cost > room) break;
+      room -= cost;
+      n++;
+    }
+    kept[i] = n;
+    if (n < items.length) break;
+  }
+
+  const out = [...head];
+  const missing = [];
+  sections.forEach((s, i) => {
+    const items = s.items || [];
+    const unit = s.unit ? ` ${s.unit}` : '';
+    if (kept[i] === null) {
+      if (blocked(s)) return; // named through the section it needs
+      if (s.leftOut) {
+        missing.push(s.leftOut);
+      } else if (s.title && (items.length > 0 || (s.open || []).length > 0)) {
+        missing.push(items.length > 0 ? `${s.title} (all ${items.length}${unit})` : s.title);
+      }
+      return;
+    }
+    out.push(...(s.open || []), ...items.slice(0, kept[i]), ...(s.close || []));
+    if (kept[i] < items.length && s.title) {
+      missing.push(`${s.title} (${items.length - kept[i]} of ${items.length}${unit})`);
+    }
+  });
+  out.push(...tail);
+
+  // A blank line first, so Markdown doesn't fold the note into a list above.
+  const note = shortenedNote(missing, rest);
+  const body = out.join('\n');
+  if (body.length + 2 + note.length <= budget) return `${body}\n\n${note}`;
+  // Last resort: `head` and `tail` alone were too long. Cut at a line, close
+  // whatever block or fence the cut leaves open, then add the note outside.
+  return `${cutClosingFrames(body.split('\n'), budget - note.length - 2)}\n\n${note}`;
+}
+
+// A whole line that opens or closes an untrusted-data block, as written by
+// graph-inject.mjs and arckit-session.mjs. A line merely quoting a tag, such
+// as the "> **Untrusted data:** everything between `<...>`" notice, isn't one.
+const UNTRUSTED_OPEN_RE = /^<(untrusted-[a-z]+-data) id="([0-9a-f]+)">$/;
+// A Markdown code fence: up to three spaces, then three or more ` or ~.
+const FENCE_RE = /^ {0,3}(`{3,}|~{3,})(.*)$/;
+
+/** The frames open after `line`, given those open before it (innermost last). */
+function framesAfter(stack, line) {
+  const top = stack[stack.length - 1];
+  if (top?.fence) {
+    // Inside a code fence only its own closing fence counts.
+    const m = line.match(FENCE_RE);
+    if (m && m[1][0] === top.fence[0] && m[1].length >= top.fence.length && !m[2].trim()) return stack.slice(0, -1);
+    return stack;
+  }
+  if (top?.closer && line === top.closer) return stack.slice(0, -1);
+  const fence = line.match(FENCE_RE);
+  if (fence) return [...stack, { fence: fence[1], closer: fence[1] }];
+  const tag = line.match(UNTRUSTED_OPEN_RE);
+  if (tag) return [...stack, { closer: `</${tag[1]} id="${tag[2]}">` }];
+  return stack;
+}
+
+/**
+ * Keep whole lines from the start while they fit in `max` characters
+ * together with the lines needed to close every untrusted-data block and
+ * code fence still open, then close them. A cut never leaves a frame open,
+ * so nothing after it can read as part of untrusted data.
+ *
+ * @param {string[]} lines
+ * @param {number} max
+ * @returns {string}
+ */
+export function cutClosingFrames(lines, max) {
+  const closing = stack => stack.reduceRight((n, f) => n + f.closer.length + 1, 0);
+  const kept = [];
+  let used = 0;
+  let stack = [];
+  for (const line of lines) {
+    const next = framesAfter(stack, line);
+    const cost = line.length + 1;
+    if (used + cost + closing(next) > max + 1) break;
+    kept.push(line);
+    used += cost;
+    stack = next;
+  }
+  for (let i = stack.length - 1; i >= 0; i--) kept.push(stack[i].closer);
+  return kept.join('\n');
+}
+
+/**
+ * Fit several independent blocks (one per project) into one budget. When all
+ * of them fit they are joined unchanged; otherwise each block gets an equal
+ * share, no less than `minShare`, and blocks that can't have one are named in
+ * a closing note.
+ *
+ * @param {Array<{name: string, parts: object}>} blocks  `parts` as for fitHookContext.
+ * @param {object} opts
+ * @param {string} [opts.separator]
+ * @param {string} [opts.rest]      How to get the blocks left out.
+ * @param {number} [opts.minShare]
+ * @param {number} [opts.budget]
+ * @returns {string}
+ */
+export function fitHookBlocks(blocks, { separator = '\n\n---\n\n', rest = '', minShare = 3000, budget = HOOK_CONTEXT_BUDGET } = {}) {
+  if (blocks.length === 1) return fitHookContext({ ...blocks[0].parts, budget });
+  const whole = blocks.map(b => fitHookContext({ ...b.parts, budget: Infinity })).join(separator);
+  if (whole.length <= budget) return whole;
+
+  const shareOf = count => Math.floor((budget - separator.length * (count - 1)) / count);
+  if (shareOf(blocks.length) >= minShare) {
+    return blocks.map(b => fitHookContext({ ...b.parts, budget: shareOf(blocks.length) })).join(separator);
+  }
+  const room = budget - NOTE_MAX - 2;
+  const fitting = Math.max(1, Math.floor((room + separator.length) / (minShare + separator.length)));
+  const share = Math.floor((room - separator.length * (fitting - 1)) / fitting);
+  const shown = blocks.slice(0, fitting).map(b => fitHookContext({ ...b.parts, budget: share }));
+  const note = shortenedNote(blocks.slice(fitting).map(b => b.name), rest);
+  return `${shown.join(separator)}\n\n${note}`;
+}
+
 // ── Hook Input ──
 
 /**

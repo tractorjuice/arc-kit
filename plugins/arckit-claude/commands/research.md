@@ -93,7 +93,7 @@ A DRAFT research artefact at `projects/{P}-{NAME}/research/ARC-{P}-RSCH-NN-vN.N.
 Resolve in this order — do not skip ahead:
 
 1. If the user's `$ARGUMENTS` contains an explicit `projects/{NNN}-{name}/` path, use that path verbatim.
-2. If `$ARGUMENTS` contains a bare project number (e.g. `001`) or name fragment, glob `projects/{NUMBER}-*/` or `projects/*-*{NAME}*/` and use the unique match. If multiple match, ask the user to disambiguate before proceeding — do not default to "most recent".
+2. If `$ARGUMENTS` contains a bare project number (e.g. `001`) or name fragment, glob `projects/{NUMBER}-*/` or `projects/*-*{NAME}*/` and use the unique match. If multiple match, list the matches, then use the AskUserQuestion tool to ask which, offering them as the choices with none marked as recommended (`${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`, section 5). With no answer, stop — do not default to "most recent".
 3. Otherwise (no project hint at all), glob `projects/[0-9][0-9][0-9]-*/`, exclude `000-global`, and pick the directory with the most-recently-modified file. Echo the chosen path back in your first message so the user can correct you if wrong.
 
 Once `{P}-{NAME}` is locked, read:
@@ -273,9 +273,9 @@ Where an option's `tco_3yr_gbp` exceeds `budget_gbp_max`, say so. That is a fact
 - Build the traceability matrix: every requirement ID from Step 4 → the options that cover it, or `gap`.
 - Collect every `gap`: requirements with no capability tag, requirements no option covers, categories where every reader failed, and options whose pricing was never published.
 
-### Step 10: Detect version
+### Step 10: Allocate the document ID
 
-Glob `projects/{P}-{NAME}/research/ARC-{P}-RSCH-*-v*.md`. If none exists, the document is `v1.0`. Otherwise increment the minor version of the highest existing one. Allocate the document ID with `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs`.
+`RSCH` is a multi-instance type: each run writes a new document with the next sequence number in `research/`, at `v1.0`. Allocate the ID with `node "${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs" {P} RSCH --next-num "projects/{P}-{NAME}/research"`, which returns, for example, `ARC-{P}-RSCH-002-v1.0`.
 
 ### Step 11: Dispatch writer subagent
 

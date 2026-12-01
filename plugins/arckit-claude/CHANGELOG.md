@@ -9,6 +9,41 @@ Releases before 6.15.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+## [6.26.1] — 2026-12-01
+
+### Changed
+
+- **ArcKit's write checks block in the form Claude Code now asks for.** The six checks that run before a write (file names, protected files, secrets in a file, vendor scores, Wardley Maps and backlog totals) now block with `hookSpecificOutput.permissionDecision: "deny"`. Claude Code has deprecated the top-level `decision: "block"` they used before. What they check, and the reasons they give, are unchanged. The prompt check keeps `decision: "block"`, which is still current for prompts. `ENFORCEMENT.md` also now says that the supplier-document gate doesn't see a shell command a skill runs as it loads; ArcKit's own skills have none.
+
+### Fixed
+
+- **Migrating old file names puts G-Cloud and DOS documents where ArcKit expects them.** `migrate-filenames.sh` moved G-Cloud and DOS files out of `procurement/` to the project root, where ArcKit's file-name check blocks them. They now go to `procurement/`. It also no longer renames a correctly numbered document in a folder that holds several types (an AWS research document became `RSCH`), still numbers an old `ARC-…-v1.0` name that lacks a sequence number, and numbers migrated files after the highest number already in the folder, so `--force` can't overwrite an existing document. A dry run now shows the same numbers a real run gives.
+- **Commands find design reviews where `/arckit:hld-review` and `/arckit:dld-review` write them.** The reviews go in `vendors/<vendor>/`; `/arckit:conformance`, `/arckit:service-assessment`, `/arckit:story` and `/arckit-arc42:arc42-debt` looked only in a `reviews/` folder. They now look in both.
+- **Re-running a research command gives the next numbered report.** `/arckit:research`, `datascout`, `gov-reuse`, `grants`, `gov-landscape`, `gov-code-search` and the three cloud-research commands could produce an ID such as `GLND-002-v1.1`. Each run now writes the next report at `v1.0`, as `/arckit:tenders` already did, in Claude Code and in the other assistants ArcKit supports.
+- **Antigravity: research subagents can write their reports.** Antigravity gives an agent that lists no tools only a small read-only set, and ArcKit's twelve research subagents listed none. In a live run on 30 November 2026, `/arckit-gov-code-search` handed over and searched, but its subagent couldn't write the report or open a repository page, so it passed a draft back instead. Each subagent now lists the Antigravity tools that match its Claude Code tools: reading, writing, running commands, editing where the Claude Code agent edits, and for those that fetch pages, `search_web` and `read_url_content`. Each name was checked one at a time against the CLI's tool registry, because one name Antigravity doesn't know stops the subagent from starting. The IDE's names for the same tools were accepted too, but aren't listed until they've been tried beside the CLI's.
+- **Project context reaches Claude in large repositories.** Claude Code passes Claude only a file path and the first 2,000 characters of any hook context over 10,000 characters. ArcKit's project inventory went over that in larger repositories, so after `/compact` it was effectively lost, and `/arckit:search`, `impact`, `analyze`, `traceability` and `health` handed their commands up to 300,000 characters of which Claude saw 2,000. These hooks now stay under 9,500 characters: they keep the most useful part first (every project's counts and the most recently changed projects' files, the best search matches, the documents an impact query reaches, HIGH health findings) and end with a line saying what was left out and how to get it. Small repositories see no change. On macOS the context after `/compact`, a subagent's context and the Kimi adapter's output could also be cut off at 8 KB, because the hook exited before its output was written; that is fixed.
+
+### Documentation
+
+- **The command guides match what the commands do.** A documentation audit on 25 November 2026 corrected the guides that ship with the plugin: the research guides say a re-run writes the next numbered report, design reviews are found in `vendors/<vendor>/`, and the security hooks guide describes the Node hooks that run today.
+
+## [6.26.0] — 2026-11-24
+
+### Added
+
+- **Core knows the food safety overlay's four new document types.** `FOODALG` (Allergen Information), `FOODCS` (Cleaning Schedule), `FOODSUP` (Suppliers and Contacts) and `FOODREC` (Diary and Record Sheets) are in the registry, so the file-name check accepts them and `/arckit:pages` lists them with the overlay's guides. Only the overlay's own commands set their status, so `/arckit:health` and the session-start notice leave their drafts out, as they do the overlay's other eight; an overdue review is still reported. `/arckit:arckit-build` lists the `uk-food-sfbb` recipe with its twelve targets. The overlay's four new commands, `/arckit-uk-food:uk-food-allergens`, `/arckit-uk-food:uk-food-cleaning-schedule`, `/arckit-uk-food:uk-food-suppliers` and `/arckit-uk-food:uk-food-record-sheets`, need this release of core.
+
+## [6.25.0] — 2026-11-22
+
+No change to the Claude Code plugin. This release adds an experimental plugin for Google Antigravity and fixes a file path in the Mistral Vibe extension; see the [main changelog](https://github.com/tractorjuice/arc-kit/blob/main/CHANGELOG.md).
+
+## [6.24.0] — 2026-11-20
+
+### Changed
+
+- **The update notice says how to turn automatic updates on.** When a newer ArcKit is out, the session-start notice used to say only that auto-update was off. It now says where the switch is (`/plugin`, the Marketplaces tab, `arckit-claude`, auto-update on), that Claude Code then fetches each release in the background and loads it on your next launch, and still gives the command to update now and the way to pin a release.
+- **A command that has to ask which project or document you meant shows the choices.** `/arckit:research`, `/arckit:datascout`, `/arckit:grants`, `/arckit:gov-reuse`, `/arckit:tenders`, `/arckit:competitors`, `/arckit:aws-research`, `/arckit:azure-research`, `/arckit:gcp-research`, `/arckit:analyze`, `/arckit:trello`, `/arckit:navigator` and `/arckit:impact` asked in plain text when a name matched more than one. Each now lists the candidates and puts the question with the question selector, with none marked as recommended. With no answer the command stops; it never picks the most recent, and `/arckit:build` does not pick the first. `references/interview-pattern.md` has a new section for a choice only the user can make.
+
 ## [6.23.0] — 2026-11-19
 
 ### Added

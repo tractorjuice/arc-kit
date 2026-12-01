@@ -26,18 +26,18 @@
  * Hook Type: PreToolUse
  * Matcher: Write
  * Input (stdin):  JSON { tool_name, tool_input: { file_path, content }, ... }
- * Output (stdout): JSON {decision: 'block', reason} naming the corrected path, or the
- *                  valid type codes for an unknown one (model-visible so it can
- *                  self-correct), or empty for pass-through.
- * Exit code:       0 in all cases. The block path emits JSON with decision='block' so the
- *                  rejection reason is fed back to the model rather than failing as a hard
- *                  permission error (which only the user would see).
+ * Output (stdout): a PreToolUse deny (`hookSpecificOutput.permissionDecision: 'deny'`)
+ *                  whose reason names the corrected path, or the valid type codes for
+ *                  an unknown one (model-visible so it can self-correct), or empty for
+ *                  pass-through.
+ * Exit code:       0 in all cases. The deny carries the reason back to the model rather
+ *                  than failing as a hard permission error (which only the user would see).
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { KNOWN_TYPES, MULTI_INSTANCE_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { findRepoRoot } from './hook-utils.mjs';
+import { findRepoRoot, preToolUseDeny } from './hook-utils.mjs';
 
 // --- Main ---
 let raw = '';
@@ -127,10 +127,9 @@ if (tm) {
 // --- Validate doc type code ---
 if (!KNOWN_TYPES.has(docType)) {
   const validList = [...KNOWN_TYPES].sort().join(' ');
-  console.log(JSON.stringify({
-    decision: 'block',
-    reason: `ArcKit: Unknown document type code '${docType}' in '${filename}'. Valid codes: ${validList}. Rename the file using one of those codes and retry.`,
-  }));
+  console.log(JSON.stringify(preToolUseDeny(
+    `ArcKit: Unknown document type code '${docType}' in '${filename}'. Valid codes: ${validList}. Rename the file using one of those codes and retry.`,
+  )));
   process.exit(0);
 }
 
@@ -191,8 +190,7 @@ if (correctedPath === filePath) process.exit(0);
 
 // Block and name the corrected path; the retried Write creates any missing
 // subdirectory itself once the user approves it.
-console.log(JSON.stringify({
-  decision: 'block',
-  reason: `ArcKit: '${basename(filePath)}' does not follow the ARC naming convention for this project. Write the same content to ${correctedPath} instead.`,
-}));
+console.log(JSON.stringify(preToolUseDeny(
+  `ArcKit: '${basename(filePath)}' does not follow the ARC naming convention for this project. Write the same content to ${correctedPath} instead.`,
+)));
 process.exit(0);
