@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/arckit-nl:nl-nora` and `/arckit-nl:nl-gemma` handle a failed reference refresh the same way every time** (follow-up to #1111). When the script rejects its call, the command runs it again as chosen (`nora` or `all`, `python3` or `python`) from the project root, and if it is rejected again, carries on with the extracts already there, as it does when Python is missing, or stops and says why if there are none. Python counts as missing only when neither `python3` nor `python` runs, and a `manual` status is recorded with its note alone, since only an `offline` line carries an error.
+
 ## [6.26.1] — 2026-12-01
 
 ### Changed
