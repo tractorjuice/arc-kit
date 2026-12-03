@@ -437,12 +437,13 @@
 <p>The <code>/arckit:health</code> command scans your projects for governance artifacts that need attention. This guide explains what each finding type means, why the thresholds exist, and how to resolve each issue.</p>
 <h2 id="overview">Overview</h2>
 <p>Architecture governance artifacts have a shelf life. Research data goes stale, decisions get forgotten, review conditions go unresolved, and traceability links break as projects evolve. The health command performs a quick, non-destructive scan to surface these issues before they become problems.</p>
+<p><strong>Retired artifacts</strong>: an artifact with the status <code>SUPERSEDED</code> or <code>ARCHIVED</code>, or an ADR closed as <code>Rejected</code> or <code>Deprecated</code>, is kept for the record and no longer maintained. STALE-RSCH, ORPHAN-REQ, VERSION-DRIFT and REVIEW-OVERDUE leave it out, so retiring an artifact is enough to clear those findings for it; you don't need to re-date it.</p>
 <p><strong>Key principle</strong>: The health check is a diagnostic tool, not a governance artifact. It outputs to the console and writes only <code>docs/health.json</code> for dashboard integration; it does not create project governance artifacts. Run it frequently — before governance gates, at the start of a sprint, or as part of your regular project hygiene.</p>
 <hr />
 <h2 id="finding-types">Finding Types</h2>
 <h3 id="stale-rsch--stale-research">STALE-RSCH — Stale Research</h3>
 <p><strong>Severity</strong>: HIGH</p>
-<p><strong>What it means</strong>: A research document (<code>ARC-*-RSCH-*.md</code>) has not been updated in over 6 months. Research documents contain vendor pricing, feature comparisons, market analysis, and technology assessments that change rapidly.</p>
+<p><strong>What it means</strong>: A research document (<code>ARC-*-RSCH-*.md</code>) that is not retired has not been updated in over 6 months. Research documents contain vendor pricing, feature comparisons, market analysis, and technology assessments that change rapidly.</p>
 <p><strong>Why it matters</strong>: Procurement decisions based on stale research risk cost overruns, missed alternatives, and selecting vendors whose offerings have materially changed. SaaS pricing, in particular, can shift quarterly.</p>
 <p><strong>How to resolve</strong>:</p>
 <ol>
@@ -484,7 +485,7 @@
 <hr />
 <h3 id="orphan-req--orphaned-requirements">ORPHAN-REQ — Orphaned Requirements</h3>
 <p><strong>Severity</strong>: MEDIUM</p>
-<p><strong>What it means</strong>: Requirements in the REQ document are not referenced by any ADR in the same project. These requirements exist in isolation without documented architectural decisions explaining how they will be satisfied.</p>
+<p><strong>What it means</strong>: Requirements in a REQ document that is not retired are not referenced by any ADR in the same project. These requirements exist in isolation without documented architectural decisions explaining how they will be satisfied.</p>
 <p><strong>Why it matters</strong>: Not every requirement needs a dedicated ADR — straightforward requirements may be adequately covered by design reviews or traceability matrices. However, complex or contentious requirements benefit from explicit architectural decisions. This finding flags the gap for the architect to assess.</p>
 <p><strong>How to resolve</strong>:</p>
 <ol>
@@ -539,7 +540,7 @@
 <hr />
 <h3 id="review-overdue--overdue-review">REVIEW-OVERDUE — Overdue Review</h3>
 <p><strong>Severity</strong>: HIGH</p>
-<p><strong>What it means</strong>: An artifact's Document Control <code>Next Review Date</code> is in the past. Artifacts with status <code>DRAFT</code>, <code>SUPERSEDED</code> or <code>ARCHIVED</code> are skipped, because a review schedule applies only to an artifact in use.</p>
+<p><strong>What it means</strong>: An artifact's Document Control <code>Next Review Date</code> is in the past. Drafts and retired artifacts are skipped, because a review schedule applies only to an artifact in use.</p>
 <p><strong>Why it matters</strong>: The review cycle is a governance commitment recorded in Document Control. An approved or published artifact past its review date is still treated as authoritative, but nobody has checked that it still matches reality.</p>
 <p><strong>How to resolve</strong>:</p>
 <ol>
@@ -563,7 +564,7 @@
 <hr />
 <h3 id="version-drift--version-drift">VERSION-DRIFT — Version Drift</h3>
 <p><strong>Severity</strong>: LOW</p>
-<p><strong>What it means</strong>: Multiple versions of the same artifact type exist for a project, and the latest version has not been updated in over 3 months. This suggests the artifact was being actively iterated but the iteration has stalled.</p>
+<p><strong>What it means</strong>: Multiple versions of the same artifact type exist for a project, and the latest version, which is not retired, has not been updated in over 3 months. This suggests the artifact was being actively iterated but the iteration has stalled.</p>
 <p><strong>Why it matters</strong>: Version drift can indicate abandoned revisions, teams working from outdated versions, or simply a completed artifact that has accumulated old versions. The risk is low but worth periodic review.</p>
 <p><strong>How to resolve</strong>:</p>
 <ol>

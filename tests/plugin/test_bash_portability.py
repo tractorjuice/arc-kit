@@ -294,6 +294,28 @@ def test_stale_scan_leaves_out_a_draft_whose_status_only_a_command_sets(tmp_path
     assert "Found 3 stale artifact(s)" in out, out
 
 
+@pytest.mark.parametrize("bash", BASHES)
+def test_stale_scan_leaves_out_an_overdue_review_on_a_retired_artifact(tmp_path, bash):
+    """A retired artifact is kept for the record, so its past review date is not reported: the same
+    four statuses /arckit:health's REVIEW-OVERDUE skips (#1168). One still in use is reported."""
+    root = repo(tmp_path)
+    project = root / "projects" / "001-demo"
+    (project / "decisions").mkdir(parents=True)
+    for name, status in [("ARC-001-RISK-v1.0.md", "SUPERSEDED"),
+                         ("ARC-001-RSCH-v1.0.md", "ARCHIVED"),
+                         ("decisions/ARC-001-ADR-001-v1.0.md", "Rejected"),
+                         ("decisions/ARC-001-ADR-002-v1.0.md", "Deprecated"),
+                         ("decisions/ARC-001-ADR-003-v1.0.md", "Superseded by ARC-001-ADR-004"),
+                         ("ARC-001-STKE-v1.0.md", "APPROVED")]:
+        (project / name).write_text("# Document\n\n" + HEADER.format(status=status, review="2026-02-01"), encoding="utf-8")
+    result = subprocess.run([bash, str(COPIES["plugin"] / "detect-stale-artifacts.sh")],
+                            cwd=root, capture_output=True, text=True)
+    out = result.stdout
+    assert result.returncode == 0 and result.stderr == "", result.stderr
+    assert "projects/001-demo/ARC-001-STKE-v1.0.md — review overdue since 2026-02-01" in out, out
+    assert "Found 1 stale artifact(s)" in out, out
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
 def test_the_monitors_list_is_the_registrys():
     """The monitor runs at every session start, so it reads no registry: it carries the list of types

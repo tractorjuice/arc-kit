@@ -6,7 +6,9 @@
 # stdout line per stale artifact, and exits.
 #
 # Stale criteria:
-#   1. Document Control "Next Review Date" is in the past
+#   1. Document Control "Next Review Date" is in the past, unless the artifact
+#      is retired: SUPERSEDED, ARCHIVED, or an ADR closed as REJECTED or
+#      DEPRECATED (the same four /arckit:health's isRetired() skips, #1168)
 #   2. Status is DRAFT and the file hasn't been touched in >30 days, unless
 #      its type's Status is set only by a command (below)
 #
@@ -57,7 +59,7 @@ while IFS= read -r -d '' file; do
   next_review="$(grep -m1 -i "Next Review Date" "$file" 2>/dev/null \
     | sed -E 's/.*\| *([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/')"
   status="$(grep -m1 -iE '^\| *\*{0,2} *Status *\*{0,2} *\|' "$file" 2>/dev/null \
-    | grep -oiE '(DRAFT|IN_REVIEW|APPROVED|PUBLISHED|SUPERSEDED|ARCHIVED)' \
+    | grep -oiE '(DRAFT|IN_REVIEW|APPROVED|PUBLISHED|SUPERSEDED|ARCHIVED|REJECTED|DEPRECATED)' \
     | head -1 \
     | tr '[:lower:]' '[:upper:]')"
   last_modified="$(grep -m1 -i "Last Modified" "$file" 2>/dev/null \
@@ -65,7 +67,10 @@ while IFS= read -r -d '' file; do
 
   rel="${file#$cwd/}"
 
-  # Overdue review
+  # Overdue review, on an artifact still in use
+  case "$status" in
+    SUPERSEDED|ARCHIVED|REJECTED|DEPRECATED) continue ;;
+  esac
   if [[ -n "$next_review" && "$next_review" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     if [[ "$next_review" < "$today" ]]; then
       echo "[ArcKit monitor] STALE: $rel — review overdue since $next_review"

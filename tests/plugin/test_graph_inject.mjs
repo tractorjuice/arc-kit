@@ -505,6 +505,62 @@ test('graph-inject /arckit:health leaves out of STALE-DRAFT a type whose status 
   }
 });
 
+test('graph-inject /arckit:health raises no maintenance finding on a retired artefact (#1168)', () => {
+  // SUPERSEDED and ARCHIVED artefacts, and ADRs closed as Rejected, Deprecated or "Superseded by …",
+  // are kept for the record. STALE-RSCH, ORPHAN-REQ, VERSION-DRIFT and REVIEW-OVERDUE skip them, and
+  // still report the live artefact beside each one.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-health-retired-'));
+  const project = join(root, 'projects', '001-fixture');
+  const live = join(root, 'projects', '002-live');
+  mkdirSync(join(project, 'decisions'), { recursive: true });
+  mkdirSync(join(project, 'research'), { recursive: true });
+  mkdirSync(join(live, 'research'), { recursive: true });
+  const recent = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
+  const doc = (id, status, lastModified, body = '', review = '') => `# ${id}
+
+| Field | Value |
+|---|---|
+| **Document ID** | ${id} |
+| **Status** | ${status} |
+| **Created Date** | 2024-01-01 |
+| **Last Modified** | ${lastModified} |
+${review ? `| **Next Review Date** | ${review} |\n` : ''}
+${body}
+`;
+  const files = {
+    // A retired research series: nothing stale, and no drift because its newest version is retired.
+    'research/ARC-001-RSCH-v1.0.md': doc('ARC-001-RSCH-v1.0', 'SUPERSEDED', '2024-01-01'),
+    'research/ARC-001-RSCH-v2.0.md': doc('ARC-001-RSCH-v2.0', 'ARCHIVED', '2024-06-01'),
+    // BR-002 was dropped in v1.1; the superseded v1.0 must not report it as an orphan.
+    'ARC-001-REQ-v1.0.md': doc('ARC-001-REQ-v1.0', 'SUPERSEDED', '2024-01-01', '### BR-001: Book\n\n### BR-002: Pay'),
+    'ARC-001-REQ-v1.1.md': doc('ARC-001-REQ-v1.1', 'APPROVED', recent, '### BR-001: Book\n\n### BR-003: Cancel'),
+    // A live newest version that has drifted is still reported.
+    'ARC-001-RISK-v1.0.md': doc('ARC-001-RISK-v1.0', 'SUPERSEDED', '2024-01-01'),
+    'ARC-001-RISK-v2.0.md': doc('ARC-001-RISK-v2.0', 'APPROVED', '2025-01-01'),
+    // Closed ADRs with a past review date; the approved STKE beside them is still overdue.
+    'decisions/ARC-001-ADR-001-v1.0.md': doc('ARC-001-ADR-001-v1.0', 'Rejected', '2024-01-01', 'BR-001', '2025-01-01'),
+    'decisions/ARC-001-ADR-002-v1.0.md': doc('ARC-001-ADR-002-v1.0', 'Deprecated', '2024-01-01', 'BR-001', '2025-01-01'),
+    'decisions/ARC-001-ADR-003-v1.0.md': doc('ARC-001-ADR-003-v1.0', 'Superseded by ARC-001-ADR-004', '2024-01-01', 'BR-001', '2025-01-01'),
+    'ARC-001-STKE-v1.0.md': doc('ARC-001-STKE-v1.0', 'APPROVED', recent, '', '2025-01-01'),
+  };
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(project, name), text);
+  writeFileSync(join(live, 'research', 'ARC-002-RSCH-v1.0.md'), doc('ARC-002-RSCH-v1.0', 'APPROVED', '2024-01-01'));
+  try {
+    runHook('/arckit:health', root);
+    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const rules = id => parsed.projects.find(p => p.id === id).findings;
+    const files = (name, rule) => rules(name).filter(f => f.rule === rule).map(f => f.file).sort();
+    assert.deepEqual(files('001-fixture', 'STALE-RSCH'), []);
+    assert.deepEqual(files('002-live', 'STALE-RSCH'), ['research/ARC-002-RSCH-v1.0.md']);
+    assert.deepEqual(files('001-fixture', 'ORPHAN-REQ'), ['ARC-001-REQ-v1.1.md']);
+    assert.ok(!JSON.stringify(rules('001-fixture')).includes('BR-002'), 'a retired REQ\'s dropped ID is not an orphan');
+    assert.deepEqual(files('001-fixture', 'VERSION-DRIFT'), ['ARC-001-RISK-v2.0.md']);
+    assert.deepEqual(files('001-fixture', 'REVIEW-OVERDUE'), ['ARC-001-STKE-v1.0.md']);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('graph-inject responds to /arckit:analyze', async () => {
   // Build a richer fixture that has everything analyze cares about:
   // global PRIN, vendor with reviews, RISK doc, REQ.

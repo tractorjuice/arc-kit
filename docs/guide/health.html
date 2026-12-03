@@ -546,7 +546,7 @@
 <td>STALE-RSCH</td>
 <td>Stale Research</td>
 <td>HIGH</td>
-<td>Research documents with last modified date &gt; 6 months old</td>
+<td>Research documents with last modified date &gt; 6 months old, unless retired</td>
 </tr>
 <tr>
 <td>FORGOTTEN-ADR</td>
@@ -570,7 +570,7 @@
 <td>ORPHAN-REQ</td>
 <td>Orphaned Requirements</td>
 <td>MEDIUM</td>
-<td>Requirements not referenced by any ADR in the same project</td>
+<td>Requirements not referenced by any ADR in the same project, unless their REQ document is retired</td>
 </tr>
 <tr>
 <td>MISSING-TRACE</td>
@@ -582,7 +582,7 @@
 <td>REVIEW-OVERDUE</td>
 <td>Overdue Review</td>
 <td>HIGH</td>
-<td>Document Control Next Review Date is in the past, on an artifact that is not DRAFT, SUPERSEDED or ARCHIVED</td>
+<td>Document Control Next Review Date is in the past, on an artifact that is neither DRAFT nor retired</td>
 </tr>
 <tr>
 <td>STALE-DRAFT</td>
@@ -600,10 +600,11 @@
 <td>VERSION-DRIFT</td>
 <td>Version Drift</td>
 <td>LOW</td>
-<td>Multiple versions of the same artifact type where the latest is &gt; 3 months old</td>
+<td>Multiple versions of the same artifact type where the latest is &gt; 3 months old and not retired</td>
 </tr>
 </tbody>
 </table>
+<p>A retired artifact has the status <code>SUPERSEDED</code> or <code>ARCHIVED</code>, or is an ADR closed as <code>Rejected</code> or <code>Deprecated</code>. It is kept for the record, so the four rules above that ask for upkeep leave it out, and you don't need to re-date it to clear a finding.</p>
 <hr />
 <h2 id="workflow-position">Workflow Position</h2>
 <p>The health check is a utility command that sits alongside the main workflow, providing ongoing governance monitoring:</p>

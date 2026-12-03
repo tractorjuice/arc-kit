@@ -341,6 +341,20 @@ function extractAdrStatus(content, fields) {
   return status || sectionStatus || 'Unknown';
 }
 
+// A retired artefact is kept for the record and no longer maintained, so the
+// health rules that ask for maintenance (STALE-RSCH, ORPHAN-REQ, VERSION-DRIFT,
+// REVIEW-OVERDUE) leave it out (#1168). SUPERSEDED and ARCHIVED are Document
+// Control statuses; REJECTED and DEPRECATED close an ADR. The status's first
+// word decides, so "Superseded by ARC-001-ADR-005" is retired too. The
+// session-start monitor, scripts/bash/detect-stale-artifacts.sh, skips the
+// same four for overdue reviews.
+const RETIRED_STATUSES = new Set(['SUPERSEDED', 'ARCHIVED', 'REJECTED', 'DEPRECATED']);
+
+function isRetired(n) {
+  const word = String(n.status || '').match(/[A-Za-z]+/);
+  return Boolean(word) && RETIRED_STATUSES.has(word[0].toUpperCase());
+}
+
 function extractReviewVerdict(content) {
   if (/APPROVED\s+WITH\s+CONDITIONS/i.test(content)) return 'APPROVED WITH CONDITIONS';
   if (/\bREJECTED\b/i.test(content)) return 'REJECTED';
@@ -1404,8 +1418,9 @@ function formatHealth(graph, prompt, repoRoot) {
       return n.subdir ? `${n.subdir}/${filename}` : filename;
     };
 
-    // Rule 1: STALE-RSCH
+    // Rule 1: STALE-RSCH — a retired paper isn't refreshed, so it never goes stale.
     for (const n of (byType['RSCH'] || [])) {
+      if (isRetired(n)) continue;
       const dateStr = n.lastModified || n.createdDate;
       if (!dateStr) continue;
       const age = daysBetween(dateStr, baseline);
@@ -1471,6 +1486,8 @@ function formatHealth(graph, prompt, repoRoot) {
         }
       }
       for (const reqNode of reqMetas) {
+        // A retired REQ's IDs belong to the live version's mapping, not to its own.
+        if (isRetired(reqNode)) continue;
         if (!reqNode.reqIds || reqNode.reqIds.length === 0) continue;
         const orphaned = reqNode.reqIds.filter(id => !adrReferenced.has(id));
         if (orphaned.length === 0) continue;
@@ -1506,6 +1523,9 @@ function formatHealth(graph, prompt, repoRoot) {
       if (group.length < 2) continue;
       const sorted = [...group].sort((a, b) => parseFloat(b.version || '0') - parseFloat(a.version || '0'));
       const latest = sorted[0];
+      // Drift asks whether the current version is current. When the newest
+      // version is retired the series has no current version to confirm.
+      if (isRetired(latest)) continue;
       const dateStr = latest.lastModified || latest.createdDate;
       if (!dateStr) continue;
       const age = daysBetween(dateStr, baseline);
@@ -1550,15 +1570,15 @@ function formatHealth(graph, prompt, repoRoot) {
 
     // Rule 8: REVIEW-OVERDUE — Document Control "Next Review Date" is in the past.
     // Skip artifacts where a review schedule is not meaningful (DRAFT not yet
-    // approved, or SUPERSEDED/ARCHIVED already retired).
+    // approved, or retired: SUPERSEDED, ARCHIVED, or an ADR closed as REJECTED
+    // or DEPRECATED).
     const baselineDay = baseline.toISOString().slice(0, 10);
     for (const n of projectNodes) {
       const fields = n.controlFields || {};
       const nextReview = (fields['Next Review Date'] || '').trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(nextReview)) continue;
       if (nextReview >= baselineDay) continue;
-      const status = (n.status || '').toUpperCase();
-      if (status === 'DRAFT' || status === 'SUPERSEDED' || status === 'ARCHIVED') continue;
+      if ((n.status || '').toUpperCase() === 'DRAFT' || isRetired(n)) continue;
       const overdueDays = daysBetween(nextReview, baseline);
       findings.push({
         severity: 'HIGH',
