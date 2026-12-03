@@ -623,3 +623,17 @@ The link to the arckit.org article and nothing else, on the maintainer's word. I
 **Revised the same day.** The marketing plugin's brand review of the published article found 11 points and the maintainer said to apply them all (pull request #1145). The Medium story and the LinkedIn article were updated to match. The eleventh point, the hero's "Ready for Google Antigravity" line, is the maintainer's own image and stays.
 
 **Order from now on, set by the maintainer on 22 November.** An article goes live on arckit.org first, then to the other platforms, and every link posted anywhere is the arckit.org one.
+
+### Q57. ArcKit 6.26.0 article — Medium, ArcKit publication — published 1 December
+
+Published: <https://medium.com/arckit/allergen-matrix-for-caterers-record-the-14-allergens-for-each-dish-with-arckit-v6-26-0-a7a137ffa6e5>. Imported from the arckit.org share page once it was live with the maintainer's restyled hero (pull request #1165), so Medium's canonical link points to arckit.org. Topics: ArcKit, Food Safety, Small Business, Hospitality, Open Source. Search title "Allergen Matrix for Caterers: Record the 14 Allergens" and the card's description. The usual import fixes were needed (empty heading lines, two empty code blocks, the code blocks' line breaks, the two italic lines at the foot, the community list, an empty line above the hero), and the hero's alt text was set. It ends with Related Articles (the 6.23.0 SFBB, 5.4 NHS clinical safety and 6.25.0 Antigravity stories), and it replaced one entry in the Related Articles of the 6.23.0 SFBB, 5.4 NHS and 6.19.0 legacy stories, so three stories link to it.
+
+### Q58. ArcKit 6.26.0 article — maintainer's own LinkedIn, as a LinkedIn article — published 1 December
+
+Published: <https://www.linkedin.com/pulse/allergen-matrix-caterers-record-14-allergens-each-dish-mark-craddock-vjutf/>. Copied from the Medium story without the byline and the Related Articles, commands in bold, the restyled hero as the cover, the same search title and description, and no introduction text.
+
+### Q59. ArcKit 6.26.0 — Discord #announcements — posted 1 December
+
+Posted: <https://discord.com/channels/1470672254831689893/1552141762754121738/1577325141824774145>. The link to the arckit.org article and nothing else. The preview card shows the title, description and the restyled hero.
+
+**The hero.** The maintainer restyled the plain hero. The restyling tool added three tick lines beside the headline, and the third read "See what it does not contain". At the maintainer's choice it was changed to "Say what it does not contain" before publishing, because every "does not contain" is said by the person, never found by ArcKit.
