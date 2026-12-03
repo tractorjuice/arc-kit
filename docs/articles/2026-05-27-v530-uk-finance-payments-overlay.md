@@ -95,7 +95,7 @@ The `arckit` core plugin is a hard dependency. Without it, the `uk-fs-payments` 
 
 The full release notes are at [github.com/tractorjuice/arc-kit/releases/tag/v5.3.0](https://github.com/tractorjuice/arc-kit/releases/tag/v5.3.0). The maintenance guide and full citation register are at [`docs/guides/uk-fs-payments-overlay.md`](https://github.com/tractorjuice/arc-kit/blob/main/docs/guides/uk-fs-payments-overlay.md). Per command guides for all four are under [`docs/guides/uk-fs-*.md`](https://github.com/tractorjuice/arc-kit/tree/main/docs/guides).
 
-For UK FS practitioners who would consider the co-maintainer role, open an issue tagged `co-maintainer: uk-finance` with a short note on your background. The recruiting brief is in the maintenance guide.
+For UK FS practitioners who would consider the co-maintainer role, [open an issue](https://github.com/tractorjuice/arc-kit/issues/new) with "co-maintainer: uk-finance" in its title and a short note on your background. The recruiting brief is in the maintenance guide.
 
 Nine marketplace plugins. 139 commands. Eight jurisdictions and one sector. The sector axis is the latest chapter. It will not be the last.
 
