@@ -161,6 +161,21 @@ def test_the_manifest_names_a_logo_that_is_there():
     assert (EXT / manifest["logo"]).is_file()
 
 
+def test_the_logo_is_the_square_marketplace_icon():
+    # antigravity.google/docs/build-plugins (3 December 2026): a 1:1 icon of at least 128px with about 10%
+    # transparent padding, legible on light and dark themes. `agy plugin validate` doesn't check any of it,
+    # and the stacked logo shipped before was 340x320 with navy lettering that vanished on a dark theme.
+    manifest = json.loads((EXT / "plugin.json").read_text(encoding="utf-8"))
+    svg = (EXT / manifest["logo"]).read_text(encoding="utf-8")
+    assert svg == (REPO / "docs" / "assets" / "ArcKit_Plugin_Icon.svg").read_text(encoding="utf-8")
+    view = [float(n) for n in re.search(r'viewBox="([^"]+)"', svg).group(1).split()]
+    assert view[2] == view[3] >= 128
+    tile = re.search(r'<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"', svg)
+    x, y, w, h = (float(n) for n in tile.groups())
+    assert x == y == view[2] - (x + w) == view[3] - (y + h) >= view[2] * 0.08
+    assert "<text" not in svg
+
+
 def skill_texts(path: Path) -> str:
     extra = path.parent / converter.ANTIGRAVITY_INSTRUCTIONS_FILE
     return path.read_text(encoding="utf-8") + (extra.read_text(encoding="utf-8") if extra.exists() else "")

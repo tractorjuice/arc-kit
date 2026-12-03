@@ -41,6 +41,10 @@ This guide helps AI assistants (Claude Code, OpenAI Codex CLI, Gemini CLI) selec
 - **`favicon-small.svg`** - Detail-stripped variant optimised for 16/32px (browser tabs)
 - PNG exports: `favicon-512.png`, `favicon-192.png`, `favicon-32.png`, `favicon-16.png`
 
+### Plugin icon
+
+- **`ArcKit_Plugin_Icon.svg`** - The favicon's navy tile inset to leave about 10% transparent padding (512×512), so it reads on light and dark themes alike. `scripts/converter.py` ships it as the Antigravity plugin's `assets/logo.svg`, the icon its plugin list and the Antigravity Marketplace show.
+
 ### Brand motif
 
 The mark is built from three semantic elements that together depict an AI harness:
