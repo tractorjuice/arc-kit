@@ -119,4 +119,4 @@ This overlay adds commands, templates, bundled data and a helper script. The hel
 
 ## Maintainer
 
-`[COMMUNITY]` — **EXPERIMENTAL**. Recruiting a food safety co-maintainer. Help wanted: if you are an environmental health practitioner or a food safety consultant, please open an issue at <https://github.com/tractorjuice/arc-kit/issues> tagged `co-maintainer: uk-food`. Until someone with that background has reviewed it, treat everything this overlay produces as a draft that the business owner must read and confirm.
+`[COMMUNITY]` — **EXPERIMENTAL**. Recruiting a food safety co-maintainer. Help wanted: if you are an environmental health practitioner or a food safety consultant, please open an issue at <https://github.com/tractorjuice/arc-kit/issues/new> with "co-maintainer: uk-food" in its title. Until someone with that background has reviewed it, treat everything this overlay produces as a draft that the business owner must read and confirm.
