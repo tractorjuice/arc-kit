@@ -3237,9 +3237,10 @@ if __name__ == "__main__":
     )
     generate_antigravity_hooks(plugin_dir, "extensions/arckit-antigravity")
     generate_antigravity_rules("extensions/arckit-antigravity")
-    # The logo the plugin list shows; without one it gets a generic icon.
+    # The logo the plugin list shows; without one it gets a generic icon. The Marketplace asks for a
+    # square icon with about 10% transparent padding that reads on light and dark themes alike.
     os.makedirs("extensions/arckit-antigravity/assets", exist_ok=True)
-    shutil.copy2("docs/assets/ArcKit_Logo_Stacked_Light.svg", "extensions/arckit-antigravity/assets/logo.svg")
+    shutil.copy2("docs/assets/ArcKit_Plugin_Icon.svg", "extensions/arckit-antigravity/assets/logo.svg")
 
     print()
     total = sum(counts.values())
