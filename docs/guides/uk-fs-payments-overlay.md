@@ -206,8 +206,8 @@ co-maintainer is in place.
 **Help wanted — domain co-maintainer.** The overlay is seeking a UK payments / e-money SME
 co-maintainer. Relevant backgrounds include FCA-authorised payments firm compliance leads, payment
 services solicitors, Big Four FS regulatory advisers, and architects with direct FCA supervisory
-engagement experience. If you are interested, [open an issue](https://github.com/tractorjuice/arc-kit/issues)
-with the label `co-maintainer: uk-finance` or DM [@tractorjuice](https://github.com/tractorjuice).
+engagement experience. If you are interested, [open an issue](https://github.com/tractorjuice/arc-kit/issues/new)
+with "co-maintainer: uk-finance" in its title or DM [@tractorjuice](https://github.com/tractorjuice).
 
 Co-maintainer recruitment is a precondition for re-evaluating the overlay for official-baseline
 promotion.

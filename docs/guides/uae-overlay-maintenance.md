@@ -117,7 +117,7 @@ The role:
 
 Profile: enterprise architect, DPO, RSSI, or programme manager with hands-on UAE federal experience. Particularly useful are people who have run pathfinders on the Cabinet's agentic-AI programme, contributed to a federal entity's IAS implementation, or worked on UAE Pass integrations as a Service Provider.
 
-To apply: open an issue tagged `uae-overlay` and `co-maintainer` on the [arc-kit](https://github.com/tractorjuice/arc-kit) repository, with a short note on background and proposed time commitment.
+To apply: [open an issue](https://github.com/tractorjuice/arc-kit/issues/new) on the arc-kit repository with "co-maintainer: uae" in its title, and a short note on background and proposed time commitment.
 
 ---
 

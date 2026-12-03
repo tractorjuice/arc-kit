@@ -209,4 +209,4 @@ Claude Code names the commands as above. The other tools ArcKit supports name th
 
 ## Help wanted: a food safety co-maintainer
 
-The overlay is looking for a food safety co-maintainer. If you are an environmental health practitioner or a food safety consultant, please open an issue at <https://github.com/tractorjuice/arc-kit/issues> tagged `co-maintainer: uk-food`. Until someone with that background has reviewed the overlay, treat everything it produces as a draft that the business owner must read and confirm.
+The overlay is looking for a food safety co-maintainer. If you are an environmental health practitioner or a food safety consultant, please [open an issue](https://github.com/tractorjuice/arc-kit/issues/new) with "co-maintainer: uk-food" in its title. Until someone with that background has reviewed the overlay, treat everything it produces as a draft that the business owner must read and confirm.

@@ -81,7 +81,7 @@ Set `governance_framework: UAE Federal` and `classification_scheme: UAE Smart Da
 
 The full release notes are at [github.com/tractorjuice/arc-kit/releases/tag/v4.10.1](https://github.com/tractorjuice/arc-kit/releases/tag/v4.10.1). The README's [UAE Federal Overlay section](https://github.com/tractorjuice/arc-kit/blob/main/README.md#uae-federal-overlay-community-contributed) lists every command with a one-line summary. The full guide is at [`docs/guides/uae-overlay.md`](https://github.com/tractorjuice/arc-kit/blob/main/docs/guides/uae-overlay.md), and the maintenance document at [`docs/guides/uae-overlay-maintenance.md`](https://github.com/tractorjuice/arc-kit/blob/main/docs/guides/uae-overlay-maintenance.md).
 
-For UAE-resident architects who would like to take the co-maintainer role: the recruiting brief is in the maintenance document. Open an issue tagged `uae-overlay` and `co-maintainer` with a short note on background.
+For UAE-resident architects who would like to take the co-maintainer role: the recruiting brief is in the maintenance document. Please [open an issue](https://github.com/tractorjuice/arc-kit/issues/new) with "co-maintainer: uae" in its title and a short note on your background.
 
 The Cabinet decree gave federal entities twenty-four months. v4.10.1 closes one of the first chapters of that clock: the architecture artefact pipeline that takes a federal AI pathfinder from principles through to procurement is now an end-to-end sequence of twelve commands, anchored, tested, and shipping today as a community-contributed overlay while the recruitment of a UAE domain co-maintainer runs in parallel.
 

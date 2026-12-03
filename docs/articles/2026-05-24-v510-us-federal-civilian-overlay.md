@@ -86,7 +86,7 @@ The `arckit` core plugin is a hard dependency. Without it, the `us-federal` reci
 
 The full release notes are at [github.com/tractorjuice/arc-kit/releases/tag/v5.1.0](https://github.com/tractorjuice/arc-kit/releases/tag/v5.1.0). The maintenance guide and full citation register are at [`docs/guides/us-federal-overlay.md`](https://github.com/tractorjuice/arc-kit/blob/main/docs/guides/us-federal-overlay.md). Per command guides for all ten are under [`docs/guides/us-*.md`](https://github.com/tractorjuice/arc-kit/tree/main/docs/guides).
 
-For US resident architects who would consider the co-maintainer role: open an issue tagged `us-overlay` and `co-maintainer` with a short note on your background. The recruiting brief is in the maintenance guide.
+For US resident architects who would consider the co-maintainer role: [open an issue](https://github.com/tractorjuice/arc-kit/issues/new) with "co-maintainer: us" in its title and a short note on your background. The recruiting brief is in the maintenance guide.
 
 Eight jurisdictions, 135 commands, one toolkit. The federal civilian stack is the latest chapter. It will not be the last.
 

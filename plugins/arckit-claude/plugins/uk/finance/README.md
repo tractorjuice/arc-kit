@@ -39,4 +39,4 @@ This overlay adds commands, templates and reference material only. It sends no d
 
 ## Maintainer
 
-`[COMMUNITY]` — **EXPERIMENTAL**. Recruiting domain co-maintainer. Help wanted: if you are a UK FS practitioner with deep knowledge of PSD2 SCA-RTS, EMI safeguarding, Consumer Duty, or the Critical Third Parties regime — open an issue at <https://github.com/tractorjuice/arc-kit/issues> tagged `co-maintainer: uk-finance`. Output from these commands MUST be reviewed by qualified UK FS regulatory counsel and the firm's MLRO / Compliance Officer before reliance.
+`[COMMUNITY]` — **EXPERIMENTAL**. Recruiting domain co-maintainer. Help wanted: if you are a UK FS practitioner with deep knowledge of PSD2 SCA-RTS, EMI safeguarding, Consumer Duty, or the Critical Third Parties regime — open an issue at <https://github.com/tractorjuice/arc-kit/issues/new> with "co-maintainer: uk-finance" in its title. Output from these commands MUST be reviewed by qualified UK FS regulatory counsel and the firm's MLRO / Compliance Officer before reliance.
