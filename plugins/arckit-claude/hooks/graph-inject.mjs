@@ -330,15 +330,19 @@ function daysBetween(dateStr, baseline) {
   return Math.floor((baseline.getTime() - d.getTime()) / (1000 * 60 * 60 * 24));
 }
 
-function extractAdrStatus(content, fields) {
-  const status = fields['Status'] || '';
-  const sectionMatch = content.match(/##\s*Status\s*\n+\s*(\w+)/i);
-  const sectionStatus = sectionMatch ? sectionMatch[1] : '';
-  if (/proposed/i.test(status) || /proposed/i.test(sectionStatus)) return 'Proposed';
-  if (/accepted/i.test(status) || /accepted/i.test(sectionStatus)) return 'Accepted';
-  if (/deprecated/i.test(status)) return 'Deprecated';
-  if (/superseded/i.test(status)) return 'Superseded';
-  return status || sectionStatus || 'Unknown';
+// An ADR's lifecycle status: the first word of its Document Control Status,
+// or of a "## Status" section when Document Control holds none of these. So
+// "Accepted (was Proposed until review)" is Accepted.
+const ADR_STATUSES = {
+  proposed: 'Proposed', accepted: 'Accepted', rejected: 'Rejected',
+  deprecated: 'Deprecated', superseded: 'Superseded',
+};
+
+function extractAdrStatus(content, status) {
+  const sectionWord = (content || '').match(/##\s*Status\s*\n+\s*(\w+)/i)?.[1] || '';
+  const statusWord = String(status || '').match(/[A-Za-z]+/)?.[0] || '';
+  return ADR_STATUSES[statusWord.toLowerCase()] || ADR_STATUSES[sectionWord.toLowerCase()]
+    || status || sectionWord || 'Unknown';
 }
 
 // A retired artefact is kept for the record and no longer maintained, so no
@@ -349,14 +353,37 @@ function extractAdrStatus(content, fields) {
 // the Document Control Status decides, so "Superseded by ARC-001-ADR-005" is
 // retired and "Accepted (replaces the deprecated ADR-000)" is not. The
 // session-start monitor, scripts/bash/detect-stale-artifacts.sh, applies the
-// same rule to overdue reviews.
+// same rule to overdue reviews. A document whose newest version is retired is
+// retired as a whole (retiredDocuments below).
 const RETIRED_STATUSES = new Set(['SUPERSEDED', 'ARCHIVED']);
 const RETIRED_ADR_STATUSES = new Set(['REJECTED', 'DEPRECATED']);
 
+// The first word of a node's Status, upper-cased: "DRAFT (awaiting sign-off)" is DRAFT.
+function statusWord(n) {
+  return String(n.status || '').match(/[A-Za-z]+/)?.[0].toUpperCase() || '';
+}
+
 function isRetired(n) {
-  const word = String(n.status || '').match(/[A-Za-z]+/)?.[0].toUpperCase();
-  if (!word) return false;
+  const word = statusWord(n);
   return RETIRED_STATUSES.has(word) || (n.type === 'ADR' && RETIRED_ADR_STATUSES.has(word));
+}
+
+// One document's versions share a path up to "-v<version>.md", so the key keeps
+// the folder: two vendors' ARC-001-HLDR reviews are two documents.
+function documentKey(n) {
+  return n.path.replace(/-v[\d.]+\.md$/, '');
+}
+
+// A document is retired when its newest version is: writing v1.1 "Rejected"
+// retires the ADR, and its v1.0 "Proposed" with it.
+function retiredDocuments(nodes) {
+  const newest = new Map();
+  for (const n of nodes) {
+    const key = documentKey(n);
+    const prev = newest.get(key);
+    if (!prev || compareVersions(n.version || '0', prev.version || '0') > 0) newest.set(key, n);
+  }
+  return new Set([...newest].filter(([, n]) => isRetired(n)).map(([key]) => key));
 }
 
 function extractReviewVerdict(content) {
@@ -1422,9 +1449,14 @@ function formatHealth(graph, prompt, repoRoot) {
       return n.subdir ? `${n.subdir}/${filename}` : filename;
     };
 
+    // Retired: the artefact's own status says so, or its document's newest
+    // version does (#1168). Nothing is asked of a retired artefact.
+    const retiredDocs = retiredDocuments(projectNodes);
+    const retired = n => isRetired(n) || retiredDocs.has(documentKey(n));
+
     // Rule 1: STALE-RSCH — a retired paper isn't refreshed, so it never goes stale.
     for (const n of (byType['RSCH'] || [])) {
-      if (isRetired(n)) continue;
+      if (retired(n)) continue;
       const dateStr = n.lastModified || n.createdDate;
       if (!dateStr) continue;
       const age = daysBetween(dateStr, baseline);
@@ -1441,8 +1473,8 @@ function formatHealth(graph, prompt, repoRoot) {
 
     // Rule 2: FORGOTTEN-ADR
     for (const n of (byType['ADR'] || [])) {
-      if (isRetired(n)) continue;
-      const status = extractAdrStatus(n.content, n.controlFields);
+      if (retired(n)) continue;
+      const status = extractAdrStatus(n.content, n.status);
       if (status !== 'Proposed') continue;
       const dateStr = n.createdDate || n.lastModified;
       if (!dateStr) continue;
@@ -1461,7 +1493,7 @@ function formatHealth(graph, prompt, repoRoot) {
     // Rule 3: UNRESOLVED-COND
     for (const type of ['HLDR', 'DLDR']) {
       for (const n of (byType[type] || [])) {
-        if (isRetired(n)) continue;
+        if (retired(n)) continue;
         const verdict = extractReviewVerdict(n.content);
         if (verdict !== 'APPROVED WITH CONDITIONS') continue;
         const conditions = extractConditions(n.content);
@@ -1485,18 +1517,18 @@ function formatHealth(graph, prompt, repoRoot) {
       // A rejected ADR or a superseded review or matrix covers nothing.
       const adrReferenced = new Set();
       for (const n of (byType['ADR'] || [])) {
-        if (isRetired(n)) continue;
+        if (retired(n)) continue;
         for (const id of n.reqIds) adrReferenced.add(id);
       }
       for (const type of ['HLDR', 'DLDR', 'TRAC']) {
         for (const n of (byType[type] || [])) {
-          if (isRetired(n)) continue;
+          if (retired(n)) continue;
           for (const id of extractRequirementIds(n.content)) adrReferenced.add(id);
         }
       }
       for (const reqNode of reqMetas) {
         // A retired REQ's IDs belong to the live version's mapping, not to its own.
-        if (isRetired(reqNode)) continue;
+        if (retired(reqNode)) continue;
         if (!reqNode.reqIds || reqNode.reqIds.length === 0) continue;
         const orphaned = reqNode.reqIds.filter(id => !adrReferenced.has(id));
         if (orphaned.length === 0) continue;
@@ -1514,7 +1546,7 @@ function formatHealth(graph, prompt, repoRoot) {
 
     // Rule 5: MISSING-TRACE
     for (const n of (byType['ADR'] || [])) {
-      if (isRetired(n)) continue;
+      if (retired(n)) continue;
       if (n.reqIds && n.reqIds.length > 0) continue;
       if (/ARC-\d{3}-REQ/i.test(n.content)) continue;
       const titleMatch = n.content.match(/^#\s+(.+)/m);
@@ -1523,7 +1555,7 @@ function formatHealth(graph, prompt, repoRoot) {
         severity: 'MEDIUM',
         rule: 'MISSING-TRACE',
         file: rel(n),
-        message: `ADR title: ${title}\n  Status: ${extractAdrStatus(n.content, n.controlFields) || 'Unknown'}`,
+        message: `ADR title: ${title}\n  Status: ${extractAdrStatus(n.content, n.status) || 'Unknown'}`,
         action: 'Add requirement references to link this decision to specific requirements',
       });
     }
@@ -1536,13 +1568,13 @@ function formatHealth(graph, prompt, repoRoot) {
     // retired has none, and a retired older version has already been dealt with.
     const byDocument = new Map();
     for (const n of projectNodes) {
-      const docId = n.path.split('/').pop().replace(/-v[\d.]+\.md$/, '');
-      if (!byDocument.has(docId)) byDocument.set(docId, []);
-      byDocument.get(docId).push(n);
+      const key = documentKey(n);
+      if (!byDocument.has(key)) byDocument.set(key, []);
+      byDocument.get(key).push(n);
     }
-    for (const group of byDocument.values()) {
+    for (const [key, group] of byDocument) {
+      if (retiredDocs.has(key)) continue;
       const sorted = [...group].sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
-      if (isRetired(sorted[0])) continue;
       const inUse = sorted.filter(m => !isRetired(m));
       if (inUse.length < 2) continue;
       const latest = inUse[0];
@@ -1598,7 +1630,7 @@ function formatHealth(graph, prompt, repoRoot) {
       const nextReview = (fields['Next Review Date'] || '').trim();
       if (!/^\d{4}-\d{2}-\d{2}$/.test(nextReview)) continue;
       if (nextReview >= baselineDay) continue;
-      if ((n.status || '').toUpperCase() === 'DRAFT' || isRetired(n)) continue;
+      if (statusWord(n) === 'DRAFT' || retired(n)) continue;
       const overdueDays = daysBetween(nextReview, baseline);
       findings.push({
         severity: 'HIGH',
@@ -1616,7 +1648,7 @@ function formatHealth(graph, prompt, repoRoot) {
     // command sets (`statusSetBy` in config/doc-types.mjs) is left out: its
     // drafts are not promoted by hand, so the advice below would be wrong.
     for (const n of projectNodes) {
-      if ((n.status || '').toUpperCase() !== 'DRAFT') continue;
+      if (statusWord(n) !== 'DRAFT' || retired(n)) continue;
       if (DOC_TYPES[n.type]?.statusSetBy) continue;
       const dateStr = n.lastModified || n.createdDate;
       if (!dateStr) continue;
@@ -1638,7 +1670,7 @@ function formatHealth(graph, prompt, repoRoot) {
     // against globalLatest; only project artefacts count as unlisted instances.
     const latestById = latestVersionsById(projectNodes);
     for (const [viewShortId, { node: view }] of latestById) {
-      if (isRetired(view)) continue;
+      if (retired(view)) continue;
       const cited = extractSourceArtefacts(view.content);
       if (cited.length === 0) continue;
       const citedVersions = new Map();
@@ -1650,14 +1682,15 @@ function formatHealth(graph, prompt, repoRoot) {
       const newer = [];
       for (const [shortId, version] of citedVersions) {
         const latest = latestById.get(shortId) || globalLatest.get(shortId);
-        if (latest && compareVersions(latest.version, version) > 0) {
+        // A retired newer version (Superseded, Archived) asks for no rebuild.
+        if (latest && !isRetired(latest.node) && compareVersions(latest.version, version) > 0) {
           newer.push(`${shortId}: cites v${version}, latest v${latest.version}`);
         }
       }
       const unlisted = [];
       for (const [shortId, latest] of latestById) {
         if (shortId === viewShortId || citedVersions.has(shortId)) continue;
-        if (isRetired(latest.node)) continue;
+        if (retired(latest.node)) continue;
         if (citedTypes.has(latest.node.type)) unlisted.push(latest.fullId);
       }
       if (newer.length === 0 && unlisted.length === 0) continue;

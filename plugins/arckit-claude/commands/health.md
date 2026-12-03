@@ -49,7 +49,7 @@ Scans the `projects/` directory for all `ARC-*` artifacts and applies ten detect
 
 At its default threshold, the `STALE-DRAFT` rule reports every draft the session-start `stale-artifact-scan` monitor reports as unchanged, and it also falls back to the `Created Date` when `Last Modified` is missing. Overdue reviews differ on drafts: the monitor reports a draft's past `Next Review Date`, while `REVIEW-OVERDUE` skips drafts, so an overdue draft appears in the monitor's notice but not here. Neither reports a retired artifact.
 
-**Retired artifacts.** An artifact is retired when the first word of its Document Control `Status` is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. So `Superseded by ARC-001-ADR-005` is retired, and `Accepted (replaces the deprecated ADR-000)` is not. A retired artifact is kept for the record and no longer maintained: no rule reports it, a retired ADR, review or traceability matrix doesn't count as covering a requirement, and a retired document doesn't make a generated view out of date. Nobody has to re-date a retired artifact to clear a finding.
+**Retired artifacts.** An artifact is retired when the first word of its Document Control `Status` is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. So `Superseded by ARC-001-ADR-005` is retired, and `Accepted (replaces the deprecated ADR-000)` is not. When the newest version of a document is retired, so is every older version, whatever it says: writing v1.1 `Rejected` retires the ADR's v1.0 `Proposed`. A retired artifact is kept for the record and no longer maintained: no rule reports it, a retired ADR, review or traceability matrix doesn't count as covering a requirement, and a retired document doesn't make a generated view out of date. Nobody has to re-date a retired artifact to clear a finding.
 
 **This command does NOT modify any project files.** It is a diagnostic tool. The only file written is `docs/health.json`.
 
@@ -111,8 +111,9 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 **Logic**:
 
-1. Extract the status field from the ADR content
-2. If status is "Proposed":
+1. Skip a retired ADR (see **Retired artifacts** above)
+2. Read the first word of the Document Control `Status`, or of a `## Status` section when Document Control holds no ADR status, so `Accepted (was Proposed until review)` is Accepted
+3. If status is "Proposed":
    a. Extract the proposed/created date
    b. Calculate age = baseline date - proposed date
    c. If age > 30 days: **flag as HIGH severity**
@@ -207,7 +208,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 #### Rule 6: VERSION-DRIFT — Version Drift
 
-**Scan**: All `ARC-*` files, grouped by document: every version of one Document ID, such as `ARC-001-REQ` or `ARC-001-ADR-003`. Two numbered ADRs are two documents, not two versions
+**Scan**: All `ARC-*` files, grouped by document: every version of one Document ID in one folder, such as `ARC-001-REQ` or `decisions/ARC-001-ADR-003`. Two numbered ADRs, or two vendors' reviews, are two documents, not two versions
 
 **Logic**:
 
@@ -225,7 +226,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 **Output per finding**:
 
 ```text
-[LOW] VERSION-DRIFT: {project-dir}/{type}
+[LOW] VERSION-DRIFT: {filepath of the latest version}
   Versions found: {list of version numbers}
   Latest version: {filepath} (last modified: {date}, {N} days ago)
   Action: Confirm the latest version is current, or archive superseded versions

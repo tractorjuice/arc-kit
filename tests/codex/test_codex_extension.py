@@ -480,8 +480,9 @@ def run_codex_hook(event_name: str, payload: dict) -> dict:
 
 def test_codex_health_asks_nothing_of_a_retired_artefact(tmp_path):
     """The Codex copy of the health hook leaves retired artefacts out as the plugin's does (#1168):
-    SUPERSEDED or ARCHIVED, or an ADR whose Status starts Rejected or Deprecated. A rejected ADR
-    covers no requirement, and version drift is judged per document on the versions in use."""
+    SUPERSEDED or ARCHIVED, or an ADR whose Status starts Rejected or Deprecated, or any version of a
+    document whose newest version is. A rejected ADR covers no requirement, and version drift is
+    judged per document on the versions in use."""
 
     def doc(doc_id: str, status: str, modified: str, body: str = "") -> str:
         return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
@@ -498,6 +499,9 @@ def test_codex_health_asks_nothing_of_a_retired_artefact(tmp_path):
         "ARC-001-REQ-v1.1.md": doc("ARC-001-REQ-v1.1", "APPROVED", "2099-01-01", "### BR-001: Book"),
         "decisions/ARC-001-ADR-001-v1.0.md": doc("ARC-001-ADR-001-v1.0", "Rejected", "2024-01-01", "BR-001"),
         "decisions/ARC-001-ADR-002-v1.0.md": doc("ARC-001-ADR-002-v1.0", "Deprecated", "2024-01-01"),
+        # Rejected in a new version: the proposed v1.0 is retired with it, so it isn't forgotten.
+        "decisions/ARC-001-ADR-003-v1.0.md": doc("ARC-001-ADR-003-v1.0", "Proposed", "2024-01-01", "BR-001"),
+        "decisions/ARC-001-ADR-003-v1.1.md": doc("ARC-001-ADR-003-v1.1", "Rejected", "2024-06-01", "BR-001"),
         "ARC-001-RISK-v1.0.md": doc("ARC-001-RISK-v1.0", "SUPERSEDED", "2024-01-01"),
         "ARC-001-RISK-v1.9.md": doc("ARC-001-RISK-v1.9", "APPROVED", "2024-06-01"),
         "ARC-001-RISK-v1.10.md": doc("ARC-001-RISK-v1.10", "APPROVED", "2025-01-01"),
@@ -516,6 +520,7 @@ def test_codex_health_asks_nothing_of_a_retired_artefact(tmp_path):
     assert flagged("ORPHAN-REQ") == ["ARC-001-REQ-v1.1.md"]
     assert flagged("VERSION-DRIFT") == ["ARC-001-RISK-v1.10.md"]
     assert flagged("MISSING-TRACE") == []
+    assert flagged("FORGOTTEN-ADR") == []
 
 
 def test_codex_hook_blocks_secret_prompt():

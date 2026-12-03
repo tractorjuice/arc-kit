@@ -512,7 +512,9 @@ test('graph-inject /arckit:health asks nothing of a retired artefact (#1168)', (
   const root = mkdtempSync(join(tmpdir(), 'arckit-health-retired-'));
   const project = join(root, 'projects', '001-fixture');
   const live = join(root, 'projects', '002-live');
-  for (const dir of ['decisions', 'research', 'data-contracts']) mkdirSync(join(project, dir), { recursive: true });
+  for (const dir of ['decisions', 'research', 'data-contracts', 'vendors/acme', 'vendors/beta']) {
+    mkdirSync(join(project, dir), { recursive: true });
+  }
   mkdirSync(join(live, 'research'), { recursive: true });
   const daysAgo = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
   const doc = (id, status, lastModified, body = '', review = '') => `# ${id}
@@ -533,6 +535,9 @@ ${body}
     'research/ARC-001-RSCH-001-v2.0.md': doc('ARC-001-RSCH-001-v2.0', 'ARCHIVED', '2024-06-01'),
     'research/ARC-001-RSCH-002-v1.0.md': doc('ARC-001-RSCH-002-v1.0', 'APPROVED', daysAgo(160)),
     'research/ARC-001-RSCH-002-v1.1.md': doc('ARC-001-RSCH-002-v1.1', 'APPROVED', daysAgo(155)),
+    // Archiving the newest version retires the paper, its approved v1.0 included.
+    'research/ARC-001-RSCH-003-v1.0.md': doc('ARC-001-RSCH-003-v1.0', 'APPROVED', '2024-01-01'),
+    'research/ARC-001-RSCH-003-v1.1.md': doc('ARC-001-RSCH-003-v1.1', 'ARCHIVED', '2024-06-01'),
     // BR-002 was dropped in v1.1, so the superseded v1.0 must not report it. BR-001 is covered by an
     // accepted ADR; BR-003 only by a rejected one, which covers nothing.
     'ARC-001-REQ-v1.0.md': doc('ARC-001-REQ-v1.0', 'SUPERSEDED', '2024-01-01', '### BR-001: Book\n\n### BR-002: Pay'),
@@ -550,7 +555,18 @@ ${body}
     'decisions/ARC-001-ADR-003-v1.0.md': doc('ARC-001-ADR-003-v1.0', 'Superseded by ARC-001-ADR-004', '2024-01-01', 'BR-001', '2025-01-01'),
     // Live ADRs: two documents, not two versions, so no drift; a later "deprecated" doesn't retire it.
     'decisions/ARC-001-ADR-004-v1.0.md': doc('ARC-001-ADR-004-v1.0', 'Accepted', '2024-01-01', 'BR-001'),
-    'decisions/ARC-001-ADR-005-v1.0.md': doc('ARC-001-ADR-005-v1.0', 'Accepted (replaces the deprecated ADR-000)', '2024-01-01', 'BR-001', '2025-01-01'),
+    'decisions/ARC-001-ADR-005-v1.0.md': doc('ARC-001-ADR-005-v1.0', 'Accepted (was Proposed until review; replaces the deprecated ADR-000)', '2024-01-01', 'BR-001', '2025-01-01'),
+    // Rejecting an ADR in a new version retires the proposed v1.0: not forgotten, not overdue, and
+    // it covers nothing.
+    'decisions/ARC-001-ADR-006-v1.0.md': doc('ARC-001-ADR-006-v1.0', 'Proposed', '2024-01-01', 'BR-003', '2025-01-01'),
+    'decisions/ARC-001-ADR-006-v1.1.md': doc('ARC-001-ADR-006-v1.1', 'Rejected', '2024-06-01', 'BR-003'),
+    // Two vendors' reviews share a name but are two documents.
+    'vendors/acme/ARC-001-HLDR-v1.0.md': doc('ARC-001-HLDR-v1.0', 'APPROVED', '2024-06-01'),
+    'vendors/beta/ARC-001-HLDR-v1.1.md': doc('ARC-001-HLDR-v1.1', 'APPROVED', '2025-01-01'),
+    // A draft with a note is a draft; an empty Status is unknown, not "|"; the label's case doesn't matter.
+    'ARC-001-PLAN-v1.0.md': doc('ARC-001-PLAN-v1.0', 'DRAFT (awaiting sign-off)', daysAgo(5), '', '2025-01-01'),
+    'ARC-001-DPIA-v1.0.md': doc('ARC-001-DPIA-v1.0', '', daysAgo(5), '', '2025-01-01'),
+    'ARC-001-TRAC-v1.0.md': doc('ARC-001-TRAC-v1.0', 'ARCHIVED', daysAgo(5), 'BR-003', '2025-01-01').replace('**Status**', '**STATUS**'),
     // An approved data contract whose ODCS status, further down, is "deprecated" is still in use.
     'data-contracts/ARC-001-DMC-001-v1.0.md': doc('ARC-001-DMC-001-v1.0', 'APPROVED', daysAgo(5), '## 1.1 Contract\n\n| Field | Value |\n|---|---|\n| **Status** | deprecated |', '2025-01-01'),
     'ARC-001-STKE-v1.0.md': doc('ARC-001-STKE-v1.0', 'APPROVED', daysAgo(5), '', '2025-01-01'),
@@ -571,8 +587,10 @@ ${body}
     const orphan = findings('001-fixture').find(f => f.rule === 'ORPHAN-REQ');
     assert.match(orphan.message, /Examples: BR-003$/);
     assert.deepEqual(files('001-fixture', 'REVIEW-OVERDUE'), [
-      'ARC-001-STKE-v1.0.md', 'data-contracts/ARC-001-DMC-001-v1.0.md', 'decisions/ARC-001-ADR-005-v1.0.md',
+      'ARC-001-DPIA-v1.0.md', 'ARC-001-STKE-v1.0.md', 'data-contracts/ARC-001-DMC-001-v1.0.md',
+      'decisions/ARC-001-ADR-005-v1.0.md',
     ]);
+    assert.match(findings('001-fixture').find(f => f.file === 'ARC-001-DPIA-v1.0.md').message, /status: Unknown\)$/);
     assert.deepEqual(files('001-fixture', 'MISSING-TRACE'), []);
     assert.deepEqual(files('001-fixture', 'FORGOTTEN-ADR'), []);
   } finally {
@@ -950,6 +968,22 @@ test('health STALE-VIEW is silent when a view cites the latest of everything', (
     const ctx = JSON.parse(runHook('/arckit:health 001', root).stdout).hookSpecificOutput.additionalContext;
     assert.ok(!ctx.includes('] STALE-VIEW:'), 'a current view raises no finding');
     assert.ok(ctx.includes('**STALE-VIEW**: 0'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('health STALE-VIEW asks for no rebuild when a cited source\'s newer version is retired (#1168)', () => {
+  const root = makeViewFixture('arckit-view-retired-', {
+    sourceArtefacts: [['ARC-001-REQ-v1.1', '1.1'], ['ARC-001-ADR-001-v1.0', '1.0'], ['ARC-001-ADR-002-v1.0', '1.0']],
+  });
+  try {
+    writeFileSync(
+      join(root, 'projects', '001-booking', 'decisions', 'ARC-001-ADR-001-v1.1.md'),
+      doc('ARC-001-ADR-001-v1.1', 'BR-001').replace('IN_REVIEW', 'Superseded by ARC-001-ADR-002'),
+    );
+    const ctx = JSON.parse(runHook('/arckit:health 001', root).stdout).hookSpecificOutput.additionalContext;
+    assert.ok(!ctx.includes('] STALE-VIEW:'), 'a superseded newer version asks for no rebuild');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

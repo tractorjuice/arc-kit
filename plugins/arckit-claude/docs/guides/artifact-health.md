@@ -8,7 +8,7 @@ The `/arckit:health` command scans your projects for governance artifacts that n
 
 Architecture governance artifacts have a shelf life. Research data goes stale, decisions get forgotten, review conditions go unresolved, and traceability links break as projects evolve. The health command performs a quick, non-destructive scan to surface these issues before they become problems.
 
-**Retired artifacts**: an artifact is retired when the first word of its Document Control status is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. It is kept for the record and no longer maintained, so no finding is raised on it, and a retired ADR, review or traceability matrix doesn't count as covering a requirement. Retiring an artifact is enough to clear its findings; you don't need to re-date it.
+**Retired artifacts**: an artifact is retired when the first word of its Document Control status is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. When the newest version of a document is retired, so is every older version: writing v1.1 `Rejected` retires the ADR's v1.0 `Proposed`. It is kept for the record and no longer maintained, so no finding is raised on it, and a retired ADR, review or traceability matrix doesn't count as covering a requirement. Retiring an artifact is enough to clear its findings; you don't need to re-date it.
 
 **Key principle**: The health check is a diagnostic tool, not a governance artifact. It outputs to the console and writes only `docs/health.json` for dashboard integration; it does not create project governance artifacts. Run it frequently — before governance gates, at the start of a sprint, or as part of your regular project hygiene.
 

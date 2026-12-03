@@ -85,7 +85,7 @@ Outputs: Console report plus `docs/health.json` for dashboard integration. No pr
 | STALE-VIEW | Out-of-date Generated View | MEDIUM | An artifact with a Source Artefacts table (such as an arc42 description) cites a source, including the global architecture principles, that now has a newer version, or omits a later instance of a type it cites |
 | VERSION-DRIFT | Version Drift | LOW | Two or more versions of the same document in use, where the latest is > 3 months old |
 
-An artifact is retired when the first word of its Document Control status is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. A retired artifact is kept for the record: no rule reports it, and a retired ADR or review doesn't count as covering a requirement. You don't need to re-date it to clear a finding.
+An artifact is retired when the first word of its Document Control status is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. When the newest version of a document is retired, every older version is too. A retired artifact is kept for the record: no rule reports it, and a retired ADR or review doesn't count as covering a requirement. You don't need to re-date it to clear a finding.
 
 ---
 

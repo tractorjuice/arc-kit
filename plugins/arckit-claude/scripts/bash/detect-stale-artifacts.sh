@@ -7,9 +7,9 @@
 #
 # Stale criteria:
 #   1. Document Control "Next Review Date" is in the past, unless the artifact
-#      is retired: the first word of its Status is SUPERSEDED or ARCHIVED, or
-#      it is an ADR whose Status starts REJECTED or DEPRECATED (the rule
-#      /arckit:health's isRetired() applies, #1168)
+#      is retired: the first word of its Status, or of its document's newest
+#      version's, is SUPERSEDED or ARCHIVED, or, for an ADR, REJECTED or
+#      DEPRECATED (the rule /arckit:health applies, #1168)
 #   2. Status is DRAFT and the file hasn't been touched in >30 days, unless
 #      its type's Status is set only by a command (below)
 #
@@ -50,6 +50,42 @@ elif date -v-30d +%Y-%m-%d >/dev/null 2>&1; then
   draft_threshold="$(date -v-30d +%Y-%m-%d)"
 fi
 
+# Retired documents (#1168), read as isRetired() and retiredDocuments() in
+# hooks/graph-inject.mjs read them. status_word_of prints the first word of a
+# file's Status cell, upper-cased: "Superseded by ARC-001-ADR-004" is SUPERSEDED.
+status_word_of() {
+  grep -m1 -iE '^\| *\*{0,2} *Status *\*{0,2} *\|' "$1" 2>/dev/null \
+    | sed -E 's/^\|[^|]*\|([^|]*).*/\1/' \
+    | grep -oE '[A-Za-z]+' | head -1 | tr '[:lower:]' '[:upper:]'
+}
+
+# word_is_retired WORD DOC_TYPE: SUPERSEDED or ARCHIVED retire anything,
+# REJECTED or DEPRECATED an ADR only.
+word_is_retired() {
+  case "$1" in
+    SUPERSEDED|ARCHIVED) return 0 ;;
+    REJECTED|DEPRECATED) [[ "$2" == "ADR" ]] && return 0 ;;
+  esac
+  return 1
+}
+
+# version_newer A B: true when version A is newer than B, compared part by
+# part, so 1.10 is newer than 1.9.
+version_newer() {
+  local a="$1" b="$2" x y
+  while [[ -n "$a" || -n "$b" ]]; do
+    x="${a%%.*}"
+    y="${b%%.*}"
+    if [[ "$a" == *.* ]]; then a="${a#*.}"; else a=""; fi
+    if [[ "$b" == *.* ]]; then b="${b#*.}"; else b=""; fi
+    x=$((10#${x:-0}))
+    y=$((10#${y:-0}))
+    (( x > y )) && return 0
+    (( x < y )) && return 1
+  done
+  return 1
+}
+
 # Iterate ARC-*.md files under projects/, ignoring symlinks and node_modules
 while IFS= read -r -d '' file; do
   [[ $stale_count -ge $max_report ]] && break
@@ -64,9 +100,6 @@ while IFS= read -r -d '' file; do
     | grep -oiE '(DRAFT|IN_REVIEW|APPROVED|PUBLISHED|SUPERSEDED|ARCHIVED)' \
     | head -1 \
     | tr '[:lower:]' '[:upper:]')"
-  # The first word of the Status cell, as isRetired() in graph-inject.mjs reads it.
-  status_word="$(printf '%s\n' "$status_row" | sed -E 's/^\|[^|]*\|//' \
-    | grep -oE '[A-Za-z]+' | head -1 | tr '[:lower:]' '[:upper:]')"
   last_modified="$(grep -m1 -i "Last Modified" "$file" 2>/dev/null \
     | sed -E 's/.*\| *([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/')"
 
@@ -80,11 +113,25 @@ while IFS= read -r -d '' file; do
   doc_type="${doc_type%-v*}"
   [[ "$doc_type" =~ -[0-9]{3}$ ]] && doc_type="${doc_type%-*}"
 
-  # A retired artifact is kept for the record: nothing is asked of it.
-  case "$status_word" in
-    SUPERSEDED|ARCHIVED) continue ;;
-    REJECTED|DEPRECATED) [[ "$doc_type" == "ADR" ]] && continue ;;
-  esac
+  # A retired artifact is kept for the record: nothing is asked of it. It is
+  # retired when its own Status says so, or when the newest version of its
+  # document (the same name in the same folder) does: writing v1.1 "Rejected"
+  # retires the ADR's v1.0 too.
+  word_is_retired "$(status_word_of "$file")" "$doc_type" && continue
+  newest="$file"
+  if [[ "${file##*/}" =~ -v([0-9]+(\.[0-9]+)*)\.md$ ]]; then
+    version="${BASH_REMATCH[1]}"
+    for sibling in "${file%-v*}"-v*.md; do
+      [[ -f "$sibling" && "${sibling##*/}" =~ -v([0-9]+(\.[0-9]+)*)\.md$ ]] || continue
+      if version_newer "${BASH_REMATCH[1]}" "$version"; then
+        newest="$sibling"
+        version="${BASH_REMATCH[1]}"
+      fi
+    done
+  fi
+  if [[ "$newest" != "$file" ]] && word_is_retired "$(status_word_of "$newest")" "$doc_type"; then
+    continue
+  fi
 
   # Overdue review
   if [[ -n "$next_review" && "$next_review" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
