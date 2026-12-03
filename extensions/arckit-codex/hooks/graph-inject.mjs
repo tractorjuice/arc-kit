@@ -300,6 +300,34 @@ function extractAdrStatus(content, fields) {
   return status || sectionStatus || 'Unknown';
 }
 
+// A retired artefact is kept for the record and no longer maintained, so no
+// health rule asks for work on it, and it doesn't count as covering a
+// requirement (#1168). SUPERSEDED and ARCHIVED retire any artefact; REJECTED
+// and DEPRECATED close an ADR only. The first word of the Document Control
+// Status decides, so "Superseded by ARC-001-ADR-005" is retired and "Accepted
+// (replaces the deprecated ADR-000)" is not. Kept the same as isRetired() in
+// plugins/arckit-claude/hooks/graph-inject.mjs.
+const RETIRED_STATUSES = new Set(['SUPERSEDED', 'ARCHIVED']);
+const RETIRED_ADR_STATUSES = new Set(['REJECTED', 'DEPRECATED']);
+
+function isRetired(n) {
+  const word = String(n.status || '').match(/[A-Za-z]+/)?.[0].toUpperCase();
+  if (!word) return false;
+  return RETIRED_STATUSES.has(word) || (n.type === 'ADR' && RETIRED_ADR_STATUSES.has(word));
+}
+
+// Version strings compared part by part, so 1.10 is newer than 1.9.
+function compareVersions(a, b) {
+  const pa = String(a).split('.').map(Number);
+  const pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) {
+    const va = pa[i] || 0;
+    const vb = pb[i] || 0;
+    if (va !== vb) return va - vb;
+  }
+  return 0;
+}
+
 function extractReviewVerdict(content) {
   if (/APPROVED\s+WITH\s+CONDITIONS/i.test(content)) return 'APPROVED WITH CONDITIONS';
   if (/\bREJECTED\b/i.test(content)) return 'REJECTED';
@@ -1124,8 +1152,9 @@ function formatHealth(graph, prompt, repoRoot) {
       return n.subdir ? `${n.subdir}/${filename}` : filename;
     };
 
-    // Rule 1: STALE-RSCH
+    // Rule 1: STALE-RSCH — a retired paper isn't refreshed, so it never goes stale.
     for (const n of (byType['RSCH'] || [])) {
+      if (isRetired(n)) continue;
       const dateStr = n.lastModified || n.createdDate;
       if (!dateStr) continue;
       const age = daysBetween(dateStr, baseline);
@@ -1142,6 +1171,7 @@ function formatHealth(graph, prompt, repoRoot) {
 
     // Rule 2: FORGOTTEN-ADR
     for (const n of (byType['ADR'] || [])) {
+      if (isRetired(n)) continue;
       const status = extractAdrStatus(n.content, n.controlFields);
       if (status !== 'Proposed') continue;
       const dateStr = n.createdDate || n.lastModified;
@@ -1161,6 +1191,7 @@ function formatHealth(graph, prompt, repoRoot) {
     // Rule 3: UNRESOLVED-COND
     for (const type of ['HLDR', 'DLDR']) {
       for (const n of (byType[type] || [])) {
+        if (isRetired(n)) continue;
         const verdict = extractReviewVerdict(n.content);
         if (verdict !== 'APPROVED WITH CONDITIONS') continue;
         const conditions = extractConditions(n.content);
@@ -1181,16 +1212,21 @@ function formatHealth(graph, prompt, repoRoot) {
     // Rule 4: ORPHAN-REQ
     const reqMetas = byType['REQ'] || [];
     if (reqMetas.length > 0) {
+      // A rejected ADR or a superseded review or matrix covers nothing.
       const adrReferenced = new Set();
       for (const n of (byType['ADR'] || [])) {
+        if (isRetired(n)) continue;
         for (const id of n.reqIds) adrReferenced.add(id);
       }
       for (const type of ['HLDR', 'DLDR', 'TRAC']) {
         for (const n of (byType[type] || [])) {
+          if (isRetired(n)) continue;
           for (const id of extractRequirementIds(n.content)) adrReferenced.add(id);
         }
       }
       for (const reqNode of reqMetas) {
+        // A retired REQ's IDs belong to the live version's mapping, not to its own.
+        if (isRetired(reqNode)) continue;
         if (!reqNode.reqIds || reqNode.reqIds.length === 0) continue;
         const orphaned = reqNode.reqIds.filter(id => !adrReferenced.has(id));
         if (orphaned.length === 0) continue;
@@ -1208,6 +1244,7 @@ function formatHealth(graph, prompt, repoRoot) {
 
     // Rule 5: MISSING-TRACE
     for (const n of (byType['ADR'] || [])) {
+      if (isRetired(n)) continue;
       if (n.reqIds && n.reqIds.length > 0) continue;
       if (/ARC-\d{3}-REQ/i.test(n.content)) continue;
       const titleMatch = n.content.match(/^#\s+(.+)/m);
@@ -1221,16 +1258,29 @@ function formatHealth(graph, prompt, repoRoot) {
       });
     }
 
-    // Rule 6: VERSION-DRIFT
-    for (const group of Object.values(byType)) {
-      if (group.length < 2) continue;
-      const sorted = [...group].sort((a, b) => parseFloat(b.version || '0') - parseFloat(a.version || '0'));
-      const latest = sorted[0];
+    // Rule 6: VERSION-DRIFT — two or more versions of one document are in use
+    // and the newest hasn't changed in 90 days. Grouped by document, so
+    // ARC-001-ADR-001 and ARC-001-ADR-002 are two documents, not two versions,
+    // and ordered with compareVersions, so v1.10 is newer than v1.9. Drift asks
+    // whether the current version is current: a series whose newest version is
+    // retired has none, and a retired older version has already been dealt with.
+    const byDocument = new Map();
+    for (const n of projectNodes) {
+      const docId = n.path.split('/').pop().replace(/-v[\d.]+\.md$/, '');
+      if (!byDocument.has(docId)) byDocument.set(docId, []);
+      byDocument.get(docId).push(n);
+    }
+    for (const group of byDocument.values()) {
+      const sorted = [...group].sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
+      if (isRetired(sorted[0])) continue;
+      const inUse = sorted.filter(m => !isRetired(m));
+      if (inUse.length < 2) continue;
+      const latest = inUse[0];
       const dateStr = latest.lastModified || latest.createdDate;
       if (!dateStr) continue;
       const age = daysBetween(dateStr, baseline);
       if (age > 90) {
-        const versions = sorted.map(m => `v${m.version}`).join(', ');
+        const versions = inUse.map(m => `v${m.version}`).join(', ');
         findings.push({
           severity: 'LOW',
           rule: 'VERSION-DRIFT',

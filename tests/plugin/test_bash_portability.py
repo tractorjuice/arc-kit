@@ -296,8 +296,9 @@ def test_stale_scan_leaves_out_a_draft_whose_status_only_a_command_sets(tmp_path
 
 @pytest.mark.parametrize("bash", BASHES)
 def test_stale_scan_leaves_out_an_overdue_review_on_a_retired_artifact(tmp_path, bash):
-    """A retired artifact is kept for the record, so its past review date is not reported: the same
-    four statuses /arckit:health's REVIEW-OVERDUE skips (#1168). One still in use is reported."""
+    """A retired artifact is kept for the record, so its past review date is not reported. The rule is
+    /arckit:health's isRetired() (#1168): the first word of the Status cell is SUPERSEDED or ARCHIVED,
+    or, for an ADR only, REJECTED or DEPRECATED."""
     root = repo(tmp_path)
     project = root / "projects" / "001-demo"
     (project / "decisions").mkdir(parents=True)
@@ -306,14 +307,19 @@ def test_stale_scan_leaves_out_an_overdue_review_on_a_retired_artifact(tmp_path,
                          ("decisions/ARC-001-ADR-001-v1.0.md", "Rejected"),
                          ("decisions/ARC-001-ADR-002-v1.0.md", "Deprecated"),
                          ("decisions/ARC-001-ADR-003-v1.0.md", "Superseded by ARC-001-ADR-004"),
+                         # In use: a later retired word doesn't count, and only an ADR is deprecated.
+                         ("decisions/ARC-001-ADR-005-v1.0.md", "Accepted (replaces the deprecated ADR-000)"),
+                         ("ARC-001-SOBC-v1.0.md", "Deprecated"),
                          ("ARC-001-STKE-v1.0.md", "APPROVED")]:
         (project / name).write_text("# Document\n\n" + HEADER.format(status=status, review="2026-02-01"), encoding="utf-8")
     result = subprocess.run([bash, str(COPIES["plugin"] / "detect-stale-artifacts.sh")],
                             cwd=root, capture_output=True, text=True)
     out = result.stdout
     assert result.returncode == 0 and result.stderr == "", result.stderr
-    assert "projects/001-demo/ARC-001-STKE-v1.0.md — review overdue since 2026-02-01" in out, out
-    assert "Found 1 stale artifact(s)" in out, out
+    reported = sorted(re.findall(r"STALE: (\S+) — review overdue since 2026-02-01", out))
+    assert reported == ["projects/001-demo/ARC-001-SOBC-v1.0.md", "projects/001-demo/ARC-001-STKE-v1.0.md",
+                        "projects/001-demo/decisions/ARC-001-ADR-005-v1.0.md"], out
+    assert "Found 3 stale artifact(s)" in out, out
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")

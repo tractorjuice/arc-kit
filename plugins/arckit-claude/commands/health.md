@@ -49,7 +49,7 @@ Scans the `projects/` directory for all `ARC-*` artifacts and applies ten detect
 
 At its default threshold, the `STALE-DRAFT` rule reports every draft the session-start `stale-artifact-scan` monitor reports as unchanged, and it also falls back to the `Created Date` when `Last Modified` is missing. Overdue reviews differ on drafts: the monitor reports a draft's past `Next Review Date`, while `REVIEW-OVERDUE` skips drafts, so an overdue draft appears in the monitor's notice but not here. Neither reports a retired artifact.
 
-**Retired artifacts.** An artifact whose `Status` is `SUPERSEDED` or `ARCHIVED`, or an ADR closed as `Rejected` or `Deprecated`, is retired: it is kept for the record and no longer maintained. The status's first word decides, so `Superseded by ARC-001-ADR-005` counts. `STALE-RSCH`, `ORPHAN-REQ`, `VERSION-DRIFT` and `REVIEW-OVERDUE` leave retired artifacts out, so nobody has to re-date a retired artifact to clear a finding.
+**Retired artifacts.** An artifact is retired when the first word of its Document Control `Status` is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. So `Superseded by ARC-001-ADR-005` is retired, and `Accepted (replaces the deprecated ADR-000)` is not. A retired artifact is kept for the record and no longer maintained: no rule reports it, a retired ADR, review or traceability matrix doesn't count as covering a requirement, and a retired document doesn't make a generated view out of date. Nobody has to re-date a retired artifact to clear a finding.
 
 **This command does NOT modify any project files.** It is a diagnostic tool. The only file written is `docs/health.json`.
 
@@ -62,7 +62,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 | UNRESOLVED-COND | Unresolved Conditions | HIGH | HLD/DLD review with "APPROVED WITH CONDITIONS" where conditions lack resolution evidence |
 | ORPHAN-REQ | Orphaned Requirements | MEDIUM | REQ documents not referenced by any ADR in the same project, unless the REQ is retired |
 | MISSING-TRACE | Missing Traceability | MEDIUM | ADR documents that do not reference any requirement (REQ, FR-xxx, NFR-xxx, BR-xxx) |
-| VERSION-DRIFT | Version Drift | LOW | Multiple versions of the same artifact type where the latest version is >3 months old and not retired |
+| VERSION-DRIFT | Version Drift | LOW | Two or more versions of the same document are in use (not retired), and the latest is >3 months old |
 | STALE-EXT | Unincorporated External Files | HIGH | External file in `external/` newer than all ARC-* artifacts in the same project |
 | REVIEW-OVERDUE | Overdue Review | HIGH | Document Control `Next Review Date` is in the past, on an artifact that is neither DRAFT nor retired |
 | STALE-DRAFT | Long-running Draft | MEDIUM | Artifact with `Status: DRAFT` whose `Last Modified` (or `Created Date`) is >30 days old (override via `STALE_DRAFT_DAYS=N`), unless only a command sets its type's Status |
@@ -90,7 +90,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 **Logic**:
 
-1. Skip a retired paper (`SUPERSEDED` or `ARCHIVED`): nobody refreshes it, so it never goes stale
+1. Skip a retired paper (see **Retired artifacts** above): nobody refreshes it, so it never goes stale
 2. Extract the created date and last modified date from the Document Control section
 3. Calculate age = baseline date - last modified date (or created date if no modified date)
 4. If age > 180 days (6 months): **flag as HIGH severity**
@@ -163,7 +163,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 **Logic**:
 
 1. For each project that has a REQ document:
-   a. Skip a retired REQ document: its IDs belong to the live version's mapping, and an ID a later version dropped is not an orphan
+   a. Skip a retired REQ document: its IDs belong to the live version's mapping, and an ID a later version dropped is not an orphan. A retired ADR, review or traceability matrix doesn't count as referencing a requirement
    b. Extract the list of requirement IDs from the REQ document (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx)
    c. Read all ADR documents in the same project
    d. Search each ADR for references to any requirement ID
@@ -207,17 +207,18 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 #### Rule 6: VERSION-DRIFT — Version Drift
 
-**Scan**: All `ARC-*` files, grouped by project and document type
+**Scan**: All `ARC-*` files, grouped by document: every version of one Document ID, such as `ARC-001-REQ` or `ARC-001-ADR-003`. Two numbered ADRs are two documents, not two versions
 
 **Logic**:
 
-1. Group all artifacts by project and document type code (e.g., all REQ files for project 001)
-2. For each group with multiple versions:
-   a. Identify the latest version by version number
-   b. If the latest version is retired, skip the group: drift asks whether the current version is current, and a retired series has none
-   c. Extract the last modified date of the latest version
-   d. Calculate age = baseline date - last modified date
-   e. If age > 90 days (3 months): **flag as LOW severity**
+1. Group all artifacts by document (e.g., every version of `ARC-001-REQ`)
+2. For each group:
+   a. Order the versions part by part, so v1.10 is newer than v1.9
+   b. If the newest version is retired, skip the group: drift asks whether the current version is current, and a retired series has none
+   c. Leave out the retired versions; if fewer than two remain, skip the group, since retiring the older versions is the clean-up this rule asks for
+   d. Extract the last modified date of the latest version
+   e. Calculate age = baseline date - last modified date
+   f. If age > 90 days (3 months): **flag as LOW severity**
 
 **Rationale**: Multiple versions of an artifact suggest active iteration. If the latest version has not been updated in over 3 months, the artifact may have been abandoned mid-revision or the team may be working from an outdated version.
 
@@ -277,7 +278,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 1. Read the Document Control `Next Review Date` field
 2. If the date parses as `YYYY-MM-DD` and is before the baseline date: **flag as HIGH severity**
-3. Skip artifacts whose `Status` is `DRAFT`, and retired artifacts (`SUPERSEDED`, `ARCHIVED`, or an ADR closed as `Rejected` or `Deprecated`) — a review schedule is not meaningful for not-yet-approved or retired artifacts
+3. Skip artifacts whose `Status` is `DRAFT`, and retired artifacts (see **Retired artifacts** above) — a review schedule is not meaningful for not-yet-approved or retired artifacts
 
 **Rationale**: The review cycle is a governance commitment captured in Document Control. An overdue review on an approved or published artifact means the team has missed a planned reassurance gate — the artifact may now be out of date with reality but is still being treated as authoritative.
 

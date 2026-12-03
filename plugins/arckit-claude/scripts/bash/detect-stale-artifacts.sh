@@ -7,8 +7,9 @@
 #
 # Stale criteria:
 #   1. Document Control "Next Review Date" is in the past, unless the artifact
-#      is retired: SUPERSEDED, ARCHIVED, or an ADR closed as REJECTED or
-#      DEPRECATED (the same four /arckit:health's isRetired() skips, #1168)
+#      is retired: the first word of its Status is SUPERSEDED or ARCHIVED, or
+#      it is an ADR whose Status starts REJECTED or DEPRECATED (the rule
+#      /arckit:health's isRetired() applies, #1168)
 #   2. Status is DRAFT and the file hasn't been touched in >30 days, unless
 #      its type's Status is set only by a command (below)
 #
@@ -58,19 +59,34 @@ while IFS= read -r -d '' file; do
   # entity-attribute tables further down the file.
   next_review="$(grep -m1 -i "Next Review Date" "$file" 2>/dev/null \
     | sed -E 's/.*\| *([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/')"
-  status="$(grep -m1 -iE '^\| *\*{0,2} *Status *\*{0,2} *\|' "$file" 2>/dev/null \
-    | grep -oiE '(DRAFT|IN_REVIEW|APPROVED|PUBLISHED|SUPERSEDED|ARCHIVED|REJECTED|DEPRECATED)' \
+  status_row="$(grep -m1 -iE '^\| *\*{0,2} *Status *\*{0,2} *\|' "$file" 2>/dev/null)"
+  status="$(printf '%s\n' "$status_row" \
+    | grep -oiE '(DRAFT|IN_REVIEW|APPROVED|PUBLISHED|SUPERSEDED|ARCHIVED)' \
     | head -1 \
     | tr '[:lower:]' '[:upper:]')"
+  # The first word of the Status cell, as isRetired() in graph-inject.mjs reads it.
+  status_word="$(printf '%s\n' "$status_row" | sed -E 's/^\|[^|]*\|//' \
+    | grep -oE '[A-Za-z]+' | head -1 | tr '[:lower:]' '[:upper:]')"
   last_modified="$(grep -m1 -i "Last Modified" "$file" 2>/dev/null \
     | sed -E 's/.*\| *([0-9]{4}-[0-9]{2}-[0-9]{2}).*/\1/')"
 
   rel="${file#$cwd/}"
 
-  # Overdue review, on an artifact still in use
-  case "$status" in
-    SUPERSEDED|ARCHIVED|REJECTED|DEPRECATED) continue ;;
+  # The doc-type code, as hook-utils.mjs extractDocType reads it, in
+  # parameter expansions only: ARC-001-FOODXC-v1.0.md -> FOODXC,
+  # ARC-001-ADR-002-v1.0.md -> ADR.
+  doc_type="${file##*/}"
+  doc_type="${doc_type#ARC-*-}"
+  doc_type="${doc_type%-v*}"
+  [[ "$doc_type" =~ -[0-9]{3}$ ]] && doc_type="${doc_type%-*}"
+
+  # A retired artifact is kept for the record: nothing is asked of it.
+  case "$status_word" in
+    SUPERSEDED|ARCHIVED) continue ;;
+    REJECTED|DEPRECATED) [[ "$doc_type" == "ADR" ]] && continue ;;
   esac
+
+  # Overdue review
   if [[ -n "$next_review" && "$next_review" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     if [[ "$next_review" < "$today" ]]; then
       echo "[ArcKit monitor] STALE: $rel — review overdue since $next_review"
@@ -83,13 +99,6 @@ while IFS= read -r -d '' file; do
   if [[ "$status" == "DRAFT" && -n "$draft_threshold" \
         && -n "$last_modified" && "$last_modified" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
     if [[ "$last_modified" < "$draft_threshold" ]]; then
-      # The doc-type code, as hook-utils.mjs extractDocType reads it, in
-      # parameter expansions only: ARC-001-FOODXC-v1.0.md -> FOODXC,
-      # ARC-001-ADR-002-v1.0.md -> ADR.
-      doc_type="${file##*/}"
-      doc_type="${doc_type#ARC-*-}"
-      doc_type="${doc_type%-v*}"
-      [[ "$doc_type" =~ -[0-9]{3}$ ]] && doc_type="${doc_type%-*}"
       if [[ "$status_set_by_command" != *" $doc_type "* ]]; then
         echo "[ArcKit monitor] STALE: $rel — DRAFT unchanged since $last_modified"
         stale_count=$((stale_count + 1))

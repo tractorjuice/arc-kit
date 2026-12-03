@@ -600,11 +600,11 @@
 <td>VERSION-DRIFT</td>
 <td>Version Drift</td>
 <td>LOW</td>
-<td>Multiple versions of the same artifact type where the latest is &gt; 3 months old and not retired</td>
+<td>Two or more versions of the same document in use, where the latest is &gt; 3 months old</td>
 </tr>
 </tbody>
 </table>
-<p>A retired artifact has the status <code>SUPERSEDED</code> or <code>ARCHIVED</code>, or is an ADR closed as <code>Rejected</code> or <code>Deprecated</code>. It is kept for the record, so the four rules above that ask for upkeep leave it out, and you don't need to re-date it to clear a finding.</p>
+<p>An artifact is retired when the first word of its Document Control status is <code>SUPERSEDED</code> or <code>ARCHIVED</code>, or, for an ADR only, <code>Rejected</code> or <code>Deprecated</code>. A retired artifact is kept for the record: no rule reports it, and a retired ADR or review doesn't count as covering a requirement. You don't need to re-date it to clear a finding.</p>
 <hr />
 <h2 id="workflow-position">Workflow Position</h2>
 <p>The health check is a utility command that sits alongside the main workflow, providing ongoing governance monitoring:</p>

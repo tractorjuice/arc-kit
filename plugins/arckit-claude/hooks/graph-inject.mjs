@@ -341,18 +341,22 @@ function extractAdrStatus(content, fields) {
   return status || sectionStatus || 'Unknown';
 }
 
-// A retired artefact is kept for the record and no longer maintained, so the
-// health rules that ask for maintenance (STALE-RSCH, ORPHAN-REQ, VERSION-DRIFT,
-// REVIEW-OVERDUE) leave it out (#1168). SUPERSEDED and ARCHIVED are Document
-// Control statuses; REJECTED and DEPRECATED close an ADR. The status's first
-// word decides, so "Superseded by ARC-001-ADR-005" is retired too. The
-// session-start monitor, scripts/bash/detect-stale-artifacts.sh, skips the
-// same four for overdue reviews.
-const RETIRED_STATUSES = new Set(['SUPERSEDED', 'ARCHIVED', 'REJECTED', 'DEPRECATED']);
+// A retired artefact is kept for the record and no longer maintained, so no
+// health rule asks for work on it, and it doesn't count as covering a
+// requirement (#1168). SUPERSEDED and ARCHIVED retire any artefact; REJECTED
+// and DEPRECATED close an ADR only, since other types use them for other
+// things (a data contract's ODCS status can be "deprecated"). The first word of
+// the Document Control Status decides, so "Superseded by ARC-001-ADR-005" is
+// retired and "Accepted (replaces the deprecated ADR-000)" is not. The
+// session-start monitor, scripts/bash/detect-stale-artifacts.sh, applies the
+// same rule to overdue reviews.
+const RETIRED_STATUSES = new Set(['SUPERSEDED', 'ARCHIVED']);
+const RETIRED_ADR_STATUSES = new Set(['REJECTED', 'DEPRECATED']);
 
 function isRetired(n) {
-  const word = String(n.status || '').match(/[A-Za-z]+/);
-  return Boolean(word) && RETIRED_STATUSES.has(word[0].toUpperCase());
+  const word = String(n.status || '').match(/[A-Za-z]+/)?.[0].toUpperCase();
+  if (!word) return false;
+  return RETIRED_STATUSES.has(word) || (n.type === 'ADR' && RETIRED_ADR_STATUSES.has(word));
 }
 
 function extractReviewVerdict(content) {
@@ -1437,6 +1441,7 @@ function formatHealth(graph, prompt, repoRoot) {
 
     // Rule 2: FORGOTTEN-ADR
     for (const n of (byType['ADR'] || [])) {
+      if (isRetired(n)) continue;
       const status = extractAdrStatus(n.content, n.controlFields);
       if (status !== 'Proposed') continue;
       const dateStr = n.createdDate || n.lastModified;
@@ -1456,6 +1461,7 @@ function formatHealth(graph, prompt, repoRoot) {
     // Rule 3: UNRESOLVED-COND
     for (const type of ['HLDR', 'DLDR']) {
       for (const n of (byType[type] || [])) {
+        if (isRetired(n)) continue;
         const verdict = extractReviewVerdict(n.content);
         if (verdict !== 'APPROVED WITH CONDITIONS') continue;
         const conditions = extractConditions(n.content);
@@ -1476,12 +1482,15 @@ function formatHealth(graph, prompt, repoRoot) {
     // Rule 4: ORPHAN-REQ
     const reqMetas = byType['REQ'] || [];
     if (reqMetas.length > 0) {
+      // A rejected ADR or a superseded review or matrix covers nothing.
       const adrReferenced = new Set();
       for (const n of (byType['ADR'] || [])) {
+        if (isRetired(n)) continue;
         for (const id of n.reqIds) adrReferenced.add(id);
       }
       for (const type of ['HLDR', 'DLDR', 'TRAC']) {
         for (const n of (byType[type] || [])) {
+          if (isRetired(n)) continue;
           for (const id of extractRequirementIds(n.content)) adrReferenced.add(id);
         }
       }
@@ -1505,6 +1514,7 @@ function formatHealth(graph, prompt, repoRoot) {
 
     // Rule 5: MISSING-TRACE
     for (const n of (byType['ADR'] || [])) {
+      if (isRetired(n)) continue;
       if (n.reqIds && n.reqIds.length > 0) continue;
       if (/ARC-\d{3}-REQ/i.test(n.content)) continue;
       const titleMatch = n.content.match(/^#\s+(.+)/m);
@@ -1518,19 +1528,29 @@ function formatHealth(graph, prompt, repoRoot) {
       });
     }
 
-    // Rule 6: VERSION-DRIFT
-    for (const group of Object.values(byType)) {
-      if (group.length < 2) continue;
-      const sorted = [...group].sort((a, b) => parseFloat(b.version || '0') - parseFloat(a.version || '0'));
-      const latest = sorted[0];
-      // Drift asks whether the current version is current. When the newest
-      // version is retired the series has no current version to confirm.
-      if (isRetired(latest)) continue;
+    // Rule 6: VERSION-DRIFT — two or more versions of one document are in use
+    // and the newest hasn't changed in 90 days. Grouped by document, so
+    // ARC-001-ADR-001 and ARC-001-ADR-002 are two documents, not two versions,
+    // and ordered with compareVersions, so v1.10 is newer than v1.9. Drift asks
+    // whether the current version is current: a series whose newest version is
+    // retired has none, and a retired older version has already been dealt with.
+    const byDocument = new Map();
+    for (const n of projectNodes) {
+      const docId = n.path.split('/').pop().replace(/-v[\d.]+\.md$/, '');
+      if (!byDocument.has(docId)) byDocument.set(docId, []);
+      byDocument.get(docId).push(n);
+    }
+    for (const group of byDocument.values()) {
+      const sorted = [...group].sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
+      if (isRetired(sorted[0])) continue;
+      const inUse = sorted.filter(m => !isRetired(m));
+      if (inUse.length < 2) continue;
+      const latest = inUse[0];
       const dateStr = latest.lastModified || latest.createdDate;
       if (!dateStr) continue;
       const age = daysBetween(dateStr, baseline);
       if (age > 90) {
-        const versions = sorted.map(m => `v${m.version}`).join(', ');
+        const versions = inUse.map(m => `v${m.version}`).join(', ');
         findings.push({
           severity: 'LOW',
           rule: 'VERSION-DRIFT',
@@ -1618,6 +1638,7 @@ function formatHealth(graph, prompt, repoRoot) {
     // against globalLatest; only project artefacts count as unlisted instances.
     const latestById = latestVersionsById(projectNodes);
     for (const [viewShortId, { node: view }] of latestById) {
+      if (isRetired(view)) continue;
       const cited = extractSourceArtefacts(view.content);
       if (cited.length === 0) continue;
       const citedVersions = new Map();
@@ -1636,6 +1657,7 @@ function formatHealth(graph, prompt, repoRoot) {
       const unlisted = [];
       for (const [shortId, latest] of latestById) {
         if (shortId === viewShortId || citedVersions.has(shortId)) continue;
+        if (isRetired(latest.node)) continue;
         if (citedTypes.has(latest.node.type)) unlisted.push(latest.fullId);
       }
       if (newer.length === 0 && unlisted.length === 0) continue;

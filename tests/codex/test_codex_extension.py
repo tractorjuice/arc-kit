@@ -478,6 +478,46 @@ def run_codex_hook(event_name: str, payload: dict) -> dict:
     return json.loads(stdout) if stdout else {}
 
 
+def test_codex_health_asks_nothing_of_a_retired_artefact(tmp_path):
+    """The Codex copy of the health hook leaves retired artefacts out as the plugin's does (#1168):
+    SUPERSEDED or ARCHIVED, or an ADR whose Status starts Rejected or Deprecated. A rejected ADR
+    covers no requirement, and version drift is judged per document on the versions in use."""
+
+    def doc(doc_id: str, status: str, modified: str, body: str = "") -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | {status} |\n| **Created Date** | 2024-01-01 |\n"
+                f"| **Last Modified** | {modified} |\n\n{body}\n")
+
+    project = tmp_path / "projects" / "001-fixture"
+    for sub in ("research", "decisions"):
+        (project / sub).mkdir(parents=True)
+    files = {
+        "research/ARC-001-RSCH-001-v1.0.md": doc("ARC-001-RSCH-001-v1.0", "ARCHIVED", "2024-01-01"),
+        "research/ARC-001-RSCH-002-v1.0.md": doc("ARC-001-RSCH-002-v1.0", "APPROVED", "2024-01-01"),
+        "ARC-001-REQ-v1.0.md": doc("ARC-001-REQ-v1.0", "SUPERSEDED", "2024-01-01", "### BR-002: Pay"),
+        "ARC-001-REQ-v1.1.md": doc("ARC-001-REQ-v1.1", "APPROVED", "2099-01-01", "### BR-001: Book"),
+        "decisions/ARC-001-ADR-001-v1.0.md": doc("ARC-001-ADR-001-v1.0", "Rejected", "2024-01-01", "BR-001"),
+        "decisions/ARC-001-ADR-002-v1.0.md": doc("ARC-001-ADR-002-v1.0", "Deprecated", "2024-01-01"),
+        "ARC-001-RISK-v1.0.md": doc("ARC-001-RISK-v1.0", "SUPERSEDED", "2024-01-01"),
+        "ARC-001-RISK-v1.9.md": doc("ARC-001-RISK-v1.9", "APPROVED", "2024-06-01"),
+        "ARC-001-RISK-v1.10.md": doc("ARC-001-RISK-v1.10", "APPROVED", "2025-01-01"),
+    }
+    for name, text in files.items():
+        (project / name).write_text(text, encoding="utf-8")
+
+    run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                        "prompt": "$arckit-health"})
+    findings = json.loads((tmp_path / "docs" / "health.json").read_text(encoding="utf-8"))["projects"][0]["findings"]
+
+    def flagged(rule: str) -> list[str]:
+        return sorted(f["file"] for f in findings if f["rule"] == rule)
+
+    assert flagged("STALE-RSCH") == ["research/ARC-001-RSCH-002-v1.0.md"]
+    assert flagged("ORPHAN-REQ") == ["ARC-001-REQ-v1.1.md"]
+    assert flagged("VERSION-DRIFT") == ["ARC-001-RISK-v1.10.md"]
+    assert flagged("MISSING-TRACE") == []
+
+
 def test_codex_hook_blocks_secret_prompt():
     output = run_codex_hook(
         "UserPromptSubmit",

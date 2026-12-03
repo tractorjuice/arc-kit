@@ -83,9 +83,9 @@ Outputs: Console report plus `docs/health.json` for dashboard integration. No pr
 | REVIEW-OVERDUE | Overdue Review | HIGH | Document Control Next Review Date is in the past, on an artifact that is neither DRAFT nor retired |
 | STALE-DRAFT | Long-running Draft | MEDIUM | DRAFT artifact unchanged for > 30 days (override with `STALE_DRAFT_DAYS=N`). Not reported for a document whose status only its own command sets, such as the food safety overlay's documents, which only its sign-off command changes |
 | STALE-VIEW | Out-of-date Generated View | MEDIUM | An artifact with a Source Artefacts table (such as an arc42 description) cites a source, including the global architecture principles, that now has a newer version, or omits a later instance of a type it cites |
-| VERSION-DRIFT | Version Drift | LOW | Multiple versions of the same artifact type where the latest is > 3 months old and not retired |
+| VERSION-DRIFT | Version Drift | LOW | Two or more versions of the same document in use, where the latest is > 3 months old |
 
-A retired artifact has the status `SUPERSEDED` or `ARCHIVED`, or is an ADR closed as `Rejected` or `Deprecated`. It is kept for the record, so the four rules above that ask for upkeep leave it out, and you don't need to re-date it to clear a finding.
+An artifact is retired when the first word of its Document Control status is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. A retired artifact is kept for the record: no rule reports it, and a retired ADR or review doesn't count as covering a requirement. You don't need to re-date it to clear a finding.
 
 ---
 

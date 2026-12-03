@@ -505,17 +505,16 @@ test('graph-inject /arckit:health leaves out of STALE-DRAFT a type whose status 
   }
 });
 
-test('graph-inject /arckit:health raises no maintenance finding on a retired artefact (#1168)', () => {
-  // SUPERSEDED and ARCHIVED artefacts, and ADRs closed as Rejected, Deprecated or "Superseded by …",
-  // are kept for the record. STALE-RSCH, ORPHAN-REQ, VERSION-DRIFT and REVIEW-OVERDUE skip them, and
-  // still report the live artefact beside each one.
+test('graph-inject /arckit:health asks nothing of a retired artefact (#1168)', () => {
+  // SUPERSEDED and ARCHIVED artefacts, and ADRs whose Status starts Rejected or Deprecated, are kept
+  // for the record: no rule reports them and they cover no requirement. The live artefact beside
+  // each one is still reported. The status is the first word of Document Control's Status row.
   const root = mkdtempSync(join(tmpdir(), 'arckit-health-retired-'));
   const project = join(root, 'projects', '001-fixture');
   const live = join(root, 'projects', '002-live');
-  mkdirSync(join(project, 'decisions'), { recursive: true });
-  mkdirSync(join(project, 'research'), { recursive: true });
+  for (const dir of ['decisions', 'research', 'data-contracts']) mkdirSync(join(project, dir), { recursive: true });
   mkdirSync(join(live, 'research'), { recursive: true });
-  const recent = new Date(Date.now() - 5 * 86400000).toISOString().slice(0, 10);
+  const daysAgo = n => new Date(Date.now() - n * 86400000).toISOString().slice(0, 10);
   const doc = (id, status, lastModified, body = '', review = '') => `# ${id}
 
 | Field | Value |
@@ -528,34 +527,54 @@ ${review ? `| **Next Review Date** | ${review} |\n` : ''}
 ${body}
 `;
   const files = {
-    // A retired research series: nothing stale, and no drift because its newest version is retired.
-    'research/ARC-001-RSCH-v1.0.md': doc('ARC-001-RSCH-v1.0', 'SUPERSEDED', '2024-01-01'),
-    'research/ARC-001-RSCH-v2.0.md': doc('ARC-001-RSCH-v2.0', 'ARCHIVED', '2024-06-01'),
-    // BR-002 was dropped in v1.1; the superseded v1.0 must not report it as an orphan.
+    // A retired research series: nothing stale, no drift. The live series beside it, numbered 002,
+    // is a separate document whose newest version has drifted.
+    'research/ARC-001-RSCH-001-v1.0.md': doc('ARC-001-RSCH-001-v1.0', 'SUPERSEDED', '2024-01-01'),
+    'research/ARC-001-RSCH-001-v2.0.md': doc('ARC-001-RSCH-001-v2.0', 'ARCHIVED', '2024-06-01'),
+    'research/ARC-001-RSCH-002-v1.0.md': doc('ARC-001-RSCH-002-v1.0', 'APPROVED', daysAgo(160)),
+    'research/ARC-001-RSCH-002-v1.1.md': doc('ARC-001-RSCH-002-v1.1', 'APPROVED', daysAgo(155)),
+    // BR-002 was dropped in v1.1, so the superseded v1.0 must not report it. BR-001 is covered by an
+    // accepted ADR; BR-003 only by a rejected one, which covers nothing.
     'ARC-001-REQ-v1.0.md': doc('ARC-001-REQ-v1.0', 'SUPERSEDED', '2024-01-01', '### BR-001: Book\n\n### BR-002: Pay'),
-    'ARC-001-REQ-v1.1.md': doc('ARC-001-REQ-v1.1', 'APPROVED', recent, '### BR-001: Book\n\n### BR-003: Cancel'),
-    // A live newest version that has drifted is still reported.
+    'ARC-001-REQ-v1.1.md': doc('ARC-001-REQ-v1.1', 'APPROVED', daysAgo(5), '### BR-001: Book\n\n### BR-003: Cancel'),
+    // Drift is judged on the versions in use, newest by part: v1.10 is newer than v1.9.
     'ARC-001-RISK-v1.0.md': doc('ARC-001-RISK-v1.0', 'SUPERSEDED', '2024-01-01'),
-    'ARC-001-RISK-v2.0.md': doc('ARC-001-RISK-v2.0', 'APPROVED', '2025-01-01'),
-    // Closed ADRs with a past review date; the approved STKE beside them is still overdue.
-    'decisions/ARC-001-ADR-001-v1.0.md': doc('ARC-001-ADR-001-v1.0', 'Rejected', '2024-01-01', 'BR-001', '2025-01-01'),
-    'decisions/ARC-001-ADR-002-v1.0.md': doc('ARC-001-ADR-002-v1.0', 'Deprecated', '2024-01-01', 'BR-001', '2025-01-01'),
+    'ARC-001-RISK-v1.9.md': doc('ARC-001-RISK-v1.9', 'APPROVED', '2024-06-01'),
+    'ARC-001-RISK-v1.10.md': doc('ARC-001-RISK-v1.10', 'APPROVED', '2025-01-01'),
+    // Retiring the older version is the cleanup drift asks for, so nothing is left to report.
+    'ARC-001-SOBC-v1.0.md': doc('ARC-001-SOBC-v1.0', 'SUPERSEDED', '2024-01-01'),
+    'ARC-001-SOBC-v1.1.md': doc('ARC-001-SOBC-v1.1', 'APPROVED', '2025-01-01'),
+    // Closed ADRs: no overdue review, no missing trace, not forgotten.
+    'decisions/ARC-001-ADR-001-v1.0.md': doc('ARC-001-ADR-001-v1.0', 'Rejected (was Proposed in 2024)', '2024-01-01', 'BR-003', '2025-01-01'),
+    'decisions/ARC-001-ADR-002-v1.0.md': doc('ARC-001-ADR-002-v1.0', 'Deprecated', '2024-01-01', '', '2025-01-01'),
     'decisions/ARC-001-ADR-003-v1.0.md': doc('ARC-001-ADR-003-v1.0', 'Superseded by ARC-001-ADR-004', '2024-01-01', 'BR-001', '2025-01-01'),
-    'ARC-001-STKE-v1.0.md': doc('ARC-001-STKE-v1.0', 'APPROVED', recent, '', '2025-01-01'),
+    // Live ADRs: two documents, not two versions, so no drift; a later "deprecated" doesn't retire it.
+    'decisions/ARC-001-ADR-004-v1.0.md': doc('ARC-001-ADR-004-v1.0', 'Accepted', '2024-01-01', 'BR-001'),
+    'decisions/ARC-001-ADR-005-v1.0.md': doc('ARC-001-ADR-005-v1.0', 'Accepted (replaces the deprecated ADR-000)', '2024-01-01', 'BR-001', '2025-01-01'),
+    // An approved data contract whose ODCS status, further down, is "deprecated" is still in use.
+    'data-contracts/ARC-001-DMC-001-v1.0.md': doc('ARC-001-DMC-001-v1.0', 'APPROVED', daysAgo(5), '## 1.1 Contract\n\n| Field | Value |\n|---|---|\n| **Status** | deprecated |', '2025-01-01'),
+    'ARC-001-STKE-v1.0.md': doc('ARC-001-STKE-v1.0', 'APPROVED', daysAgo(5), '', '2025-01-01'),
   };
   for (const [name, text] of Object.entries(files)) writeFileSync(join(project, name), text);
-  writeFileSync(join(live, 'research', 'ARC-002-RSCH-v1.0.md'), doc('ARC-002-RSCH-v1.0', 'APPROVED', '2024-01-01'));
+  writeFileSync(join(live, 'research', 'ARC-002-RSCH-001-v1.0.md'), doc('ARC-002-RSCH-001-v1.0', 'APPROVED', '2024-01-01'));
   try {
     runHook('/arckit:health', root);
     const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const rules = id => parsed.projects.find(p => p.id === id).findings;
-    const files = (name, rule) => rules(name).filter(f => f.rule === rule).map(f => f.file).sort();
+    const findings = id => parsed.projects.find(p => p.id === id).findings;
+    const files = (id, rule) => findings(id).filter(f => f.rule === rule).map(f => f.file).sort();
     assert.deepEqual(files('001-fixture', 'STALE-RSCH'), []);
-    assert.deepEqual(files('002-live', 'STALE-RSCH'), ['research/ARC-002-RSCH-v1.0.md']);
+    assert.deepEqual(files('002-live', 'STALE-RSCH'), ['research/ARC-002-RSCH-001-v1.0.md']);
+    assert.deepEqual(files('001-fixture', 'VERSION-DRIFT'), ['ARC-001-RISK-v1.10.md', 'research/ARC-001-RSCH-002-v1.1.md']);
+    const drift = findings('001-fixture').find(f => f.file === 'ARC-001-RISK-v1.10.md');
+    assert.match(drift.message, /Versions found: v1\.10, v1\.9\n/);
     assert.deepEqual(files('001-fixture', 'ORPHAN-REQ'), ['ARC-001-REQ-v1.1.md']);
-    assert.ok(!JSON.stringify(rules('001-fixture')).includes('BR-002'), 'a retired REQ\'s dropped ID is not an orphan');
-    assert.deepEqual(files('001-fixture', 'VERSION-DRIFT'), ['ARC-001-RISK-v2.0.md']);
-    assert.deepEqual(files('001-fixture', 'REVIEW-OVERDUE'), ['ARC-001-STKE-v1.0.md']);
+    const orphan = findings('001-fixture').find(f => f.rule === 'ORPHAN-REQ');
+    assert.match(orphan.message, /Examples: BR-003$/);
+    assert.deepEqual(files('001-fixture', 'REVIEW-OVERDUE'), [
+      'ARC-001-STKE-v1.0.md', 'data-contracts/ARC-001-DMC-001-v1.0.md', 'decisions/ARC-001-ADR-005-v1.0.md',
+    ]);
+    assert.deepEqual(files('001-fixture', 'MISSING-TRACE'), []);
+    assert.deepEqual(files('001-fixture', 'FORGOTTEN-ADR'), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
