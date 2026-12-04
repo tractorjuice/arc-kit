@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **ArcKit is on X, as [@arckitorg](https://x.com/arckitorg).** An X icon now sits beside the GitHub, Discord and LinkedIn icons at the top of every arckit.org page, and the README links the account. It will carry a short notice of each release and article, with the arckit.org link.
 - **The Antigravity plugin has a square icon.** Its plugin list showed the stacked ArcKit logo, which is wider than it is tall and has navy lettering that disappears on a dark theme. It now shows the ArcKit mark on a navy tile with a transparent margin, the shape Google asks for in the Antigravity Marketplace: square, at least 128 pixels, with about 10% padding, and readable on light and dark themes. A test holds the icon to that, because `agy plugin validate` doesn't check it.
 
 ### Fixed

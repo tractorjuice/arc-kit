@@ -262,6 +262,24 @@ def test_linkedin_icon_opens_the_arckit_page():
     assert icon.search((DOCS / "guide" / "risk.html").read_text(encoding="utf-8"))
 
 
+def test_x_icon_opens_the_arckit_account():
+    # Every page with ArcKit's icons in its top bar has the X icon too, and it
+    # opens @arckitorg: x.com/arckit is an unrelated personal account.
+    icon = re.compile(r'<a href="([^"]*(?:x|twitter)\.com[^"]*)"[^>]*class="app-icon-link"')
+    missing, wrong = [], {}
+    for page in DOCS.rglob("*.html"):
+        text = page.read_text(encoding="utf-8")
+        hrefs = icon.findall(text)
+        if 'aria-label="ArcKit on LinkedIn"' in text and not hrefs:
+            missing.append(str(page.relative_to(DOCS)))
+        for href in hrefs:
+            if href != "https://x.com/arckitorg":
+                wrong[str(page.relative_to(DOCS))] = href
+    assert not missing, f"pages with the LinkedIn icon but no X icon: {missing}"
+    assert not wrong, f"X icons that don't open @arckitorg: {wrong}"
+    assert icon.search((DOCS / "guide" / "risk.html").read_text(encoding="utf-8"))
+
+
 @pytest.mark.parametrize(
     "kind,out,source,url,attr,expected",
     [
