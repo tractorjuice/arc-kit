@@ -369,9 +369,11 @@ function isRetired(n) {
 }
 
 // One document's versions share a path up to "-v<version>.md", so the key keeps
-// the folder: two vendors' ARC-001-HLDR reviews are two documents.
+// the folder: two vendors' ARC-001-HLDR reviews are two documents. A reviews/
+// subfolder is the folder above it, so a v1.0 beside the design and a v1.1 in
+// reviews/ are two versions of one review.
 function documentKey(n) {
-  return n.path.replace(/-v[\d.]+\.md$/, '');
+  return n.path.replace(/-v[\d.]+\.md$/, '').replace(/(^|[\\/])reviews[\\/](?=[^\\/]*$)/i, '$1');
 }
 
 // Each document's newest version, by documentKey.
@@ -400,10 +402,11 @@ function retiredDocuments(nodes) {
 // sub-heading that starts "SHOULD", "Advisory", "Optional", "Recommendation"
 // or "Informational", or says "non-blocking", and ADVISORY-nn items, are advice
 // rather than conditions. Each condition is { id, text, state }. id is its
-// COND-1 or BLOCKING-01: a bracketed ID, a known prefix (COND, CONDITION, CON,
-// BLOCKING, BLK, C), any ID followed by ":" or a dash (SEC-01:), or a cell in an
-// ID column, so "AES-256 encryption" or "TLS-1.3" isn't one, and nor is a
-// requirement ID such as NFR-P-001, which stays in the text. An item that
+// COND-1 or BLOCKING-01: a bracketed ID or a known prefix (COND, CONDITION,
+// CON, BLOCKING, BLK, C) in any case, any upper-case ID followed by ":" or a
+// dash (SEC-01:, DR-01:, NFR-P-001:), or a cell in an ID column, so "AES-256
+// encryption" or "TLS-1.3" isn't one. A requirement ID that leads a condition
+// is its ID; one in another cell of a row isn't the row's ID. An item that
 // starts by speaking of the conditions as a whole ("All conditions are checked
 // at the DLD review") is a note. state is what the condition's own row or item records:
 // 'met', 'open' or 'empty'.
@@ -412,26 +415,29 @@ const ANY_ID = '[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\\d+';
 const KNOWN_ID = '(?:COND(?:ITION)?|CON|BLOCKING|BLK|ADVISORY|ADV|C)-\\d+';
 const ID_SEP = '\\s*[:.\\u2013\\u2014-]?\\s*';
 const ITEM_ID_RES = [
-  new RegExp(`^\\*\\*\\s*\\[(${ANY_ID})\\]${ID_SEP}([^*]*?)\\s*\\*\\*\\s*:?\\s*`),
-  new RegExp(`^\\*\\*\\s*(${KNOWN_ID})(?![\\w.])${ID_SEP}([^*]*?)\\s*\\*\\*\\s*:?\\s*`),
-  new RegExp(`^\\[(${ANY_ID})\\]${ID_SEP}`),
-  new RegExp(`^(${KNOWN_ID})(?![\\w.])${ID_SEP}`),
+  new RegExp(`^\\*\\*\\s*\\[(${ANY_ID})\\]${ID_SEP}([^*]*?)\\s*\\*\\*\\s*:?\\s*`, 'i'),
+  new RegExp(`^\\*\\*\\s*(${KNOWN_ID})(?![\\w.])${ID_SEP}([^*]*?)\\s*\\*\\*\\s*:?\\s*`, 'i'),
+  new RegExp(`^\\[(${ANY_ID})\\]${ID_SEP}`, 'i'),
+  new RegExp(`^(${KNOWN_ID})(?![\\w.])${ID_SEP}`, 'i'),
   new RegExp(`^\\*\\*\\s*(${ANY_ID})(?!\\.\\d|\\w)\\s*(?::\\s*\\*\\*|\\*\\*\\s*(?::|\\u2013|\\u2014|\\s-\\s))\\s*`),
   new RegExp(`^(${ANY_ID})(?!\\.\\d|\\w)(?:\\s*[:\\u2013\\u2014]|\\s+-\\s)\\s*`),
 ];
 const NOTE_RE = /^(?:note|n\.b\.)\b|^(?:all|these|the\s+above|each\s+of\s+the|the\s+(?:following|listed))\s+conditions?\b/i;
-// A bullet ending in ":" over indented items is a label only when it is short
-// or a group word: "Blocking:", "Must address before DLD:". "Define the DR
-// strategy, including:" is a condition with detail beneath it.
-const LABEL_WORD_RE = /^(?:must|should|blocking|advisory|advisories|optional|mandatory|required|recommendations?|non-blocking|conditions?)\b/i;
+// A bullet ending in ":" over indented items is a label only when it is three
+// words or fewer, or up to six that start with a group word: "Blocking:",
+// "Must address before DLD:", "Should be resolved before detailed design:".
+// "Define the DR strategy, including:" and "Must provide a DR runbook
+// covering:" are conditions with detail beneath them.
+const LABEL_WORD_RE = /^(?:(?:must|should)(?:[\s-]+(?:address|be|have|haves)\b|$)|(?:blocking|advisory|advisories|optional|mandatory|required|recommendations?|non-blocking|conditions?)\b)/i;
 const isShortLabel = t => {
   const words = stripMarkup(t).replace(/:$/, '').trim();
-  return LABEL_WORD_RE.test(words) || words.split(/\s+/).length <= 3;
+  const count = words.split(/\s+/).length;
+  return count <= 3 || (count <= 6 && LABEL_WORD_RE.test(words));
 };
 const ID_HEADER_RE = /^(?:condition\s+)?(?:id|ref(?:erence)?|no\.?|#)$/i;
-const ID_CELL_RE = new RegExp(`^\\[?(${ANY_ID})\\]?(?:\\s*\\([^)]*\\))?$`);
-const STRONG_ID_CELL_RE = new RegExp(`^(?:\\[(${ANY_ID})\\]|(${KNOWN_ID}))(?:\\s*\\([^)]*\\))?$`);
-const REQUIREMENT_ID_RE = /^(?:BR|FR|NFR|INT|DR)-/;
+const ID_CELL_RE = new RegExp(`^\\[?(${ANY_ID})\\]?(?:\\s*\\([^)]*\\))?$`, 'i');
+const STRONG_ID_CELL_RE = new RegExp(`^(?:\\[(${ANY_ID})\\]|(${KNOWN_ID}))(?:\\s*\\([^)]*\\))?$`, 'i');
+const REQUIREMENT_ID_RE = /^(?:BR|FR|NFR|INT|DR)-/i;
 // An advice group's label: the template's "SHOULD Address ...", or one that
 // starts Advisory, Optional, Nice to have, Recommendation or Informational, or
 // says non-blocking. "Should be resolved before detailed design" isn't one.
@@ -453,14 +459,19 @@ const RESOLUTION_HEADER_RE = /^(?:condition\s+)?resolution$/i;
 // by end of Q1"), answers no ("Resolved: No", "Addressed? No"), or says
 // anything open later on ("Verified: not met", "Resolved – pending sign-off",
 // "Met in part"). Any other wording, such as "Complete a DR runbook", isn't
-// met. "by" is a deadline only before a date: "Fixed by release 2.1",
-// "Addressed by 3 controls" and "Addressed by end-to-end tests" are met. A
-// cell that is empty, "-" or starts "N/A" says nothing.
+// met. "by" is a deadline only before a date, a whole month name or a
+// placeholder such as "[DATE]": "Fixed by release 2.1", "Addressed by 3
+// controls", "Resolved by separating read and write paths", "Addressed by
+// Martin Smith" and "Resolved by [ARC-001-ADR-005](...)" are met. A cell that
+// says only that nothing is open ("No outstanding actions", "✅ No further
+// action needed") is met. A cell that is empty, "-" or starts "N/A" says
+// nothing.
 const STATUS_TICK_RE = /^(?:✅|☑️?|✔️?|✓|\[[xX]\])[\s:\u2013\u2014-]*/;
 const STATUS_MET_RE = /^(?:met|resolved|addressed|closed|complete(?!\s+(?:a|an|the|all|any|this|these|each)\b)|completed|satisfied|implemented|mitigated|fixed|done|cleared|discharged|verified|accepted|passed|approved|confirmed|yes)\b/i;
 const STATUS_OPEN_RE = /^(?:❌|✗|✘|⚠)|^(?:not|no|never|\w+n['\u2019]t|un\w*|partial|partially|open|outstanding|pending|in\s+progress|overdue|blocked|contradicted|to\s+be|tbc|tbd|awaiting|deferred)\b|^yes\s*\/\s*no\b/i;
-const STATUS_DEADLINE_RE = /^\w+\s+by\s+(?:\d{4}-\d{1,2}(?:-\d{1,2})?\b|\d{1,2}[\/.]\d{1,2}[\/.]\d{2,4}\b|\d{1,2}(?:st|nd|rd|th)?\s+(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|\[|(?:the\s+)?(?:end|start|beginning|close|middle)\s+of\b|q[1-4]\b|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b|(?:mon|tues|wednes|thurs|fri|satur|sun)day\b|tomorrow\b|next\s+(?:week|month|quarter|sprint|release|year)\b|tbc\b|tbd\b)/i;
-const STATUS_NOTHING_OPEN_RE = /\b(?:no|nothing|none)\s+(?:further\s+|more\s+|other\s+)?(?:outstanding|open|remaining|pending)\b(?:\s+(?:actions?|issues?|items?|points?|work|conditions?))?/gi;
+const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b';
+const STATUS_DEADLINE_RE = new RegExp(`^\\w+\\s+by\\s+(?:\\d{4}-\\d{1,2}(?:-\\d{1,2})?\\b|\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}\\b|\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}|\\[[a-z][a-z _/-]*\\](?!\\()|(?:the\\s+)?(?:end|start|beginning|close|middle)\\s+of\\b|q[1-4]\\b|${MONTH}|(?:mon|tues|wednes|thurs|fri|satur|sun)day\\b|tomorrow\\b|next\\s+(?:week|month|quarter|sprint|release|year)\\b|tbc\\b|tbd\\b)`, 'i');
+const STATUS_NOTHING_OPEN_RE = /\b(?:no|nothing|none)\s+(?:further\s+|more\s+|other\s+)?(?:outstanding|open|remaining|pending)\b(?:\s+(?:actions?|issues?|items?|points?|work|conditions?))?|\b(?:no|nothing)\s+(?:further|more)\s+(?:actions?|work)\b(?:\s+(?:is\s+)?(?:needed|required))?/gi;
 const STATUS_OPEN_LATER_RE = /❌|✗|✘|⚠|\bopen\b(?!-)|\bto\s+be\b|\bincomplete\b|\breopen\w*|\b(?:not|never|unresolved|unmet|unaddressed|outstanding|pending|partial|partially|partly|in\s+part|in\s+progress|overdue|blocked|contradicted|awaiting|deferred|tbc|tbd)\b|\b\w+n['\u2019]t\b|[:?]\s*no\b|\bno\.?$/i;
 
 const stripMarkup = t => t.replace(/\*\*/g, '').replace(/`/g, '').trim();
@@ -470,9 +481,12 @@ function statusState(cell) {
   if (!t || /^(?:n\/a|not\s+applicable)\b|^(?:-+|\u2014)$/i.test(t)) return 'empty';
   let ticked = false;
   while (STATUS_TICK_RE.test(t)) { ticked = true; t = t.replace(STATUS_TICK_RE, ''); }
-  if (STATUS_OPEN_RE.test(t) || STATUS_DEADLINE_RE.test(t)) return 'open';
-  if (STATUS_OPEN_LATER_RE.test(t.replace(STATUS_NOTHING_OPEN_RE, ' '))) return 'open';
-  return ticked || STATUS_MET_RE.test(t) ? 'met' : 'open';
+  const said = t.replace(STATUS_NOTHING_OPEN_RE, ' ');
+  const lead = said.replace(/^[\s,;.:\u2013\u2014-]+/, '');
+  if (said !== t && !lead.replace(/[\s.]+/g, '')) return 'met';
+  if (STATUS_OPEN_RE.test(lead) || STATUS_DEADLINE_RE.test(lead)) return 'open';
+  if (STATUS_OPEN_LATER_RE.test(said)) return 'open';
+  return ticked || STATUS_MET_RE.test(lead) ? 'met' : 'open';
 }
 
 // A row is met when every status cell that holds something says met, open when
@@ -552,7 +566,8 @@ function fencedLines(lines) {
   let open = null;
   return lines.map(l => {
     const f = l.trim().match(/^(`{3,}|~{3,})/)?.[1];
-    if (f && (!open || f[0] === open[0])) { open = open ? null : f; return true; }
+    if (f && !open) { open = f; return true; }
+    if (f && f[0] === open[0] && f.length >= open.length) { open = null; return true; }
     return open != null;
   });
 }
@@ -578,11 +593,14 @@ function conditionsSection(lines) {
 // sub-heading label): a table row as { cells, header, hldCheck }, header being
 // its table's first row (a blank line ends a table); a list item as { text,
 // ticked, nested }. An item is nested when it is indented further than the
-// first item of its list. A paragraph line at the margin ends a sub-heading,
-// or starts one when it ends in ":" ("Also required before DLD:"). hldCheck
-// marks a DLD review's check of the HLD review's conditions: rows under the
-// "HLD review checked" line, or under a heading naming the HLD and its
-// conditions or their verification.
+// first item of its list. A paragraph line at the margin starts a sub-heading
+// when it ends in ":" ("Also required before DLD:"), and otherwise ends the one
+// above it, unless it comes between a label and the label's first item
+// ("These items are advisory and do not block the DLD."). hldCheck marks a DLD
+// review's check of the HLD review's conditions: rows under the "HLD review
+// checked" line, down to a heading at or above the level of the one the line
+// sits under (so a "#### Results" sub-heading inside 2.4 doesn't end it), or
+// under a heading naming the HLD and its conditions or their verification.
 const LIST_ITEM_RE = /^(?:[-*+]|\d+[.)])\s+(.*)$/;
 const indentOf = l => l.match(/^\s*/)[0].replace(/\t/g, '    ').length;
 
@@ -594,6 +612,9 @@ function markdownItems(lines, from, to) {
   let subhead = '';
   let listIndent = null;
   let inCheck = false;
+  let level = 0;
+  let checkLevel = 0;
+  let labelled = false;
   for (let i = from; i < to; i++) {
     if (fenced[i]) continue;
     const raw = lines[i];
@@ -602,6 +623,7 @@ function markdownItems(lines, from, to) {
     const indent = indentOf(raw);
     if (t.startsWith('|')) {
       listIndent = null;
+      labelled = false;
       const cells = t.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
       if (!header) { header = cells; continue; }
       if (cells.every(c => /^:?-*:?$/.test(c))) continue;
@@ -609,24 +631,33 @@ function markdownItems(lines, from, to) {
       continue;
     }
     header = null;
-    if (/^#+\s/.test(t)) { heading = subhead = t; listIndent = null; inCheck = false; continue; }
-    if (HLD_CHECKED_RE.test(raw)) { inCheck = true; continue; }
-    if (/^\*\*[^*]+\*\*\s*:?$/.test(t)) { subhead = t; listIndent = null; continue; }
+    const h = t.match(/^(#+)\s/);
+    if (h) {
+      heading = subhead = t;
+      level = h[1].length;
+      listIndent = null;
+      labelled = false;
+      if (level <= checkLevel) inCheck = false;
+      continue;
+    }
+    if (HLD_CHECKED_RE.test(raw)) { inCheck = true; checkLevel = level || 6; continue; }
+    if (/^\*\*[^*]+\*\*\s*:?$/.test(t)) { subhead = t; listIndent = null; labelled = true; continue; }
     const m = t.match(LIST_ITEM_RE);
     if (!m) {
       if (indent === 0) {
         listIndent = null;
-        subhead = /:(?:\*\*)?$/.test(t) ? t : heading;
+        if (/:(?:\*\*)?$/.test(t)) { subhead = t; labelled = true; } else if (!labelled) subhead = heading;
       }
       continue;
     }
+    labelled = false;
     const body = m[1].trim();
     let next = i + 1;
     while (next < to && (fenced[next] || !lines[next].trim())) next++;
     const label = (/^\*\*[^*]+\*\*\s*:?$/.test(body) && !parseItem(body).id)
       || (/:(?:\*\*)?$/.test(body) && !parseItem(body).id && isShortLabel(body) && next < to
         && LIST_ITEM_RE.test(lines[next].trim()) && indentOf(lines[next]) > indent);
-    if (label) { subhead = body; listIndent = null; continue; }
+    if (label) { subhead = body; listIndent = null; labelled = true; continue; }
     const nested = listIndent != null && indent > listIndent;
     if (!nested) listIndent = indent;
     const box = body.match(/^\[([ xX])\]\s+/);
@@ -670,10 +701,6 @@ function extractConditions(content) {
         || (TICK_CHAR_RE.test(parsed.marks) && !CROSS_CHAR_RE.test(parsed.marks));
       state = ticked ? 'met' : CROSS_CHAR_RE.test(parsed.marks) ? 'open' : 'empty';
     }
-    if (id && REQUIREMENT_ID_RE.test(id)) {
-      text = `${id}: ${text}`;
-      id = null;
-    }
     if (/^ADV(?:ISORY)?-/i.test(id || '')) continue;
     if (!text || /^(?:none|n\/a)\.?$/i.test(text) || /^\[.*\]$/.test(text)) continue;
     if (!id && NOTE_RE.test(text)) continue;
@@ -707,7 +734,7 @@ function conditionStatusRows(content, docId, type) {
     if (!inSection && !tracking && !item.hldCheck) continue;
     const names = item.header.map(stripMarkup);
     const found = rowConditionId(item.cells, names);
-    if (!found || REQUIREMENT_ID_RE.test(found.id)) continue;
+    if (!found) continue;
     const statusCols = statusColumns(names, found.col);
     if (statusCols.length === 0) continue;
     rows.push({ id: found.id, state: rowState(item.cells, statusCols), own: inSection || tracking, hldCheck: item.hldCheck });
@@ -1823,11 +1850,12 @@ function formatHealth(graph, prompt, repoRoot) {
     // says it is met, in its own row or item or in a row with its ID in the
     // conditions section or under a heading that tracks this review's
     // conditions (conditionStatusRows), and no such row says it is open. Any
-    // other table, such as an issues table, closes nothing. For an HLD review, a DLD
-    // review in the same folder (or its reviews/ subfolder) whose "HLD review
-    // checked" line names this review decides instead, through its HLD
+    // other table, such as an issues table, closes nothing. For an HLD review,
+    // a DLD review in the same folder (or its reviews/ subfolder) whose "HLD
+    // review checked" line names this review decides instead, through its HLD
     // Condition Verification table, wherever it has a row for the condition
-    // that says something. A DLD review's rows in that table are about the HLD
+    // that says something. A DLD review in another folder never counts: two
+    // vendors' HLD reviews can share a document ID. A DLD review's rows in that table are about the HLD
     // review's conditions, not its own: both templates number from BLOCKING-01. A
     // condition with no ID is resolved only in its own row or item. A
     // conditional approval whose conditions can't be found is reported for a
@@ -1841,6 +1869,7 @@ function formatHealth(graph, prompt, repoRoot) {
         folder: n.path.replace(/[\\/][^\\/]*$/, '').replace(/[\\/]reviews$/i, ''),
         checked: n.type === 'DLDR' ? checkedHldReview(n.content) : null,
         conditions: extractConditions(n.content),
+        section: conditionsSection((n.content || '').split('\n')) != null,
         rows: conditionStatusRows(n.content, n.path.replace(/^.*[\\/]/, '').replace(/\.md$/, '').toUpperCase(), n.type),
       }));
     for (const r of reviews) {
@@ -1850,8 +1879,12 @@ function formatHealth(graph, prompt, repoRoot) {
           severity: 'HIGH',
           rule: 'UNRESOLVED-COND',
           file: rel(r.n),
-          message: 'Verdict: APPROVED WITH CONDITIONS\n  No conditions found under a "Conditions for Approval" heading, so none can be shown as met',
-          action: 'List the conditions under a "Conditions for Approval" heading, or check by hand that each one was met',
+          message: r.section
+            ? 'Verdict: APPROVED WITH CONDITIONS\n  The "Conditions for Approval" section has no blocking conditions the check can read: only advice, notes, "None", or conditions written in a form it doesn\'t read'
+            : 'Verdict: APPROVED WITH CONDITIONS\n  No conditions found under a "Conditions for Approval" heading, so none can be shown as met',
+          action: r.section
+            ? 'Check the section by hand. List each blocking condition as a table row or list item under that heading, or, if the review set none, correct its verdict'
+            : 'List the conditions under a "Conditions for Approval" heading, or check by hand that each one was met',
         });
         continue;
       }

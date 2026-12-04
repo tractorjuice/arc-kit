@@ -299,23 +299,26 @@ const REVIEW_VERDICT_LINES = [
 ];
 // The verdict a line names is the one it leads with: "REJECTED - cannot be
 // approved with conditions" is REJECTED and "APPROVED (v1.0 was REJECTED)" is
-// APPROVED. After a label ("Re-review outcome: APPROVED WITH CONDITIONS") the
-// words after the colon come first. "Not approved" is REJECTED and "Not yet
+// APPROVED. After a short label ending in a word such as outcome or verdict
+// ("Re-review outcome: APPROVED WITH CONDITIONS") the words after the colon
+// come first; any other colon ("APPROVED WITH CONDITIONS (Rev 1.1: re-review
+// complete)") is part of the line. "Not approved" is REJECTED and "Not yet
 // approved" PENDING. An approval is conditional when the line also says so
 // ("Approved with 2 conditions", "Approved, subject to the conditions in
-// 1.4", "APPROVED — conditional on BLOCKING-01", "Approved, conditions
-// apply", "APPROVED (conditions in 1.4)"), but not "with no conditions" or
-// "with advisories (no blocking conditions)".
+// 1.4", "APPROVED — conditional on BLOCKING-01", "APPROVED — 2 blocking
+// conditions", "Approved, conditions apply", "APPROVED (conditions in 1.4)"),
+// but not "with no conditions" or "with advisories (no blocking conditions)".
 const VERDICT_TERMS = [
   ['APPROVED WITH CONDITIONS', /APPROVED[\s,;(\u2013\u2014-]+(?:WITH|SUBJECT\s+TO)\s+([^|\n]{0,30}?)\bCONDITIONS?\b/gi,
     m => !/\b(?:no|without|zero|none)\b/i.test(m[1])],
   ['APPROVED WITH CONDITIONS',
-    /\bCONDITIONAL(?:LY)?\b|APPROVED\s+CONDITIONALLY|\bCONDITIONS?\s+APPLY\b|\(\s*CONDITIONS?\b|\bPENDING\s+(?:\w+\s+){0,2}CONDITIONS?\b/gi],
+    /\bCONDITIONAL(?:LY)?\b|APPROVED\s+CONDITIONALLY|\bCONDITIONS?\s+APPLY\b|\(\s*CONDITIONS?\b|\bPENDING\s+(?:\w+\s+){0,2}CONDITIONS?\b|APPROVED[\s,;:(\u2013\u2014-]+(?:[1-9]\d*|one|two|three|four|five|six|several|some)\s+(?:[\w-]+\s+){0,2}CONDITIONS?\b/gi],
   ['REJECTED', /\bREJECTED\b|\b(?:not|cannot|can['\u2019]?t|never)\s+(?:be\s+|been\s+)?approved\b/gi],
   ['NEEDS RE-REVIEW', /\bRE-?REVIEW\b/gi],
   ['APPROVED', /\bAPPROVED\b/gi],
   ['PENDING', /\bnot\s+yet\s+approved\b|\bPENDING\b/gi],
 ];
+const BARE_VERDICT_RE = /^[\s*_\[\]]*(?:APPROVED(?:\s+WITH\s+CONDITIONS|\s+CONDITIONALLY)?|CONDITIONALLY\s+APPROVED|REJECTED|NEEDS\s+RE-?REVIEW|PENDING)[\s*_\[\]]*$/i;
 const VERDICT_BOX_RE = /\[[ xX]?\]|☐|☑️?|☒|✅/g;
 const VERDICT_TICK_RE = /\[[xX]\]|☑|☒|✅/;
 
@@ -335,15 +338,21 @@ function leadingVerdict(text) {
   return best?.verdict || null;
 }
 
+const VERDICT_LABEL_RE = /^[\w\s-]{0,40}\b(?:outcome|verdict|decision|status|result|assessment|recommendation)$/i;
+
 function verdictIn(text) {
   const colon = text.indexOf(':');
-  return (colon >= 0 && leadingVerdict(text.slice(colon + 1))) || leadingVerdict(text);
+  const label = colon >= 0 && VERDICT_LABEL_RE.test(text.slice(0, colon).replace(/\*\*/g, '').trim());
+  return (label && leadingVerdict(text.slice(colon + 1))) || leadingVerdict(text);
 }
 
 // A line with checkboxes is a list of options, "[ ] A [ ] B [x] C" or
 // "[ ] A | [x] B": the one ticked option is the verdict. Without boxes, a line
-// split by "|" names one verdict ("APPROVED WITH CONDITIONS | Score 72") or
-// lists the options unfilled ("[APPROVED | REJECTED]"), which gives none.
+// split by "|" names one verdict ("APPROVED WITH CONDITIONS | Score 72"), lists
+// the options unfilled ("[APPROVED | REJECTED]", or bare verdicts with nothing
+// else), which gives none, or gives the verdict and then some history
+// ("APPROVED WITH CONDITIONS | Previous verdict (v1.0): REJECTED"), when the
+// first verdict it names is the one.
 function verdictOf(line) {
   const boxes = [...line.matchAll(VERDICT_BOX_RE)];
   if (boxes.length > 0) {
@@ -353,8 +362,11 @@ function verdictOf(line) {
     if (ticked.length !== 1) return null;
     return verdictIn(ticked[0].text) || (boxes.length === 1 ? verdictIn(line.replace(VERDICT_BOX_RE, ' ')) : null);
   }
-  const named = new Set(line.split('|').map(verdictIn).filter(Boolean));
-  return named.size === 1 ? [...named][0] : null;
+  const parts = line.split('|').map(p => ({ text: p, verdict: verdictIn(p) })).filter(p => p.verdict);
+  const named = new Set(parts.map(p => p.verdict));
+  if (named.size <= 1) return [...named][0] || null;
+  const options = /^\W*\[/.test(line) || parts.every(p => BARE_VERDICT_RE.test(p.text));
+  return options ? null : parts[0].verdict;
 }
 
 /**

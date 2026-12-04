@@ -825,8 +825,8 @@ None.
 | COND-2 | Specify SLOs | Hasn't been addressed | |
 | COND-3 | Name the data owner | Resolved in v1.1; no outstanding actions | Section 5.2 |
 `),
-    // IDs: a sub-bullet is part of its item; a bracketed ID still leads a row; a requirement ID
-    // isn't a condition's ID, so the coverage table can't close it; the DLD review's own
+    // IDs: a sub-bullet is part of its item; a bracketed ID still leads a row; the requirements
+    // coverage table can't close NFR-P-001, because its heading doesn't track conditions; the DLD review's own
     // BLOCKING-01 and BLOCKING-02 don't stand for the HLD's, but its HLD Condition Verification row does.
     'vendors/ids/ARC-001-HLDR-v7.0.md': review('ARC-001-HLDR-v7.0', 'APPROVED WITH CONDITIONS', `### 1.4 Conditions for Approval
 
@@ -1504,6 +1504,149 @@ ${rows}
   }
 });
 
+test('graph-inject /arckit:health reads conditions the sixth review found misread (#1172)', () => {
+  // Fixtures from the sixth code review of #1173, one folder each: a colon later on the Status line,
+  // an earlier verdict after "|", a count of conditions after "APPROVED", "by" before an ordinary word
+  // or a link, a cell that says nothing is open, versions split between a folder and its reviews/
+  // subfolder, a DLD review in another folder (which never counts: two vendors' HLD reviews can share
+  // a document ID), a sub-heading inside 2.4, a sentence under an advice
+  // label, a long "Must ...:" condition, DR- and INT- condition IDs, lower-case IDs, a longer code
+  // fence holding a shorter one, and a conditions section that holds only advice.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-health-condition-round6-'));
+  const project = join(root, 'projects', '001-fixture');
+  const review = (id, verdict, body) => `# Review ${id}
+
+| Field | Value |
+|---|---|
+| **Document ID** | ${id} |
+| **Status** | DRAFT |
+| **Created Date** | 2026-11-01 |
+| **Last Modified** | 2026-11-01 |
+
+## 1. Executive Summary
+
+### 1.1 Overall Assessment
+
+**Status**: ${verdict}
+
+${body}
+`;
+  const conditions = items => `### 1.4 Conditions for Approval
+
+${items}
+`;
+  const table = rows => conditions(`| ID | Condition | Status |\n|----|-----------|--------|\n${rows}`);
+  const tracking = rows => `
+## 13. Condition Tracking
+
+| ID | Status |
+|----|--------|
+${rows}
+`;
+  const two = conditions('1. [BLOCKING-01]: Define the DR strategy\n2. [BLOCKING-02]: Specify SLOs');
+  const check = (line, rows, sub = '') => `### 2.4 HLD Condition Verification
+
+**HLD review checked**: ${line}
+${sub}
+| ID | Condition | Result | Evidence |
+|----|-----------|--------|----------|
+${rows}
+
+### 2.5 Next section
+`;
+  const files = {
+    'vendors/colon/ARC-001-HLDR-v73.0.md': review('ARC-001-HLDR-v73.0', 'APPROVED WITH CONDITIONS (Rev 1.1: re-review complete)', two),
+    'vendors/rationale/ARC-001-HLDR-v74.0.md': review('ARC-001-HLDR-v74.0', 'CONDITIONALLY APPROVED — Rationale: the design is approved for build', two),
+    'vendors/effective/ARC-001-HLDR-v75.0.md': review('ARC-001-HLDR-v75.0', 'APPROVED WITH CONDITIONS — Effective: 2026-12-01, approved by ARB', two),
+    'vendors/history/ARC-001-HLDR-v76.0.md': review('ARC-001-HLDR-v76.0', 'APPROVED WITH CONDITIONS | Previous verdict (v1.0): REJECTED', two),
+    'vendors/count/ARC-001-HLDR-v77.0.md': review('ARC-001-HLDR-v77.0', 'APPROVED — 2 blocking conditions, 1 advisory', two),
+    'vendors/by-words/ARC-001-HLDR-v78.0.md': review('ARC-001-HLDR-v78.0', 'APPROVED WITH CONDITIONS', table(`| COND-1 | Split paths | Resolved by separating read and write paths |
+| COND-2 | Retention | Addressed by declaring the retention period |
+| COND-3 | Owner | Addressed by Martin Smith |
+| COND-4 | Decision | Resolved by [ARC-001-ADR-005](decisions/ARC-001-ADR-005-v1.0.md) |
+| COND-5 | Legacy API | Mitigated by decommissioning the legacy API |
+| COND-6 | DR test | Resolved by [DATE] |
+| COND-7 | Pen test | Resolved by March 2027 |`)),
+    'vendors/nothing-open/ARC-001-HLDR-v79.0.md': review('ARC-001-HLDR-v79.0', 'APPROVED WITH CONDITIONS', table(`| COND-1 | Define DR | ✅ No outstanding actions |
+| COND-2 | Specify SLOs | ✅ No open issues |
+| COND-3 | Load test | [x] No further action needed |
+| COND-4 | Pen test | No outstanding actions |
+| COND-5 | Runbook | Not met; no outstanding actions logged |`)),
+    'vendors/regroup/ARC-001-HLDR-v69.0.md': review('ARC-001-HLDR-v69.0', 'APPROVED WITH CONDITIONS', two),
+    'vendors/regroup/reviews/ARC-001-HLDR-v69.1.md': review('ARC-001-HLDR-v69.1', 'APPROVED', ''),
+    'vendors/dld-regroup/ARC-001-HLDR-v70.0.md': review('ARC-001-HLDR-v70.0', 'APPROVED WITH CONDITIONS', table('| BLOCKING-01 | Define DR | |')),
+    'vendors/dld-regroup/reviews/ARC-001-DLDR-v70.0.md': review('ARC-001-DLDR-v70.0', 'APPROVED',
+      check('ARC-001-HLDR-v70.0', '| BLOCKING-01 | Define DR | ❌ NOT MET | |')),
+    'vendors/dld-regroup/ARC-001-DLDR-v70.1.md': review('ARC-001-DLDR-v70.1', 'APPROVED',
+      check('ARC-001-HLDR-v70.0', '| BLOCKING-01 | Define DR | ✅ MET | Section 7 |')),
+    'reviews/ARC-001-HLDR-v71.0.md': review('ARC-001-HLDR-v71.0', 'APPROVED WITH CONDITIONS', table('| BLOCKING-01 | Define DR | |')),
+    'vendors/elsewhere/ARC-001-DLDR-v71.0.md': review('ARC-001-DLDR-v71.0', 'APPROVED',
+      check('ARC-001-HLDR-v71.0', '| BLOCKING-01 | Define DR | ✅ MET | Section 7 |')),
+    'vendors/sub-check/ARC-001-HLDR-v72.0.md': review('ARC-001-HLDR-v72.0', 'APPROVED WITH CONDITIONS', table('| BLOCKING-01 | Define DR | |')),
+    'vendors/sub-check/ARC-001-DLDR-v72.0.md': review('ARC-001-DLDR-v72.0', 'APPROVED',
+      check('ARC-001-HLDR-v72.0', '| BLOCKING-01 | Define DR | ✅ MET | Section 7 |', '\n#### Results\n')),
+    'vendors/advice-intro/ARC-001-HLDR-v80.0.md': review('ARC-001-HLDR-v80.0', 'APPROVED WITH CONDITIONS', conditions(`1. [BLOCKING-01]: Define DR
+
+**SHOULD Address During Detailed Design**:
+
+These items are advisory and do not block the DLD.
+
+1. Name an owner for the runbook`) + tracking('| BLOCKING-01 | Resolved |')),
+    'vendors/must-detail/ARC-001-HLDR-v81.0.md': review('ARC-001-HLDR-v81.0', 'APPROVED WITH CONDITIONS',
+      conditions('1. Must provide a DR runbook covering:\n   - failover\n   - failback')),
+    'vendors/dr-ids/ARC-001-HLDR-v82.0.md': review('ARC-001-HLDR-v82.0', 'APPROVED WITH CONDITIONS',
+      conditions('1. DR-01: Define the disaster recovery strategy\n2. INT-01: Specify the API contract')
+      + tracking('| DR-01 | ✅ Resolved |\n| INT-01 | Resolved |')),
+    'vendors/lower-table/ARC-001-HLDR-v83.0.md': review('ARC-001-HLDR-v83.0', 'APPROVED WITH CONDITIONS',
+      table('| cond-1 | Define DR | |') + tracking('| COND-1 | Resolved |')),
+    'vendors/lower-list/ARC-001-HLDR-v84.0.md': review('ARC-001-HLDR-v84.0', 'APPROVED WITH CONDITIONS',
+      conditions('1. cond-1: Define DR\n2. [blocking-02]: Specify SLOs') + tracking('| COND-1 | Resolved |\n| BLOCKING-02 | Met |')),
+    'vendors/long-fence/ARC-001-HLDR-v85.0.md': review('ARC-001-HLDR-v85.0', 'APPROVED WITH CONDITIONS', conditions(`1. [BLOCKING-01]: Define DR, for example
+
+\`\`\`\`markdown
+\`\`\`yaml
+rto: 4h
+\`\`\`
+## not a heading
+\`\`\`\`
+
+2. [BLOCKING-02]: Specify SLOs`)),
+    'vendors/advice-only/ARC-001-HLDR-v86.0.md': review('ARC-001-HLDR-v86.0', 'APPROVED WITH CONDITIONS',
+      conditions('**MUST Address Before Detailed Design**: None.\n\n**SHOULD Address**:\n\n1. [ADVISORY-01]: Name an owner')),
+  };
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(project, name, '..'), { recursive: true });
+    writeFileSync(join(project, name), text);
+  }
+  try {
+    runHook('/arckit:health', root);
+    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const open = {};
+    const messages = {};
+    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
+      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
+      messages[f.file] = f.message;
+    }
+    const both = ['BLOCKING-01', 'BLOCKING-02'];
+    assert.deepEqual(open, {
+      'vendors/colon/ARC-001-HLDR-v73.0.md': both,
+      'vendors/rationale/ARC-001-HLDR-v74.0.md': both,
+      'vendors/effective/ARC-001-HLDR-v75.0.md': both,
+      'vendors/history/ARC-001-HLDR-v76.0.md': both,
+      'vendors/count/ARC-001-HLDR-v77.0.md': both,
+      'vendors/by-words/ARC-001-HLDR-v78.0.md': ['COND-6', 'COND-7'],
+      'vendors/nothing-open/ARC-001-HLDR-v79.0.md': ['COND-5'],
+      'reviews/ARC-001-HLDR-v71.0.md': ['BLOCKING-01'],
+      'vendors/must-detail/ARC-001-HLDR-v81.0.md': ['Must provide a DR runbook covering'],
+      'vendors/long-fence/ARC-001-HLDR-v85.0.md': both,
+      'vendors/advice-only/ARC-001-HLDR-v86.0.md': [],
+    });
+    assert.match(messages['vendors/advice-only/ARC-001-HLDR-v86.0.md'], /has no blocking conditions the check can read/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('graph-inject /arckit:analyze reads a vendor review\'s verdict from its Status line (#1172)', () => {
   // The Recommendation checklist names every verdict, so a whole-file search read every
   // templated review as APPROVED WITH CONDITIONS.
@@ -1516,6 +1659,8 @@ test('graph-inject /arckit:analyze reads a vendor review\'s verdict from its Sta
     `# DLD review\n\n**Status**: [ ] APPROVED | [x] APPROVED WITH CONDITIONS | [ ] REJECTED\n\n${checklist}`);
   writeFileSync(join(reviews, 'ARC-001-HLDR-v2.0.md'), `# HLD review\n\n**Status**: Not approved\n\n${checklist}`);
   writeFileSync(join(reviews, 'ARC-001-HLDR-v4.0.md'), `# HLD review\n\n**Status**: Not yet approved\n\n${checklist}`);
+  writeFileSync(join(reviews, 'ARC-001-HLDR-v5.0.md'),
+    `# HLD review\n\n**Status**: REJECTED (reason: approved components only cover 40%)\n\n${checklist}`);
   writeFileSync(join(reviews, 'ARC-001-HLDR-v3.0.md'),
     `# HLD review\n\n**Status**: APPROVED WITH ADVISORIES (no blocking conditions)\n\n${checklist}`);
   try {
@@ -1524,6 +1669,7 @@ test('graph-inject /arckit:analyze reads a vendor review\'s verdict from its Sta
     assert.match(stdout, /ARC-001-DLDR-v1\.0\.md\W+Verdict: \W*APPROVED WITH CONDITIONS\b/);
     assert.match(stdout, /ARC-001-HLDR-v2\.0\.md\W+Verdict: \W*REJECTED\b/);
     assert.match(stdout, /ARC-001-HLDR-v4\.0\.md\W+Verdict: \W*PENDING\b/);
+    assert.match(stdout, /ARC-001-HLDR-v5\.0\.md\W+Verdict: \W*REJECTED\b/);
     assert.match(stdout, /ARC-001-HLDR-v3\.0\.md\W+Verdict: \W*APPROVED\W+(?!WITH)/);
   } finally {
     rmSync(root, { recursive: true, force: true });
