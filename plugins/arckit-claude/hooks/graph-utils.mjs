@@ -292,40 +292,52 @@ function scanVendors(projectDir) {
 // then the first line of a "Final Decision" section. Document Control's own
 // Status row is the document's state, never the verdict.
 const REVIEW_VERDICT_LINES = [
-  /^[ \t]*\*\*(?:(?:(?:Overall|Review|Final)\s+)?(?:Status|Verdict|Decision|Outcome)|Overall\s+Assessment)(?::\*\*|\*\*[ \t]*:)[ \t]*(.+)$/gim,
-  /^[ \t]*Verdict[ \t]*:[ \t]*(.+)$/gim,
+  /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?\*\*(?:(?:(?:Overall|Review|Final)\s+)?(?:Status|Verdict|Decision|Outcome)|Overall\s+Assessment)(?::\*\*|\*\*[ \t]*:)[ \t]*(.+)$/gim,
+  /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?Verdict[ \t]*:[ \t]*(.+)$/gim,
   /^\|[ \t]*\*{0,2}(?:Verdict|Decision|Review\s+(?:Outcome|Decision|Verdict)|Overall\s+(?:Status|Verdict|Assessment))\*{0,2}[ \t]*\|[ \t]*([^|\n]+)\|/gim,
   /^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*\n+[ \t]*(.+)$/gim,
 ];
 // The verdict a line names is the one it leads with: "REJECTED - cannot be
 // approved with conditions" is REJECTED and "APPROVED (v1.0 was REJECTED)" is
-// APPROVED. "Not approved" is REJECTED. A conditional approval names its
-// conditions ("Approved with 2 conditions", "Approved, subject to the
-// conditions in 1.4"), but not "with no conditions" or "with advisories (no
-// blocking conditions)".
+// APPROVED. After a label ("Re-review outcome: APPROVED WITH CONDITIONS") the
+// words after the colon come first. "Not approved" is REJECTED and "Not yet
+// approved" PENDING. An approval is conditional when the line also says so
+// ("Approved with 2 conditions", "Approved, subject to the conditions in
+// 1.4", "APPROVED — conditional on BLOCKING-01", "Approved, conditions
+// apply", "APPROVED (conditions in 1.4)"), but not "with no conditions" or
+// "with advisories (no blocking conditions)".
 const VERDICT_TERMS = [
   ['APPROVED WITH CONDITIONS', /APPROVED[\s,;(\u2013\u2014-]+(?:WITH|SUBJECT\s+TO)\s+([^|\n]{0,30}?)\bCONDITIONS?\b/gi,
-    m => !/\b(?:no|without|zero|advisor\w*)\b/i.test(m[1])],
-  ['APPROVED WITH CONDITIONS', /\bCONDITIONAL(?:LY)?\b|APPROVED\s+CONDITIONALLY/gi],
-  ['REJECTED', /\bREJECTED\b|\b(?:not|cannot|can['\u2019]?t|never)\s+(?:be\s+)?approved\b/gi],
+    m => !/\b(?:no|without|zero|none)\b/i.test(m[1])],
+  ['APPROVED WITH CONDITIONS',
+    /\bCONDITIONAL(?:LY)?\b|APPROVED\s+CONDITIONALLY|\bCONDITIONS?\s+APPLY\b|\(\s*CONDITIONS?\b|\bPENDING\s+(?:\w+\s+){0,2}CONDITIONS?\b/gi],
+  ['REJECTED', /\bREJECTED\b|\b(?:not|cannot|can['\u2019]?t|never)\s+(?:be\s+|been\s+)?approved\b/gi],
   ['NEEDS RE-REVIEW', /\bRE-?REVIEW\b/gi],
   ['APPROVED', /\bAPPROVED\b/gi],
-  ['PENDING', /\bPENDING\b/gi],
+  ['PENDING', /\bnot\s+yet\s+approved\b|\bPENDING\b/gi],
 ];
 const VERDICT_BOX_RE = /\[[ xX]?\]|☐|☑️?|☒|✅/g;
 const VERDICT_TICK_RE = /\[[xX]\]|☑|☒|✅/;
 
-function verdictIn(text) {
+function leadingVerdict(text) {
   let best = null;
+  let conditional = false;
   for (const [verdict, re, accept] of VERDICT_TERMS) {
     for (const m of text.matchAll(re)) {
       if (accept && !accept(m)) continue;
+      if (verdict === 'APPROVED WITH CONDITIONS') conditional = true;
       if (!best || m.index < best.index || (m.index === best.index && m[0].length > best.length)) {
         best = { verdict, index: m.index, length: m[0].length };
       }
     }
   }
+  if (best?.verdict === 'APPROVED' && conditional) return 'APPROVED WITH CONDITIONS';
   return best?.verdict || null;
+}
+
+function verdictIn(text) {
+  const colon = text.indexOf(':');
+  return (colon >= 0 && leadingVerdict(text.slice(colon + 1))) || leadingVerdict(text);
 }
 
 // A line with checkboxes is a list of options, "[ ] A [ ] B [x] C" or
