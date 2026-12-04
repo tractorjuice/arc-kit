@@ -400,7 +400,7 @@ EOF
 # to arc-kit's private advisory form. The publish steps empty each clone first,
 # so a policy added to a published repo by hand would go at the next release.
 write_security_policy() {
-  cp "$ROOT_DIR/SECURITY.md" "$1"
+  cp "$ROOT_DIR/SECURITY.md" "$1" || return 1
 }
 
 publish_claude_plugins_repo() {
@@ -452,7 +452,11 @@ publish_claude_plugins_repo() {
   fi
   write_claude_root_readme "$clone_path/README.md"
   write_claude_standalone_license "$clone_path/LICENSE"
-  write_security_policy "$clone_path/SECURITY.md"
+  if ! write_security_policy "$clone_path/SECURITY.md"; then
+    red "  Failed to write SECURITY.md"
+    cd "$ROOT_DIR"
+    return 1
+  fi
 
   for entry in "${CLAUDE_PLUGIN_LAYOUT[@]}"; do
     IFS=':' read -r source_path repo_subdir <<< "$entry"
@@ -586,7 +590,11 @@ for target in "${TARGETS[@]}"; do
   # Copy extension files, excluding local dependency/install artefacts.
   echo "  Syncing files from $local_dir/..."
   copy_distribution_files "$source_path" "$clone_path"
-  write_security_policy "$clone_path/SECURITY.md"
+  if ! write_security_policy "$clone_path/SECURITY.md"; then
+    red "  Failed to write SECURITY.md"
+    ((FAILED++))
+    continue
+  fi
 
   # Check for changes
   cd "$clone_path"

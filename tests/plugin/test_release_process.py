@@ -268,6 +268,18 @@ def test_push_extensions_gives_every_published_repo_the_security_policy():
     claude = re.search(r"^publish_claude_plugins_repo\(\) \{\n.*?^\}\n", script, re.S | re.M)
     assert claude and call in claude.group(0)
 
+    # Each call has to land after its clone is emptied and before the commit
+    # stages it, or the policy is wiped, or left out, at every release.
+    wipe = "find \"$clone_path\" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +"
+    wipes = [m.start() for m in re.finditer(re.escape(wipe), script)]
+    assert len(wipes) == 2
+    for start in wipes:
+        stage = script.index("git add -A", start)
+        assert call in script[start:stage]
+
+    # A failed copy stops that repo's publish rather than shipping without it.
+    assert script.count(f"if ! {call}; then") == 2
+
     # The same file ships to every repo, so it names arc-kit's form rather than
     # pointing at "the Security tab", which in a published repo has no form.
     policy = (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
