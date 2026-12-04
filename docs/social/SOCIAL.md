@@ -21,6 +21,7 @@ One job per channel, and never the same text in two places. Decided 30 September
 | Discord #show-your-working | ArcKit server (open) | Conversation | Results, adopter chat, help; the private route for adopters who can't post a public GitHub issue | Informal |
 | Medium | medium.com/arckit | Article mirrors | The article, unchanged | Maintainer's voice |
 | YouTube | youtube.com/@**arckitorg** (`@arckit` was taken) | Video guides | Narrated guides and explainers, grouped in playlists. Titles carry "(experimental)" while we test AI narration | Maintainer's voice in descriptions and narration |
+| X | x.com/**arckitorg**, from 4 December 2026. **Not** x.com/arckit, which is an unrelated personal account | Notices | One short post for each release or article: what changed for the reader, then the arckit.org link. Worded for X, not copied from LinkedIn, and under 280 characters (X counts any link as 23) | Maintainer's voice, short |
 
 **Order for each new piece:**
 
@@ -28,6 +29,7 @@ One job per channel, and never the same text in two places. Decided 30 September
 2. The same day, post the group's version, worded differently.
 3. The maintainer reshares it on their own profile, if they choose to.
 4. Post in Discord #announcements only if it changes something for people who already use ArcKit, such as a release or template fixes.
+5. For a release or an article, post the notice on X the same day.
 
 The primary audience (UK public sector architects) is on LinkedIn and in the cross-government architecture community, not on TikTok or Instagram. The chef kit needed seven platforms because diners are everywhere; ArcKit needs two done well. **YouTube Shorts is the one addition worth trying**, for the 30-second video below, because a Short can be embedded in the landing page and linked from LinkedIn.
 

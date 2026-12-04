@@ -1534,7 +1534,7 @@ We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guid
 
 - **Issues**: [GitHub Issues](https://github.com/tractorjuice/arc-kit/issues)
 - **Community**: the [ArcKit LinkedIn group](https://www.linkedin.com/groups/17641034/) for worked examples, office hours and questions, and [Discord](https://discord.gg/HsA4Y3hQ4) for chat with other users
-- **Releases**: [GitHub Releases](https://github.com/tractorjuice/arc-kit/releases)
+- **Releases**: [GitHub Releases](https://github.com/tractorjuice/arc-kit/releases); follow [@arckitorg on X](https://x.com/arckitorg) for a notice of each one
 - **Latest Version**: [v6.26.1](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.1)
 
 ---
