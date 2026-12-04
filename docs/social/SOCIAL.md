@@ -70,6 +70,8 @@ From 30 September the page posts daily: *ArcKit Explained* (`series-arckit-expla
 - *Now in the Claude plugin directory* (`campaign-directory-launch.md`, article draft in `drafts/`): goes out the day the core plugin is approved, whichever day that is; it takes that day's slot.
 - *A second look* (`campaign-second-look.md`): five silent films on the independent reviewers and the moderator, one a day on the page from 9 to 13 November, and a group post on 9 November. The changes were released in 6.21.0 the same day, so films 2 to 5 say "Now in ArcKit 6.21.0".
 
+**On X from 5 December:** *From the Archive* (`series-x-from-the-archive.md`), one look back at a past release a day, oldest first, from 5 to 24 December.
+
 ## Voice
 
 **Everything is written in the maintainer's own voice.** Decided on 7 November 2026, this covers articles, LinkedIn page and group posts, Medium, Discord, YouTube descriptions, and the scripts and narration of new films. The full style guide is kept outside this repo; read it before drafting. In short:
