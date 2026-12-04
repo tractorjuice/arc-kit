@@ -52,7 +52,8 @@ declare -A GENERATED_EXTENSION_REQUIRED_PATHS=(
 
 # Claude Code plugins are published together to the arckit-claude marketplace
 # repo. Every plugin, the core included, lives in its own folder under
-# plugins/; the repo root holds only the marketplace, a README and the LICENSE.
+# plugins/; the repo root holds only the marketplace, a README, the LICENSE and
+# the security policy.
 # The core used to sit at the root, which made its plugin folder the whole repo
 # (every overlay beneath it): the Claude plugin directory's validator timed out
 # on it, and it broke the directory's 512-file plugin-folder limit.
@@ -395,6 +396,13 @@ SOFTWARE.
 EOF
 }
 
+# Every published repo carries this repo's security policy, which sends reports
+# to arc-kit's private advisory form. The publish steps empty each clone first,
+# so a policy added to a published repo by hand would go at the next release.
+write_security_policy() {
+  cp "$ROOT_DIR/SECURITY.md" "$1"
+}
+
 publish_claude_plugins_repo() {
   local repo_name="$CLAUDE_PLUGIN_REPO"
   local clone_path="$WORK_DIR/$repo_name"
@@ -444,6 +452,7 @@ publish_claude_plugins_repo() {
   fi
   write_claude_root_readme "$clone_path/README.md"
   write_claude_standalone_license "$clone_path/LICENSE"
+  write_security_policy "$clone_path/SECURITY.md"
 
   for entry in "${CLAUDE_PLUGIN_LAYOUT[@]}"; do
     IFS=':' read -r source_path repo_subdir <<< "$entry"
@@ -577,6 +586,7 @@ for target in "${TARGETS[@]}"; do
   # Copy extension files, excluding local dependency/install artefacts.
   echo "  Syncing files from $local_dir/..."
   copy_distribution_files "$source_path" "$clone_path"
+  write_security_policy "$clone_path/SECURITY.md"
 
   # Check for changes
   cd "$clone_path"
