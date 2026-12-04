@@ -142,7 +142,8 @@ Post nothing until the maintainer says so. Then follow "Post it" in RELEASING.md
 first, then the channels in `docs/social/SOCIAL.md`, always with the arckit.org link. Every
 release gets a short notice on X (x.com/arckitorg) the same day, with or without an article:
 under 280 characters, where X counts a link as 23, and worded for X rather than copied from
-LinkedIn.
+LinkedIn. With no article, the notice links to the release's GitHub release notes
+(`https://github.com/tractorjuice/arc-kit/releases/tag/vX.Y.Z`).
 
 ## Common Gotchas
 

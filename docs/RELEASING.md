@@ -224,7 +224,9 @@ on the other channels, as `docs/social/SOCIAL.md` → Where ArcKit posts sets
 out, and link to the share page every time. That includes a short notice on X
 (x.com/arckitorg) the same day: what changed for the reader, then the link,
 worded for X and under 280 characters, where X counts a link as 23. A release
-with no article still gets its X notice. Draft each post in the maintainer's
+with no article still gets its X notice, linking to its GitHub release notes
+(`https://github.com/tractorjuice/arc-kit/releases/tag/vX.Y.Z`) instead of a
+share page. Draft each post in the maintainer's
 voice and check it with the marketing plugin's `brand-review` skill before the
 maintainer sees it.
 

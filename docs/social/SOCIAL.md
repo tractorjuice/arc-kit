@@ -21,7 +21,7 @@ One job per channel, and never the same text in two places. Decided 30 September
 | Discord #show-your-working | ArcKit server (open) | Conversation | Results, adopter chat, help; the private route for adopters who can't post a public GitHub issue | Informal |
 | Medium | medium.com/arckit | Article mirrors | The article, unchanged | Maintainer's voice |
 | YouTube | youtube.com/@**arckitorg** (`@arckit` was taken) | Video guides | Narrated guides and explainers, grouped in playlists. Titles carry "(experimental)" while we test AI narration | Maintainer's voice in descriptions and narration |
-| X | x.com/**arckitorg**, from 4 December 2026. **Not** x.com/arckit, which is an unrelated personal account | Notices | One short post for each release or article: what changed for the reader, then the arckit.org link. Worded for X, not copied from LinkedIn, and under 280 characters (X counts any link as 23) | Maintainer's voice, short |
+| X | x.com/**arckitorg**, from 4 December 2026. **Not** x.com/arckit, which is an unrelated personal account | Notices | One short post for each release or article: what changed for the reader, then the arckit.org link, or for a release with no article its GitHub release notes. Worded for X, not copied from LinkedIn, and under 280 characters (X counts any link as 23) | Maintainer's voice, short |
 
 **Order for each new piece:**
 
