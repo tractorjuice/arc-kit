@@ -271,14 +271,7 @@ function scanVendors(projectDir) {
       for (const f of listDir(reviewsDir)) {
         if (!f.endsWith('.md') || !isFile(join(reviewsDir, f))) continue;
         const content = readText(join(reviewsDir, f));
-        let verdict = null;
-        if (content) {
-          if (/APPROVED\s+WITH\s+CONDITIONS/i.test(content)) verdict = 'APPROVED WITH CONDITIONS';
-          else if (/\bREJECTED\b/i.test(content)) verdict = 'REJECTED';
-          else if (/\bAPPROVED\b/i.test(content)) verdict = 'APPROVED';
-          else if (/\bPENDING\b/i.test(content)) verdict = 'PENDING';
-        }
-        entry.reviews.push({ file: f, verdict });
+        entry.reviews.push({ file: f, verdict: content ? extractReviewVerdict(content) : null });
       }
     }
 
@@ -286,6 +279,70 @@ function scanVendors(projectDir) {
   }
 
   return vendors;
+}
+
+// ── Review verdicts ─────────────────────────────────────────────────────────
+
+// A review's verdict is its "**Status**:" line (section 1.1), not any mention
+// of one: the template's Recommendation checklist names every verdict, so a
+// search of the whole review read each one as APPROVED WITH CONDITIONS (#1172).
+// Where the line lists the options, the ticked one is the verdict, and a line
+// still listing them all unticked gives none, so the next candidate is read: a
+// later Status line, a plain "Verdict:" line, a Verdict or Decision table row,
+// then the first line of a "Final Decision" section. Document Control's own
+// Status row is the document's state, never the verdict.
+const REVIEW_VERDICT_LINES = [
+  /^[ \t]*\*\*(?:Overall\s+)?(?:Status|Verdict)(?::\*\*|\*\*[ \t]*:)[ \t]*(.+)$/gim,
+  /^[ \t]*Verdict[ \t]*:[ \t]*(.+)$/gim,
+  /^\|[ \t]*\*{0,2}(?:Verdict|Decision|Review\s+(?:Outcome|Decision|Verdict)|Overall\s+(?:Status|Verdict|Assessment))\*{0,2}[ \t]*\|[ \t]*([^|\n]+)\|/gim,
+  /^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*\n+[ \t]*(.+)$/gim,
+];
+const REVIEW_VERDICTS = [
+  ['APPROVED WITH CONDITIONS',
+    /APPROVED[\s,;(\u2013\u2014-]+(?:WITH|SUBJECT\s+TO)\s+(?!NO\b)[^|\n]{0,30}?\bCONDITIONS?\b|\bCONDITIONAL(?:LY)?\b|APPROVED\s+CONDITIONALLY/i],
+  ['REJECTED', /\bREJECTED\b/i],
+  ['NEEDS RE-REVIEW', /\bRE-?REVIEW\b/i],
+  ['APPROVED', /\bAPPROVED\b/i],
+  ['PENDING', /\bPENDING\b/i],
+];
+const VERDICT_BOX_RE = /\[[ xX]?\]|☐|☑️?|☒|✅/g;
+const VERDICT_TICK_RE = /\[[xX]\]|☑|☒|✅/;
+
+function verdictIn(text) {
+  for (const [verdict, re] of REVIEW_VERDICTS) if (re.test(text)) return verdict;
+  return null;
+}
+
+// A line with checkboxes is a list of options, "[ ] A [ ] B [x] C" or
+// "[ ] A | [x] B": the one ticked option is the verdict. Without boxes, a line
+// split by "|" names one verdict ("APPROVED WITH CONDITIONS | Score 72") or
+// lists the options unfilled ("[APPROVED | REJECTED]"), which gives none.
+function verdictOf(line) {
+  const boxes = [...line.matchAll(VERDICT_BOX_RE)];
+  if (boxes.length > 0) {
+    const ticked = boxes
+      .map((m, i) => ({ box: m[0], text: line.slice(m.index + m[0].length, i + 1 < boxes.length ? boxes[i + 1].index : line.length).split('|')[0] }))
+      .filter(o => VERDICT_TICK_RE.test(o.box));
+    if (ticked.length !== 1) return null;
+    return verdictIn(ticked[0].text) || (boxes.length === 1 ? verdictIn(line.replace(VERDICT_BOX_RE, ' ')) : null);
+  }
+  const named = new Set(line.split('|').map(verdictIn).filter(Boolean));
+  return named.size === 1 ? [...named][0] : null;
+}
+
+/**
+ * A design review's verdict: APPROVED WITH CONDITIONS, REJECTED,
+ * NEEDS RE-REVIEW, APPROVED or PENDING, or null when it gives none.
+ */
+export function extractReviewVerdict(content) {
+  const text = content || '';
+  for (const re of REVIEW_VERDICT_LINES) {
+    for (const m of text.matchAll(re)) {
+      const verdict = verdictOf(m[1]);
+      if (verdict) return verdict;
+    }
+  }
+  return null;
 }
 
 /**
