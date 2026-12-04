@@ -3,8 +3,10 @@
  * ArcKit UserPromptSubmit Hook
  *
  * Pre-computes project context when any /arckit: command is run.
- * Injects project inventory, artifact lists, and external documents
- * via additionalContext so commands don't need to discover this themselves.
+ * Injects project inventory, artifact lists, external documents, and the
+ * resolved Document Control options (`.arckit/config.json` overriding the
+ * user-level plugin option) via additionalContext so commands don't need
+ * to discover this themselves.
  *
  * Hook Type: UserPromptSubmit
  * Input (stdin): JSON with prompt, cwd, etc.

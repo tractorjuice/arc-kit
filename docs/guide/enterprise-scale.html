@@ -656,13 +656,30 @@ or managed sources and allowlist the ArcKit MCP endpoints by URL:</p>
 <p>Do not put shared API keys into <code>managed-mcp.json</code>. That file is readable by
 users on the machine. Use per-user environment variables, OAuth, a
 <code>headersHelper</code>, or ArcKit's sensitive plugin user-config fields.</p>
-<p><strong>Set ArcKit options at user or managed scope, not in the repo.</strong> As of Claude
-Code v2.1.207, plugin option values (<code>pluginConfigs</code>) are read only from user
-settings, <code>--settings</code>, and managed settings — a <code>pluginConfigs</code> block committed
-to a repository's <code>.claude/settings.json</code> is ignored. Push <code>organisation_name</code>,
-<code>default_classification</code>, <code>governance_framework</code>, and <code>classification_scheme</code>
-through managed settings so every repository inherits the same Document Control
-defaults without a per-repo file to drift.</p>
+<p><strong>Set the default at user or managed scope.</strong> As of Claude Code v2.1.207,
+plugin option values (<code>pluginConfigs</code>) are read only from user settings,
+<code>--settings</code>, and managed settings. A <code>pluginConfigs</code> block in a repository's
+<code>.claude/settings.json</code> is ignored. For one organisation on a machine, set
+<code>organisation_name</code>, <code>default_classification</code>, <code>governance_framework</code>, and
+<code>classification_scheme</code> in user or managed settings so every repository starts
+from the same Document Control defaults.</p>
+<p><strong>Override those four options per repository</strong> in <code>.arckit/config.json</code>, next
+to <code>projects/</code>. A non-empty string there takes precedence over the user-level
+plugin option. The Project Context hook reports the resolved values to each
+<code>/arckit:</code> command, and Document Control rendering uses them. This is how one
+machine serves more than one organisation.</p>
+<pre><code class="language-json">{
+  &quot;organisation_name&quot;: &quot;Acme Ltd&quot;,
+  &quot;default_classification&quot;: &quot;OFFICIAL&quot;,
+  &quot;governance_framework&quot;: &quot;Generic&quot;,
+  &quot;classification_scheme&quot;: &quot;UK&quot;
+}
+</code></pre>
+<p>Leave out any key the repository should inherit. <code>okfFrontmatter</code> may sit in
+the same file. Do not put <code>GOOGLE_API_KEY</code>, <code>DATA_COMMONS_API_KEY</code>, or
+<code>desktop_notifications</code> here: API keys stay in the user's plugin
+configuration, and desktop notifications are per user. A missing file, or a
+file that is not a JSON object, leaves the user-level options in place.</p>
 <h3 id="5-set-the-security-and-network-baseline">5. Set the security and network baseline</h3>
 <p>Minimum enterprise controls for ArcKit:</p>
 <ul>

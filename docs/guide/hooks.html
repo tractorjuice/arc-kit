@@ -528,7 +528,8 @@ for a restart, <code>/compact</code>, or another <code>/arckit:</code> command. 
 <code>external/</code> are ignored.</p>
 <h2 id="userpromptsubmit-hooks">UserPromptSubmit Hooks</h2>
 <h3 id="arckit-context-all-prompts">arckit-context (all prompts)</h3>
-<p>Pre-computes project context when any <code>/arckit:</code> command is run. Injects project inventory, artifact lists, newest artifact timestamps, and ArcKit version via <code>additionalContext</code> so commands don't need to discover this themselves.</p>
+<p>Pre-computes project context when any <code>/arckit:</code> command is run. Injects project inventory, artifact lists, newest artifact timestamps, ArcKit version, and the resolved Document Control options via <code>additionalContext</code> so commands don't need to discover this themselves.</p>
+<p>The resolved options are <code>organisation_name</code>, <code>default_classification</code>, <code>governance_framework</code>, and <code>classification_scheme</code>. A non-empty string in <code>.arckit/config.json</code> overrides the user-level plugin option of the same name. The block is omitted when neither layer sets a value. See <a href="enterprise-scale.html#4-configure-arckit-options-and-mcp">ArcKit at Enterprise Scale</a>.</p>
 <h3 id="secret-detection-all-prompts">secret-detection (all prompts)</h3>
 <p>Scans user prompts for secret patterns (API keys, tokens, passwords, connection strings, private keys). Blocks the message before it reaches the model if a secret is detected. See the <a href="security-hooks.html">Security Hooks Guide</a> for details.</p>
 <h3 id="command-specific-hooks">Command-Specific Hooks</h3>
@@ -620,6 +621,10 @@ window.</p>
 <tr>
 <td><strong>hook-utils.mjs</strong></td>
 <td>Shared utilities: <code>parseHookInput()</code>, <code>findRepoRoot()</code>, <code>extractDocType()</code>, file I/O helpers</td>
+</tr>
+<tr>
+<td><strong>repo-config.mjs</strong></td>
+<td>Reads <code>.arckit/config.json</code> and resolves the four Document Control options, with the repository value overriding the user-level plugin option</td>
 </tr>
 <tr>
 <td><strong>external-context-utils.mjs</strong></td>
