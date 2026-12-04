@@ -391,6 +391,10 @@ const ITEM_ID_RES = [
   new RegExp(`^\\*\\*\\s*(${ANY_ID})(?!\\.\\d|\\w)\\s*(?::\\s*\\*\\*|\\*\\*\\s*(?::|\\u2013|\\u2014|\\s-\\s))\\s*`),
   new RegExp(`^(${ANY_ID})(?!\\.\\d|\\w)(?:\\s*[:\\u2013\\u2014]|\\s+-\\s)\\s*`),
 ];
+// An item that says there are no conditions isn't one: "None", "None
+// identified.", "Nil", "N/A — no blocking issues", "No blocking conditions.".
+// "None of the services may store PII outside the UK" is a condition.
+const NO_CONDITION_RE = /^(?:(?:none|nil)\b(?!\s+of\b)|n\/a\b|not\s+applicable\b|no\s+(?:blocking\s+|outstanding\s+|open\s+|further\s+|other\s+|additional\s+)?(?:conditions?|issues?|items?|actions?|concerns?)\b)/i;
 const NOTE_RE = /^(?:note|n\.b\.)\b|^(?:all|these|the\s+above|each\s+of\s+the|the\s+(?:following|listed))\s+conditions?\b/i;
 // A bullet ending in ":" over indented items is a label only when it is three
 // words or fewer, or up to six that start with a group word: "Blocking:",
@@ -436,6 +440,11 @@ const RESOLUTION_HEADER_RE = /^(?:condition\s+)?resolution$/i;
 // action needed") is met. A cell that is empty, "-" or starts "N/A" says
 // nothing.
 const STATUS_TICK_RE = /^(?:✅|☑️?|✔️?|✓|\[[xX]\])[\s:\u2013\u2014-]*/;
+// Accepted, approved and confirmed on their own usually mean the condition was
+// agreed ("Accepted by vendor"), not met: they count only after a tick
+// ("✅ Accepted") or beside a word that says it was met ("Confirmed met").
+const STATUS_AGREED_RE = /^(?:accepted|approved|confirmed)\b/i;
+const STATUS_DONE_WORD_RE = /\b(?:met|resolved|addressed|closed|complete|completed|satisfied|implemented|mitigated|fixed|done|cleared|discharged|verified|passed)\b/i;
 const STATUS_MET_RE = /^(?:met|resolved|addressed|closed|complete(?!\s+(?:a|an|the|all|any|this|these|each)\b)|completed|satisfied|implemented|mitigated|fixed|done|cleared|discharged|verified|accepted|passed|approved|confirmed|yes)\b/i;
 const STATUS_OPEN_RE = /^(?:❌|✗|✘|⚠)|^(?:not|no|never|\w+n['\u2019]t|un\w*|partial|partially|open|outstanding|pending|in\s+progress|overdue|blocked|contradicted|to\s+be|tbc|tbd|awaiting|deferred)\b|^yes\s*\/\s*no\b/i;
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b';
@@ -455,6 +464,7 @@ function statusState(cell) {
   if (said !== t && !lead.replace(/[\s.]+/g, '')) return 'met';
   if (STATUS_OPEN_RE.test(lead) || STATUS_DEADLINE_RE.test(lead)) return 'open';
   if (STATUS_OPEN_LATER_RE.test(said)) return 'open';
+  if (!ticked && STATUS_AGREED_RE.test(lead) && !STATUS_DONE_WORD_RE.test(lead)) return 'open';
   return ticked || STATUS_MET_RE.test(lead) ? 'met' : 'open';
 }
 
@@ -567,9 +577,11 @@ function conditionsSection(lines) {
 // above it, unless it comes between a label and the label's first item
 // ("These items are advisory and do not block the DLD."). hldCheck marks a DLD
 // review's check of the HLD review's conditions: rows under the "HLD review
-// checked" line, down to a heading at or above the level of the one the line
-// sits under (so a "#### Results" sub-heading inside 2.4 doesn't end it), or
-// under a heading naming the HLD and its conditions or their verification.
+// checked" line, down to a heading at or above the level of the "###" (or
+// deeper) heading the line sits under, so a "#### Results" sub-heading inside
+// 2.4 doesn't end it (under a "#" or "##" heading, or none, the next heading
+// ends it), or under a heading naming the HLD and its conditions or their
+// verification.
 const LIST_ITEM_RE = /^(?:[-*+]|\d+[.)])\s+(.*)$/;
 const indentOf = l => l.match(/^\s*/)[0].replace(/\t/g, '    ').length;
 
@@ -609,7 +621,7 @@ function markdownItems(lines, from, to) {
       if (level <= checkLevel) inCheck = false;
       continue;
     }
-    if (HLD_CHECKED_RE.test(raw)) { inCheck = true; checkLevel = level || 6; continue; }
+    if (HLD_CHECKED_RE.test(raw)) { inCheck = true; checkLevel = level >= 3 ? level : 6; continue; }
     if (/^\*\*[^*]+\*\*\s*:?$/.test(t)) { subhead = t; listIndent = null; labelled = true; continue; }
     const m = t.match(LIST_ITEM_RE);
     if (!m) {
@@ -671,7 +683,7 @@ function extractConditions(content) {
       state = ticked ? 'met' : CROSS_CHAR_RE.test(parsed.marks) ? 'open' : 'empty';
     }
     if (/^ADV(?:ISORY)?-/i.test(id || '')) continue;
-    if (!text || /^(?:none|n\/a)\.?$/i.test(text) || /^\[.*\]$/.test(text)) continue;
+    if (!text || NO_CONDITION_RE.test(text) || /^\[.*\]$/.test(text)) continue;
     if (!id && NOTE_RE.test(text)) continue;
     out.push({ id, text, state });
   }
@@ -682,14 +694,29 @@ function extractConditions(content) {
 // condition ID and a status column, inside the conditions section or under a
 // heading that tracks this review's conditions ("Condition Tracking",
 // "Conditions verified at DLD"), as { id, state, own, hldCheck }. A heading
-// about another version's conditions ("Previous Review Conditions
-// (ARC-001-HLDR-v1.0)") isn't one. A DLD review's check of the HLD review's
+// about another version's conditions isn't one: it says previous, prior,
+// earlier, original or last, names another review of the same type
+// ("Previous Review Conditions (ARC-001-HLDR-v1.0)"), or names a version
+// other than this review's ("Verification of v1.0 Conditions" in v1.1), since
+// a re-review numbers its conditions afresh. A DLD review's check of the HLD review's
 // conditions (hldCheck) is kept for that review. Prose, lists and any other
 // table close nothing: a Final Decision's "must be resolved by" or an issues
 // table's Status of "Confirmed".
 const TRACKING_HEADING_RE = /^(?=.*\bconditions?\b)(?=.*\b(?:track\w*|status|resolution|progress|verif\w*|log|register|follow[\s-]?up|closure|closed|met)\b)/i;
 const OTHER_VERSION_HEADING_RE = /\b(?:previous|prior|earlier|original|last)\b/i;
 const REVIEW_ID_RE = /ARC-\d+-(HLDR|DLDR)(?:-\d+)?-v\d+(?:\.\d+)*/gi;
+const ANY_DOC_ID_RE = /ARC-\d+-[A-Z0-9-]+?-v\d+(?:\.\d+)*/gi;
+const BARE_VERSION_RE = /\bv(\d+(?:\.\d+)*)\b/gi;
+// Whether a heading names a version other than the review's own: "v1.0" in
+// "Verification of v1.0 Conditions". A document ID's version ("checked against
+// ARC-001-DLDR-v2.0"), or one after the other review type or a release word
+// ("Conditions verified at DLD v2.0", "Release v2.1"), isn't read here.
+function namesOtherVersion(heading, docId, type) {
+  const own = (docId || '').match(/-V(\d+(?:\.\d+)*)$/i)?.[1];
+  const otherThing = new RegExp(`\\b(?:${type === 'DLDR' ? 'HLDR?' : 'DLDR?'}|release|phase|sprint|api|build|iteration|increment|mvp|alpha|beta)\\s+v\\d+(?:\\.\\d+)*\\b`, 'gi');
+  return [...heading.replace(ANY_DOC_ID_RE, ' ').replace(otherThing, ' ').matchAll(BARE_VERSION_RE)]
+    .some(m => !own || compareVersions(m[1], own) !== 0);
+}
 
 function conditionStatusRows(content, docId, type) {
   const lines = (content || '').split('\n');
@@ -699,14 +726,17 @@ function conditionStatusRows(content, docId, type) {
     if (!item.cells) continue;
     const inSection = Boolean(range) && item.line > range[0] && item.line < range[1];
     const tracking = TRACKING_HEADING_RE.test(item.heading) && !OTHER_VERSION_HEADING_RE.test(item.heading)
-      && [...item.heading.matchAll(REVIEW_ID_RE)].every(m => m[1].toUpperCase() !== type || m[0].toUpperCase() === docId);
+      && [...item.heading.matchAll(REVIEW_ID_RE)].every(m => m[1].toUpperCase() !== type || m[0].toUpperCase() === docId)
+      && !namesOtherVersion(item.heading, docId, type);
     if (!inSection && !tracking && !item.hldCheck) continue;
     const names = item.header.map(stripMarkup);
     const found = rowConditionId(item.cells, names);
     if (!found) continue;
     const statusCols = statusColumns(names, found.col);
     if (statusCols.length === 0) continue;
-    rows.push({ id: found.id, state: rowState(item.cells, statusCols), own: inSection || tracking, hldCheck: item.hldCheck });
+    // A row in the review's own conditions section is about its own conditions, even under an
+    // "HLD review checked" line or a heading that mentions the HLD.
+    rows.push({ id: found.id, state: rowState(item.cells, statusCols), own: inSection || tracking, hldCheck: item.hldCheck && !inSection });
   }
   return rows;
 }
@@ -1589,8 +1619,12 @@ function formatHealth(graph, prompt, repoRoot) {
     // review's conditions, not its own: both templates number from BLOCKING-01. A
     // condition with no ID is resolved only in its own row or item. A
     // conditional approval whose conditions can't be found is reported for a
-    // check by hand. Before #1172 each condition was looked for in the text it
+    // check by hand. A review whose verdict is APPROVED, or can't be read, has
+    // its blocking conditions checked too, so a conditional approval worded in
+    // a way the verdict reader doesn't know isn't skipped; a rejected or
+    // pending review, or one due a re-review, isn't checked. Before #1172 each condition was looked for in the text it
     // came from, so the rule never fired.
+    const NOT_APPROVED_VERDICTS = new Set(['REJECTED', 'PENDING', 'NEEDS RE-REVIEW']);
     const reviews = [...newestVersions(['HLDR', 'DLDR'].flatMap(t => byType[t] || [])).values()]
       .filter(n => !retired(n))
       .map(n => ({
@@ -1603,7 +1637,10 @@ function formatHealth(graph, prompt, repoRoot) {
         rows: conditionStatusRows(n.content, n.path.replace(/^.*[\\/]/, '').replace(/\.md$/, '').toUpperCase(), n.type),
       }));
     for (const r of reviews) {
-      if (extractReviewVerdict(r.n.content) !== 'APPROVED WITH CONDITIONS') continue;
+      const verdict = extractReviewVerdict(r.n.content);
+      if (NOT_APPROVED_VERDICTS.has(verdict)) continue;
+      const conditional = verdict === 'APPROVED WITH CONDITIONS';
+      if (!conditional && r.conditions.length === 0) continue;
       if (r.conditions.length === 0) {
         findings.push({
           severity: 'HIGH',
@@ -1632,11 +1669,13 @@ function formatHealth(graph, prompt, repoRoot) {
       });
       if (unresolved.length === 0) continue;
       const condList = unresolved.map(c => `    - ${c.id ? `${c.id}: ` : ''}${c.text}`).join('\n');
+      const verdictLine = conditional ? 'APPROVED WITH CONDITIONS'
+        : `${verdict || 'not found'}, but its conditions section lists blocking conditions`;
       findings.push({
         severity: 'HIGH',
         rule: 'UNRESOLVED-COND',
         file: rel(r.n),
-        message: `Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: ${unresolved.length}\n  Conditions:\n${condList}`,
+        message: `Verdict: ${verdictLine}\n  Unresolved conditions: ${unresolved.length}\n  Conditions:\n${condList}`,
         action: 'Address conditions and update review document, or schedule follow-up review',
       });
     }

@@ -322,19 +322,35 @@ const BARE_VERDICT_RE = /^[\s*_\[\]]*(?:APPROVED(?:\s+WITH\s+CONDITIONS|\s+CONDI
 const VERDICT_BOX_RE = /\[[ xX]?\]|☐|☑️?|☒|✅/g;
 const VERDICT_TICK_RE = /\[[xX]\]|☑|☒|✅/;
 
+// A conditional word after the leading APPROVED makes it a conditional
+// approval only when nothing in its clause, which runs to the next ";", "|"
+// or ")", negates it or puts it in the past: "Approved, not conditional",
+// "APPROVED (conditions from v1.0 resolved)" and "APPROVED — v1.0 was
+// conditionally approved" are APPROVED.
+const UNQUALIFIED_RE = /\b(?:not|no|never|without|was|were|previous|previously|prior|earlier|former|formerly|lifted|removed|withdrawn)\b|\bv\d+(?:\.\d+)*\b|\b(?:all|now|since|been|were|are)\s+(?:resolved|met|closed|cleared)\b/i;
+
+function qualifies(text, from, m) {
+  const after = m.index + m.length;
+  const stop = text.slice(after).search(/[;|)]/);
+  return !UNQUALIFIED_RE.test(text.slice(from, stop < 0 ? text.length : after + stop));
+}
+
 function leadingVerdict(text) {
   let best = null;
-  let conditional = false;
+  const conditionals = [];
   for (const [verdict, re, accept] of VERDICT_TERMS) {
     for (const m of text.matchAll(re)) {
       if (accept && !accept(m)) continue;
-      if (verdict === 'APPROVED WITH CONDITIONS') conditional = true;
+      if (verdict === 'APPROVED WITH CONDITIONS') conditionals.push({ index: m.index, length: m[0].length });
       if (!best || m.index < best.index || (m.index === best.index && m[0].length > best.length)) {
         best = { verdict, index: m.index, length: m[0].length };
       }
     }
   }
-  if (best?.verdict === 'APPROVED' && conditional) return 'APPROVED WITH CONDITIONS';
+  if (best?.verdict === 'APPROVED') {
+    const from = best.index + best.length;
+    if (conditionals.some(m => m.index >= from && qualifies(text, from, m))) return 'APPROVED WITH CONDITIONS';
+  }
   return best?.verdict || null;
 }
 
