@@ -642,9 +642,9 @@ Posted: <https://discord.com/channels/1470672254831689893/1552141762754121738/15
 
 **The hero.** The maintainer restyled the plain hero. The restyling tool added three tick lines beside the headline, and the third read "See what it does not contain". At the maintainer's choice it was changed to "Say what it does not contain" before publishing, because every "does not contain" is said by the person, never found by ArcKit.
 
-### Q60. ArcKit on X, pinned post — X, x.com/arckitorg (maintainer's voice) — draft, not posted
+### Q60. ArcKit on X, pinned post — X, x.com/arckitorg (maintainer's voice) — posted and pinned 4 December
 
-The account's first post, to pin so that anyone who opens the profile sees what ArcKit is. It is 274 characters, where X allows 280 and counts the link as 23. The link card shows arckit.org's title, description and image. Checked with the marketing plugin's `brand-review` skill, which led to two changes: the command count came out, because a pinned post stays up for months and the count changes as commands are added; and the bio already says named people check the documents, so the post says what the AI does instead.
+Posted: <https://x.com/arckitorg/status/2128851887625551878>, and pinned to the profile. The account's first post, so that anyone who opens the profile sees what ArcKit is. It is 274 characters, where X allows 280 and counts the link as 23. The link card shows arckit.org's title, description and image. Checked with the marketing plugin's `brand-review` skill, which led to two changes: the command count came out, because a pinned post stays up for months and the count changes as commands are added; and the bio already says named people check the documents, so the post says what the AI does instead.
 
 > ArcKit gives AI coding assistants commands for architecture work, from requirements to design reviews. The AI drafts each document in your Git repository for your team to check.
 >
