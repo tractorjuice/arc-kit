@@ -294,6 +294,45 @@ def test_stale_scan_leaves_out_a_draft_whose_status_only_a_command_sets(tmp_path
     assert "Found 3 stale artifact(s)" in out, out
 
 
+@pytest.mark.parametrize("bash", BASHES)
+def test_stale_scan_leaves_out_an_overdue_review_on_a_retired_artifact(tmp_path, bash):
+    """A retired artifact is kept for the record, so its past review date is not reported. The rule is
+    /arckit:health's (#1168): the first word of the Status cell, its own or its document's newest
+    version's, is SUPERSEDED or ARCHIVED, or, for an ADR only, REJECTED or DEPRECATED. Versions are
+    compared part by part, so v1.10 is newer than v1.9."""
+    root = repo(tmp_path)
+    project = root / "projects" / "001-demo"
+    (project / "decisions").mkdir(parents=True)
+    (project / "research").mkdir(parents=True)
+    for name, status in [("ARC-001-RISK-v1.0.md", "SUPERSEDED"),
+                         ("ARC-001-RSCH-v1.0.md", "ARCHIVED"),
+                         ("decisions/ARC-001-ADR-001-v1.0.md", "Rejected"),
+                         ("decisions/ARC-001-ADR-002-v1.0.md", "Deprecated"),
+                         ("decisions/ARC-001-ADR-003-v1.0.md", "Superseded by ARC-001-ADR-004"),
+                         # In use: a later retired word doesn't count, and only an ADR is deprecated.
+                         ("decisions/ARC-001-ADR-005-v1.0.md", "Accepted (replaces the deprecated ADR-000)"),
+                         ("ARC-001-SOBC-v1.0.md", "Deprecated"),
+                         ("ARC-001-STKE-v1.0.md", "APPROVED"),
+                         # Retired by a newer version: the older one goes with it.
+                         ("decisions/ARC-001-ADR-006-v1.0.md", "Proposed"),
+                         ("decisions/ARC-001-ADR-006-v1.1.md", "Rejected"),
+                         ("research/ARC-001-RSCH-003-v1.0.md", "APPROVED"),
+                         ("research/ARC-001-RSCH-003-v1.1.md", "ARCHIVED"),
+                         # v1.10 is the newest, so the archived v1.9 doesn't retire it.
+                         ("ARC-001-PLAN-v1.9.md", "ARCHIVED"),
+                         ("ARC-001-PLAN-v1.10.md", "APPROVED")]:
+        (project / name).write_text("# Document\n\n" + HEADER.format(status=status, review="2026-02-01"), encoding="utf-8")
+    result = subprocess.run([bash, str(COPIES["plugin"] / "detect-stale-artifacts.sh")],
+                            cwd=root, capture_output=True, text=True)
+    out = result.stdout
+    assert result.returncode == 0 and result.stderr == "", result.stderr
+    reported = sorted(re.findall(r"STALE: (\S+) — review overdue since 2026-02-01", out))
+    assert reported == ["projects/001-demo/ARC-001-PLAN-v1.10.md", "projects/001-demo/ARC-001-SOBC-v1.0.md",
+                        "projects/001-demo/ARC-001-STKE-v1.0.md",
+                        "projects/001-demo/decisions/ARC-001-ADR-005-v1.0.md"], out
+    assert "Found 4 stale artifact(s)" in out, out
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")
 def test_the_monitors_list_is_the_registrys():
     """The monitor runs at every session start, so it reads no registry: it carries the list of types

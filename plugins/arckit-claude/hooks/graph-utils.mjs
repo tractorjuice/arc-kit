@@ -157,7 +157,12 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       const docType = extractDocType(f);
       const fields = extractDocControlFields(content);
       const title = extractTitle(content) || fields['Document Title'] || f;
-      const status = fields['Status'] || '';
+      // Document Control comes first, so its Status row is the first one. Later
+      // tables can carry a Status of their own (a data contract's ODCS status),
+      // which `fields` would keep because the last row wins there. The label is
+      // matched as detect-stale-artifacts.sh matches it (any case, bold or not),
+      // and the cell is read within its own line, so an empty cell is ''.
+      const status = content.match(/^\|[ \t]*\*{0,2}[ \t]*Status[ \t]*\*{0,2}[ \t]*\|[ \t]*([^|\n]*?)[ \t]*\|/im)?.[1] || '';
       const { subdir, vendor } = locationFromPrefix(prefix);
 
       const shortId = f.replace(/-v[\d.]+\.md$/, '');

@@ -74,16 +74,18 @@ Outputs: Console report plus `docs/health.json` for dashboard integration. No pr
 
 | ID | Rule | Severity | Threshold |
 |----|------|----------|-----------|
-| STALE-RSCH | Stale Research | HIGH | Research documents with last modified date > 6 months old |
+| STALE-RSCH | Stale Research | HIGH | Research documents with last modified date > 6 months old, unless retired |
 | FORGOTTEN-ADR | Forgotten ADR | HIGH | ADR with "Proposed" status for > 30 days with no review activity |
 | UNRESOLVED-COND | Unresolved Conditions | HIGH | Review with "APPROVED WITH CONDITIONS" where conditions lack resolution evidence |
 | STALE-EXT | Unincorporated External Files | HIGH | External file in `external/` newer than all ARC-* artifacts in the same project |
-| ORPHAN-REQ | Orphaned Requirements | MEDIUM | Requirements not referenced by any ADR in the same project |
+| ORPHAN-REQ | Orphaned Requirements | MEDIUM | Requirements not referenced by any ADR in the same project, unless their REQ document is retired |
 | MISSING-TRACE | Missing Traceability | MEDIUM | ADR documents that do not reference any requirement ID |
-| REVIEW-OVERDUE | Overdue Review | HIGH | Document Control Next Review Date is in the past, on an artifact that is not DRAFT, SUPERSEDED or ARCHIVED |
+| REVIEW-OVERDUE | Overdue Review | HIGH | Document Control Next Review Date is in the past, on an artifact that is neither DRAFT nor retired |
 | STALE-DRAFT | Long-running Draft | MEDIUM | DRAFT artifact unchanged for > 30 days (override with `STALE_DRAFT_DAYS=N`). Not reported for a document whose status only its own command sets, such as the food safety overlay's documents, which only its sign-off command changes |
 | STALE-VIEW | Out-of-date Generated View | MEDIUM | An artifact with a Source Artefacts table (such as an arc42 description) cites a source, including the global architecture principles, that now has a newer version, or omits a later instance of a type it cites |
-| VERSION-DRIFT | Version Drift | LOW | Multiple versions of the same artifact type where the latest is > 3 months old |
+| VERSION-DRIFT | Version Drift | LOW | Two or more versions of the same document in use, where the latest is > 3 months old |
+
+An artifact is retired when the first word of its Document Control status is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. When the newest version of a document is retired, every older version is too. A retired artifact is kept for the record: no rule reports it, and a retired ADR or review doesn't count as covering a requirement. You don't need to re-date it to clear a finding.
 
 ---
 
