@@ -2,11 +2,11 @@
 
 One post a day on ArcKit's X account (x.com/arckitorg), each a look back at one past release, oldest first. The account opened on 4 December 2026, so this gives anyone who finds it the history of what ArcKit does. X can't backdate a post, so each one starts "From <month>:" and says plainly when the release came out. Nothing pretends to be new.
 
-**Status:** drafts for the maintainer. Nothing is scheduled or posted yet.
+**Status:** all 20 scheduled on 4 December 2026 in X's own scheduler, each read back against this file before it was scheduled. X's scheduled list shows one a day at 08:30 from 5 to 24 December. To change one before it goes out, open Drafts, then Scheduled, on x.com/arckitorg.
 
 **Rules:** `SOCIAL.md` → Voice and What never goes on one of these. Each post's facts come from its own article in `docs/articles/`, and the post links to that article's share page, whose preview card shows the article's hero. Where a feature needs Claude Code, the post says so. The experimental overlays say they're experimental, and the NHS commands draft documents rather than produce approved ones. Every post is under X's 280 characters, where any link counts as 23. Drafted, then checked with the marketing plugin's `brand-review` skill, which changed 14 of the 20.
 
-**Schedule (proposed):** X's own scheduler, 08:30 UK time, one a day from Saturday 5 December to Thursday 24 December. Links carry `?utm_source=x&utm_campaign=from-the-archive`.
+**Schedule:** X's own scheduler, 08:30 UK time, one a day from Saturday 5 December to Thursday 24 December. Links carry `?utm_source=x&utm_campaign=from-the-archive`.
 
 The two grants articles of 7 April describe one release, so only the one written for companies is used. The UAE release uses its walkthrough, not the policy essay.
 
