@@ -600,10 +600,10 @@ ${body}
 
 test('graph-inject /arckit:health reports review conditions nothing shows as met (#1172)', () => {
   // A conditional approval's conditions sit under "Conditions for Approval", as a table of COND-n
-  // rows or the template's numbered [BLOCKING-nn] list. One is met when its own row or item says so,
-  // or when a line led by its ID says so further down the review or in another review in the same
-  // folder, such as the DLD review's check of the HLD conditions. Each vendor's reviews have their
-  // own version numbers, since the scan keys a document by its file name.
+  // rows or the template's numbered [BLOCKING-nn] list. One is met when a status cell says so: in its
+  // own row, in a row with its ID further down the review, or in the DLD review's HLD Condition
+  // Verification table in the same folder. Each vendor's reviews have their own version numbers,
+  // since the scan keys a document by its file name.
   const root = mkdtempSync(join(tmpdir(), 'arckit-health-conditions-'));
   const project = join(root, 'projects', '001-fixture');
   for (const v of ['acme', 'beta', 'gamma', 'delta']) mkdirSync(join(project, 'vendors', v), { recursive: true });
@@ -692,7 +692,8 @@ ${checklist}
 |----|------------|
 | BLOCKING-02 | Resolved: failover strategy added in section 7.3 |
 `),
-    // The DLD review beside it has its own BLOCKING-01, so its "Resolved" says nothing about the HLD's.
+    // The DLD review beside it resolves its own BLOCKING-01 in its issues table, which says nothing
+    // about the HLD's.
     'vendors/gamma/ARC-001-DLDR-v3.0.md': review('ARC-001-DLDR-v3.0', 'APPROVED', `### 1.2 Conditions for Approval
 
 **MUST Address Before Development**:
@@ -736,6 +737,169 @@ ${checklist}
     assert.match(gamma, /Unresolved conditions: 1\n/);
     assert.match(gamma, /- BLOCKING-01: Show that retries are implemented/);
     assert.doesNotMatch(gamma, /BLOCKING-02|ADVISORY-01/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('graph-inject /arckit:health reads a condition\'s status, not its wording (#1172)', () => {
+  // A status cell decides, by how it starts: "Resolved; no outstanding actions" is met, "Isn't met"
+  // and "To be addressed at DLD review" aren't. Wording elsewhere (the template's issues table, the
+  // Final Decision's "must be resolved by", an acceptance criterion) never closes a condition. Each
+  // folder holds one vendor's reviews.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-health-condition-status-'));
+  const project = join(root, 'projects', '001-fixture');
+  const review = (id, verdict, body) => `# Review ${id}
+
+| Field | Value |
+|---|---|
+| **Document ID** | ${id} |
+| **Status** | DRAFT |
+| **Created Date** | 2026-11-01 |
+| **Last Modified** | 2026-11-01 |
+
+## 1. Executive Summary
+
+### 1.1 Overall Assessment
+
+${verdict == null ? '' : `**Status**: ${verdict}`}
+
+${body}
+`;
+  const files = {
+    // The template as /arckit:hld-review fills it in. Its issues table and Final Decision restate the
+    // conditions in words that close nothing.
+    'vendors/template/ARC-001-HLDR-v5.0.md': review('ARC-001-HLDR-v5.0', 'APPROVED WITH CONDITIONS', `### 1.4 Conditions for Approval
+
+**MUST Address Before Detailed Design**:
+
+1. [BLOCKING-01]: Define the disaster recovery strategy
+2. [BLOCKING-02]: Specify SLOs for each service
+
+**SHOULD Address During Detailed Design**:
+
+1. [ADVISORY-01]: Name a runbook owner
+
+## 11. Issues and Recommendations
+
+### 11.1 Critical Issues (BLOCKING)
+
+| ID | Issue | Impact | Recommendation | Owner | Target Date |
+|----|-------|--------|----------------|-------|-------------|
+| BLOCKING-01 | DR lacks failover procedures | HIGH | Provide a complete failover runbook | Vendor | Before DLD |
+
+## 12. Review Decision
+
+### 12.1 Final Decision
+
+**Status**: [ ] APPROVED | [x] APPROVED WITH CONDITIONS | [ ] REJECTED
+
+**Conditions** (if conditional approval):
+
+1. [BLOCKING-01 must be resolved by 2026-12-15]
+2. BLOCKING-02 must be completed by 2026-12-15
+`),
+    // Columns that state the obligation aren't a status; a negation is open however it is written.
+    'vendors/words/ARC-001-HLDR-v6.0.md': review('ARC-001-HLDR-v6.0', 'APPROVED WITH CONDITIONS', `### 1.4 Conditions for Approval
+
+| ID | Condition | Check at | Acceptance Criteria |
+|----|-----------|----------|---------------------|
+| COND-1 | Define the DR strategy | To be addressed at DLD review | A complete DR runbook is reviewed |
+| COND-2 | Specify SLOs | DLD review | SLO targets are met in load test |
+| COND-3 | Name the data owner | DLD review | An owner is named |
+`),
+    'vendors/words/ARC-001-DLDR-v6.0.md': review('ARC-001-DLDR-v6.0', 'APPROVED', `### 1.2 Conditions for Approval
+
+None.
+
+### 2.4 HLD Condition Verification
+
+| ID | Condition | Result | Evidence |
+|----|-----------|--------|----------|
+| COND-1 | Define the DR strategy | Isn't met: no DR section | |
+| COND-2 | Specify SLOs | Hasn't been addressed | |
+| COND-3 | Name the data owner | Resolved in v1.1; no outstanding actions | Section 5.2 |
+`),
+    // IDs: a sub-bullet is part of its item; a bracketed ID still leads a row; a requirement ID
+    // isn't a condition's ID, so the coverage table can't close it; the DLD review's own
+    // BLOCKING-01 and BLOCKING-02 don't stand for the HLD's, but its HLD Condition Verification row does.
+    'vendors/ids/ARC-001-HLDR-v7.0.md': review('ARC-001-HLDR-v7.0', 'APPROVED WITH CONDITIONS', `### 1.4 Conditions for Approval
+
+**MUST Address Before Detailed Design**:
+
+1. [BLOCKING-01]: Define the DR strategy
+   - RTO of 4 hours
+   - RPO of 15 minutes
+2. [BLOCKING-02]: Specify the fraud checks
+3. [BLOCKING-03]: State the retention period
+4. NFR-P-001: Show how p95 under 200 ms is achieved
+
+## 5. Requirements Coverage
+
+| Requirement | Status |
+|-------------|--------|
+| NFR-P-001 | ✅ Addressed by caching layer |
+
+## 13. Condition Tracking
+
+| ID | Status |
+|----|--------|
+| [BLOCKING-03] | ✅ Resolved in the v7.0 addendum |
+`),
+    'vendors/ids/ARC-001-DLDR-v7.0.md': review('ARC-001-DLDR-v7.0', 'APPROVED', `### 1.2 Conditions for Approval
+
+**MUST Address Before Development**:
+
+1. [BLOCKING-01]: Specify the fraud model
+
+### 2.4 HLD Condition Verification
+
+| ID | Condition | Result | Evidence |
+|----|-----------|--------|----------|
+| BLOCKING-01 | Define the DR strategy | ✅ MET | DR strategy in section 7 |
+
+### 10.1 Critical Issues (BLOCKING)
+
+| ID | Issue | Status |
+|----|-------|--------|
+| BLOCKING-02 | Fraud model unspecified | ✅ Resolved in v1.1 |
+`),
+    // Other ways to write a conditional verdict; a "should" inside a blocking heading is still blocking.
+    'vendors/conditional/ARC-001-HLDR-v8.0.md': review('ARC-001-HLDR-v8.0', 'CONDITIONALLY APPROVED', `### 1.4 Conditions for Approval
+
+**Blocking conditions (these should be closed before DLD)**:
+
+1. [BLOCKING-01]: Define the DR strategy
+`),
+    'vendors/verdict-row/ARC-001-HLDR-v9.0.md': review('ARC-001-HLDR-v9.0', null, `| Item | Value |
+|------|-------|
+| **Verdict** | APPROVED WITH CONDITIONS |
+
+### 1.4 Conditions for Approval
+
+| ID | Condition |
+|----|-----------|
+| COND-1 | Specify the backup schedule |
+`),
+  };
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(project, name, '..'), { recursive: true });
+    writeFileSync(join(project, name), text);
+  }
+  try {
+    runHook('/arckit:health', root);
+    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const open = {};
+    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
+      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
+    }
+    assert.deepEqual(open, {
+      'vendors/template/ARC-001-HLDR-v5.0.md': ['BLOCKING-01', 'BLOCKING-02'],
+      'vendors/words/ARC-001-HLDR-v6.0.md': ['COND-1', 'COND-2'],
+      'vendors/ids/ARC-001-HLDR-v7.0.md': ['BLOCKING-02', 'NFR-P-001'],
+      'vendors/conditional/ARC-001-HLDR-v8.0.md': ['BLOCKING-01'],
+      'vendors/verdict-row/ARC-001-HLDR-v9.0.md': ['COND-1'],
+    });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

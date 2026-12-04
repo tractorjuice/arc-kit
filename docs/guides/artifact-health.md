@@ -64,8 +64,8 @@ Architecture governance artifacts have a shelf life. Research data goes stale, d
 
 1. Read the specific conditions listed in the review document
 2. For each condition:
-   - If it has been met, record it where the check can see it: in a Status column of the conditions table ("Resolved in v1.1, Section 8.2"), by ticking the item, or in a line that starts with the condition's ID, further down the review or in a later review in the same folder. `/arckit:dld-review` checks the HLD review's conditions and marks each one met or not met, and the check reads that
-   - If addressed in implementation but not documented: document the resolution the same way (e.g., "COND-2: Addressed in DLD v2.0, Section 4.3")
+   - If it has been met, record it in a status cell, which is the only place the check reads: a Status column in the conditions table that starts "Resolved" ("Resolved in v1.1, Section 8.2"), a tick on the item, or a row with the condition's ID in a Condition Tracking table with a Status column. For an HLD review, `/arckit:dld-review` records each condition in its HLD Condition Verification table (section 2.4) as ✅ MET, ❌ NOT MET or ❌ CONTRADICTED, and the check reads that table in the DLD review in the same folder
+   - If addressed in implementation but not documented: record the resolution the same way (e.g., a Status of "Addressed in DLD v2.0, Section 4.3")
    - If unclear: the health command flags it for manual verification — this is intentional, as unresolved conditions are governance risks
 3. Optionally, schedule a follow-up review with `/arckit:hld-review` or `/arckit:dld-review`
 
