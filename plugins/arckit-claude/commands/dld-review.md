@@ -51,7 +51,7 @@ $ARGUMENTS
 
 3. **Verify HLD approval**:
    - Check that HLD was approved (DLD cannot proceed without HLD approval)
-   - Verify all HLD conditions were addressed
+   - Verify all HLD conditions were addressed, and record each one in section 2.4, HLD Condition Verification, under the HLD review's own ID: a Result of ✅ MET, ❌ NOT MET or ❌ CONTRADICTED, and the evidence. Name the HLD review you checked by its document ID (for example `ARC-001-HLDR-v1.0`) on the section's **HLD review checked** line. `/arckit:health` reads that table to tell which of that review's conditions are still open, and ignores it for any other version
    - Confirm no new architectural changes were introduced (if yes, needs HLD re-review)
 
 4. **Read external documents and policies**:
