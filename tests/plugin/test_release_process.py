@@ -258,6 +258,35 @@ def test_push_extensions_publishes_tags_and_github_releases():
     assert "ARCKIT_SKIP_EXTENSION_RELEASES=1" in script
 
 
+def test_push_extensions_gives_every_published_repo_the_security_policy():
+    """Each publish step empties its clone, so the policy has to come from the script."""
+    script = PUSH_EXTENSIONS.read_text(encoding="utf-8")
+    call = 'write_security_policy "$clone_path/SECURITY.md"'
+
+    # Once for arckit-claude, once in the loop over every other published repo.
+    assert script.count(call) == 2
+    claude = re.search(r"^publish_claude_plugins_repo\(\) \{\n.*?^\}\n", script, re.S | re.M)
+    assert claude and call in claude.group(0)
+
+    # Each call has to land after its clone is emptied and before the commit
+    # stages it, or the policy is wiped, or left out, at every release.
+    wipe = "find \"$clone_path\" -mindepth 1 -maxdepth 1 ! -name '.git' -exec rm -rf {} +"
+    wipes = [m.start() for m in re.finditer(re.escape(wipe), script)]
+    assert len(wipes) == 2
+    for start in wipes:
+        stage = script.index("git add -A", start)
+        assert call in script[start:stage]
+
+    # A failed copy stops that repo's publish rather than shipping without it.
+    assert script.count(f"if ! {call}; then") == 2
+
+    # The same file ships to every repo, so it names arc-kit's form rather than
+    # pointing at "the Security tab", which in a published repo has no form.
+    policy = (REPO_ROOT / "SECURITY.md").read_text(encoding="utf-8")
+    assert "https://github.com/tractorjuice/arc-kit/security/advisories/new" in policy
+    assert "Security tab" not in policy
+
+
 def test_push_extensions_requires_generated_distribution_outputs():
     script = PUSH_EXTENSIONS.read_text(encoding="utf-8")
 

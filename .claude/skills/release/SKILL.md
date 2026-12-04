@@ -119,7 +119,8 @@ git push && git push origin vX.Y.Z
 #     (tractorjuice/arckit-claude, arckit-gemini, arckit-codex, …).
 #     The claude target publishes the full Claude marketplace repo: core at
 #     plugins/arckit, overlays under plugins/... paths, only the marketplace,
-#     README and LICENSE at the root. This also creates or preserves each
+#     README, LICENSE and SECURITY.md at the root. Every published repo gets
+#     a copy of SECURITY.md. This also creates or preserves each
 #     repo's vX.Y.Z tag and GitHub Release. It pushes from temporary clones
 #     that need the git identity and post buffer passed in — see the
 #     "Releasing from a Mac" gotcha:
