@@ -21,7 +21,7 @@ One job per channel, and never the same text in two places. Decided 30 September
 | Discord #show-your-working | ArcKit server (open) | Conversation | Results, adopter chat, help; the private route for adopters who can't post a public GitHub issue | Informal |
 | Medium | medium.com/arckit | Article mirrors | The article, unchanged | Maintainer's voice |
 | YouTube | youtube.com/@**arckitorg** (`@arckit` was taken) | Video guides | Narrated guides and explainers, grouped in playlists. Titles carry "(experimental)" while we test AI narration | Maintainer's voice in descriptions and narration |
-| X | x.com/**arckitorg**, from 4 December 2026. **Not** x.com/arckit, which is an unrelated personal account | Notices | One short post for each release or article: what changed for the reader, then the arckit.org link. Worded for X, not copied from LinkedIn, and under 280 characters (X counts any link as 23) | Maintainer's voice, short |
+| X | x.com/**arckitorg**, from 4 December 2026. **Not** x.com/arckit, which is an unrelated personal account | Notices | One short post for each release or article: what changed for the reader, then the arckit.org link, or for a release with no article its GitHub release notes. Worded for X, not copied from LinkedIn, and under 280 characters (X counts any link as 23) | Maintainer's voice, short |
 
 **Order for each new piece:**
 
@@ -69,6 +69,8 @@ From 30 September the page posts daily: *ArcKit Explained* (`series-arckit-expla
 - *Bring your own template* (`campaign-bring-your-own-template.md`): call for templates on 2 November, reminder on 16 November, then a monthly showcase. Templates come in through the `template-share` issue form.
 - *Now in the Claude plugin directory* (`campaign-directory-launch.md`, article draft in `drafts/`): goes out the day the core plugin is approved, whichever day that is; it takes that day's slot.
 - *A second look* (`campaign-second-look.md`): five silent films on the independent reviewers and the moderator, one a day on the page from 9 to 13 November, and a group post on 9 November. The changes were released in 6.21.0 the same day, so films 2 to 5 say "Now in ArcKit 6.21.0".
+
+**On X from 5 December:** *From the Archive* (`series-x-from-the-archive.md`), one look back at a past release a day, oldest first, from 5 to 24 December. All 20 scheduled in X's scheduler on 4 December, 08:30 UK time.
 
 ## Voice
 
@@ -641,3 +643,13 @@ Published: <https://www.linkedin.com/pulse/allergen-matrix-caterers-record-14-al
 Posted: <https://discord.com/channels/1470672254831689893/1552141762754121738/1577325141824774145>. The link to the arckit.org article and nothing else. The preview card shows the title, description and the restyled hero.
 
 **The hero.** The maintainer restyled the plain hero. The restyling tool added three tick lines beside the headline, and the third read "See what it does not contain". At the maintainer's choice it was changed to "Say what it does not contain" before publishing, because every "does not contain" is said by the person, never found by ArcKit.
+
+### Q60. ArcKit on X, pinned post — X, x.com/arckitorg (maintainer's voice) — posted and pinned 4 December
+
+Posted: <https://x.com/arckitorg/status/2128851887625551878>, and pinned to the profile. The account's first post, so that anyone who opens the profile sees what ArcKit is. It is 274 characters, where X allows 280 and counts the link as 23. The link card shows arckit.org's title, description and image. Checked with the marketing plugin's `brand-review` skill, which led to two changes: the command count came out, because a pinned post stays up for months and the count changes as commands are added; and the bio already says named people check the documents, so the post says what the AI does instead.
+
+> ArcKit gives AI coding assistants commands for architecture work, from requirements to design reviews. The AI drafts each document in your Git repository for your team to check.
+>
+> Free and open source. Works with Claude Code, GitHub Copilot and more.
+>
+> https://arckit.org
