@@ -477,8 +477,8 @@
 <li>Read the specific conditions listed in the review document</li>
 <li>For each condition:
 <ul>
-<li>If explicitly marked as resolved in the review document: resolution is clear</li>
-<li>If addressed in implementation but not documented: document the resolution (e.g., &quot;Addressed in DLD v2.0, Section 4.3&quot;)</li>
+<li>If it has been met, record it where the check can see it: in a Status column of the conditions table (&quot;Resolved in v1.1, Section 8.2&quot;), by ticking the item, or in a line that starts with the condition's ID, further down the review or in a later review in the same folder. <code>/arckit:dld-review</code> checks the HLD review's conditions and marks each one met or not met, and the check reads that</li>
+<li>If addressed in implementation but not documented: document the resolution the same way (e.g., &quot;COND-2: Addressed in DLD v2.0, Section 4.3&quot;)</li>
 <li>If unclear: the health command flags it for manual verification — this is intentional, as unresolved conditions are governance risks</li>
 </ul>
 </li>

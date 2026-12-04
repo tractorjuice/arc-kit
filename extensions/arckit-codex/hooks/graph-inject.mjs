@@ -331,16 +331,21 @@ function documentKey(n) {
   return n.path.replace(/-v[\d.]+\.md$/, '');
 }
 
-// A document is retired when its newest version is: writing v1.1 "Rejected"
-// retires the ADR, and its v1.0 "Proposed" with it.
-function retiredDocuments(nodes) {
+// Each document's newest version, by documentKey.
+function newestVersions(nodes) {
   const newest = new Map();
   for (const n of nodes) {
     const key = documentKey(n);
     const prev = newest.get(key);
     if (!prev || compareVersions(n.version || '0', prev.version || '0') > 0) newest.set(key, n);
   }
-  return new Set([...newest].filter(([, n]) => isRetired(n)).map(([key]) => key));
+  return newest;
+}
+
+// A document is retired when its newest version is: writing v1.1 "Rejected"
+// retires the ADR, and its v1.0 "Proposed" with it.
+function retiredDocuments(nodes) {
+  return new Set([...newestVersions(nodes)].filter(([, n]) => isRetired(n)).map(([key]) => key));
 }
 
 // Version strings compared part by part, so 1.10 is newer than 1.9. The same
@@ -355,26 +360,146 @@ function compareVersions(a, b) {
   return 0;
 }
 
+// A review's verdict is its "**Status**:" line (section 1.1), not any mention
+// of one: the template's Recommendation checklist names every verdict, so a
+// search of the whole review read each one as APPROVED WITH CONDITIONS (#1172).
+// Where the line lists the options, the ticked one is the verdict, and a line
+// still listing them all unticked has none. With no Status line, the first line
+// of a "Final Decision" section is read instead.
+const REVIEW_VERDICTS = [
+  ['APPROVED WITH CONDITIONS', /APPROVED\s+WITH\s+CONDITIONS/i],
+  ['REJECTED', /\bREJECTED\b/i],
+  ['NEEDS RE-REVIEW', /\bRE-?REVIEW\b/i],
+  ['APPROVED', /\bAPPROVED\b/i],
+  ['PENDING', /\bPENDING\b/i],
+];
+
 function extractReviewVerdict(content) {
-  if (/APPROVED\s+WITH\s+CONDITIONS/i.test(content)) return 'APPROVED WITH CONDITIONS';
-  if (/\bREJECTED\b/i.test(content)) return 'REJECTED';
-  if (/\bAPPROVED\b/i.test(content)) return 'APPROVED';
-  if (/\bPENDING\b/i.test(content)) return 'PENDING';
+  const text = content || '';
+  let line = text.match(/^[ \t]*\*\*(?:Overall\s+)?(?:Status|Verdict)(?::\*\*|\*\*[ \t]*:)[ \t]*(.+)$/im)?.[1]
+    ?? text.match(/^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*\n+[ \t]*(.+)$/im)?.[1];
+  if (!line) return null;
+  if (line.includes('|') || /\[\s?\]/.test(line)) {
+    const ticked = line.split('|').filter(o => /\[[xX]\]|✅|☑|☒/.test(o));
+    if (ticked.length !== 1) return null;
+    line = ticked[0];
+  }
+  for (const [verdict, re] of REVIEW_VERDICTS) if (re.test(line)) return verdict;
   return null;
 }
 
-function extractConditions(content) {
-  const m = content.match(/###?\s*(?:\d+\.?\d*\s+)?Conditions\s*\n([\s\S]*?)(?=\n###?\s|\n---|\n##\s|$)/i);
-  if (!m) return [];
-  const out = [];
-  for (const line of m[1].split('\n')) {
-    const t = line.trim();
-    if (/^[-*]\s+/.test(t) || /^\d+\.\s+/.test(t)) {
-      const text = t.replace(/^[-*]\s+/, '').replace(/^\d+\.\s+/, '').trim();
-      if (text) out.push(text);
+// A review's conditions are the items under its "Conditions for Approval"
+// heading ("Conditions" and "Approval Conditions" too), down to the next heading
+// of the same or a higher level or a "---" rule: a table's rows, or a list's
+// items. Items under a "SHOULD ..." or advisory sub-heading, and ADVISORY-nn
+// items, are advice rather than conditions. Each condition is { id, text, met }:
+// id is its COND-1 or BLOCKING-01, if it has one. It is met here when it is
+// ticked ([x] or ✅) or struck through, or, in a table, when a column other than
+// its ID and its wording says it is met or resolved.
+const CONDITIONS_HEADING_RE = /^(#{2,4})[ \t]*(?:[\d.]+[ \t]+)?(?:Approval[ \t]+)?Conditions\b/i;
+const CONDITION_ID_RE = /^(?:\*\*)?\[?([A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+)\]?(?:\*\*)?(?:\s*[:.–—-])?\s*/;
+const CONDITION_WORDS = 'resolved|addressed|completed?|closed|met|satisfied|implemented|mitigated|fixed|done|cleared|discharged';
+const CONDITION_MET_RE = new RegExp(`✅|☑|✔|\\[[xX]\\]|\\b(?:${CONDITION_WORDS})\\b`, 'i');
+const CONDITION_OPEN_RE = new RegExp(
+  `❌|✗|✘|⚠|\\b(?:not|never)\\s+(?:(?:yet|been|fully)\\s+)*(?:${CONDITION_WORDS})\\b`
+  + '|\\b(?:unresolved|unmet|unaddressed|outstanding|contradicted|partial(?:ly)?|pending|open|in\\s+progress|overdue|blocked)\\b',
+  'i');
+
+// True when text says met or resolved and nothing in it says the opposite:
+// "✅ MET" and "Resolved in v1.1" are met; "❌ NOT MET", "partially addressed" aren't.
+function saysMet(text) {
+  return CONDITION_MET_RE.test(text) && !CONDITION_OPEN_RE.test(text);
+}
+
+const stripMarkup = t => t.replace(/\*\*/g, '').replace(/`/g, '').trim();
+
+// The [start, end) line range of the conditions section, or null.
+function conditionsSection(lines) {
+  const start = lines.findIndex(l => CONDITIONS_HEADING_RE.test(l));
+  if (start < 0) return null;
+  const level = lines[start].match(/^#+/)[0].length;
+  let end = start + 1;
+  for (; end < lines.length; end++) {
+    const t = lines[end].trim();
+    const h = t.match(/^(#+)\s/);
+    if ((h && h[1].length <= level) || /^-{3,}$/.test(t)) break;
+  }
+  return [start, end];
+}
+
+// The table rows and list items of lines[from, to), each as
+// { cells, header, text, ticked, subhead }: cells for a table row (header is
+// its table's first row), text for a list item, subhead the last bold
+// sub-heading or heading above it.
+function markdownItems(lines, from, to) {
+  const items = [];
+  let header = null;
+  let subhead = '';
+  for (let i = from; i < to; i++) {
+    const t = lines[i].trim();
+    if (t.startsWith('|')) {
+      const cells = t.replace(/^\||\|$/g, '').split('|').map(c => c.trim());
+      if (!header) { header = cells; continue; }
+      if (cells.every(c => /^:?-*:?$/.test(c))) continue;
+      items.push({ cells, header, subhead });
+      continue;
     }
+    header = null;
+    if (/^#+\s/.test(t) || /^\*\*[^*]+\*\*\s*:?$/.test(t)) { subhead = t; continue; }
+    const m = t.match(/^(?:[-*+]|\d+[.)])\s+(.*)$/);
+    if (!m) continue;
+    const box = m[1].match(/^\[([ xX])\]\s+/);
+    items.push({ text: box ? m[1].slice(box[0].length) : m[1], ticked: box?.[1].toLowerCase() === 'x', subhead });
+  }
+  return items;
+}
+
+function extractConditions(content) {
+  const lines = (content || '').split('\n');
+  const range = conditionsSection(lines);
+  if (!range) return [];
+  const out = [];
+  for (const item of markdownItems(lines, range[0] + 1, range[1])) {
+    if (/\b(?:should|advisor(?:y|ies))\b/i.test(item.subhead)) continue;
+    let id = null, text, met;
+    if (item.cells) {
+      const names = item.header.map(h => stripMarkup(h).toLowerCase());
+      let idCol = names.findIndex(h => h === 'id' || h === 'ref' || h === '#');
+      if (idCol < 0 && CONDITION_ID_RE.test(stripMarkup(item.cells[0] || ''))) idCol = 0;
+      let textCol = names.findIndex(h => /condition|issue|item|requirement|description/.test(h));
+      if (textCol < 0 || textCol === idCol) textCol = idCol === 0 ? 1 : 0;
+      if (idCol >= 0) id = stripMarkup(item.cells[idCol] || '').match(CONDITION_ID_RE)?.[1] || null;
+      text = stripMarkup(item.cells[textCol] || '');
+      met = saysMet(item.cells.filter((_, i) => i !== idCol && i !== textCol).join(' | '));
+    } else {
+      const m = item.text.match(CONDITION_ID_RE);
+      if (m) id = m[1];
+      text = stripMarkup(m ? item.text.slice(m[0].length) : item.text);
+      met = item.ticked || /^~~.*~~$/.test(text) || (/✅|☑|✔/.test(text) && !CONDITION_OPEN_RE.test(text));
+    }
+    if (/^ADVISORY-/i.test(id || '')) continue;
+    if (!text || /^(?:none|n\/a)\.?$/i.test(text) || /^\[.*\]$/.test(text)) continue;
+    out.push({ id, text, met });
   }
   return out;
+}
+
+// The lines outside a review's conditions section that can show one of its
+// conditions, or another review's, is met: table rows and list items, as
+// { lead, rest }. lead is a row's first cell, or the condition ID an item
+// starts with; rest is everything else on the line.
+function conditionEvidence(content) {
+  const lines = (content || '').split('\n');
+  const range = conditionsSection(lines) || [lines.length, lines.length];
+  const items = [...markdownItems(lines, 0, range[0]), ...markdownItems(lines, range[1], lines.length)];
+  return items.map(item => {
+    if (item.cells) return { lead: stripMarkup(item.cells[0] || ''), rest: item.cells.slice(1).join(' | ') };
+    const m = item.text.match(CONDITION_ID_RE);
+    return {
+      lead: m ? m[1] : '',
+      rest: (item.ticked ? '[x] ' : '') + (m ? item.text.slice(m[0].length) : item.text),
+    };
+  });
 }
 
 const EXT_RECOMMEND = [
@@ -1220,25 +1345,41 @@ function formatHealth(graph, prompt, repoRoot) {
       }
     }
 
-    // Rule 3: UNRESOLVED-COND
-    for (const type of ['HLDR', 'DLDR']) {
-      for (const n of (byType[type] || [])) {
-        if (retired(n)) continue;
-        const verdict = extractReviewVerdict(n.content);
-        if (verdict !== 'APPROVED WITH CONDITIONS') continue;
-        const conditions = extractConditions(n.content);
-        const lower = n.content.toLowerCase();
-        const unresolved = conditions.filter(c => !lower.includes(c.toLowerCase()));
-        if (unresolved.length === 0) continue;
-        const condList = unresolved.map(c => `    - ${c}`).join('\n');
-        findings.push({
-          severity: 'HIGH',
-          rule: 'UNRESOLVED-COND',
-          file: rel(n),
-          message: `Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: ${unresolved.length}\n  Conditions:\n${condList}`,
-          action: 'Address conditions and update review document, or schedule follow-up review',
-        });
-      }
+    // Rule 3: UNRESOLVED-COND. Only a review's newest version is checked: a
+    // re-review is the one in force. A condition is resolved when its own row or
+    // item says it is met, or when a line led by its ID says so, further down the
+    // review or in another live review in the same folder, such as the DLD
+    // review's check of the HLD conditions. A review that has an item of its own
+    // with that ID is skipped as a source, since its line is about its own item.
+    // Before #1172 each condition was looked for in the text it came from, so the
+    // rule never fired.
+    const reviews = [...newestVersions(['HLDR', 'DLDR'].flatMap(t => byType[t] || [])).values()]
+      .filter(n => !retired(n))
+      .map(n => ({
+        n,
+        folder: n.path.replace(/[\\/][^\\/]*$/, ''),
+        conditions: extractConditions(n.content),
+        evidence: conditionEvidence(n.content),
+      }));
+    for (const r of reviews) {
+      if (extractReviewVerdict(r.n.content) !== 'APPROVED WITH CONDITIONS') continue;
+      const sources = [r, ...reviews.filter(o => o !== r && o.folder === r.folder)];
+      const unresolved = r.conditions.filter(c => !c.met && !sources.some(src => {
+        if (src !== r && c.id && src.conditions.some(o => o.id === c.id)) return false;
+        return src.evidence.some(line => c.id
+          ? line.lead.toUpperCase() === c.id.toUpperCase() && saysMet(line.rest)
+          : `${line.lead} ${line.rest}`.toLowerCase().includes(c.text.toLowerCase())
+            && saysMet(`${line.lead} ${line.rest}`.toLowerCase().replace(c.text.toLowerCase(), '')));
+      }));
+      if (unresolved.length === 0) continue;
+      const condList = unresolved.map(c => `    - ${c.id ? `${c.id}: ` : ''}${c.text}`).join('\n');
+      findings.push({
+        severity: 'HIGH',
+        rule: 'UNRESOLVED-COND',
+        file: rel(r.n),
+        message: `Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: ${unresolved.length}\n  Conditions:\n${condList}`,
+        action: 'Address conditions and update review document, or schedule follow-up review',
+      });
     }
 
     // Rule 4: ORPHAN-REQ

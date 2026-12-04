@@ -130,18 +130,18 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 #### Rule 3: UNRESOLVED-COND — Unresolved Review Conditions
 
-**Scan**: All `ARC-*-HLDR-*.md` and `ARC-*-DLDR-*.md` files, plus review files in `reviews/` subdirectories
+**Scan**: The newest version of each `ARC-*-HLDR-*.md` and `ARC-*-DLDR-*.md` review, in `vendors/<vendor>/` or a `reviews/` subdirectory. An older version is skipped, because a re-review is the review in force, and so is a retired review.
 
 **Logic**:
 
-1. Check the overall verdict/status in the review document
-2. If verdict is "APPROVED WITH CONDITIONS":
-   a. Extract the list of conditions (typically in a "Conditions" or "Required Changes" section)
-   b. For each condition, search for resolution evidence:
-      - **Keywords indicating closure:** "Resolved", "Addressed", "Completed", "Condition met", "Fixed in v", "Implemented", "Mitigated", "Satisfied"
-      - **Follow-up documentation:** A later review document, ADR, or design document that references and resolves the condition
-      - **Implementation evidence:** If unclear whether resolution exists, flag it as unresolved AND note in output that manual architect verification is needed
-   c. If ANY condition lacks resolution evidence: **flag as HIGH severity**
+1. Read the verdict from the review's `**Status**:` line in section 1.1, not from anywhere in the file: the Recommendation checklist names every verdict in every review. Where the line lists the options, the ticked one is the verdict. With no Status line, read the first line of the Final Decision section.
+2. If the verdict is "APPROVED WITH CONDITIONS":
+   a. Take the conditions from the "Conditions for Approval" section: each row of its table, or each numbered item under "MUST Address ...". Items under "SHOULD Address ..." and `ADVISORY-nn` items are advice, not conditions.
+   b. A condition is resolved when either of these says it is met or resolved:
+      - **Its own row or item.** A column other than its ID and its wording says so (a Status column reading "Resolved in v1.1, section 8.2"), or the item is ticked (`[x]` or ✅) or struck through.
+      - **A line led by its ID**, further down the same review or in another live HLD or DLD review in the same folder, such as the DLD review's check of the HLD conditions. The line is a table row whose first cell is the ID, or a list item that starts with it. It must say met, resolved, addressed, closed, completed, satisfied, implemented, mitigated or fixed. A line that also says not met, unresolved, partially, open, outstanding, pending or contradicted, or carries ❌, doesn't count. A review with an item of its own under the same ID isn't a source, because its line is about its own item.
+   c. The condition's own wording never counts: "Show that retries are implemented" isn't resolved by its own "implemented".
+   d. If ANY condition isn't resolved: **flag as HIGH severity**, listing each by its ID. The architect then confirms whether it was met and records it as above.
 
 **Rationale**: "Approved with conditions" means the design can proceed but specific changes are required. If conditions are never formally resolved, the design may ship with known gaps — creating technical debt or compliance risk.
 
@@ -152,8 +152,8 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
   Verdict: APPROVED WITH CONDITIONS
   Unresolved conditions: {count}
   Conditions:
-    - {condition 1 text}
-    - {condition 2 text}
+    - {ID}: {condition 1 text}
+    - {ID}: {condition 2 text}
   Action: Address conditions and update review document, or schedule follow-up review
 ```
 

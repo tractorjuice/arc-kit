@@ -598,6 +598,149 @@ ${body}
   }
 });
 
+test('graph-inject /arckit:health reports review conditions nothing shows as met (#1172)', () => {
+  // A conditional approval's conditions sit under "Conditions for Approval", as a table of COND-n
+  // rows or the template's numbered [BLOCKING-nn] list. One is met when its own row or item says so,
+  // or when a line led by its ID says so further down the review or in another review in the same
+  // folder, such as the DLD review's check of the HLD conditions. Each vendor's reviews have their
+  // own version numbers, since the scan keys a document by its file name.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-health-conditions-'));
+  const project = join(root, 'projects', '001-fixture');
+  for (const v of ['acme', 'beta', 'gamma', 'delta']) mkdirSync(join(project, 'vendors', v), { recursive: true });
+  const review = (id, verdict, body) => `# Review ${id}
+
+| Field | Value |
+|---|---|
+| **Document ID** | ${id} |
+| **Status** | DRAFT |
+| **Created Date** | 2026-11-01 |
+| **Last Modified** | 2026-11-01 |
+
+## 1. Executive Summary
+
+### 1.1 Overall Assessment
+
+**Status**: ${verdict}
+
+${body}
+`;
+  // The template's checklist names every verdict, so it can't be what decides one.
+  const checklist = `### 1.5 Recommendation
+
+- [ ] **APPROVED**: Proceed to detailed design with no conditions
+- [ ] **APPROVED WITH CONDITIONS**: Proceed after addressing blocking items listed above
+- [ ] **REJECTED**: Significant rework required
+`;
+  const files = {
+    // COND-1 is met in the DLD review beside it; COND-2 isn't and COND-3 is contradicted.
+    'vendors/acme/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', 'APPROVED WITH CONDITIONS', `### 1.4 Conditions for Approval
+
+| ID | Condition | Check at |
+|----|-----------|----------|
+| COND-1 | Define how ledger entries are verified and who may read the ledger. | DLD review |
+| COND-2 | Specify the degraded mode when GOV.UK One Login is unavailable. | DLD review |
+| COND-3 | Show evidence is written under object lock before a claim moves on. | DLD review |
+
+---
+
+${checklist}`),
+    'vendors/acme/ARC-001-DLDR-v1.0.md': review('ARC-001-DLDR-v1.0', 'NEEDS HLD RE-REVIEW', `### 1.2 Conditions for Approval
+
+**MUST Address Before Development**:
+
+1. [BLOCKING-01]: COND-3 is contradicted. Write evidence to object storage before a claim moves on.
+2. [BLOCKING-02]: COND-2 is not addressed. Specify the One Login degraded mode.
+
+### 2.4 HLD Condition Verification
+
+| ID | Condition | Result | Evidence |
+|----|-----------|--------|----------|
+| COND-1 | Define how ledger entries are verified | ✅ MET | An hourly verifier recomputes the chain. Build gaps are carried in BLOCKING-05. |
+| COND-2 | Specify the degraded mode | ❌ NOT MET | No section mentions it; not addressed. Raised as BLOCKING-02. |
+| COND-3 | Show evidence is written under object lock | ❌ CONTRADICTED | The claim moves before the write. |
+`),
+    // Approved outright: the checklist's "APPROVED WITH CONDITIONS" isn't its verdict. Its COND-2 is
+    // another vendor's and settles nothing in acme's folder.
+    'vendors/beta/ARC-001-HLDR-v2.0.md': review('ARC-001-HLDR-v2.0', 'APPROVED (with advisories)', `### 1.4 Conditions for Approval
+
+None.
+
+${checklist}
+## 12. Condition Tracking
+
+| ID | Result |
+|----|--------|
+| COND-2 | ✅ MET |
+`),
+    // The template's list: blocking items are conditions, advisories aren't. BLOCKING-01 names a
+    // closing word in its own text, which isn't evidence; BLOCKING-02 is closed further down.
+    'vendors/gamma/ARC-001-HLDR-v3.0.md': review('ARC-001-HLDR-v3.0', '[ ] APPROVED | [x] APPROVED WITH CONDITIONS | [ ] REJECTED', `### 1.4 Conditions for Approval
+
+**MUST Address Before Detailed Design**:
+
+1. [BLOCKING-01]: Show that retries are implemented for each external dependency
+2. [BLOCKING-02]: Document the failover strategy
+
+**SHOULD Address During Detailed Design**:
+
+1. [ADVISORY-01]: Name an owner for the runbook
+
+${checklist}
+## 12. Condition Tracking
+
+| ID | Resolution |
+|----|------------|
+| BLOCKING-02 | Resolved: failover strategy added in section 7.3 |
+`),
+    // The DLD review beside it has its own BLOCKING-01, so its "Resolved" says nothing about the HLD's.
+    'vendors/gamma/ARC-001-DLDR-v3.0.md': review('ARC-001-DLDR-v3.0', 'APPROVED', `### 1.2 Conditions for Approval
+
+**MUST Address Before Development**:
+
+1. [BLOCKING-01]: Add pass criteria to the test plan
+
+### 11.1 Critical Issues
+
+| ID | Status |
+|----|--------|
+| BLOCKING-01 | Resolved |
+`),
+    // A re-review is the review in force: v4.0's open condition is settled by v4.1's status column.
+    'vendors/delta/ARC-001-HLDR-v4.0.md': review('ARC-001-HLDR-v4.0', 'APPROVED WITH CONDITIONS', `### 1.4 Conditions for Approval
+
+| ID | Condition |
+|----|-----------|
+| COND-1 | Specify the backup schedule. |
+`),
+    'vendors/delta/ARC-001-HLDR-v4.1.md': review('ARC-001-HLDR-v4.1', 'APPROVED WITH CONDITIONS', `### 1.4 Conditions for Approval
+
+| ID | Condition | Status |
+|----|-----------|--------|
+| COND-1 | Specify the backup schedule. | Resolved in v4.1, section 8.2 |
+`),
+  };
+  for (const [name, text] of Object.entries(files)) writeFileSync(join(project, name), text);
+  try {
+    runHook('/arckit:health', root);
+    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const found = parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND');
+    assert.deepEqual(found.map(f => f.file).sort(), [
+      'vendors/acme/ARC-001-HLDR-v1.0.md', 'vendors/gamma/ARC-001-HLDR-v3.0.md',
+    ]);
+    const acme = found.find(f => f.file.includes('acme')).message;
+    assert.match(acme, /Unresolved conditions: 2\n/);
+    assert.match(acme, /- COND-2: Specify the degraded mode when GOV\.UK One Login is unavailable\./);
+    assert.match(acme, /- COND-3: /);
+    assert.doesNotMatch(acme, /COND-1/);
+    const gamma = found.find(f => f.file.includes('gamma')).message;
+    assert.match(gamma, /Unresolved conditions: 1\n/);
+    assert.match(gamma, /- BLOCKING-01: Show that retries are implemented/);
+    assert.doesNotMatch(gamma, /BLOCKING-02|ADVISORY-01/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('graph-inject responds to /arckit:analyze', async () => {
   // Build a richer fixture that has everything analyze cares about:
   // global PRIN, vendor with reviews, RISK doc, REQ.
