@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **A repository can set its own Document Control options** (#1091). `.arckit/config.json` accepts `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme`. A non-empty string there overrides the user-level plugin option. The Project Context hook reports the resolved values, and Document Control rendering uses them. A `pluginConfigs` block in the repository's `.claude/settings.json` is still ignored.
+
 ### Changed
 
 - **ArcKit has an X account, [x.com/arckitorg](https://x.com/arckitorg).** An X icon now sits beside the GitHub, Discord and LinkedIn icons at the top of every arckit.org page, and the README links the account. It will carry a short notice of each release and article, with the arckit.org link.

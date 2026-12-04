@@ -197,13 +197,34 @@ Do not put shared API keys into `managed-mcp.json`. That file is readable by
 users on the machine. Use per-user environment variables, OAuth, a
 `headersHelper`, or ArcKit's sensitive plugin user-config fields.
 
-**Set ArcKit options at user or managed scope, not in the repo.** As of Claude
-Code v2.1.207, plugin option values (`pluginConfigs`) are read only from user
-settings, `--settings`, and managed settings — a `pluginConfigs` block committed
-to a repository's `.claude/settings.json` is ignored. Push `organisation_name`,
-`default_classification`, `governance_framework`, and `classification_scheme`
-through managed settings so every repository inherits the same Document Control
-defaults without a per-repo file to drift.
+**Set the default at user or managed scope.** As of Claude Code v2.1.207,
+plugin option values (`pluginConfigs`) are read only from user settings,
+`--settings`, and managed settings. A `pluginConfigs` block in a repository's
+`.claude/settings.json` is ignored. For one organisation on a machine, set
+`organisation_name`, `default_classification`, `governance_framework`, and
+`classification_scheme` in user or managed settings so every repository starts
+from the same Document Control defaults.
+
+**Override those four options per repository** in `.arckit/config.json`, next
+to `projects/`. A non-empty string there takes precedence over the user-level
+plugin option. The Project Context hook reports the resolved values to each
+`/arckit:` command, and Document Control rendering uses them. This is how one
+machine serves more than one organisation.
+
+```json
+{
+  "organisation_name": "Acme Ltd",
+  "default_classification": "OFFICIAL",
+  "governance_framework": "Generic",
+  "classification_scheme": "UK"
+}
+```
+
+Leave out any key the repository should inherit. `okfFrontmatter` may sit in
+the same file. Do not put `GOOGLE_API_KEY`, `DATA_COMMONS_API_KEY`, or
+`desktop_notifications` here: API keys stay in the user's plugin
+configuration, and desktop notifications are per user. A missing file, or a
+file that is not a JSON object, leaves the user-level options in place.
 
 ### 5. Set the security and network baseline
 

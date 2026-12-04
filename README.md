@@ -161,7 +161,7 @@ Claude Code also reads `autoUpdate` from the marketplace's entry in a settings f
 }
 ```
 
-For a managed rollout across an organisation, see the [enterprise scale guide](docs/guides/enterprise-scale.md).
+For a managed rollout across an organisation, see the [enterprise scale guide](docs/guides/enterprise-scale.md). That guide also covers setting `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme` per repository in `.arckit/config.json`, which overrides the user-level plugin option.
 
 To update by hand at any time, run `claude plugin update arckit@arckit-claude`, then `/reload-plugins`. To stay on one release, add the marketplace at its tag: `/plugin marketplace add tractorjuice/arckit-claude#vX.Y.Z`.
 

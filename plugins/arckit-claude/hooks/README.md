@@ -6,7 +6,7 @@ For which rules the hooks enforce in code, which rules are only asked of the mod
 
 ## Project Context and External Document Watches
 
-`project-context-builder.mjs` supplies the project inventory to the UserPromptSubmit, SubagentStart and PostCompact hooks. The inventory marks discovered paths and names as data, strips control characters and backticks, and encloses the inventory in a text block. `external-context-watch.mjs` does the same for changed document paths, and `arckit-session.mjs` strips the same characters from the project and file names in its SessionStart notice.
+`project-context-builder.mjs` supplies the project inventory to the UserPromptSubmit, SubagentStart and PostCompact hooks. The inventory marks discovered paths and names as data, strips control characters and backticks, and encloses the inventory in a text block. It also lists the resolved Document Control options from `repo-config.mjs`: `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme`. A non-empty string in `.arckit/config.json` overrides the user-level value Claude Code exports as `CLAUDE_PLUGIN_OPTION_<KEY>`. A missing or invalid config file leaves the user-level value in place. API keys and `desktop_notifications` are not read from the file. `external-context-watch.mjs` does the same for changed document paths, and `arckit-session.mjs` strips the same characters from the project and file names in its SessionStart notice.
 
 The shared external directory walker follows a project's `external/` folder when that folder is itself a symbolic link, but no links inside it. It visits directories at most 16 levels deep and scans at most 2,000 entries per external root. These limits also apply to the FileChanged hook's watched directories. Deeper or later entries are omitted from the inventory and watch list.
 
@@ -93,7 +93,7 @@ When a stamp is actually written, the hook emits `hookSpecificOutput.updatedTool
 Enable source stamping with either:
 
 - `ARCKIT_OKF_FRONTMATTER=1`
-- `.arckit/config.json` containing `{ "okfFrontmatter": true }`
+- `.arckit/config.json` containing `{ "okfFrontmatter": true }` (read by `repo-config.mjs`, the same reader the project context uses for Document Control options)
 
 When enabled, the hook merges `type`, `title`, `description`, `resource`, `tags`, `timestamp`, and `arckit` metadata into `ARC-NNN-*-vN.N.md` files after writes. Existing frontmatter keys are preserved, malformed frontmatter fails closed, and repeated hook runs do not rewrite an unchanged file.
 

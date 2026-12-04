@@ -150,6 +150,21 @@ Automation hooks run automatically to provide context and enforce standards. See
 | FileChanged | external-context-watch | Refresh context when an `external/` document changes |
 | PostCompact | postcompact-rehydrate | Re-inject project context after compaction |
 
+## Repository options
+
+`.arckit/config.json` can set this repository's Document Control options. A non-empty string overrides the user-level plugin option of the same name. The Project Context hook reports the resolved values to each command, and Document Control rendering uses them.
+
+```json
+{
+  "organisation_name": "Acme Ltd",
+  "default_classification": "OFFICIAL",
+  "governance_framework": "Generic",
+  "classification_scheme": "UK"
+}
+```
+
+`okfFrontmatter` stays in the same file. API keys and `desktop_notifications` are user-level only and are not read from this file. Claude Code still ignores a `pluginConfigs` block in the repository's `.claude/settings.json`. See the [enterprise scale guide](docs/guides/enterprise-scale.md).
+
 ## OKF Interoperability
 
 - `/arckit:export-okf` exports ArcKit `ARC-*.md` artifacts as copied Markdown with OKF-compatible frontmatter.
