@@ -71,7 +71,9 @@ This document captures the review of the Detailed Design (DLD) for [PROJECT_NAME
 
 ### 2.4 HLD Condition Verification
 
-One row for each condition in the HLD review's Conditions for Approval, under the ID the HLD review gives it. Result starts ✅ MET, ❌ NOT MET or ❌ CONTRADICTED. `/arckit:health` reads this table to tell which HLD conditions are still open.
+One row for each condition in the HLD review's Conditions for Approval, under the ID the HLD review gives it. Result starts ✅ MET, ❌ NOT MET or ❌ CONTRADICTED. `/arckit:health` reads this table to tell which HLD conditions are still open, but only for the HLD review named below: a re-review numbers its conditions afresh.
+
+**HLD review checked**: [Document ID of the HLD review, e.g. ARC-001-HLDR-v1.0]
 
 | ID | Condition | Result | Evidence |
 |----|-----------|--------|----------|
