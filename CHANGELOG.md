@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The Paperclip plugin is built on Paperclip's current plugin SDK, 2026.1202.0**, up from 2026.416.0, and so needs Node.js 24.11 or later to build. It also tells Paperclip when it has nothing running, so Paperclip can let its server sleep while ArcKit is enabled. Before, an enabled ArcKit kept the server awake.
+
+### Fixed
+
+- **The Paperclip install steps now include connecting ArcKit for your agents.** From Paperclip 2026.1202.0, released on 2 December 2026, installing a plugin gives no agent its tools. An agent reaches them only through a connection installed for it or for the whole company, and is otherwise refused with `deny_connection_not_installed`. Paperclip lists ArcKit's tools as a connector named ArcKit, which needs no sign-in. The plugin's README and the getting-started page now say to connect it and choose which agents can use it on its Permissions tab. Installs that existed before the upgrade were connected for the whole company by Paperclip and keep their tools.
+- **The Paperclip plugin's description gives the right number of commands.** It said 116, and the plugin has 194. It now takes the number from the command list.
+
 ## [6.26.2] — 2026-12-05
 
 ### Changed
