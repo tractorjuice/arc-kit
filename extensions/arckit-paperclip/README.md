@@ -31,7 +31,9 @@ npm run build
 paperclipai plugin install .
 ```
 
-To update, run `git pull` and `npm run build` in the same folder.
+To update, run `git pull`, `npm install` and `npm run build` in the same
+folder. Paperclip notices the rebuilt files and restarts the plugin, so you
+don't need to install it again.
 
 ## Give your agents the tools
 
@@ -40,7 +42,8 @@ Installing the plugin doesn't give any agent its tools. From Paperclip
 installed for that agent or for the whole company. Paperclip lists ArcKit's
 tools as a connector named ArcKit, which needs no sign-in:
 
-1. In Paperclip, open the ArcKit connector and select **Connect**.
+1. In Paperclip's sidebar, open **Plugins**, find the ArcKit connector and
+   select **Connect**.
 2. On its **Permissions** tab, under "Which agents can use this connection?",
    choose **Any agent**, or **Just agents I pick** and select the agents.
 
@@ -121,8 +124,9 @@ arckit-check
 
 ## Updating
 
-This standalone repository is synced from `arc-kit` releases. Pull the latest
-commit from this repository, or regenerate a project with the latest ArcKit CLI.
+This standalone repository is synced from `arc-kit` releases. To update the
+plugin, run `git pull`, `npm install` and `npm run build` in your clone.
+To refresh a project's templates, regenerate it with the latest ArcKit CLI.
 
 ## Documentation
 

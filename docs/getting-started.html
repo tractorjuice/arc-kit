@@ -720,13 +720,13 @@ cd arckit-paperclip
 npm install
 npm run build
 paperclipai plugin install .</code></pre></div>
-                    <div class="app-install-note">Paperclip doesn't build plugins itself, so run <code>npm run build</code> before installing. To update, run <code>git pull</code> and <code>npm run build</code> in the same folder.</div>
+                    <div class="app-install-note">Paperclip doesn't build plugins itself, so run <code>npm run build</code> before installing. To update, run <code>git pull</code>, <code>npm install</code> and <code>npm run build</code> in the same folder. Paperclip notices the rebuilt files and restarts the plugin, so you don't need to install it again.</div>
                 </div>
 
                 <div class="app-step">
                     <span class="app-step__number">3</span>
                     <h2 class="govuk-heading-m app-step__title">Give Your Agents the Tools</h2>
-                    <p class="govuk-body">Installing the plugin doesn't give any agent its tools. From Paperclip 2026.1202.0, an agent reaches a plugin's tools only through a connection installed for that agent or for the whole company. Paperclip lists ArcKit's tools as a connector named ArcKit, which needs no sign-in. Open it and select <strong>Connect</strong>, then on its <strong>Permissions</strong> tab, under "Which agents can use this connection?", choose <strong>Any agent</strong>, or <strong>Just agents I pick</strong> and select the agents.</p>
+                    <p class="govuk-body">Installing the plugin doesn't give any agent its tools. From Paperclip 2026.1202.0, an agent reaches a plugin's tools only through a connection installed for that agent or for the whole company. Paperclip lists ArcKit's tools as a connector named ArcKit, which needs no sign-in. In Paperclip's sidebar, open <strong>Plugins</strong>, find the ArcKit connector and select <strong>Connect</strong>. Then, on its <strong>Permissions</strong> tab, under "Which agents can use this connection?", choose <strong>Any agent</strong>, or <strong>Just agents I pick</strong> and select the agents.</p>
                     <div class="app-install-note">Until then, an agent that calls an ArcKit tool is refused with <code>deny_connection_not_installed</code>. If ArcKit was already installed when you upgraded Paperclip to 2026.1202.0, Paperclip connected it for the whole company during the upgrade, so its agents keep their tools.</div>
                 </div>
 

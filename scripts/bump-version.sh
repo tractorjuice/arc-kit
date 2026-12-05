@@ -283,6 +283,15 @@ if [[ -f extensions/arckit-paperclip/package.json ]]; then
   update_file "extensions/arckit-paperclip/package.json" ".version"
 fi
 
+# The lock carries the package's version twice (top level and the root entry
+# under "packages"). Nothing updated it, so it said 4.20.2 until 6.26.2.
+if [[ -f extensions/arckit-paperclip/package-lock.json ]]; then
+  jq --arg v "$NEW_VERSION" '.version = $v | .packages[""].version = $v' \
+    extensions/arckit-paperclip/package-lock.json > extensions/arckit-paperclip/package-lock.json.tmp
+  mv extensions/arckit-paperclip/package-lock.json.tmp extensions/arckit-paperclip/package-lock.json
+  update_file "extensions/arckit-paperclip/package-lock.json" ".version"
+fi
+
 # ── Summary ─────────────────────────────────────────────────────────────────
 
 echo ""
