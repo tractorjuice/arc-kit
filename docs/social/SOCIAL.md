@@ -653,3 +653,15 @@ Posted: <https://x.com/arckitorg/status/2128851887625551878>, and pinned to the 
 > Free and open source. Works with Claude Code, GitHub Copilot and more.
 >
 > https://arckit.org
+
+### Q61. ArcKit 6.26.2 — X, x.com/arckitorg (maintainer's voice) — posted 5 December, redone the same day
+
+Posted: <https://x.com/arckitorg/status/2129222034710548628>. The first release notice on X. 6.26.2 has no article, so it links to the GitHub release notes, as RELEASING.md → Post it now says. It is 274 characters, where X allows 280 and counts the link as 23.
+
+This is the second version. The first, posted at 14:26, didn't say why the Antigravity icon changed, and the link card showed only the generated line "Ship a square plugin icon that reads on dark themes". The maintainer asked for it to be redone. The new post went up first and the first was deleted. The release notes now open with a plain summary that gives the reason, but X keeps the card it first fetched, so the card still shows the old notes. X offered Edit on the first post, which would have kept its address; next time, edit rather than delete and repost.
+
+Both versions were checked with the marketing plugin's `brand-review` skill. For the first, it named ADRs as the only documents that can be rejected, said ArcKit has a policy rather than that every repository holds one, and wrote the version as "v6.26.2". For the second, "Google's marketplace", which could mean any of Google's marketplaces, became "its marketplace".
+
+> ArcKit v6.26.2: /arckit:health reports design-review conditions that haven't been met and skips superseded documents. The Antigravity plugin's icon is now square, as its marketplace asks, and reads on dark themes. ArcKit also has a security policy.
+>
+> https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.2
