@@ -653,3 +653,11 @@ Posted: <https://x.com/arckitorg/status/2128851887625551878>, and pinned to the 
 > Free and open source. Works with Claude Code, GitHub Copilot and more.
 >
 > https://arckit.org
+
+### Q61. ArcKit 6.26.2 — X, x.com/arckitorg (maintainer's voice) — posted 5 December
+
+Posted: <https://x.com/arckitorg/status/2129220976227303595>. The first release notice on X. 6.26.2 has no article, so it links to the GitHub release notes, as RELEASING.md → Post it now says; the link card shows the release. It is 270 characters, where X allows 280 and counts the link as 23. Checked with the marketing plugin's `brand-review` skill, which led to three changes: "rejected" now names ADRs, the only documents that can be rejected; the security line says ArcKit has a policy rather than that every repository holds one, since the test repositories don't; and the version is written "v6.26.2", as in *From the Archive*.
+
+> ArcKit v6.26.2: /arckit:health now reports design-review conditions that haven't been met, and no longer flags superseded or archived documents or rejected ADRs. ArcKit also has a security policy now, so you can report a vulnerability privately.
+>
+> https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.2
