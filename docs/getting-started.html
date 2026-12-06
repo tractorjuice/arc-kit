@@ -708,7 +708,7 @@ kimi</code></pre></div>
                 <div class="app-step">
                     <span class="app-step__number">1</span>
                     <h2 class="govuk-heading-m app-step__title">Install Paperclip</h2>
-                    <p class="govuk-body">Install and start <a href="https://paperclip.ing" class="govuk-link">Paperclip</a>. Its <code>paperclipai</code> command must be on your PATH, and the Paperclip server must be running when you install a plugin.</p>
+                    <p class="govuk-body">Install and start <a href="https://paperclip.ing" class="govuk-link">Paperclip</a>. Its <code>paperclipai</code> command must be on your PATH, and the Paperclip server must be running when you install a plugin. Building the ArcKit plugin needs Node.js 24.11 or later.</p>
                 </div>
 
                 <div class="app-step">
@@ -720,11 +720,18 @@ cd arckit-paperclip
 npm install
 npm run build
 paperclipai plugin install .</code></pre></div>
-                    <div class="app-install-note">Paperclip doesn't build plugins itself, so run <code>npm run build</code> before installing. To update, run <code>git pull</code> and <code>npm run build</code> in the same folder.</div>
+                    <div class="app-install-note">Paperclip doesn't build plugins itself, so run <code>npm run build</code> before installing. To update, run <code>git pull</code>, <code>npm install</code> and <code>npm run build</code> in the same folder. Paperclip notices the rebuilt files and restarts the plugin, so you don't need to install it again.</div>
                 </div>
 
                 <div class="app-step">
                     <span class="app-step__number">3</span>
+                    <h2 class="govuk-heading-m app-step__title">Give Your Agents the Tools</h2>
+                    <p class="govuk-body">Installing the plugin doesn't give any agent its tools. From Paperclip 2026.1202.0, an agent reaches a plugin's tools only through a connection installed for that agent or for the whole company. Paperclip lists ArcKit's tools as a connector named ArcKit, which needs no sign-in. In Paperclip's sidebar, open <strong>Plugins</strong>, find the ArcKit connector and select <strong>Connect</strong>. Then, on its <strong>Permissions</strong> tab, under "Which agents can use this connection?", choose <strong>Any agent</strong>, or <strong>Just agents I pick</strong> and select the agents.</p>
+                    <div class="app-install-note">Until then, an agent that calls an ArcKit tool is refused with <code>deny_connection_not_installed</code>. If ArcKit was already installed when you upgraded Paperclip to 2026.1202.0, Paperclip connected it for the whole company during the upgrade, so its agents keep their tools.</div>
+                </div>
+
+                <div class="app-step">
+                    <span class="app-step__number">4</span>
                     <h2 class="govuk-heading-m app-step__title">Set Up Your Project</h2>
                     <p class="govuk-body">ArcKit's tools read templates from your project's <code>.arckit/</code> folder, so scaffold it once with the ArcKit CLI:</p>
                     <div class="app-code-block"><pre><code>pip install git+https://github.com/tractorjuice/arc-kit.git
@@ -733,7 +740,7 @@ arckit init my-project --ai kimi</code></pre></div>
                 </div>
 
                 <div class="app-step">
-                    <span class="app-step__number">4</span>
+                    <span class="app-step__number">5</span>
                     <h2 class="govuk-heading-m app-step__title">Get Oriented</h2>
                     <p class="govuk-body">Each ArcKit command is a Paperclip tool named <code>arckit-&lt;command&gt;</code>, such as <code>arckit-requirements</code>. List them with:</p>
                     <div class="app-code-block">paperclipai plugin tools</div>
