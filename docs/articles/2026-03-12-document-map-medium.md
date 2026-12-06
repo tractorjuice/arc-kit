@@ -16,7 +16,7 @@ We built the Document Map to make those relationships visible.
 
 ## What it looks like
 
-[SCREENSHOT PLACEHOLDER — Full Document Map view showing nodes grouped by category bands, with colored edges connecting related documents across categories]
+![The Document Map in category layout: 31 documents from the fuel prices test project in coloured bands for Discovery, Planning, Architecture, Governance and Compliance, joined by 170 coloured lines](2026-03-12-document-map-view.png)
 
 The Document Map is an interactive SVG dashboard built into ArcKit Pages. Every architecture artifact in your project becomes a node. Every cross-reference between documents becomes an edge.
 
@@ -39,6 +39,8 @@ Dashed borders make governance gaps impossible to ignore.
 ## Timeline view
 
 The default layout groups documents by category. But we added a second mode: timeline.
+
+![The Document Map in timeline layout: the same documents placed in weekly columns from January to March by the date each was created](2026-03-12-document-map-timeline.png)
 
 Toggle to the timeline view and documents reposition along a date axis based on when they were created. The system auto-detects the right granularity for your project — weekly buckets for projects under 90 days, monthly for projects up to 18 months, quarterly for longer programmes.
 
