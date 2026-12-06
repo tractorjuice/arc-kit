@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The `/arckit:pages` guide explains the Document Map.** It had no word on it. A new section says what a line means (one document mentions another by its document ID), what pointing at a document shows, what the Category and Timeline layouts and the Project filter do, what each border colour means, and why a global document such as the principles can show as an orphan.
+
 ## [6.26.2] — 2026-12-05
 
 ### Changed

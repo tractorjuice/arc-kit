@@ -515,6 +515,10 @@ when that overlay is installed.</p>
 <td>Governance overview with KPI cards, charts, and coverage metrics (default landing page)</td>
 </tr>
 <tr>
+<td>Document Map</td>
+<td>Every document as a box and every cross-reference as a line, by category or by week (see <a href="#document-map">Document Map</a>)</td>
+</tr>
+<tr>
 <td>Sidebar Navigation</td>
 <td>Collapsible tree of all projects and documents</td>
 </tr>
@@ -797,6 +801,42 @@ graph TD
 <li>SOBC (Business Case), PLAN (Project Plan), DATA (Data Model)</li>
 </ul>
 <p>A project with 4 of 6 types = 67% coverage.</p>
+<hr />
+<h2 id="document-map">Document Map</h2>
+<p>Open <strong>Document Map</strong> in the site's header (<code>#dependency-map</code>) to see every ArcKit document as a box and every cross-reference as a line. A line means one document mentions another by its document ID, such as <code>ARC-001-REQ</code>, anywhere in its text.</p>
+<ul>
+<li><strong>Point at a document</strong> to light up its links and fade the rest. A tooltip gives its title, type, project and status, and says if it's stale or a draft.</li>
+<li><strong>A document with no links</strong> lights nothing up: it mentions no other document, and no document in its own project mentions it.</li>
+<li><strong>Category</strong>, the default layout, puts the documents in bands: Discovery, Planning, Architecture, Governance, Compliance and the rest.</li>
+<li><strong>Timeline</strong> puts them in weekly columns by created date, with a No Date column for any without one. The button appears only when at least one document has a created date, and the site remembers which layout you chose.</li>
+<li><strong>Project</strong> narrows the map to one project.</li>
+<li><strong>Click any document</strong> to open it.</li>
+</ul>
+<p>Borders show each document's health:</p>
+<table>
+<thead>
+<tr>
+<th>Border</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Solid red</td>
+<td>Stale: not modified for 90 days or more</td>
+</tr>
+<tr>
+<td>Dashed orange</td>
+<td>Draft: its status is DRAFT</td>
+</tr>
+<tr>
+<td>Short dashes, in the box's own colour</td>
+<td>Orphan: no links, as described above</td>
+</tr>
+</tbody>
+</table>
+<p>A draft's dashed orange border hides the other two, so a stale draft looks like any other draft. Point at it and the tooltip says it's stale.</p>
+<p>Only links within a project count, so a global document such as the architecture principles can show as an orphan even when every project mentions it.</p>
 <hr />
 <h2 id="url-routing">URL Routing</h2>
 <p>Documents use hash-based routing:</p>
