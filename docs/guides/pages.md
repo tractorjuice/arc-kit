@@ -62,6 +62,7 @@ when that overlay is installed.
 | Feature | Description |
 |---------|-------------|
 | Dashboard | Governance overview with KPI cards, charts, and coverage metrics (default landing page) |
+| Document Map | Every document as a box and every cross-reference as a line, by category or by week (see [Document Map](#document-map)) |
 | Sidebar Navigation | Collapsible tree of all projects and documents |
 | Markdown Rendering | Full GitHub-flavored markdown support |
 | Mermaid Diagrams | Auto-rendered diagram visualizations |
@@ -207,6 +208,31 @@ Coverage measures how many of the 6 core artifact types each project has:
 - SOBC (Business Case), PLAN (Project Plan), DATA (Data Model)
 
 A project with 4 of 6 types = 67% coverage.
+
+---
+
+## Document Map
+
+Open **Document Map** in the site's header (`#dependency-map`) to see every ArcKit document as a box and every cross-reference as a line. A line means one document mentions another by its document ID, such as `ARC-001-REQ`, anywhere in its text.
+
+- **Point at a document** to light up its links and fade the rest. A tooltip gives its title, type, project and status, and says if it's stale or a draft.
+- **A document with no links** lights nothing up: it mentions no other document, and no document in its own project mentions it.
+- **Category**, the default layout, puts the documents in bands: Discovery, Planning, Architecture, Governance, Compliance and the rest.
+- **Timeline** puts them in weekly columns by created date, with a No Date column for any without one. The button appears only when at least one document has a created date, and the site remembers which layout you chose.
+- **Project** narrows the map to one project.
+- **Click any document** to open it.
+
+Borders show each document's health:
+
+| Border | Meaning |
+|--------|---------|
+| Solid red | Stale: not modified for 90 days or more |
+| Dashed orange | Draft: its status is DRAFT |
+| Short dashes, in the box's own colour | Orphan: no links, as described above |
+
+A draft's dashed orange border hides the other two, so a stale draft looks like any other draft. Point at it and the tooltip says it's stale.
+
+Only links within a project count, so a global document such as the architecture principles can show as an orphan even when every project mentions it.
 
 ---
 
