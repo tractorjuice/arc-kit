@@ -76,7 +76,7 @@ For the policy reader who wants the complete inventory in one place, here is the
 
 **Procurement.** `uae-procurement` (Federal Decree-Law 11/2023 procurement strategy).
 
-Twelve commands in total. Every one is anchored on a published federal instrument or, in the case of the autonomy tier, on the operational pattern federal entities have already converged on. All ship as a community-contributed overlay (officially-maintained baseline stays at 68; community-contributed overlays grow from 21 to 33), and all are available today via marketplace install or `pip install arckit-cli`. The overlay is solo-maintained while a UAE domain co-maintainer is being recruited; once one joins, the overlay becomes a candidate for official-tier promotion.
+Twelve commands in total. Every one is anchored on a published federal instrument or, in the case of the autonomy tier, on the operational pattern federal entities have already converged on. All ship as a community-contributed overlay (officially-maintained baseline stays at 68; community-contributed overlays grow from 21 to 33), and all are available today via marketplace install or `pip install git+https://github.com/tractorjuice/arc-kit.git`. The overlay is solo-maintained while a UAE domain co-maintainer is being recruited; once one joins, the overlay becomes a candidate for official-tier promotion.
 
 ## A Document Control Header That Speaks the Federal Language
 
