@@ -11,6 +11,12 @@ const plugin = definePlugin({
   async onHealth() {
     return { status: "ok", message: "ArcKit plugin ready" };
   },
+  // Every ArcKit tool finishes its work inside the call and leaves no timer,
+  // socket or process running, so nothing is left once calls have finished.
+  // Without this hook Paperclip can't let the server sleep while ArcKit is on.
+  async onIdleDrain() {
+    return "none";
+  },
 });
 
 export default plugin;

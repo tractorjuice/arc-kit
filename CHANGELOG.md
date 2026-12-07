@@ -9,7 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The Paperclip plugin is built on Paperclip's current plugin SDK, 2026.1202.0**, up from 2026.416.0, and so needs Node.js 24.11 or later to build. It also tells Paperclip when it has nothing running, so Paperclip can let its server sleep while ArcKit is enabled. Before, an enabled ArcKit kept the server awake.
 - **The `/arckit:pages` guide explains the Document Map.** It had no word on it. A new section says what a line means (one document mentions another by its document ID), what pointing at a document shows, what the Category and Timeline layouts and the Project filter do, what each border colour means, and why a global document such as the principles can show as an orphan.
+
+### Fixed
+
+- **The Paperclip install steps now include connecting ArcKit for your agents.** From Paperclip 2026.1202.0, released on 2 December 2026, installing a plugin gives no agent its tools. An agent reaches them only through a connection installed for it or for the whole company, and is otherwise refused with `deny_connection_not_installed`. Paperclip lists ArcKit's tools as a connector named ArcKit, which needs no sign-in. The plugin's README and the getting-started page now say to find it under Plugins in Paperclip's sidebar, connect it and choose which agents can use it on its Permissions tab. Installs that existed before the upgrade were connected for the whole company by Paperclip and keep their tools.
+- **Updating the Paperclip plugin includes `npm install`.** The update steps said to run `git pull` and `npm run build`, which keeps the packages already installed. With the plugin now on a newer SDK, that build fails. They now say `git pull`, `npm install` and `npm run build`, and that Paperclip restarts the plugin on the rebuilt files.
+- **The release script updates the Paperclip plugin's lock file version.** `bump-version.sh` changed `package.json` but not `package-lock.json`, which still said 4.20.2.
+- **The Paperclip plugin's description gives the right number of commands.** It said 116, and the plugin has 194. It now takes the number from the command list.
 
 ## [6.26.2] — 2026-12-05
 
