@@ -45,9 +45,10 @@ for (const templatePath of TEMPLATES) {
     assert.deepEqual(parseHash('projects/001-x/ARC-001-REQ-v1.0.md'),
       { doc: 'projects/001-x/ARC-001-REQ-v1.0.md', section: '' });
     assert.deepEqual(parseHash('README.md'), { doc: 'README.md', section: '' });
-    // The roles index writes its links percent-encoded.
+    // The roles index used to write its links percent-encoded. They open as
+    // the plain path, which every host serves.
     assert.deepEqual(parseHash('docs%2Fguides%2Froles%2Fenterprise-architect.md'),
-      { doc: 'docs%2Fguides%2Froles%2Fenterprise-architect.md', section: '' });
+      { doc: 'docs/guides/roles/enterprise-architect.md', section: '' });
   });
 
   test(`${templatePath}: a document link can name one of its sections`, () => {

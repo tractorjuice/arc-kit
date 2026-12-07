@@ -1982,7 +1982,9 @@
             const doc = at < 0 ? hash : hash.slice(0, at);
             const section = at < 0 ? '' : hash.slice(at + 1);
             if (!doc.includes('/') && !doc.includes('.') && !doc.includes('%2F')) return { section: doc };
-            return { doc, section };
+            // Older role guide links encode the slashes. No file name holds a
+            // slash, so "%2F" is always one: open the path every host serves.
+            return { doc: doc.replace(/%2F/gi, '/'), section };
         }
 
         function scrollToSection(id) {
@@ -2011,32 +2013,62 @@
         // stopped it climbing out: "#../../../owner/repo/main/x.md" made the
         // raw-file fallback fetch Markdown from any public repository and show
         // it as one of this project's documents. A repository path has no
-        // "..", "." or empty step, no host, scheme or query, and no backslash,
-        // as written and once percent-decoded: GitHub's raw server turns "%2F"
-        // into "/" before it follows "..".
+        // "..", "." or empty step, no backslash, no scheme at its start, and no
+        // query or fragment. Servers decode before they follow "..", GitHub's
+        // raw server turning "%2F" into "/", so the path is checked as written
+        // and in every form that decoding it again and again gives.
+        function decodedForms(path) {
+            const forms = [path];
+            for (let i = 0; i < 8; i++) {
+                const last = forms[forms.length - 1];
+                // Decode only ASCII bytes: nothing else can spell "..", "/" or
+                // "\", and a lone "%" in a file name stays as it is.
+                const next = last.replace(/%([0-7][0-9a-f])/gi, (m, hex) => String.fromCharCode(parseInt(hex, 16)));
+                if (next === last) return forms;
+                forms.push(next);
+            }
+            return null;
+        }
+
         function isRepoPath(path) {
-            if (typeof path !== 'string' || !path) return false;
-            let decoded;
-            try { decoded = decodeURIComponent(path); } catch (e) { return false; }
-            return [path, decoded].every(p =>
-                !/[\\:?#]/.test(p) &&
+            if (typeof path !== 'string' || !path || /[?#]/.test(path)) return false;
+            const forms = decodedForms(path);
+            return !!forms && forms.every(p =>
+                !p.includes('\\') &&
+                !/^[a-z][a-z0-9+.-]*:/i.test(p) &&
                 p.split('/').every(step => step !== '' && step !== '.' && step !== '..'));
         }
 
         // The folders manifest.json lists documents from. The site opens no
-        // other file, so a link can't show another site's pages as this one's.
-        // The folder is checked on the decoded path, because links written
-        // before this release encode the slashes in role guide paths.
+        // other file. The folder is checked on the decoded path.
         const DOCUMENT_FOLDERS = ['projects/', 'docs/', '.arckit/guides-custom/'];
 
         function isDocumentPath(path) {
             if (!isRepoPath(path)) return false;
-            const decoded = decodeURIComponent(path);
+            const decoded = decodedForms(path).pop();
             return DOCUMENT_FOLDERS.some(folder => decoded.startsWith(folder));
         }
 
+        // The path every page of this site sits under. A GitHub Pages project
+        // site sits under /<repo>/ on <owner>.github.io, beside the owner's
+        // other sites; any other host gives the site its whole origin. An
+        // owner's own site published with the whole repository looks like a
+        // project site named "docs", so it uses the raw-file fallback.
+        function siteRoot() {
+            if (!/\.github\.io$/i.test(location.hostname)) return '/';
+            // A page at the top of <owner>.github.io is the owner's own site.
+            if (/^\/([^/]*\.html?)?$/i.test(location.pathname)) return '/';
+            return `/${location.pathname.split('/')[1]}/`;
+        }
+
+        // A repository file's address on this site: "../" from docs/index.html,
+        // which works when the whole repository is published. When only the
+        // docs folder is (GitHub Pages' usual setting), "../" leaves this site,
+        // and on <owner>.github.io it reaches the owner's other sites. Then
+        // there's no address here, and the raw-file fallback is used instead.
         function getRawUrl(path) {
-            return `../${path}`;
+            const url = new URL(`../${path}`, location.href);
+            return url.origin === location.origin && url.pathname.startsWith(siteRoot()) ? url.href : null;
         }
 
         function getFallbackUrl(path) {
@@ -2044,10 +2076,11 @@
         }
 
         // Resolve image companions beside their source report, not docs/index.html.
+        // A query or fragment ("arch.png?raw=true") names the same file.
         function documentImagePath(documentPath, src) {
             if (!src || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(src) || src.includes('\\')) return null;
             const parts = documentPath.split('/').slice(0, -1);
-            for (const part of src.split('/')) {
+            for (const part of src.split(/[?#]/)[0].split('/')) {
                 if (part === '..') {
                     if (!parts.length) return null;
                     parts.pop();
@@ -4567,15 +4600,16 @@
                 if (documentCache.has(path)) {
                     markdown = documentCache.get(path);
                 } else {
-                    let response = await fetch(getRawUrl(path));
-                    if (!response.ok) {
+                    const local = getRawUrl(path);
+                    let response = local ? await fetch(local) : null;
+                    if (!response || !response.ok) {
                         const fallback = getFallbackUrl(path);
                         if (fallback) {
                             response = await fetch(fallback);
                         }
                     }
-                    if (!response.ok) {
-                        throw new Error(response.status === 404 ? 'not_found' : `fetch_error_${response.status}`);
+                    if (!response || !response.ok) {
+                        throw new Error(!response || response.status === 404 ? 'not_found' : `fetch_error_${response.status}`);
                     }
                     markdown = await response.text();
                     documentCache.set(path, markdown);
@@ -4608,9 +4642,14 @@
                 content.querySelectorAll('.app-markdown img[src]').forEach(img => {
                     const imagePath = documentImagePath(path, img.getAttribute('src'));
                     if (!imagePath) return;
+                    const local = getRawUrl(imagePath);
                     const fallback = getFallbackUrl(imagePath);
-                    if (fallback) img.addEventListener('error', () => { img.src = fallback; }, { once: true });
-                    img.src = getRawUrl(imagePath);
+                    if (local) {
+                        if (fallback) img.addEventListener('error', () => { img.src = fallback; }, { once: true });
+                        img.src = local;
+                    } else if (fallback) {
+                        img.src = fallback;
+                    }
                 });
 
                 // DOMPurify drops ids that shadow DOM properties (e.g. "domain"); restore them for the ToC
@@ -4724,9 +4763,17 @@
         // Render an HTML artifact (e.g. DECK files) inside an iframe.
         // Built with safe DOM methods — no innerHTML, no markdown parsing.
         function loadHtmlArtifact(path, content) {
+            const src = getRawUrl(path);
+            if (!src) {
+                // Raw files are served as text, so an HTML page can't be shown
+                // from them: it needs the repository published with the site.
+                showDocumentNotice(content, path, 'Document not available here',
+                    " is an HTML page. This site can show one only when the whole repository is published with it, not just the docs folder.");
+                document.getElementById('main-content').scrollTo(0, 0);
+                return;
+            }
             const title = extractTitle(path);
             const breadcrumbText = path.split('/').slice(0, -1).join(' / ');
-            const src = getRawUrl(path);
 
             const header = document.createElement('div');
             header.className = 'app-doc-header';
