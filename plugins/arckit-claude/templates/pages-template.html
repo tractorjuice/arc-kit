@@ -2013,10 +2013,10 @@
         // stopped it climbing out: "#../../../owner/repo/main/x.md" made the
         // raw-file fallback fetch Markdown from any public repository and show
         // it as one of this project's documents. A repository path has no
-        // "..", "." or empty step, no backslash, no scheme at its start, and no
-        // query or fragment. Servers decode before they follow "..", GitHub's
-        // raw server turning "%2F" into "/", so the path is checked as written
-        // and in every form that decoding it again and again gives.
+        // "..", "." or empty step, no backslash and no scheme at its start.
+        // Servers decode before they follow "..", GitHub's raw server turning
+        // "%2F" into "/", so the path is checked as written and in every form
+        // that decoding it again and again gives.
         function decodedForms(path) {
             const forms = [path];
             for (let i = 0; i < 8; i++) {
@@ -2031,7 +2031,7 @@
         }
 
         function isRepoPath(path) {
-            if (typeof path !== 'string' || !path || /[?#]/.test(path)) return false;
+            if (typeof path !== 'string' || !path) return false;
             const forms = decodedForms(path);
             return !!forms && forms.every(p =>
                 !p.includes('\\') &&
@@ -2049,30 +2049,32 @@
             return DOCUMENT_FOLDERS.some(folder => decoded.startsWith(folder));
         }
 
-        // The path every page of this site sits under. A GitHub Pages project
-        // site sits under /<repo>/ on <owner>.github.io, beside the owner's
-        // other sites; any other host gives the site its whole origin. An
-        // owner's own site published with the whole repository looks like a
-        // project site named "docs", so it uses the raw-file fallback.
-        function siteRoot() {
-            if (!/\.github\.io$/i.test(location.hostname)) return '/';
-            // A page at the top of <owner>.github.io is the owner's own site.
-            if (/^\/([^/]*\.html?)?$/i.test(location.pathname)) return '/';
-            return `/${location.pathname.split('/')[1]}/`;
+        // A "?" or "#" in a file name is part of the name, not a query or a
+        // fragment, so it is encoded in the file's address.
+        function urlPath(path) {
+            return path.replace(/\?/g, '%3F').replace(/#/g, '%23');
         }
 
-        // A repository file's address on this site: "../" from docs/index.html,
-        // which works when the whole repository is published. When only the
-        // docs folder is (GitHub Pages' usual setting), "../" leaves this site,
-        // and on <owner>.github.io it reaches the owner's other sites. Then
-        // there's no address here, and the raw-file fallback is used instead.
+        // A repository file's address on this site: "../" from docs/index.html.
+        // That reaches the repository only when the whole repository is
+        // published, so the page sits in its docs folder. When only the docs
+        // folder is (GitHub Pages' usual setting), "../" leaves this site, and
+        // where an owner's sites share one host (<owner>.github.io/<repo>/,
+        // GitLab Pages, a custom domain) it reaches the owner's other sites.
+        // Then there is no address here, and the raw-file fallback is used.
+        // A page at the top of its host has nowhere above it to go.
         function getRawUrl(path) {
-            const url = new URL(`../${path}`, location.href);
-            return url.origin === location.origin && url.pathname.startsWith(siteRoot()) ? url.href : null;
+            // The page's folder, with or without "index.html" in the address.
+            const folder = location.pathname.replace(/[^/]*\.html?$/i, '').replace(/\/?$/, '/');
+            // A repository named "docs", published from its docs folder, also
+            // has its page at /docs/; "../" from there is its owner's other sites.
+            const docsRepoAtTop = folder.toLowerCase() === '/docs/' && String(CONFIG.repo).toLowerCase() === 'docs';
+            if (folder !== '/' && (!/\/docs\/$/i.test(folder) || docsRepoAtTop)) return null;
+            return new URL(`../${urlPath(path)}`, new URL(folder, location.href)).href;
         }
 
         function getFallbackUrl(path) {
-            return CONFIG.contentBaseUrl && isRepoPath(path) ? `${CONFIG.contentBaseUrl}/${path}` : null;
+            return CONFIG.contentBaseUrl && isRepoPath(path) ? `${CONFIG.contentBaseUrl}/${urlPath(path)}` : null;
         }
 
         // Resolve image companions beside their source report, not docs/index.html.

@@ -10,9 +10,10 @@
  *
  * The site now opens only a repository path, with no step that climbs, under
  * one of the folders manifest.json lists documents from. It fetches a file
- * from its own address only when that address stays inside the site: on a
- * GitHub Pages site published from the docs folder, "../" reaches the
- * owner's other Pages sites, so the raw-file fallback is used instead.
+ * from its own address ("../") only when the page sits in a published
+ * repository's docs folder or at the top of its host. A site published from
+ * the docs folder alone, where "../" can reach the owner's other sites, uses
+ * the raw-file fallback instead.
  *
  * NOTE the filename: CI runs `tests/plugin/*.test.mjs`.
  */
@@ -34,7 +35,7 @@ const TEMPLATES = [
 const BASE = 'https://raw.githubusercontent.com/owner/repo/main';
 
 // The path functions, run as the page runs them, on a page at `pageUrl`.
-function loadPathFunctions(html, pageUrl = 'https://owner.github.io/repo/') {
+function loadPathFunctions(html, pageUrl = 'https://owner.github.io/repo/', repo = 'repo') {
   const start = html.indexOf('        function decodedForms(path)');
   assert.ok(start > 0, 'decodedForms not found');
   const last = html.indexOf('        function documentImagePath(', start);
@@ -42,7 +43,7 @@ function loadPathFunctions(html, pageUrl = 'https://owner.github.io/repo/') {
   const end = html.indexOf('\n        }\n', last);
   return new Function('CONFIG', 'location', `${html.slice(start, end + 10)}
 return { isRepoPath, isDocumentPath, getRawUrl, getFallbackUrl, documentImagePath, DOCUMENT_FOLDERS };`)(
-    { contentBaseUrl: BASE }, new URL(pageUrl));
+    { contentBaseUrl: BASE, repo }, new URL(pageUrl));
 }
 
 const OPENS = [
@@ -54,6 +55,7 @@ const OPENS = [
   // Users name the files they drop into external/ and policies/.
   'projects/000-global/policies/ISO 27001:2022 Controls.md',
   'projects/001-x/external/100% renewable.md',
+  'projects/001-x/external/What next?.md',
   'projects/001-x/ARC-001-DECK-v1.0.html',
   'docs/guides/requirements.md',
   'docs/guides/roles/enterprise-architect.md',
@@ -77,7 +79,6 @@ const REFUSES = {
   'an empty step': 'projects//001-x/ARC-001-REQ-v1.0.md',
   'a backslash': 'projects\\..\\..\\fake.md',
   'an encoded backslash': 'projects%5C..%5Cfake.md',
-  'a query': 'projects/001-x/ARC-001-REQ-v1.0.md?x=1',
   'a scheme': 'javascript:alert(1)//x.md',
   'an encoded scheme': '%6Aavascript:alert(1)//x.md',
   'another top-level folder': 'other-repo/fake.md',
@@ -107,6 +108,9 @@ for (const templatePath of TEMPLATES) {
       `${BASE}/projects/001-x/ARC-001-REQ-v1.0.md`);
     // An image beside a report can sit anywhere in the repository.
     assert.equal(getFallbackUrl('assets/logo.png'), `${BASE}/assets/logo.png`);
+    // A "?" or "#" in a file name is part of the name.
+    assert.equal(getFallbackUrl('projects/001-x/external/What next?.md'),
+      `${BASE}/projects/001-x/external/What next%3F.md`);
     for (const why of ['climbs out', 'climbs out with %2e%2e', 'climbs out with %2F',
       'climbs out double-encoded', 'an absolute URL', 'a leading slash']) {
       assert.equal(getFallbackUrl(REFUSES[why]), null, `fallback for ${why}`);
@@ -115,22 +119,37 @@ for (const templatePath of TEMPLATES) {
 
   test(`${templatePath}: the site fetches from its own address only inside the site`, () => {
     const doc = 'projects/001-x/ARC-001-REQ-v1.0.md';
-    const cases = {
-      // GitHub Pages' usual setting: only docs/ is published, so "../" would
-      // reach https://owner.github.io/projects/, another of the owner's sites.
-      'https://owner.github.io/repo/': null,
-      'https://owner.github.io/repo/index.html': null,
-      'https://owner.github.io/repo': null,
-      // The whole repository published: "../" stays inside /repo/.
-      'https://owner.github.io/repo/docs/index.html': 'https://owner.github.io/repo/projects/001-x/ARC-001-REQ-v1.0.md',
-      // The owner's own site, and any other host, own their whole origin.
-      'https://owner.github.io/': 'https://owner.github.io/projects/001-x/ARC-001-REQ-v1.0.md',
-      'https://architecture.example.org/': 'https://architecture.example.org/projects/001-x/ARC-001-REQ-v1.0.md',
-      'http://127.0.0.1:8000/docs/index.html': 'http://127.0.0.1:8000/projects/001-x/ARC-001-REQ-v1.0.md',
-    };
-    for (const [page, expected] of Object.entries(cases)) {
-      assert.equal(loadPathFunctions(html, page).getRawUrl(doc), expected, `on ${page}`);
+    const at = (origin, path) => `${origin}${path}projects/001-x/ARC-001-REQ-v1.0.md`;
+    const cases = [
+      // The docs folder alone published, where "../" leaves the site: a
+      // project site beside its owner's others, on any host that does that.
+      ['https://owner.github.io/repo/', null],
+      ['https://owner.github.io/repo/index.html', null],
+      ['https://owner.github.io/repo', null],
+      ['https://owner.gitlab.io/repo/', null],
+      ['https://owner-domain.example/repo/', null],
+      // A repository named "docs" published from its docs folder.
+      ['https://owner.github.io/docs/', null, 'docs'],
+      // The whole repository published: the page is in its docs folder.
+      ['https://owner.github.io/repo/docs/index.html', at('https://owner.github.io', '/repo/')],
+      ['https://owner.github.io/repo/docs', at('https://owner.github.io', '/repo/')],
+      ['https://owner.gitlab.io/repo/docs/', at('https://owner.gitlab.io', '/repo/')],
+      // The owner's own site and a private Pages site, with the whole repository.
+      ['https://owner.github.io/docs/index.html', at('https://owner.github.io', '/')],
+      ['https://abc123.pages.github.io/docs/index.html', at('https://abc123.pages.github.io', '/')],
+      ['http://127.0.0.1:8000/docs/index.html', at('http://127.0.0.1:8000', '/')],
+      // The top of a host: "../" has nowhere else to go.
+      ['https://owner.github.io/', at('https://owner.github.io', '/')],
+      ['https://architecture.example.org/', at('https://architecture.example.org', '/')],
+      ['https://architecture.example.org/index.html', at('https://architecture.example.org', '/')],
+    ];
+    for (const [page, expected, repo] of cases) {
+      assert.equal(loadPathFunctions(html, page, repo).getRawUrl(doc), expected, `on ${page}`);
     }
+    // A "?" in a file name is part of the name here too.
+    assert.equal(loadPathFunctions(html, 'https://owner.github.io/repo/docs/index.html')
+      .getRawUrl('projects/001-x/external/What next?.md'),
+      'https://owner.github.io/repo/projects/001-x/external/What%20next%3F.md');
   });
 
   test(`${templatePath}: an image link's query doesn't cost it the raw-file fallback`, () => {
