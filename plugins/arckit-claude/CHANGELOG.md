@@ -5,9 +5,23 @@ All notable changes to the ArcKit Claude Code plugin will be documented in this 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Releases before 6.15.0 are in the [changelog archive](https://github.com/tractorjuice/arc-kit/blob/main/docs/changelog/arckit-plugin-archive.md).
+Releases before 6.16.0 are in the [changelog archive](https://github.com/tractorjuice/arc-kit/blob/main/docs/changelog/arckit-plugin-archive.md).
 
 ## [Unreleased]
+
+## [6.26.3] — 2026-12-07
+
+### Changed
+
+- **The `/arckit:pages` guide explains the Document Map.** It had no word on it. A new section says what a line means (one document mentions another by its document ID), what pointing at a document shows, what the Category and Timeline layouts and the Project filter do, what each border colour means, and why a global document such as the principles can show as an orphan.
+
+### Security
+
+- **The `/arckit:pages` site opens only the repository's own documents** (GHSA-6pph-5c7w-5p58). The site opens the file named after the `#` in its address, and nothing checked that the path was one of the repository's documents. A crafted link such as `#../../../other-owner/other-repo/main/fake.md` made it fetch Markdown from any public GitHub repository and show it under the site's address, as if it were one of the project's documents. A path ending `.html` could show a page from another GitHub Pages site of the same owner in a frame. Scripts in fetched Markdown never ran, and nothing private could be read.
+  - The site now opens only files in the `projects`, `docs` and `.arckit/guides-custom` folders, by a path that never steps up a folder, however many times it is percent-decoded. Anything else shows "Document not available", without sending a request. A link from a document to a file outside those folders, such as the repository's `README.md`, now shows the same message.
+  - A site published from the `docs` folder alone, as GitHub Pages usually is, no longer looks for a file one folder up first. On a host that keeps an owner's sites side by side, such as `<owner>.github.io`, that address is another of the owner's sites. The site fetches Markdown and images straight from the repository's raw files instead. An HTML page, such as a presentation, shows a notice there instead of a frame. Raw files are served as text, so such a site could never show one.
+  - Role guide links no longer encode their slashes; links written the old way still open, on any host.
+  - Each site's `docs/index.html` is a copy of the template, so **run `/arckit:pages` again after updating** to fix an existing site.
 
 ## [6.26.2] — 2026-12-05
 
@@ -368,21 +382,3 @@ These five come from @johnfelipe, following up the client risk review that shape
 - **Wardley Maps render to interactive HTML, built in (#826).** `scripts/owm-to-html.mjs` compiles OnlineWardleyMaps source to a self-contained interactive map: banded evolution axis, value chain, sourcing rings counted in a legend, `evolve` arrows, inertia markers, pipelines, and annotations with leader lines. `/arckit:wardley` now renders one automatically alongside every WARD artefact (`--no-html` to skip). This is ArcKit's own renderer, not Archify's: Archify has no Wardley diagram type, and a Wardley Map's continuous evolution/value-chain plane — where the coordinates carry the meaning — does not fit its discrete node-graph IR. The shared OWM reader was extracted to `scripts/owm-parse.mjs` so the HTML and Mermaid paths cannot drift apart. The page embeds its OWM source, so maps round-trip.
 
 - **Wardley Map component provenance and value-chain visibility join** (`hooks/wardley-provenance.mjs`, wired into `validate-wardley-math.mjs`). Where a Component Inventory table carries a `Source` column, every cell must resolve to something that exists: an artefact document ID (with or without its version) or doc-type code held anywhere under `projects/`, hyphenated types included; a citation ID from the map's own Citations table; an external Doc ID from its Document Register; or the literal `Assumption`. A Source naming a document that is not there is blocked with every accepted form in the reason, and a Citations or Register row naming an ARC document is held to the same test so a self-authored row cannot launder an invented ID. A row sourced to a value chain must name a component in *that* value chain (the one it cites; a project may hold several) and carry its visibility to 2dp; a value chain whose inventory is still the template blocks a row that cites it. Both rules are claim-scoped: a table without the column is not checked, and a row sourced elsewhere is not joined. The hook indexes the whole `projects/` tree three levels deep (skipping `external/`, `vendors/`, `policies/`), does no I/O for a map with no Source-bearing row, runs every read inside one fail-soft guard so the five math checks can never be lost, and treats an unreadable `projects/` root as unknown rather than empty. The template's Component Inventory gains the column with sequenced placeholders (`{ARC-nnn-WVCH-001-v1.0}`); the command, guide, skill gotchas and `ENFORCEMENT.md` describe the rule, with the non-Claude runtimes told it is theirs to hold since they do not run the hook. Ten findings from the review of the first cut (#850) are folded in, including the primed unsequenced value-chain ID that would have blocked every real run.
-
-## [6.15.0] — 2026-09-23
-
-### Changed
-
-- **Claude Code minimum-version floor raised from v2.1.251 to v2.1.280** (#863). v2.1.280 adds Claude Opus 5.5 (`claude-opus-5-5`), now the default Opus model. Opus 5.5 always thinks, so ArcKit's `effort: max` commands can no longer be sent as `high` by a session with thinking off, and the Effective Effort row in Build Provenance matches what ran. The SessionStart version check lists Opus 5.5 as the reason for the new floor.
-
-- **Opus 5.5 effort and fast-mode behaviour documented** (#863). Opus 5.5 defaults to `effort: medium`. 66 of the 75 core commands set their own effort. The nine that don't are light commands, so `medium` is fine for them. `hooks/README.md` notes that the thinking-off Effective Effort gap does not arise on Opus 5.5 or Fable.
-
-- **`arckit-uk-gcloud` skill descriptions rewritten in request-class style** (#849).
-
-### Added
-
-- **Duplicate-key guard on command, agent and skill frontmatter** (#847). A repeated key such as a second `description:` or `handoffs:` now fails CI instead of silently dropping the first value.
-
-### Fixed
-
-- **`slugify` produces the right slug on stock macOS bash 3.2.** The accent transliteration in `scripts/bash/common.sh` (and the plugin copy) used a quoted multibyte pattern in `${var//pattern/repl}`, which bash 3.2 mis-splits, so a project named "Café Modernisation" got the directory `caf-e-modernisation` on any Mac without a Homebrew bash; bash 5 handled it, which is why CI on Ubuntu never saw it and the 27 `test_slugify.py` failures looked like a local-only quirk. Both sides of the substitution are now unquoted (the table holds letters only, so nothing needs quoting), with a comment naming the quirk. All 102 slugify cases pass on bash 3.2 and bash 5.

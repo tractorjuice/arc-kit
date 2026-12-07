@@ -1,6 +1,6 @@
 {
   "name": "arckit",
-  "version": "6.26.2",
+  "version": "6.26.3",
   "description": "The Enterprise Architecture Governance Harness - slash commands across strategy, architecture, delivery, and assurance — including UK Government compliance",
   "contextFileName": "GEMINI.md",
   "mcpServers": {

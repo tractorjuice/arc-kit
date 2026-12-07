@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.26.3] — 2026-12-07
+
 ### Changed
 
 - **The Paperclip plugin is built on Paperclip's current plugin SDK, 2026.1202.0**, up from 2026.416.0, and so needs Node.js 24.11 or later to build. It also tells Paperclip when it has nothing running, so Paperclip can let its server sleep while ArcKit is enabled. Before, an enabled ArcKit kept the server awake.
