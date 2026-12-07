@@ -176,7 +176,7 @@ DX0, DX1 = FX0 + 28, FX0 + 300
 rrect((DX0, IY0, DX1, IY1), 12, fill=PANEL, outline=BORDER, width=1)
 draw.text((DX0 + 16, IY0 + 12), "DISTRIBUTION", font=f_section, fill=CYAN_T)
 formats = ["Claude Code  (plugin)", "Codex CLI", "Gemini CLI",
-           "OpenCode CLI", "GitHub Copilot", "Python CLI  (pip / uv)"]
+           "OpenCode CLI", "GitHub Copilot", "Python CLI  (uv)"]
 fy = IY0 + 40
 for fmt in formats:
     draw.ellipse((DX0 + 16, fy + 5, DX0 + 22, fy + 11), fill=CYAN)

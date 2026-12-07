@@ -321,8 +321,8 @@
 <p>If your terminal can't find <code>agy</code>, it's at <code>~/.gemini/bin/agy</code>.</p>
 </li>
 <li>
-<p><strong>Set up your project.</strong> ArcKit's skills read their templates from a folder in your project, so create it once:</p>
-<pre><code class="language-bash">pip install git+https://github.com/tractorjuice/arc-kit.git
+<p><strong>Set up your project.</strong> ArcKit's skills read their templates from a folder in your project, so create it once with the ArcKit CLI, which installs with <a href="https://docs.astral.sh/uv/">uv</a>:</p>
+<pre><code class="language-bash">uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 arckit init my-project --ai antigravity
 </code></pre>
 </li>

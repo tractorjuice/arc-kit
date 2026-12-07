@@ -116,7 +116,7 @@
       ],
       "metadata": {
         "host": "Codex CLI",
-        "install": "pip install git+https://github.com/tractorjuice/arc-kit.git && arckit init my-project --ai codex",
+        "install": "uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git && arckit init my-project --ai codex",
         "repository": "https://github.com/tractorjuice/arckit-codex",
         "documentation": "https://arckit.org/getting-started.html"
       }
@@ -153,7 +153,7 @@
       ],
       "metadata": {
         "host": "OpenCode CLI",
-        "install": "pip install git+https://github.com/tractorjuice/arc-kit.git && arckit init my-project --ai opencode",
+        "install": "uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git && arckit init my-project --ai opencode",
         "repository": "https://github.com/tractorjuice/arckit-opencode",
         "documentation": "https://arckit.org/getting-started.html"
       }
@@ -190,7 +190,7 @@
       ],
       "metadata": {
         "host": "GitHub Copilot",
-        "install": "pip install git+https://github.com/tractorjuice/arc-kit.git && arckit init my-project --ai copilot",
+        "install": "uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git && arckit init my-project --ai copilot",
         "repository": "https://github.com/tractorjuice/arckit-copilot",
         "documentation": "https://arckit.org/getting-started.html"
       }

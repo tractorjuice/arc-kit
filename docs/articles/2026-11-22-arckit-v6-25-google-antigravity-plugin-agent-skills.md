@@ -34,10 +34,10 @@ You'll need Antigravity installed, Node.js, and Python for ArcKit's small setup 
 
    If your terminal can't find `agy`, it's at `~/.gemini/bin/agy`.
 
-2. **Set up your project.** ArcKit's skills read their templates from a folder in your project, so create it once:
+2. **Set up your project.** ArcKit's skills read their templates from a folder in your project, so create it once with the ArcKit CLI, which installs with [uv](https://docs.astral.sh/uv/):
 
    ```bash
-   pip install git+https://github.com/tractorjuice/arc-kit.git
+   uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
    arckit init my-project --ai antigravity
    ```
 

@@ -228,11 +228,11 @@ Using Google Antigravity as well, or instead? ArcKit has an experimental plugin 
 <details>
 <summary><strong>GitHub Copilot (VS Code)</strong></summary>
 
-Install the ArcKit CLI and scaffold prompt files:
+Install the ArcKit CLI with [uv](https://docs.astral.sh/uv/) and scaffold prompt files:
 
 ```bash
-# Install with pip
-pip install git+https://github.com/tractorjuice/arc-kit.git
+# Install the CLI
+uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 
 # Create a new architecture governance project
 arckit init payment-modernization --ai copilot
@@ -257,13 +257,10 @@ cd payment-modernization && code .
 <details>
 <summary><strong>Codex CLI</strong></summary>
 
-Install the ArcKit CLI:
+Install the ArcKit CLI with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-# Install with pip
-pip install git+https://github.com/tractorjuice/arc-kit.git
-
-# Or with uv
+# Install the CLI
 uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 
 # Or run without installing
@@ -300,8 +297,6 @@ See the [Codex CLI extension README](extensions/arckit-codex/README.md) for full
 
 ```bash
 # Step 1: Upgrade the CLI tool
-pip install --upgrade git+https://github.com/tractorjuice/arc-kit.git
-# Or with uv:
 uv tool install --force arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 
 # Step 2: Update your existing project (re-run init in place)
@@ -446,8 +441,8 @@ If upgrading from v0.x, you may also need to migrate legacy filenames — see th
 git clone https://github.com/tractorjuice/arc-kit.git
 cd arc-kit
 
-# Install in development mode
-pip install -e .
+# Install the CLI from your clone (edits take effect without reinstalling)
+uv tool install --editable .
 
 # Run the CLI
 arckit init my-project
