@@ -53,7 +53,7 @@ If you are a consultant or architect writing for clients, you can commit a plain
 
 ## Getting started
 
-If you already have ArcKit installed as a Claude Code plugin, update the marketplace and the new version picks up automatically. If you are using the Codex, Gemini, OpenCode, or Copilot extension, pull the latest from the respective repository. If you are new, run `pip install git+https://github.com/tractorjuice/arc-kit.git`, or install the plugin via `/plugin marketplace add tractorjuice/arckit-claude` inside Claude Code.
+If you already have ArcKit installed as a Claude Code plugin, update the marketplace and the new version picks up automatically. If you are using the Codex, Gemini, OpenCode, or Copilot extension, pull the latest from the respective repository. If you are new, run `uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git` (it needs [uv](https://docs.astral.sh/uv/)), or install the plugin via `/plugin marketplace add tractorjuice/arckit-claude` inside Claude Code.
 
 Then run `/arckit.wardley` on any project and check your generated docs/index.html. The map will be there, rendered, linkable, and version-controlled.
 

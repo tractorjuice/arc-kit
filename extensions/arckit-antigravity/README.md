@@ -19,7 +19,7 @@ Check it loaded with `agy plugin list`. If your shell can't find `agy`, it is at
 ArcKit's commands read templates and helper scripts from your project's `.arckit/` folder, so scaffold it once in each repository:
 
 ```bash
-pip install git+https://github.com/tractorjuice/arc-kit.git
+uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 arckit init my-project --ai antigravity
 ```
 

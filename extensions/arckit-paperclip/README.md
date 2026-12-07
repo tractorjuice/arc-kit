@@ -55,14 +55,7 @@ company during the upgrade, so its agents keep their tools.
 ## Set up a project
 
 ArcKit's tools read templates from your project's `.arckit/` folder, so
-scaffold it once with the ArcKit CLI:
-
-```bash
-pip install git+https://github.com/tractorjuice/arc-kit.git
-arckit init my-project --ai kimi
-```
-
-Or with `uv`:
+scaffold it once with the ArcKit CLI, which installs with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git

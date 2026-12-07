@@ -9,10 +9,7 @@ How to upgrade the ArcKit CLI and update your existing projects.
 ## Step 1: Upgrade the CLI
 
 ```bash
-# If installed with pip:
-pip install --upgrade git+https://github.com/tractorjuice/arc-kit.git
-
-# If installed with uv:
+# Reinstall the CLI with uv:
 uv tool install --force arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 
 # Verify the new version:

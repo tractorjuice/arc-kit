@@ -17,19 +17,12 @@ https://github.com/tractorjuice/arc-kit
 
 ## Install
 
-Use the ArcKit CLI to scaffold a project configured for GitHub Copilot:
-
-```bash
-pip install git+https://github.com/tractorjuice/arc-kit.git
-arckit init my-project --ai copilot
-cd my-project
-```
-
-Or with `uv`:
+Use the ArcKit CLI, which installs with [uv](https://docs.astral.sh/uv/), to scaffold a project configured for GitHub Copilot:
 
 ```bash
 uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 arckit init my-project --ai copilot
+cd my-project
 ```
 
 The CLI copies prompts into `.github/prompts/` and instructions into the project
