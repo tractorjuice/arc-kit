@@ -42,7 +42,9 @@ for (const templatePath of TEMPLATES) {
   });
 
   test(`${templatePath}: href and data-path values are never interpolated raw`, () => {
-    const raw = [...html.matchAll(/(?:href="#|data-path=")\$\{(?!escapeHtml\()([^}]*)\}/g)]
+    // `[data-path="..."]` inside a CSS selector isn't HTML: it is escaped with
+    // CSS.escape, which pages-document-paths.test.mjs checks.
+    const raw = [...html.matchAll(/(?:href="#|(?<!\[)data-path=")\$\{(?!escapeHtml\()([^}]*)\}/g)]
       .map((m) => m[0]);
     // `path` in the guides list is escaped when it is assigned.
     assert.deepEqual(raw.filter((m) => !m.endsWith('${path}')), []);

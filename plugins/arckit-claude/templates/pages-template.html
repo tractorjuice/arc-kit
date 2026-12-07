@@ -2007,12 +2007,40 @@
             return found;
         }
 
+        // A path from the address names a file in this repository, but nothing
+        // stopped it climbing out: "#../../../owner/repo/main/x.md" made the
+        // raw-file fallback fetch Markdown from any public repository and show
+        // it as one of this project's documents. A repository path has no
+        // "..", "." or empty step, no host, scheme or query, and no backslash,
+        // as written and once percent-decoded: GitHub's raw server turns "%2F"
+        // into "/" before it follows "..".
+        function isRepoPath(path) {
+            if (typeof path !== 'string' || !path) return false;
+            let decoded;
+            try { decoded = decodeURIComponent(path); } catch (e) { return false; }
+            return [path, decoded].every(p =>
+                !/[\\:?#]/.test(p) &&
+                p.split('/').every(step => step !== '' && step !== '.' && step !== '..'));
+        }
+
+        // The folders manifest.json lists documents from. The site opens no
+        // other file, so a link can't show another site's pages as this one's.
+        // The folder is checked on the decoded path, because links written
+        // before this release encode the slashes in role guide paths.
+        const DOCUMENT_FOLDERS = ['projects/', 'docs/', '.arckit/guides-custom/'];
+
+        function isDocumentPath(path) {
+            if (!isRepoPath(path)) return false;
+            const decoded = decodeURIComponent(path);
+            return DOCUMENT_FOLDERS.some(folder => decoded.startsWith(folder));
+        }
+
         function getRawUrl(path) {
             return `../${path}`;
         }
 
         function getFallbackUrl(path) {
-            return CONFIG.contentBaseUrl ? `${CONFIG.contentBaseUrl}/${path}` : null;
+            return CONFIG.contentBaseUrl && isRepoPath(path) ? `${CONFIG.contentBaseUrl}/${path}` : null;
         }
 
         // Resolve image companions beside their source report, not docs/index.html.
@@ -2583,7 +2611,7 @@
                     const cmdCount = guide.commandCount
                         ? '<span class="guide-status beta">' + guide.commandCount + ' commands</span>'
                         : '';
-                    rolesHtml += '<li><a href="#' + encodeURIComponent(guide.path) + '" data-path="' + escapeHtml(guide.path) + '"><span>' + escapeHtml(guide.title) + '</span>' + cmdCount + '</a></li>';
+                    rolesHtml += '<li><a href="#' + escapeHtml(guide.path) + '" data-path="' + escapeHtml(guide.path) + '"><span>' + escapeHtml(guide.title) + '</span>' + cmdCount + '</a></li>';
                 });
                 rolesHtml += '</ul>';
             });
@@ -4507,6 +4535,15 @@
             // Hide TOC while loading
             toc.style.display = 'none';
 
+            // Open only this repository's documents, Markdown or HTML, so a
+            // crafted address sends no request (see isDocumentPath).
+            if (!isDocumentPath(path)) {
+                showDocumentNotice(content, path, 'Document not available',
+                    " isn't one of this site's documents. The site opens only files in the projects, docs and .arckit/guides-custom folders.");
+                document.getElementById('main-content').scrollTo(0, 0);
+                return;
+            }
+
             // HTML artifacts (e.g. ARC-001-DECK-v1.0.html, AntV Infographic output) —
             // mount in an iframe rather than parsing as markdown. Skips TOC, mermaid,
             // PlantUML, and link-rewriting which only apply to markdown.
@@ -4645,37 +4682,43 @@
                 document.getElementById('main-content').scrollTo(0, 0);
 
             } catch (error) {
-                // Build error UI using safe DOM methods
-                const header = document.createElement('div');
-                header.className = 'app-doc-header';
-                const breadcrumb = document.createElement('div');
-                breadcrumb.className = 'app-doc-breadcrumb';
-                breadcrumb.textContent = path.split('/').slice(0, -1).join(' / ');
-                const title = document.createElement('h1');
-                title.className = 'app-doc-title';
-                title.textContent = extractTitle(path);
-                header.appendChild(breadcrumb);
-                header.appendChild(title);
-
-                const notice = document.createElement('div');
-                notice.style.cssText = 'background:var(--background-light);border-left:4px solid var(--primary-color);padding:1.25rem;margin:1.5rem 0;';
-                const heading = document.createElement('p');
-                heading.style.cssText = 'margin:0 0 0.75rem 0;font-weight:700;';
-                heading.textContent = 'Document not found';
-                const detail = document.createElement('p');
-                detail.style.cssText = 'margin:0;color:var(--text-muted);';
-                const detailText = document.createTextNode('The file ');
-                const code = document.createElement('code');
-                code.textContent = path;
-                const detailText2 = document.createTextNode(' could not be loaded. Check that the file exists and the site has been deployed correctly.');
-                detail.appendChild(detailText);
-                detail.appendChild(code);
-                detail.appendChild(detailText2);
-                notice.appendChild(heading);
-                notice.appendChild(detail);
-
-                content.replaceChildren(header, notice);
+                showDocumentNotice(content, path, 'Document not found',
+                    ' could not be loaded. Check that the file exists and the site has been deployed correctly.');
             }
+        }
+
+        // Say why a document isn't shown. Built with safe DOM methods, so
+        // nothing in the path is read as HTML.
+        function showDocumentNotice(content, path, headingText, afterPath) {
+            const header = document.createElement('div');
+            header.className = 'app-doc-header';
+            const breadcrumb = document.createElement('div');
+            breadcrumb.className = 'app-doc-breadcrumb';
+            breadcrumb.textContent = path.split('/').slice(0, -1).join(' / ');
+            const title = document.createElement('h1');
+            title.className = 'app-doc-title';
+            title.textContent = extractTitle(path);
+            header.appendChild(breadcrumb);
+            header.appendChild(title);
+
+            const notice = document.createElement('div');
+            notice.style.cssText = 'background:var(--background-light);border-left:4px solid var(--primary-color);padding:1.25rem;margin:1.5rem 0;';
+            const heading = document.createElement('p');
+            heading.style.cssText = 'margin:0 0 0.75rem 0;font-weight:700;';
+            heading.textContent = headingText;
+            const detail = document.createElement('p');
+            detail.style.cssText = 'margin:0;color:var(--text-muted);';
+            const detailText = document.createTextNode('The file ');
+            const code = document.createElement('code');
+            code.textContent = path;
+            const detailText2 = document.createTextNode(afterPath);
+            detail.appendChild(detailText);
+            detail.appendChild(code);
+            detail.appendChild(detailText2);
+            notice.appendChild(heading);
+            notice.appendChild(detail);
+
+            content.replaceChildren(header, notice);
         }
 
         // Render an HTML artifact (e.g. DECK files) inside an iframe.
@@ -5278,10 +5321,10 @@
                         loadDocument(path).then(() => { if (initial.section) scrollToSection(initial.section); });
 
                         // Mark as active — check both direct links and version selects
-                        let link = document.querySelector(`a[data-path="${path}"]`);
+                        let link = document.querySelector(`a[data-path="${CSS.escape(path)}"]`);
                         if (!link) {
                             // Path might be a non-default version — find its select option
-                            const option = document.querySelector(`.app-nav-version-select option[value="${path}"]`);
+                            const option = document.querySelector(`.app-nav-version-select option[value="${CSS.escape(path)}"]`);
                             if (option) {
                                 option.selected = true;
                                 const select = option.closest('select');
@@ -5306,7 +5349,7 @@
             } catch (error) {
                 document.getElementById('nav-container').innerHTML = `
                     <div class="app-error">
-                        Failed to load manifest: ${error.message}
+                        Failed to load manifest: ${escapeHtml(error.message)}
                     </div>
                 `;
             }
