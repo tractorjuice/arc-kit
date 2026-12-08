@@ -450,7 +450,7 @@
 <tbody>
 <tr>
 <td><strong>SessionStart</strong></td>
-<td>arckit-session, version-check, v5-migration-banner, notify-stale-artifacts</td>
+<td>arckit-session, version-check, v5-migration-banner, notify-stale-artifacts; postcompact-rehydrate after compaction only</td>
 <td>Session start, resume, clear, compact</td>
 </tr>
 <tr>
@@ -493,11 +493,6 @@
 <td>external-context-watch</td>
 <td>Watched external documents change</td>
 </tr>
-<tr>
-<td><strong>PostCompact</strong></td>
-<td>postcompact-rehydrate</td>
-<td>After context compaction</td>
-</tr>
 </tbody>
 </table>
 <h2 id="sessionstart-hooks">SessionStart Hooks</h2>
@@ -512,6 +507,12 @@
 </ul>
 <h3 id="version-check">version-check</h3>
 <p>Compares the local plugin version against the latest GitHub release tag. If a newer ArcKit is out, it shows a notice with the command to update now, how to turn automatic updates on (<code>/plugin</code>, the Marketplaces tab, <code>arckit-claude</code>), and how to pin a release on a regulated engagement. It also warns when Claude Code is older than the version ArcKit needs.</p>
+<h3 id="postcompact-rehydrate">postcompact-rehydrate</h3>
+<p>Runs only after manual or automatic compaction, when Claude Code starts the
+session's hooks again with the source <code>compact</code>. Re-injects the same project
+inventory used by <code>arckit-context</code>, so dynamic project state is not lost from
+the context window. It used to be registered on the PostCompact event, which
+can't add anything to the conversation.</p>
 <h2 id="stop--stopfailure-hooks">Stop / StopFailure Hooks</h2>
 <h3 id="session-learner">session-learner</h3>
 <p>Fires when a session ends (both normal and failure). Records session activity — which projects were touched, what artifact types were created or modified — to <code>.arckit/memory/sessions.md</code> for context in future sessions.</p>
@@ -586,11 +587,6 @@ for a restart, <code>/compact</code>, or another <code>/arckit:</code> command. 
 <h3 id="telemetry">telemetry</h3>
 <p>Records ArcKit agent spawns so session summaries can show which subagents ran
 and how much tool activity they performed.</p>
-<h2 id="postcompact-hooks">PostCompact Hooks</h2>
-<h3 id="postcompact-rehydrate">postcompact-rehydrate</h3>
-<p>Re-injects the same project inventory used by <code>arckit-context</code> after manual or
-automatic compaction so dynamic project state is not lost from the context
-window.</p>
 <h2 id="permissions">Permissions</h2>
 <p>No ArcKit hook approves a permission request. Each command and skill declares what it needs in its own <code>allowed-tools</code> frontmatter, and Claude Code applies those rules only while it runs.</p>
 <ul>

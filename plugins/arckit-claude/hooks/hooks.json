@@ -68,6 +68,19 @@
             "timeout": 8
           }
         ]
+      },
+      {
+        "matcher": "compact",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/postcompact-rehydrate.mjs"
+            ],
+            "timeout": 5
+          }
+        ]
       }
     ],
     "SubagentStart": [
@@ -518,21 +531,6 @@
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/external-context-watch.mjs"
-            ],
-            "timeout": 5
-          }
-        ]
-      }
-    ],
-    "PostCompact": [
-      {
-        "matcher": ".*",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "node",
-            "args": [
-              "${CLAUDE_PLUGIN_ROOT}/hooks/postcompact-rehydrate.mjs"
             ],
             "timeout": 5
           }

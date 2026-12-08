@@ -14,7 +14,7 @@
  *                                triggered by a user prompt, since
  *                                UserPromptSubmit hooks do NOT fire on
  *                                Agent/Skill tool dispatch)
- *   - postcompact-rehydrate.mjs (PostCompact hook)
+ *   - postcompact-rehydrate.mjs (SessionStart hook, after compaction)
  *   - external-context-watch.mjs (FileChanged hook)
  *
  * The result stays under Claude Code's 10,000-character limit on hook

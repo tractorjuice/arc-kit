@@ -381,7 +381,7 @@ test('every hook that injects project context stays under the budget, as complet
     const external = join(root, 'projects', '003-programme-with-a-long-descriptive-name-3', 'external', 'supplier-briefing-pack-1-for-programme-3.pdf');
     for (const [hook, input] of [
       ['arckit-context.mjs', { cwd: root, prompt: '/arckit:requirements' }],
-      ['postcompact-rehydrate.mjs', { cwd: root, hook_event_name: 'PostCompact' }],
+      ['postcompact-rehydrate.mjs', { cwd: root, hook_event_name: 'SessionStart', source: 'compact' }],
       ['inject-agent-context.mjs', { cwd: root, hook_event_name: 'SubagentStart', agent_type: 'arckit:arckit-framework' }],
       ['external-context-watch.mjs', { cwd: root, hook_event_name: 'FileChanged', file_path: external, event: 'change' }],
     ]) {

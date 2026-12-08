@@ -140,7 +140,7 @@ Automation hooks run automatically to provide context and enforce standards. See
 
 | Event | Hooks | Purpose |
 |-------|-------|---------|
-| SessionStart | arckit-session, version-check, v5-migration-banner, notify-stale-artifacts | Inject version/context, check for updates, optional stale-artefact notification |
+| SessionStart | arckit-session, version-check, v5-migration-banner, notify-stale-artifacts, postcompact-rehydrate | Inject version/context, check for updates, optional stale-artefact notification, re-inject project context after compaction |
 | Stop / StopFailure | session-learner | Record session activity for future context |
 | UserPromptSubmit | arckit-context, secret-detection, supplier-isolation, sync-guides, graph-inject | Project context, secret scanning, per-command pre-processing |
 | PreToolUse | validate-arc-filename, score-validator, validate-wardley-math, validate-backlog-totals, file-protection, secret-file-scanner, supplier-isolation, validate-reader-handoff | Filename enforcement, security, output validation |
@@ -148,7 +148,6 @@ Automation hooks run automatically to provide context and enforce standards. See
 | SubagentStart | inject-agent-context | Give ArcKit subagents the project context |
 | TaskCreated | telemetry | Record telemetry |
 | FileChanged | external-context-watch | Refresh context when an `external/` document changes |
-| PostCompact | postcompact-rehydrate | Re-inject project context after compaction |
 
 ## OKF Interoperability
 
