@@ -2,7 +2,7 @@
 
 ArcKit's enterprise architecture governance commands, packaged as an Antigravity plugin.
 
-> **Experimental.** This plugin passes Antigravity's own check (`agy plugin validate --strict`) and installs with `agy plugin install`. Eight core commands have been run in Antigravity (start, init, principles, stakeholders, requirements, devops, secure and aws-research, on 22 November 2026) and each wrote its document from its template. The other 186 have not been run there yet. Please [open an issue](https://github.com/tractorjuice/arc-kit/issues) with what you find.
+> **Experimental.** This plugin passes Antigravity's own check (`agy plugin validate --strict`) and installs with `agy plugin install`. Nine core commands have been run in Antigravity (start, init, principles, stakeholders, requirements, devops, secure and aws-research on 22 November 2026, and gov-code-search on 8 December 2026) and each wrote its document from its template. The other 185 have not been run there yet. Please [open an issue](https://github.com/tractorjuice/arc-kit/issues) with what you find.
 
 ## Install
 
@@ -47,11 +47,11 @@ Two more need a key and are left out, because a plugin with an unfilled key inst
 
 ## Subagents, checks and a rule
 
-These three parts are generated in the format Antigravity documents and pass `agy plugin validate --strict`. None has been run live in the Antigravity IDE. Live runs in the Antigravity CLI (agy 1.5.14) on 30 November 2026 showed this:
+These three parts are generated in the format Antigravity documents and pass `agy plugin validate --strict`. None has been run live in the Antigravity IDE. Live runs in the Antigravity CLI on 30 November (agy 1.5.14) and 8 December 2026 (agy 1.5.20) showed this:
 
 - **The write checks work.** They stopped a file with an unknown document type, a file holding a token and an edit to `.env`, and let a good file and a good edit through. The manifest updated after a write. The first run had found that no check ran, because the CLI names its file tools `write_file` and `edit_file` and the checks watched only the IDE's; they now watch both.
 - **The handover works.** A research command started its subagent, and the subagent searched through the MCP server. Each subagent lists its tools by the CLI's names, each checked against the CLI's tool registry. The IDE hasn't been tried and may name them differently.
-- **A subagent writing a whole report hasn't been seen yet.** The runs stopped on commands a headless run can't approve, then on Antigravity's usage limit.
+- **A subagent writes a whole report.** `/arckit-gov-code-search` handed its work to its subagent, which searched through the MCP server, created the project and wrote the report from its template. Run without prompts (`agy -p`), a subagent needs a grant for every command it runs. Granting an interpreter such as `python3` lets it fetch web pages with a script instead of Antigravity's URL tool, so your `read_url` grants no longer decide what it reads.
 - **The rule** hasn't been run live.
 
 What the plugin holds:
