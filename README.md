@@ -397,7 +397,7 @@ kimi
 <details>
 <summary><strong>Google Antigravity (experimental)</strong></summary>
 
-It passes Antigravity's own plugin check and eight core commands have been run there; the rest are untried.
+It passes Antigravity's own plugin check and nine core commands have been run there; the rest are untried.
 
 ```bash
 agy plugin install https://github.com/tractorjuice/arckit-antigravity
@@ -938,7 +938,7 @@ For organisations adopting both enterprise architecture and AI agent governance.
 | [OpenCode CLI](https://opencode.net/cli) | ✅ Core | CLI with commands and templates |
 | Mistral Vibe CLI | ✅ Full | Extension with skills, agents, and MCP servers ([arckit-vibe](https://github.com/tractorjuice/arckit-vibe)) |
 | Kimi Code CLI | ✅ Full | Plugin with Agent Skills and MCP servers ([arckit-kimi](https://github.com/tractorjuice/arckit-kimi)) |
-| Google Antigravity | 🧪 Experimental | Plugin with Agent Skills and MCP servers; it passes Antigravity's own check; eight core commands have been run there and the rest are untried ([arckit-antigravity](https://github.com/tractorjuice/arckit-antigravity)) |
+| Google Antigravity | 🧪 Experimental | Plugin with Agent Skills and MCP servers; it passes Antigravity's own check; nine core commands have been run there and the rest are untried ([arckit-antigravity](https://github.com/tractorjuice/arckit-antigravity)) |
 
 ### Platform support
 
