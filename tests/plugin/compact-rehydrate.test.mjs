@@ -66,13 +66,21 @@ test('on any other SessionStart the hook adds nothing, even if the matcher is ig
     for (const source of ['startup', 'resume', 'clear', 'fork', undefined]) {
       assert.deepEqual(run({ cwd: root, hook_event_name: 'SessionStart', source }), {}, String(source));
     }
-    assert.deepEqual(run({ cwd: root }), {});
+    assert.deepEqual(run({ cwd: root, source: 'startup' }), {});
   });
 });
 
 test("Kimi's PostCompact event is answered under its own name", () => {
   withRepo((root) => {
     const out = run({ cwd: root, hook_event_name: 'PostCompact' });
+    assert.equal(out.hookSpecificOutput.hookEventName, 'PostCompact');
+    assert.match(out.hookSpecificOutput.additionalContext, /001-payments/);
+  });
+});
+
+test('an input with no event name and no source is taken as a compaction event', () => {
+  withRepo((root) => {
+    const out = run({ cwd: root });
     assert.equal(out.hookSpecificOutput.hookEventName, 'PostCompact');
     assert.match(out.hookSpecificOutput.additionalContext, /001-payments/);
   });

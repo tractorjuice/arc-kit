@@ -994,7 +994,7 @@ Claude Code automatically exposes ArcKit commands as **skills** (they appear in 
 
 What the `arckit` core plugin adds to a Claude Code session, in tokens, from `claude plugin details arckit` on Claude Code v2.1.331 with ArcKit 6.26.0:
 
-- **Always on: about 14,600 tokens.** Added to every session's context: the names and descriptions of the 76 commands, 5 utility skills (`architecture-workflow`, `arckit-build`, `mermaid-syntax`, `plantuml-syntax`, `wardley-mapping`) and 38 agents. Hooks (10 events) and MCP servers (7) are resolved by Claude Code at run time and are not counted.
+- **Always on: about 14,600 tokens.** Added to every session's context: the names and descriptions of the 76 commands, 5 utility skills (`architecture-workflow`, `arckit-build`, `mermaid-syntax`, `plantuml-syntax`, `wardley-mapping`) and 38 agents. Hooks (9 events) and MCP servers (7) are resolved by Claude Code at run time and are not counted.
 - **On invoke: about 240 to 61,000 tokens for a command.** Used only when that command runs.
 
 ### On-invoke cost by command

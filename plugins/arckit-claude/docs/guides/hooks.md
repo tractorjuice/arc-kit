@@ -2,7 +2,7 @@
 
 > **Guide Origin**: Official | **ArcKit Version**: [VERSION]
 
-ArcKit's Claude Code plugin includes automation hooks across 10 event types. Hooks run automatically — no manual configuration required.
+ArcKit's Claude Code plugin includes automation hooks across 9 event types. Hooks run automatically — no manual configuration required.
 
 ## Overview
 

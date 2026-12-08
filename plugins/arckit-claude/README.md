@@ -131,7 +131,7 @@ After installing the plugin:
 | Agents | 38 | Autonomous research agents, reader and writer subagents, and independent-review subagents |
 | Templates | 64 | Document templates with UK Government compliance |
 | Scripts | 22 | Helper bash, Python, and Node scripts |
-| Hooks | 43 | Hook entries across 10 events in `hooks/hooks.json` |
+| Hooks | 43 | Hook entries across 9 events in `hooks/hooks.json` |
 | Guides | 130 | Command and reference documentation |
 
 ## Hooks

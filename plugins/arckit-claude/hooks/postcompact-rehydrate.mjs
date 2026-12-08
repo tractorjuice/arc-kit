@@ -35,7 +35,9 @@
  * large repositories it exists for.
  *
  * Hook Type:  SessionStart, matcher `compact` (Kimi: PostCompact)
- * Input:      JSON hook input: cwd, hook_event_name, source
+ * Input:      JSON hook input: cwd, hook_event_name, source. With
+ *             neither event name nor source, it is taken as Kimi's
+ *             PostCompact.
  * Output:     JSON with hookSpecificOutput.additionalContext when a
  *             projects/ directory exists; empty object otherwise, and on
  *             a SessionStart whose source isn't `compact`.
@@ -49,7 +51,9 @@ import { findRepoRoot, parseHookInput } from './hook-utils.mjs';
 import { buildProjectContext } from './project-context-builder.mjs';
 
 const data = parseHookInput();
-const event = data.hook_event_name || 'SessionStart';
+// Claude Code's SessionStart always carries a source. An input with neither
+// an event name nor a source can only be a host's own compaction event.
+const event = data.hook_event_name || (data.source ? 'SessionStart' : 'PostCompact');
 const afterCompaction = event !== 'SessionStart' || data.source === 'compact';
 const cwd = data.cwd || process.cwd();
 const repoRoot = afterCompaction ? findRepoRoot(cwd) : null;
