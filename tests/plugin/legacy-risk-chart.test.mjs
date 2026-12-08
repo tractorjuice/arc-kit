@@ -250,7 +250,8 @@ test('Pages resolves the generated chart beside its report while leaving absolut
       '..\\escape.svg'
     ])
       assert.equal(resolve(doc, src), null);
-    assert.match(html, /img\.src = getRawUrl\(imagePath\)/);
+    // The site's own address when it has one, else the raw-file fallback.
+    assert.match(html, /const local = getRawUrl\(imagePath\);[\s\S]{0,300}?img\.src = local;/);
     assert.match(html, /img\.src = fallback;.*once: true/);
   }
 });

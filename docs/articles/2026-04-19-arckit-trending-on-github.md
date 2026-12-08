@@ -1,14 +1,6 @@
 # Why an Enterprise Architecture toolkit is trending on GitHub in 2026
 
-> **Publication target:** Medium
-> **Drafted:** 2026-04-19
-> **Status:** DRAFT — awaiting review
-
-## Headline options
-
-1. What it felt like when my architecture-governance plugin hit GitHub trending
-2. ArcKit just trended on GitHub. Here's what I think that actually means.
-3. Why an Enterprise Architecture toolkit is trending on GitHub in 2026
+*What it felt like when my architecture-governance plugin hit GitHub trending*
 
 ---
 
@@ -49,20 +41,6 @@ If the last decade of open source taught me anything, it is that infrastructure-
 If you are an architect, a public-sector technologist, or anyone responsible for turning ambiguous organisational goals into defensible technical decisions, ArcKit is worth ten minutes of your time. The repository is at [github.com/tractorjuice/arc-kit](https://github.com/tractorjuice/arc-kit). I would love to hear what breaks when you point it at your real problems.
 
 ---
-
-## Publication notes
-
-- **Tone applied:** neutral professional, first-person reflective (Medium default)
-- **Word count:** ~940
-- **No tables** (per request)
-- **Suggested Medium tags:** `Enterprise Architecture`, `GitHub`, `AI Tools`, `Open Source`, `Public Sector`
-- **Suggested hero image:** screenshot from `docs/milestones/arckit-trending-2026-04-19.html`
-
-### SEO
-
-- **Primary keyword:** enterprise architecture AI tooling
-- **Secondary:** AI coding assistant governance, Claude Code plugin, UK government digital
-- **Meta description (≤160 chars):** ArcKit trended on GitHub this weekend — a slash-command toolkit that turns AI coding assistants into structured Enterprise Architecture generators.
 
 <!-- arckit:related-articles -->
 ## Related Articles

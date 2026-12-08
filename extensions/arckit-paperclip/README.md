@@ -20,7 +20,8 @@ https://github.com/tractorjuice/arc-kit
 
 Paperclip installs a plugin from a folder or from npm, and never builds one
 itself. This plugin isn't on npm, so clone it, build it and install the
-folder. The Paperclip server must be running.
+folder. You need Node.js 24.11 or later, and the Paperclip server must be
+running.
 
 ```bash
 git clone https://github.com/tractorjuice/arckit-paperclip.git
@@ -30,19 +31,31 @@ npm run build
 paperclipai plugin install .
 ```
 
-To update, run `git pull` and `npm run build` in the same folder.
+To update, run `git pull`, `npm install` and `npm run build` in the same
+folder. Paperclip notices the rebuilt files and restarts the plugin, so you
+don't need to install it again.
+
+## Give your agents the tools
+
+Installing the plugin doesn't give any agent its tools. From Paperclip
+2026.1202.0, an agent reaches a plugin's tools only through a connection
+installed for that agent or for the whole company. Paperclip lists ArcKit's
+tools as a connector named ArcKit, which needs no sign-in:
+
+1. In Paperclip's sidebar, open **Plugins**, find the ArcKit connector and
+   select **Connect**.
+2. On its **Permissions** tab, under "Which agents can use this connection?",
+   choose **Any agent**, or **Just agents I pick** and select the agents.
+
+Until then, an agent that calls an ArcKit tool is refused with
+`deny_connection_not_installed`. If ArcKit was already installed when you
+upgraded Paperclip to 2026.1202.0, Paperclip connected it for the whole
+company during the upgrade, so its agents keep their tools.
 
 ## Set up a project
 
 ArcKit's tools read templates from your project's `.arckit/` folder, so
-scaffold it once with the ArcKit CLI:
-
-```bash
-pip install git+https://github.com/tractorjuice/arc-kit.git
-arckit init my-project --ai kimi
-```
-
-Or with `uv`:
+scaffold it once with the ArcKit CLI, which installs with [uv](https://docs.astral.sh/uv/):
 
 ```bash
 uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
@@ -104,8 +117,9 @@ arckit-check
 
 ## Updating
 
-This standalone repository is synced from `arc-kit` releases. Pull the latest
-commit from this repository, or regenerate a project with the latest ArcKit CLI.
+This standalone repository is synced from `arc-kit` releases. To update the
+plugin, run `git pull`, `npm install` and `npm run build` in your clone.
+To refresh a project's templates, regenerate it with the latest ArcKit CLI.
 
 ## Documentation
 

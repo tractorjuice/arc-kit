@@ -40,8 +40,8 @@
     "text_sha256": "00a39ac1aac6c32fbbf6ef7ae53116933583b0649e92aa2d208b06372f15b813"
   },
   "getting-started.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "e099d3cec4421097de1b0ae485ec15a2282f41f44867b2e22d993260c22fe755"
+    "lastmod": "2026-12-07",
+    "text_sha256": "7e777419e714bc73756910b7ea2c449cd47e242173d2635ee51fb1b8cf850fe9"
   },
   "guide/adm-preliminary.html": {
     "lastmod": "2026-07-01",
@@ -636,8 +636,8 @@
     "text_sha256": "e8edee4357ac6830d741b8bf5d57d711b45cb32d52c529686312a033bb778214"
   },
   "guide/pages.html": {
-    "lastmod": "2026-10-19",
-    "text_sha256": "198385390ae0edbb8f8db362cdf0b2fa2d9ee4f7d7bce0e8ed4aac6d18aeb784"
+    "lastmod": "2026-12-06",
+    "text_sha256": "43f7b962398d94559764af8496092994e22d922da83ad68514865d8f156a408f"
   },
   "guide/pinecone-mcp.html": {
     "lastmod": "2026-11-25",
@@ -1064,8 +1064,8 @@
     "text_sha256": "855d9271547c94b6a67087a764afafd5875b6273e7f3de28c791450930d52703"
   },
   "guide/upgrading.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "2cb3e185fca4fa3e69792df1b82b7c199184d10670669ad584caeb005793305d"
+    "lastmod": "2026-12-07",
+    "text_sha256": "6b11ddd47a388db4e94d3f7a04bd3dd844f791474f90147672c281c02bab1a3e"
   },
   "guide/us-ai-impact.html": {
     "lastmod": "2026-10-27",
@@ -1140,12 +1140,12 @@
     "text_sha256": "dbcb8242e2e022b868154c511e94bec1e7cd4c823006c36b23bfefe70370a62d"
   },
   "index.html": {
-    "lastmod": "2026-11-30",
-    "text_sha256": "9182a4443a70296cd78d58bee0acf08611ec08499ea78a4ec0bf9d01ca2ede37"
+    "lastmod": "2026-12-05",
+    "text_sha256": "88e7572da4dc6b4797953939dfe6dfc7a0d8bcee309923f7960e4cb834491e95"
   },
   "llms.txt": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "a0b7a7d8c928423a7419e99f9b109adf074b44fffdad36fb96a1cfa08891bc69"
+    "lastmod": "2026-12-07",
+    "text_sha256": "59672d77b31af3cb9b6eaf5ad6d25ebccd7edb1784949de4650dbfa0a74ccc00"
   },
   "on-github.html": {
     "lastmod": "2026-11-30",

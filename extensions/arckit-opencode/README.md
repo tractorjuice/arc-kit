@@ -17,20 +17,13 @@ https://github.com/tractorjuice/arc-kit
 
 ## Install
 
-Use the ArcKit CLI to scaffold a project configured for OpenCode:
-
-```bash
-pip install git+https://github.com/tractorjuice/arc-kit.git
-arckit init my-project --ai opencode
-cd my-project
-opencode
-```
-
-Or with `uv`:
+Use the ArcKit CLI, which installs with [uv](https://docs.astral.sh/uv/), to scaffold a project configured for OpenCode:
 
 ```bash
 uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 arckit init my-project --ai opencode
+cd my-project
+opencode
 ```
 
 ## Usage

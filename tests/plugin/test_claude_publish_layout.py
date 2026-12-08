@@ -5,7 +5,7 @@ plugin folder the whole repository, every overlay included. The Claude plugin
 directory's validator timed out on that folder, and it broke the directory's
 512-file plugin-folder limit; users also installed every overlay's files inside
 the core. The core now publishes to plugins/arckit and the root holds only the
-marketplace, a README and the LICENSE.
+marketplace, a README, the LICENSE and the security policy.
 
 These tests run the staging functions from scripts/push-extensions.sh itself
 into a temporary directory, so they check what the script does, not what its
@@ -30,6 +30,7 @@ STAGING_FUNCTIONS = (
     "write_claude_root_marketplace",
     "write_claude_root_readme",
     "write_claude_standalone_license",
+    "write_security_policy",
 )
 
 
@@ -60,6 +61,7 @@ copy_claude_core_files "$ROOT_DIR/$CLAUDE_PLUGIN_CORE_DIR" "$clone_path/$CLAUDE_
 write_claude_root_marketplace "$ROOT_DIR/$CLAUDE_PLUGIN_CORE_DIR/.claude-plugin/marketplace.json" "$clone_path/.claude-plugin/marketplace.json"
 write_claude_root_readme "$clone_path/README.md"
 write_claude_standalone_license "$clone_path/LICENSE"
+write_security_policy "$clone_path/SECURITY.md"
 for entry in "${{CLAUDE_PLUGIN_LAYOUT[@]}}"; do
   IFS=':' read -r source_path repo_subdir <<< "$entry"
   copy_distribution_files "$ROOT_DIR/$source_path" "$clone_path/$repo_subdir"
@@ -69,9 +71,9 @@ done
     return out
 
 
-def test_repo_root_holds_only_marketplace_readme_and_license(staged):
+def test_repo_root_holds_only_marketplace_readme_license_and_policy(staged):
     top = {p.name for p in staged.iterdir()}
-    assert top == {".claude-plugin", "README.md", "LICENSE", "plugins"}
+    assert top == {".claude-plugin", "README.md", "LICENSE", "SECURITY.md", "plugins"}
     assert {p.name for p in (staged / ".claude-plugin").iterdir()} == {"marketplace.json"}
 
 

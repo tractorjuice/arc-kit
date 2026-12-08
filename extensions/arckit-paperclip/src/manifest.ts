@@ -112,8 +112,7 @@ const manifest: PaperclipPluginManifestV1 = {
   apiVersion: 1,
   version: pkg.version,
   displayName: "ArcKit",
-  description:
-    "The Enterprise Architecture Governance Harness — 116 commands across strategy, architecture, delivery, and assurance",
+  description: `The Enterprise Architecture Governance Harness — ${typedCommands.length} commands across strategy, architecture, delivery, and assurance`,
   author: "tractorjuice",
   categories: ["workspace", "automation"],
   capabilities: ["agent.tools.register"],

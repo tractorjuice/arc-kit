@@ -228,11 +228,11 @@ Using Google Antigravity as well, or instead? ArcKit has an experimental plugin 
 <details>
 <summary><strong>GitHub Copilot (VS Code)</strong></summary>
 
-Install the ArcKit CLI and scaffold prompt files:
+Install the ArcKit CLI with [uv](https://docs.astral.sh/uv/) and scaffold prompt files:
 
 ```bash
-# Install with pip
-pip install git+https://github.com/tractorjuice/arc-kit.git
+# Install the CLI
+uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 
 # Create a new architecture governance project
 arckit init payment-modernization --ai copilot
@@ -257,13 +257,10 @@ cd payment-modernization && code .
 <details>
 <summary><strong>Codex CLI</strong></summary>
 
-Install the ArcKit CLI:
+Install the ArcKit CLI with [uv](https://docs.astral.sh/uv/):
 
 ```bash
-# Install with pip
-pip install git+https://github.com/tractorjuice/arc-kit.git
-
-# Or with uv
+# Install the CLI
 uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 
 # Or run without installing
@@ -300,8 +297,6 @@ See the [Codex CLI extension README](extensions/arckit-codex/README.md) for full
 
 ```bash
 # Step 1: Upgrade the CLI tool
-pip install --upgrade git+https://github.com/tractorjuice/arc-kit.git
-# Or with uv:
 uv tool install --force arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git
 
 # Step 2: Update your existing project (re-run init in place)
@@ -427,7 +422,7 @@ Using Gemini CLI as well, or instead? ArcKit's established extension for it is u
 
 </details>
 
-**Latest Release**: [v6.26.1](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.1)
+**Latest Release**: [v6.26.3](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.3)
 
 If upgrading from v0.x, you may also need to migrate legacy filenames — see the [upgrading guide](docs/guides/upgrading.md) for full details.
 
@@ -446,8 +441,8 @@ If upgrading from v0.x, you may also need to migrate legacy filenames — see th
 git clone https://github.com/tractorjuice/arc-kit.git
 cd arc-kit
 
-# Install in development mode
-pip install -e .
+# Install the CLI from your clone (edits take effect without reinstalling)
+uv tool install --editable .
 
 # Run the CLI
 arckit init my-project
@@ -867,7 +862,7 @@ Handoff chain: `oaa-adm-lite` → `product-architecture` → `agile-strategy` �
 
 ### Using TOGAF ADM and O-AA together
 
-The two overlays are **complementary, not competitors**. Each depends only on the `arckit` core (`=6.26.1` pin) — neither depends on the other. O-AA maps the ADM cycle onto sprints within a 4–8 week engagement; `arckit-togaf-adm` keeps the full document-centric ADM. Decision guide: [O-AA vs TOGAF ADM](plugins/arckit-oaa/README.md#oaa-vs-togaf-adm).
+The two overlays are **complementary, not competitors**. Each depends only on the `arckit` core (`=6.26.3` pin) — neither depends on the other. O-AA maps the ADM cycle onto sprints within a 4–8 week engagement; `arckit-togaf-adm` keeps the full document-centric ADM. Decision guide: [O-AA vs TOGAF ADM](plugins/arckit-oaa/README.md#oaa-vs-togaf-adm).
 
 | Pattern | When to use | Sequence |
 |---------|-------------|----------|
@@ -885,7 +880,7 @@ claude plugin install arckit-oaa@arckit-claude && claude plugin enable arckit-oa
 
 **Running both in the same project:**
 
-- No collisions: separate namespaces (`/arckit-togaf-adm:` vs `/arckit-oaa:`) and doc-type codes; one core install satisfies both `=6.26.1` pins.
+- No collisions: separate namespaces (`/arckit-togaf-adm:` vs `/arckit-oaa:`) and doc-type codes; one core install satisfies both `=6.26.3` pins.
 - No schema files are shared between the overlays. The O-AA YAML sprint artefacts are defined in the O-AA templates and kept consistent with the matching TOGAF documents: `vision.yaml` with the ADM Preliminary, which `oaa-adm-lite` reads, and `implementation-strategy.yaml` with the transition architecture. `oaa-adm-lite` sends Sprint 4+ architecture change requests through `/arckit-togaf-adm:architecture-change`. `agile-governance` defines its own `change-request.yaml` and `compliance-evidence.yaml` (the latter shared with `agile-security`) and does not read `architecture-change` output.
 - Order: run the TOGAF baseline first, then let O-AA sprints execute it at sprint velocity. O-AA commands read TOGAF outputs when they exist (ADM Preliminary, business capability map, transition architecture) but do not require them, so the reverse order works mechanically — you just lose the "sprints execute the baseline" benefit.
 
@@ -1535,7 +1530,7 @@ We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guid
 - **Issues**: [GitHub Issues](https://github.com/tractorjuice/arc-kit/issues)
 - **Community**: the [ArcKit LinkedIn group](https://www.linkedin.com/groups/17641034/) for worked examples, office hours and questions, and [Discord](https://discord.gg/HsA4Y3hQ4) for chat with other users
 - **Releases**: [GitHub Releases](https://github.com/tractorjuice/arc-kit/releases); follow [@arckitorg on X](https://x.com/arckitorg) for a notice of each one
-- **Latest Version**: [v6.26.1](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.1)
+- **Latest Version**: [v6.26.3](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.3)
 
 ---
 

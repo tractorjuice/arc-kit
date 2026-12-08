@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
         <loc>https://arckit.org/</loc>
-        <lastmod>2026-11-30</lastmod>
+        <lastmod>2026-12-05</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
     </url>
@@ -14,7 +14,7 @@
     </url>
     <url>
         <loc>https://arckit.org/getting-started.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.9</priority>
     </url>
@@ -92,7 +92,7 @@
     </url>
     <url>
         <loc>https://arckit.org/llms.txt</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.5</priority>
     </url>
@@ -1005,7 +1005,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/pages.html</loc>
-        <lastmod>2026-10-19</lastmod>
+        <lastmod>2026-12-06</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -1647,7 +1647,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/upgrading.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>

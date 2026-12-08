@@ -11,8 +11,34 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A repository can set its own Document Control options** (#1091). `.arckit/config.json` accepts `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme`. A non-empty string there overrides the user-level plugin option. The Project Context hook reports the resolved values, and Document Control rendering uses them. A `pluginConfigs` block in the repository's `.claude/settings.json` is still ignored.
 
+## [6.26.3] — 2026-12-07
+
 ### Changed
 
+- **The Paperclip plugin is built on Paperclip's current plugin SDK, 2026.1202.0**, up from 2026.416.0, and so needs Node.js 24.11 or later to build. It also tells Paperclip when it has nothing running, so Paperclip can let its server sleep while ArcKit is enabled. Before, an enabled ArcKit kept the server awake.
+- **ArcKit's install steps use uv, and only uv.** The README, the getting-started page, the upgrading guide, the extension READMEs, `llms.txt` and four articles gave pip as a way to install or update the ArcKit CLI, and three of those articles said `pip install arckit-cli`. The `arckit-cli` package on PyPI isn't published by ArcKit, so that command installed someone else's copy. Every page now gives `uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git` and links to uv; to update, add `--force`. If you installed `arckit-cli` from PyPI, that copy isn't ArcKit's: remove it, then install with uv.
+- **The `/arckit:pages` guide explains the Document Map.** It had no word on it. A new section says what a line means (one document mentions another by its document ID), what pointing at a document shows, what the Category and Timeline layouts and the Project filter do, what each border colour means, and why a global document such as the principles can show as an orphan.
+
+### Fixed
+
+- **The Paperclip install steps now include connecting ArcKit for your agents.** From Paperclip 2026.1202.0, released on 2 December 2026, installing a plugin gives no agent its tools. An agent reaches them only through a connection installed for it or for the whole company, and is otherwise refused with `deny_connection_not_installed`. Paperclip lists ArcKit's tools as a connector named ArcKit, which needs no sign-in. The plugin's README and the getting-started page now say to find it under Plugins in Paperclip's sidebar, connect it and choose which agents can use it on its Permissions tab. Installs that existed before the upgrade were connected for the whole company by Paperclip and keep their tools.
+- **Updating the Paperclip plugin includes `npm install`.** The update steps said to run `git pull` and `npm run build`, which keeps the packages already installed. With the plugin now on a newer SDK, that build fails. They now say `git pull`, `npm install` and `npm run build`, and that Paperclip restarts the plugin on the rebuilt files.
+- **The release script updates the Paperclip plugin's lock file version.** `bump-version.sh` changed `package.json` but not `package-lock.json`, which still said 4.20.2.
+- **The Paperclip plugin's description gives the right number of commands.** It said 116, and the plugin has 194. It now takes the number from the command list.
+
+### Security
+
+- **The `/arckit:pages` site opens only the repository's own documents** (GHSA-6pph-5c7w-5p58). The site opens the file named after the `#` in its address, and nothing checked that the path was one of the repository's documents. A crafted link such as `#../../../other-owner/other-repo/main/fake.md` made it fetch Markdown from any public GitHub repository and show it under the site's address, as if it were one of the project's documents. A path ending `.html` could show a page from another GitHub Pages site of the same owner in a frame. Scripts in fetched Markdown never ran, and nothing private could be read.
+  - The site now opens only files in the `projects`, `docs` and `.arckit/guides-custom` folders, by a path that never steps up a folder, however many times it is percent-decoded. Anything else shows "Document not available", without sending a request. A link from a document to a file outside those folders, such as the repository's `README.md`, now shows the same message.
+  - A site published from the `docs` folder alone, as GitHub Pages usually is, no longer looks for a file one folder up first. On a host that keeps an owner's sites side by side, such as `<owner>.github.io`, that address is another of the owner's sites. The site fetches Markdown and images straight from the repository's raw files instead. An HTML page, such as a presentation, shows a notice there instead of a frame. Raw files are served as text, so such a site could never show one.
+  - Role guide links no longer encode their slashes; links written the old way still open, on any host.
+  - Each site's `docs/index.html` is a copy of the template, so **run `/arckit:pages` again after updating** to fix an existing site.
+
+## [6.26.2] — 2026-12-05
+
+### Changed
+
+- **ArcKit has a security policy.** Every ArcKit repository now has a `SECURITY.md`: report a vulnerability privately through GitHub's form on arc-kit, <https://github.com/tractorjuice/arc-kit/security/advisories/new>, never in a public issue. The policy covers the plugins and extensions published from arc-kit, and each release copies it into every published repository, so it can't be lost when a repository is rebuilt. Fixes go into the latest release only.
 - **ArcKit has an X account, [x.com/arckitorg](https://x.com/arckitorg).** An X icon now sits beside the GitHub, Discord and LinkedIn icons at the top of every arckit.org page, and the README links the account. It will carry a short notice of each release and article, with the arckit.org link.
 - **The Antigravity plugin has a square icon.** Its plugin list showed the stacked ArcKit logo, which is wider than it is tall and has navy lettering that disappears on a dark theme. It now shows the ArcKit mark on a navy tile with a transparent margin, the shape Google asks for in the Antigravity Marketplace: square, at least 128 pixels, with about 10% padding, and readable on light and dark themes. A test holds the icon to that, because `agy plugin validate` doesn't check it.
 

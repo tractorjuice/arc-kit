@@ -1982,7 +1982,9 @@
             const doc = at < 0 ? hash : hash.slice(0, at);
             const section = at < 0 ? '' : hash.slice(at + 1);
             if (!doc.includes('/') && !doc.includes('.') && !doc.includes('%2F')) return { section: doc };
-            return { doc, section };
+            // Older role guide links encode the slashes. No file name holds a
+            // slash, so "%2F" is always one: open the path every host serves.
+            return { doc: doc.replace(/%2F/gi, '/'), section };
         }
 
         function scrollToSection(id) {
@@ -2007,19 +2009,80 @@
             return found;
         }
 
+        // A path from the address names a file in this repository, but nothing
+        // stopped it climbing out: "#../../../owner/repo/main/x.md" made the
+        // raw-file fallback fetch Markdown from any public repository and show
+        // it as one of this project's documents. A repository path has no
+        // "..", "." or empty step, no backslash and no scheme at its start.
+        // Servers decode before they follow "..", GitHub's raw server turning
+        // "%2F" into "/", so the path is checked as written and in every form
+        // that decoding it again and again gives.
+        function decodedForms(path) {
+            const forms = [path];
+            for (let i = 0; i < 8; i++) {
+                const last = forms[forms.length - 1];
+                // Decode only ASCII bytes: nothing else can spell "..", "/" or
+                // "\", and a lone "%" in a file name stays as it is.
+                const next = last.replace(/%([0-7][0-9a-f])/gi, (m, hex) => String.fromCharCode(parseInt(hex, 16)));
+                if (next === last) return forms;
+                forms.push(next);
+            }
+            return null;
+        }
+
+        function isRepoPath(path) {
+            if (typeof path !== 'string' || !path) return false;
+            const forms = decodedForms(path);
+            return !!forms && forms.every(p =>
+                !p.includes('\\') &&
+                !/^[a-z][a-z0-9+.-]*:/i.test(p) &&
+                p.split('/').every(step => step !== '' && step !== '.' && step !== '..'));
+        }
+
+        // The folders manifest.json lists documents from. The site opens no
+        // other file. The folder is checked on the decoded path.
+        const DOCUMENT_FOLDERS = ['projects/', 'docs/', '.arckit/guides-custom/'];
+
+        function isDocumentPath(path) {
+            if (!isRepoPath(path)) return false;
+            const decoded = decodedForms(path).pop();
+            return DOCUMENT_FOLDERS.some(folder => decoded.startsWith(folder));
+        }
+
+        // A "?" or "#" in a file name is part of the name, not a query or a
+        // fragment, so it is encoded in the file's address.
+        function urlPath(path) {
+            return path.replace(/\?/g, '%3F').replace(/#/g, '%23');
+        }
+
+        // A repository file's address on this site: "../" from docs/index.html.
+        // That reaches the repository only when the whole repository is
+        // published, so the page sits in its docs folder. When only the docs
+        // folder is (GitHub Pages' usual setting), "../" leaves this site, and
+        // where an owner's sites share one host (<owner>.github.io/<repo>/,
+        // GitLab Pages, a custom domain) it reaches the owner's other sites.
+        // Then there is no address here, and the raw-file fallback is used.
+        // A page at the top of its host has nowhere above it to go.
         function getRawUrl(path) {
-            return `../${path}`;
+            // The page's folder, with or without "index.html" in the address.
+            const folder = location.pathname.replace(/[^/]*\.html?$/i, '').replace(/\/?$/, '/');
+            // A repository named "docs", published from its docs folder, also
+            // has its page at /docs/; "../" from there is its owner's other sites.
+            const docsRepoAtTop = folder.toLowerCase() === '/docs/' && String(CONFIG.repo).toLowerCase() === 'docs';
+            if (folder !== '/' && (!/\/docs\/$/i.test(folder) || docsRepoAtTop)) return null;
+            return new URL(`../${urlPath(path)}`, new URL(folder, location.href)).href;
         }
 
         function getFallbackUrl(path) {
-            return CONFIG.contentBaseUrl ? `${CONFIG.contentBaseUrl}/${path}` : null;
+            return CONFIG.contentBaseUrl && isRepoPath(path) ? `${CONFIG.contentBaseUrl}/${urlPath(path)}` : null;
         }
 
         // Resolve image companions beside their source report, not docs/index.html.
+        // A query or fragment ("arch.png?raw=true") names the same file.
         function documentImagePath(documentPath, src) {
             if (!src || /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(src) || src.includes('\\')) return null;
             const parts = documentPath.split('/').slice(0, -1);
-            for (const part of src.split('/')) {
+            for (const part of src.split(/[?#]/)[0].split('/')) {
                 if (part === '..') {
                     if (!parts.length) return null;
                     parts.pop();
@@ -2583,7 +2646,7 @@
                     const cmdCount = guide.commandCount
                         ? '<span class="guide-status beta">' + guide.commandCount + ' commands</span>'
                         : '';
-                    rolesHtml += '<li><a href="#' + encodeURIComponent(guide.path) + '" data-path="' + escapeHtml(guide.path) + '"><span>' + escapeHtml(guide.title) + '</span>' + cmdCount + '</a></li>';
+                    rolesHtml += '<li><a href="#' + escapeHtml(guide.path) + '" data-path="' + escapeHtml(guide.path) + '"><span>' + escapeHtml(guide.title) + '</span>' + cmdCount + '</a></li>';
                 });
                 rolesHtml += '</ul>';
             });
@@ -4507,6 +4570,15 @@
             // Hide TOC while loading
             toc.style.display = 'none';
 
+            // Open only this repository's documents, Markdown or HTML, so a
+            // crafted address sends no request (see isDocumentPath).
+            if (!isDocumentPath(path)) {
+                showDocumentNotice(content, path, 'Document not available',
+                    " isn't one of this site's documents. The site opens only files in the projects, docs and .arckit/guides-custom folders.");
+                document.getElementById('main-content').scrollTo(0, 0);
+                return;
+            }
+
             // HTML artifacts (e.g. ARC-001-DECK-v1.0.html, AntV Infographic output) —
             // mount in an iframe rather than parsing as markdown. Skips TOC, mermaid,
             // PlantUML, and link-rewriting which only apply to markdown.
@@ -4530,15 +4602,16 @@
                 if (documentCache.has(path)) {
                     markdown = documentCache.get(path);
                 } else {
-                    let response = await fetch(getRawUrl(path));
-                    if (!response.ok) {
+                    const local = getRawUrl(path);
+                    let response = local ? await fetch(local) : null;
+                    if (!response || !response.ok) {
                         const fallback = getFallbackUrl(path);
                         if (fallback) {
                             response = await fetch(fallback);
                         }
                     }
-                    if (!response.ok) {
-                        throw new Error(response.status === 404 ? 'not_found' : `fetch_error_${response.status}`);
+                    if (!response || !response.ok) {
+                        throw new Error(!response || response.status === 404 ? 'not_found' : `fetch_error_${response.status}`);
                     }
                     markdown = await response.text();
                     documentCache.set(path, markdown);
@@ -4571,9 +4644,14 @@
                 content.querySelectorAll('.app-markdown img[src]').forEach(img => {
                     const imagePath = documentImagePath(path, img.getAttribute('src'));
                     if (!imagePath) return;
+                    const local = getRawUrl(imagePath);
                     const fallback = getFallbackUrl(imagePath);
-                    if (fallback) img.addEventListener('error', () => { img.src = fallback; }, { once: true });
-                    img.src = getRawUrl(imagePath);
+                    if (local) {
+                        if (fallback) img.addEventListener('error', () => { img.src = fallback; }, { once: true });
+                        img.src = local;
+                    } else if (fallback) {
+                        img.src = fallback;
+                    }
                 });
 
                 // DOMPurify drops ids that shadow DOM properties (e.g. "domain"); restore them for the ToC
@@ -4645,45 +4723,59 @@
                 document.getElementById('main-content').scrollTo(0, 0);
 
             } catch (error) {
-                // Build error UI using safe DOM methods
-                const header = document.createElement('div');
-                header.className = 'app-doc-header';
-                const breadcrumb = document.createElement('div');
-                breadcrumb.className = 'app-doc-breadcrumb';
-                breadcrumb.textContent = path.split('/').slice(0, -1).join(' / ');
-                const title = document.createElement('h1');
-                title.className = 'app-doc-title';
-                title.textContent = extractTitle(path);
-                header.appendChild(breadcrumb);
-                header.appendChild(title);
-
-                const notice = document.createElement('div');
-                notice.style.cssText = 'background:var(--background-light);border-left:4px solid var(--primary-color);padding:1.25rem;margin:1.5rem 0;';
-                const heading = document.createElement('p');
-                heading.style.cssText = 'margin:0 0 0.75rem 0;font-weight:700;';
-                heading.textContent = 'Document not found';
-                const detail = document.createElement('p');
-                detail.style.cssText = 'margin:0;color:var(--text-muted);';
-                const detailText = document.createTextNode('The file ');
-                const code = document.createElement('code');
-                code.textContent = path;
-                const detailText2 = document.createTextNode(' could not be loaded. Check that the file exists and the site has been deployed correctly.');
-                detail.appendChild(detailText);
-                detail.appendChild(code);
-                detail.appendChild(detailText2);
-                notice.appendChild(heading);
-                notice.appendChild(detail);
-
-                content.replaceChildren(header, notice);
+                showDocumentNotice(content, path, 'Document not found',
+                    ' could not be loaded. Check that the file exists and the site has been deployed correctly.');
             }
+        }
+
+        // Say why a document isn't shown. Built with safe DOM methods, so
+        // nothing in the path is read as HTML.
+        function showDocumentNotice(content, path, headingText, afterPath) {
+            const header = document.createElement('div');
+            header.className = 'app-doc-header';
+            const breadcrumb = document.createElement('div');
+            breadcrumb.className = 'app-doc-breadcrumb';
+            breadcrumb.textContent = path.split('/').slice(0, -1).join(' / ');
+            const title = document.createElement('h1');
+            title.className = 'app-doc-title';
+            title.textContent = extractTitle(path);
+            header.appendChild(breadcrumb);
+            header.appendChild(title);
+
+            const notice = document.createElement('div');
+            notice.style.cssText = 'background:var(--background-light);border-left:4px solid var(--primary-color);padding:1.25rem;margin:1.5rem 0;';
+            const heading = document.createElement('p');
+            heading.style.cssText = 'margin:0 0 0.75rem 0;font-weight:700;';
+            heading.textContent = headingText;
+            const detail = document.createElement('p');
+            detail.style.cssText = 'margin:0;color:var(--text-muted);';
+            const detailText = document.createTextNode('The file ');
+            const code = document.createElement('code');
+            code.textContent = path;
+            const detailText2 = document.createTextNode(afterPath);
+            detail.appendChild(detailText);
+            detail.appendChild(code);
+            detail.appendChild(detailText2);
+            notice.appendChild(heading);
+            notice.appendChild(detail);
+
+            content.replaceChildren(header, notice);
         }
 
         // Render an HTML artifact (e.g. DECK files) inside an iframe.
         // Built with safe DOM methods — no innerHTML, no markdown parsing.
         function loadHtmlArtifact(path, content) {
+            const src = getRawUrl(path);
+            if (!src) {
+                // Raw files are served as text, so an HTML page can't be shown
+                // from them: it needs the repository published with the site.
+                showDocumentNotice(content, path, 'Document not available here',
+                    " is an HTML page. This site can show one only when the whole repository is published with it, not just the docs folder.");
+                document.getElementById('main-content').scrollTo(0, 0);
+                return;
+            }
             const title = extractTitle(path);
             const breadcrumbText = path.split('/').slice(0, -1).join(' / ');
-            const src = getRawUrl(path);
 
             const header = document.createElement('div');
             header.className = 'app-doc-header';
@@ -5278,10 +5370,10 @@
                         loadDocument(path).then(() => { if (initial.section) scrollToSection(initial.section); });
 
                         // Mark as active — check both direct links and version selects
-                        let link = document.querySelector(`a[data-path="${path}"]`);
+                        let link = document.querySelector(`a[data-path="${CSS.escape(path)}"]`);
                         if (!link) {
                             // Path might be a non-default version — find its select option
-                            const option = document.querySelector(`.app-nav-version-select option[value="${path}"]`);
+                            const option = document.querySelector(`.app-nav-version-select option[value="${CSS.escape(path)}"]`);
                             if (option) {
                                 option.selected = true;
                                 const select = option.closest('select');
@@ -5306,7 +5398,7 @@
             } catch (error) {
                 document.getElementById('nav-container').innerHTML = `
                     <div class="app-error">
-                        Failed to load manifest: ${error.message}
+                        Failed to load manifest: ${escapeHtml(error.message)}
                     </div>
                 `;
             }

@@ -416,7 +416,7 @@
                 "applicationSubCategory": "Enterprise Architecture Governance",
                 "operatingSystem": "macOS, Linux, Windows",
                 "description": "ArcKit is The Enterprise Architecture Governance Harness: open-source, covering strategy, architecture, delivery, and assurance, distributed as a plugin or extension for AI coding assistants — Claude Code, Gemini CLI, GitHub Copilot, OpenAI Codex CLI, OpenCode CLI, Mistral Vibe, Kimi Code CLI and Paperclip, with an experimental plugin for Google Antigravity. It wraps the assistant with slash commands across an official UK Government baseline plus community-contributed jurisdiction and sector overlays (EU, France, Netherlands, Austria, Canada, UAE, Australia, USA, UK Finance, UK NHS, UK Legacy IT, UK Food Safety, UK G-Cloud) that generate architecture artefacts using versioned templates with full traceability.",
-                "softwareVersion": "6.26.1",
+                "softwareVersion": "6.26.3",
                 "license": "https://github.com/tractorjuice/arc-kit/blob/main/LICENSE",
                 "codeRepository": "https://github.com/tractorjuice/arc-kit",
                 "offers": {
@@ -477,7 +477,7 @@
                         "name": "How do I install ArcKit?",
                         "acceptedAnswer": {
                             "@type": "Answer",
-                            "text": "For Claude Code, run \"/plugin marketplace add tractorjuice/arckit-claude\" then install arckit. For Gemini CLI, run \"gemini extensions install tractorjuice/arckit-gemini\". For Codex CLI, OpenCode CLI, or GitHub Copilot, install the Python CLI with \"pip install git+https://github.com/tractorjuice/arc-kit.git\" and run \"arckit init --ai codex|opencode|copilot\" inside your project; Codex CLI can also install ArcKit as a plugin with \"codex plugin marketplace add tractorjuice/arckit-codex\". For Kimi Code CLI, run \"/plugins install https://github.com/tractorjuice/arckit-kimi.git\" at the kimi prompt. For Mistral Vibe, clone tractorjuice/arckit-vibe and link it into ~/.vibe/extensions/. For Paperclip, install tractorjuice/arckit-paperclip through Paperclip's plugin installation flow. For Google Antigravity (experimental), run \"agy plugin install https://github.com/tractorjuice/arckit-antigravity\"."
+                            "text": "For Claude Code, run \"/plugin marketplace add tractorjuice/arckit-claude\" then install arckit. For Gemini CLI, run \"gemini extensions install tractorjuice/arckit-gemini\". For Codex CLI, OpenCode CLI, or GitHub Copilot, install the Python CLI with \"uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git\" and run \"arckit init --ai codex|opencode|copilot\" inside your project; Codex CLI can also install ArcKit as a plugin with \"codex plugin marketplace add tractorjuice/arckit-codex\". For Kimi Code CLI, run \"/plugins install https://github.com/tractorjuice/arckit-kimi.git\" at the kimi prompt. For Mistral Vibe, clone tractorjuice/arckit-vibe and link it into ~/.vibe/extensions/. For Paperclip, build tractorjuice/arckit-paperclip and install the folder with \"paperclipai plugin install .\", then connect ArcKit in Paperclip so your agents can use its tools. For Google Antigravity (experimental), run \"agy plugin install https://github.com/tractorjuice/arckit-antigravity\"."
                         }
                     },
                     {
@@ -897,7 +897,7 @@
                 <div class="app-ai-compact-card">
                     <h3 class="govuk-heading-s">Paperclip</h3>
                     <strong class="govuk-tag govuk-tag--blue">Core</strong>
-                    <p class="govuk-body-s govuk-!-margin-top-2">Plugin with every command as a Paperclip tool. Clone it, build it, then install the folder.</p>
+                    <p class="govuk-body-s govuk-!-margin-top-2">Plugin with every command as a Paperclip tool. Clone it, build it and install the folder, then connect ArcKit for your agents.</p>
                     <code>paperclipai plugin install .</code>
                 </div>
                 <div class="app-ai-compact-card">
