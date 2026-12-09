@@ -1948,7 +1948,7 @@ All artifacts must pass these 10 checks:
 
 - Scope note says Defra marks the AI guardrails draft, that the assessment is not a Defra decision, and that it is AI-assisted output needing review and approval
 - All eleven guardrails (GR-AI-01 to GR-AI-11, or the live set if the guardrails have changed) assessed, with titles, levels and phases quoted exactly from the reference file
-- The phase assessed is stated with where it came from, and a guardrail whose phases exclude it is Not applicable with the phase it starts in
+- The phase assessed is stated with where it came from; a guardrail whose phases have not started is Not applicable with the phase it starts in, and one whose phases have passed is assessed against its last phase's evidence, never Not applicable
 - GR-AI-07 and GR-AI-08 to GR-AI-11 are Not applicable only where the user or a document says no supplier uses AI coding assistants or the service has no AI agents; an unanswered characteristic counts as present
 - No guardrail marked Met where its evidence rests on internal Defra material (approved tenancies, TDA outcomes, a supplier's agreed tools) that neither the user nor a project document confirmed
 - Every gap on a Must guardrail names the Technical Design Authority exception route and an ADR; every gap on a Should guardrail names an ADR shared with the solution design authority
