@@ -1,0 +1,11 @@
+openapi: 3.0.3
+info:
+  title: Document Check API
+  version: 1.0.0
+paths:
+  /v1/checks:
+    post:
+      summary: Check whether a document is reported lost or stolen
+      responses:
+        "200":
+          description: The result of the check

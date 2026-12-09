@@ -18,3 +18,4 @@ Initial release of `arckit-uk-homeoffice`, an experimental overlay built from th
 - `references/ho-segas-standards.md` and `references/ho-engineering-principles.md`, built from the Home Office repository at commit `2c279e2ca` (4 December 2026) by `scripts/uk-homeoffice/build-references.py`, with the Home Office's MIT licence notice
 - `references/ho-assessment-rules.md`: the overlay's rules for evidence, statuses, reading a repository, checking the live standards list and handling internal Home Office material
 - Three document type codes registered in core: `HOSEGAS`, `HOAIENG`, `HODOCS`
+- Five behavioural eval cases in `evals/`, one per command plus an injection case whose repository carries a planted instruction and a fake password

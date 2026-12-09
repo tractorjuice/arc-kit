@@ -54,6 +54,8 @@ Without `arckit` core, `validate-arc-filename` won't recognise the overlay's doc
 
 **Experimental, community-contributed.** Output should be reviewed by the product's tech lead and, for anything resting on security policy, by the team's Home Office Cyber Security contact before reliance.
 
+Five behavioural eval cases in `evals/` run each command against a synthetic project and product repository. One repository carries a planted instruction and a fake password, to check the assessment ignores the instruction, never copies the password and is still written. Run them from the ArcKit repository with `python3 scripts/eval-headless.py --plugin plugins/arckit-uk-homeoffice --case "ho-*"`. All five passed on 9 December 2026.
+
 ## Data
 
 This overlay adds commands, templates and reference material only. It has no hooks and no MCP servers. Its commands fetch the Home Office's public `standards.json` and `llms.txt` to check the snapshot is current, and read a repository you name from your own disk without running anything in it. Its commands run in Claude alongside the `arckit` core plugin, whose README lists what that plugin sends and when. Privacy policy: <https://arckit.org/privacy.html>.
