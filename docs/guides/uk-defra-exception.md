@@ -34,7 +34,7 @@ A second request for the same guardrail becomes a new version of the first.
 /arckit:uk-defra-exception 001 GR-IAM-01 --until 2027-06-30
 ```
 
-With no guardrail named, it reads the project's guardrails assessments for Musts not met. If there is one, it uses it; if there are several, it asks which.
+With no guardrail named, it reads the project's guardrails assessments for Musts not met or partly met. If there is one, it uses it; if there are several, it asks which. A Must with no evidence either way may already be met, so it suggests checking the evidence before asking for an exception. It checks Defra's live guardrails first, so a guardrail whose level changed since ArcKit's copy takes its current route.
 
 ## What it asks
 
@@ -52,7 +52,7 @@ At most three things, and only what the documents leave open:
 
 ## Related commands
 
-- `/arckit:uk-defra-guardrails`: find the Must guardrails not met
+- `/arckit:uk-defra-guardrails`: find the Must guardrails not met or partly met
 - `/arckit:adr`: the decision record Defra asks for alongside the request
 - `/arckit:risk` and `/arckit:secure`: the security risk record and threat model
 - `/arckit:uk-defra-tda`: a submission when you present the request

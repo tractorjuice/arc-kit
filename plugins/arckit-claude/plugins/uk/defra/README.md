@@ -83,7 +83,7 @@ Without `arckit` core, `validate-arc-filename` won't recognise the overlay's doc
 
 ## Requests the team sends
 
-`uk-defra-exception` and `uk-defra-tda` draft documents in Defra's own templates for the team to send. ArcKit sends nothing. The drafts never fill in an outcome, an exception register ID, an approval date or a solution design authority's view the user didn't give, and they name people by role so the team can add names before sending.
+`uk-defra-exception` and `uk-defra-tda` draft documents in Defra's own templates for the team to send. ArcKit sends nothing. The drafts never fill in an outcome, an exception register ID, an approval date or a solution design authority's view the user didn't give: with no answer, the view is Defra's own "Not consulted", and they name people by role so the team can add names before sending.
 
 ## Status
 

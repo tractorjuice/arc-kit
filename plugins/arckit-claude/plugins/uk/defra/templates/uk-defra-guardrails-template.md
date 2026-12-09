@@ -48,22 +48,22 @@ This document assesses [SERVICE_NAME] against Defra's architecture guardrails, u
 
 ### Self-assurance
 
-Defra's checklist from "Self-assure in 10 minutes". A box is ticked only where the assessment below shows it met.
+Defra's checklist from "Self-assure in 10 minutes". A box is ticked only where the assessment below shows it met. A guardrail that starts in a later phase does not count against its box; a box whose guardrails all start later reads "Not yet: starts in {phase}" and is not a gap.
 
 | # | Checklist point | Ticked | Evidence |
 |---|---|---|---|
-| 1 | The service maps to one or more business capabilities and we have checked the technology capabilities for something to reuse | [Yes / No] | [ ] |
-| 2 | We are hosting on a strategic platform (`GR-HOST-01`) or have an agreed exception | [Yes / No] | [ ] |
-| 3 | Code is in a Defra GitHub organisation and public unless there is a recorded reason (`GR-OPEN-01`) | [Yes / No] | [ ] |
-| 4 | We use the strategic identity services for customers and staff (`GR-IAM-01`, `GR-IAM-02`) | [Yes / No] | [ ] |
-| 5 | Our APIs are documented with OpenAPI or AsyncAPI (`GR-API-02`) | [Yes / No] | [ ] |
-| 6 | We know who owns each data set we create or use, and we use authoritative sources (`GR-DATA-01`, `GR-DATA-02`) | [Yes / No] | [ ] |
-| 7 | We have a current threat model (`GR-SEC-02`) and a DPIA where personal data is involved (`GR-DATA-06`) | [Yes / No] | [ ] |
-| 8 | Logs, metrics and alerts flow to the platform's observability tooling (`GR-OPS-01`) | [Yes / No] | [ ] |
-| 9 | The service meets WCAG 2.2 AA and uses the GOV.UK Design System (`GR-FE-01`, `GR-FE-02`) | [Yes / No] | [ ] |
-| 10 | Significant decisions are recorded as ADRs (`GR-DEV-09`) | [Yes / No] | [ ] |
+| 1 | The service maps to one or more business capabilities and we have checked the technology capabilities for something to reuse | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 2 | We are hosting on a strategic platform (`GR-HOST-01`) or have an agreed exception | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 3 | Code is in a Defra GitHub organisation and public unless there is a recorded reason (`GR-OPEN-01`) | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 4 | We use the strategic identity services for customers and staff (`GR-IAM-01`, `GR-IAM-02`) | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 5 | Our APIs are documented with OpenAPI or AsyncAPI (`GR-API-02`) | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 6 | We know who owns each data set we create or use, and we use authoritative sources (`GR-DATA-01`, `GR-DATA-02`) | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 7 | We have a current threat model (`GR-SEC-02`) and a DPIA where personal data is involved (`GR-DATA-06`) | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 8 | Logs, metrics and alerts flow to the platform's observability tooling (`GR-OPS-01`) | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 9 | The service meets WCAG 2.2 AA and uses the GOV.UK Design System (`GR-FE-01`, `GR-FE-02`) | [Yes / No / Not yet: starts in {phase}] | [ ] |
+| 10 | Significant decisions are recorded as ADRs (`GR-DEV-09`) | [Yes / No / Not yet: starts in {phase}] | [ ] |
 
-**Reading**: [Every box ticked: inside the guardrails, and can proceed with the solution design authority / Not every box ticked: the route for each gap is under "Gaps and routes"]. [Where the documents show novel or cross-cutting work, say it goes to the Technical Design Authority whatever the checklist shows.]
+**Reading**: [Every box ticked or not yet due: inside the guardrails, and can proceed with the solution design authority / Not every box ticked: the route for each gap is under "Gaps and routes"]. [Where the documents show novel or cross-cutting work, say it goes to the Technical Design Authority whatever the checklist shows.]
 
 ### Position by area
 

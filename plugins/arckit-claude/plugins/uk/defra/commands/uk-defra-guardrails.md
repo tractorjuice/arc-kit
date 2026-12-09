@@ -79,7 +79,7 @@ In a headless run, take every default and record each one in the Assumptions lin
 
 ### 4. Check the source is current
 
-Follow section 3 of the rules file for all guardrails (`docs/guardrails`) and fill the template's "Source currency" table. A guardrail added, withdrawn or changed in level since the snapshot is assessed against the live text and named there.
+Follow section 3 of the rules file for all guardrails (`docs/guardrails`) and the guardrails a tool can check (`docs/deliver/guardrail-check.md`), and fill the template's "Source currency" table. A guardrail added, withdrawn or changed in level since the snapshot is assessed against the live text and named there.
 
 ### 5. Read the repository, if one was given
 
@@ -117,7 +117,7 @@ The status table holds one row per guardrail. Write the full finding (evidence e
 
 ### 7. Self-assure
 
-Work through Defra's ten-point checklist from "Self-assure in 10 minutes", quoting each point and ticking it only where the assessment in step 6 shows it met, citing the guardrails it names. Then give Defra's reading: every box ticked means the design is "inside the guardrails" and can proceed with the solution design authority; otherwise, name the route each gap takes, from "Which route do I take?" (self-assure and record an ADR, the solution design authority, the Technical Design Authority or the Technology Governance Board). Novel or cross-cutting work goes to the TDA even with every box ticked: say so where the documents show it.
+Work through Defra's ten-point checklist from "Self-assure in 10 minutes", quoting each point and ticking it only where the assessment in step 6 shows it met, citing the guardrails it names. A guardrail that starts in a later phase does not count against its box, and a box whose guardrails all start later is "Not yet: starts in {phase}", not a gap: Defra asks for the checklist at the end of discovery, before most guardrails have started. Then give Defra's reading: every box ticked, or not yet due, means the design is "inside the guardrails" and can proceed with the solution design authority; otherwise, name the route each gap takes, from "Which route do I take?" (self-assure and record an ADR, the solution design authority, the Technical Design Authority or the Technology Governance Board). Novel or cross-cutting work goes to the TDA even with every box ticked: say so where the documents show it.
 
 ### 8. Write the document
 

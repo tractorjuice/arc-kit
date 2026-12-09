@@ -52,13 +52,15 @@ Locate the target `projects/{NNN}-<slug>/` from the ArcKit Project Context or th
 
 ### 2. Settle the guardrail
 
-Take the guardrail ID from the arguments (`GR-HOST-01`; case does not matter). If none is given, read the project's `ARC-{PID}-DEFGR-*` and `ARC-{PID}-DEFAIGR-*` for Must guardrails assessed Not met:
+First follow section 3 of the rules file for all guardrails (`docs/guardrails`), the governance pages (`docs/governance`) and security exceptions (`docs/security/managing-exceptions.md`), and fill the template's "Source currency" table: a guardrail's ID, level and route come from the live text where it changed since the snapshot.
+
+Take the guardrail ID from the arguments (`GR-HOST-01`; case does not matter). If none is given, read the project's `ARC-{PID}-DEFGR-*` and `ARC-{PID}-DEFAIGR-*` for Must guardrails assessed Not met or Partly met, the statuses `/arckit:uk-defra-guardrails` routes here. A Must recorded only as Not evidenced may already be met: name it, and suggest confirming the evidence before asking for an exception.
 
 - exactly one: use it, and say so;
 - several: which one is a choice only the user can make, so follow section 5 of the interview pattern: list them, ask, and never pick one yourself;
-- none: say there is no Must guardrail recorded as not met, suggest `/arckit:uk-defra-guardrails`, and stop.
+- none: say there is no Must guardrail recorded as Not met or Partly met, suggest `/arckit:uk-defra-guardrails`, and stop.
 
-An ID not in either reference file is not a Defra guardrail: say so and stop.
+An ID in neither reference file nor the live guardrails is not a Defra guardrail: say so and stop.
 
 ### 3. Check the route
 
@@ -87,7 +89,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 
 ### 5. Check the live register
 
-Follow section 3 of the rules file for the governance pages (`docs/governance`), and fetch Defra's published register, `https://raw.githubusercontent.com/DEFRA/architecture/main/registers/exceptions.yaml`. Record any entry for this guardrail and service, and any for the same guardrail elsewhere. Defra says, under "Repeated exceptions are a signal": "If several teams need the same exception, the guardrail is probably wrong." Where other services hold the same exception, the request says so. If the fetch fails, say the register was not checked.
+Fetch Defra's published register, `https://raw.githubusercontent.com/DEFRA/architecture/main/registers/exceptions.yaml`. Record any entry for this guardrail and service, and any for the same guardrail elsewhere. Defra says, under "Repeated exceptions are a signal": "If several teams need the same exception, the guardrail is probably wrong." Where other services hold the same exception, the request says so. If the fetch fails, say the register was not checked.
 
 ### 6. Ask what only the team can say
 

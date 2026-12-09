@@ -1966,8 +1966,8 @@ All artifacts must pass these 10 checks:
 
 - Scope note says Defra marks the guardrails draft and "not a gate", that the assessment is not a Defra decision, and that it is AI-assisted output needing review and approval
 - Every guardrail in the areas assessed has a row, in Defra's order, with its title and level quoted exactly; the AI area reuses the project's AI guardrails assessment where there is one
-- The phase assessed is stated with where it came from, and a guardrail whose phases exclude it is Not applicable with the phase it starts in
-- Defra's ten-point self-assurance checklist quoted exactly, each point ticked only where the assessment shows it met
+- The phase assessed is stated with where it came from; a guardrail whose phases have not started is Not applicable with the phase it starts in, and one whose phases have passed is assessed against its last phase's evidence, never Not applicable
+- Defra's ten-point self-assurance checklist quoted exactly, each point ticked only where the assessment shows it met; a point whose guardrails all start in a later phase is "Not yet", not a gap
 - Every gap names its route: an exception request and ADR to the Technical Design Authority for a Must, an ADR to the solution design authority for a Should, none for a Could; a gap in a security control also names the security exception process
 - Repository settings (secret scanning, push protection, branch protection) recorded as Not evidenced in the repository, never as Not met; no exception recorded as approved unless the user or a document says so
 
@@ -1975,7 +1975,7 @@ All artifacts must pass these 10 checks:
 
 - Written only for a Must guardrail; a Should guardrail is routed to an ADR and a Could to no process, with no request written
 - The request follows Defra's exception request template heading for heading and field for field, and its title names the guardrail ID and the service
-- Duration requested is a date no more than 12 months away; the SDA view, outcome, register ID and expiry are the user's answer or `[PENDING: ...]`, never invented
+- Duration requested is a date no more than 12 months away; the SDA view is Supports or Does not support only from the user's answer, otherwise Defra's own "Not consulted"; the outcome, register ID and expiry are the user's answer or `[PENDING: ...]`, never invented
 - A security control gap names the security exception process and a security risk record; a request Defra says it does not accept is not drafted unless the user chose to
 - People are named by role; nothing in the request would help an attacker
 - The document is saved in `exceptions/` with its own number, or as a new version of the earlier request for the same guardrail

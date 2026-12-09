@@ -28,7 +28,7 @@ Assesses a service against all of Defra's architecture guardrails, which Defra d
 
 `projects/{NNN}-<slug>/ARC-{NNN}-DEFGR-v1.0.md`, holding:
 
-- Defra's ten-point self-assurance checklist, each point ticked only where the assessment shows it met. Every box ticked means the design is "inside the guardrails" and can proceed with the solution design authority.
+- Defra's ten-point self-assurance checklist, each point ticked only where the assessment shows it met. A point whose guardrails start in a later phase reads "Not yet" and isn't a gap, so a service in discovery or alpha can still come out inside the guardrails. Every box ticked or not yet due means the design is "inside the guardrails" and can proceed with the solution design authority.
 - a count by area of guardrails met, partly met, not met, not evidenced and not applicable in this phase
 - a row for every guardrail, and a full finding (the evidence Defra expects now, the evidence found, the gap and the route) for each one that applies and isn't met
 - the seven guardrails a tool can check in a repository, such as a licence file and Dependabot configuration

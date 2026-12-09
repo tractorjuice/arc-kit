@@ -30,6 +30,13 @@ This is a draft request for an exception to a Defra architecture guardrail, in D
 | **Found by** | [Document ID of the assessment that found the gap, or the user] |
 | **Live register checked** | [Yes, on YYYY-MM-DD: no entry for this guardrail and service / Yes: entries listed below / No: not checked] |
 
+### Source currency
+
+| Check | Result |
+|---|---|
+| Snapshots used | `defra-architecture-guardrails.md`, `defra-ai-guardrails.md` and `defra-architecture-governance.md`, built from the Defra architecture repository at commit [SHA] ([DATE]) |
+| Live sources checked | [Yes, on YYYY-MM-DD: no changes since the snapshot / Yes: changed, see below / No: live sources not checked, drafted against the snapshot of {date}] |
+
 ---
 
 ## Exception request: [GUARDRAIL_ID] for [SERVICE_NAME]

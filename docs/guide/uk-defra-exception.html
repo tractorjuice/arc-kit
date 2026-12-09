@@ -480,7 +480,7 @@
 <pre><code class="language-text">/arckit-uk-defra:uk-defra-exception 001 GR-HOST-01
 /arckit-uk-defra:uk-defra-exception 001 GR-IAM-01 --until 2027-06-30
 </code></pre>
-<p>With no guardrail named, it reads the project's guardrails assessments for Musts not met. If there is one, it uses it; if there are several, it asks which.</p>
+<p>With no guardrail named, it reads the project's guardrails assessments for Musts not met or partly met. If there is one, it uses it; if there are several, it asks which. A Must with no evidence either way may already be met, so it suggests checking the evidence before asking for an exception. It checks Defra's live guardrails first, so a guardrail whose level changed since ArcKit's copy takes its current route.</p>
 <h2 id="what-it-asks">What it asks</h2>
 <p>At most three things, and only what the documents leave open:</p>
 <ul>
@@ -496,7 +496,7 @@
 </ul>
 <h2 id="related-commands">Related commands</h2>
 <ul>
-<li><code>/arckit-uk-defra:uk-defra-guardrails</code>: find the Must guardrails not met</li>
+<li><code>/arckit-uk-defra:uk-defra-guardrails</code>: find the Must guardrails not met or partly met</li>
 <li><code>/arckit:adr</code>: the decision record Defra asks for alongside the request</li>
 <li><code>/arckit:risk</code> and <code>/arckit:secure</code>: the security risk record and threat model</li>
 <li><code>/arckit-uk-defra:uk-defra-tda</code>: a submission when you present the request</li>

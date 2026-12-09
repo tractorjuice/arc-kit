@@ -644,7 +644,7 @@ def test_guardrails_template_quotes_the_self_assurance_checklist_exactly():
     section = read(ALL_GUARDRAILS).split("\n## Self-assure in 10 minutes\n", 1)[1].split("\n## ", 1)[0]
     points = [strip_links(line[2:]) for line in section.splitlines() if line.startswith("- ") and not line.startswith("- **Page**")]
     assert len(points) == 10
-    rows = re.findall(r"^\| (\d+) \| (.+?) \| \[Yes / No\] \|", read(TEMPLATES / "uk-defra-guardrails-template.md"), re.M)
+    rows = re.findall(r"^\| (\d+) \| (.+?) \| \[Yes / No / Not yet: starts in \{phase\}\] \|", read(TEMPLATES / "uk-defra-guardrails-template.md"), re.M)
     assert [text for _, text in rows] == points
     assert [int(n) for n, _ in rows] == list(range(1, 11))
 
@@ -784,3 +784,50 @@ def test_builder_demotes_a_guardrail_under_its_area():
     assert "\n### Why\n" in out
     assert "| Automated check | none |" in out
     assert "<https://defra.github.io/architecture/guardrails/hosting-and-platforms/#gr-host-01>" in out
+
+
+def test_self_assurance_does_not_count_guardrails_that_start_later():
+    """Defra asks for the checklist at the end of discovery, before most guardrails start."""
+    command = read(COMMANDS / "uk-defra-guardrails.md")
+    assert "a box whose guardrails all start later is \"Not yet: starts in {phase}\", not a gap" in command
+    template = read(TEMPLATES / "uk-defra-guardrails-template.md")
+    assert template.count("| [Yes / No / Not yet: starts in {phase}] |") == 10
+    assert "**Reading**: [Every box ticked or not yet due: inside the guardrails," in template
+
+
+def test_exception_picks_every_must_the_guardrails_command_routes_to_it():
+    command = read(COMMANDS / "uk-defra-exception.md")
+    step = command.split("### 2. Settle the guardrail", 1)[1].split("\n### ", 1)[0]
+    assert "Must guardrails assessed Not met or Partly met" in step
+    assert "recorded only as Not evidenced may already be met" in step
+
+
+def test_exception_checks_the_live_guardrails_before_settling_one():
+    command = read(COMMANDS / "uk-defra-exception.md")
+    step = command.split("### 2. Settle the guardrail", 1)[1].split("\n### ", 1)[0]
+    assert step.index("First follow section 3 of the rules file") < step.index("Take the guardrail ID")
+    for path in ("`docs/guardrails`", "`docs/governance`", "`docs/security/managing-exceptions.md`"):
+        assert path in step, path
+    assert "### Source currency" in read(TEMPLATES / "uk-defra-exception-template.md")
+
+
+def test_currency_checks_cover_every_page_the_references_copy():
+    """A page the builder copies but no check watches goes stale without anyone being told."""
+    rules = read(RULES)
+    builder = read(ROOT / "scripts" / "uk-defra" / "build-references.py")
+    governance = builder.split("def build_governance", 1)[1].split("\ndef ", 1)[0]
+    pages = re.findall(r'\("([a-z/-]+\.md)", "', governance)
+    assert len(pages) >= 10
+    pages += ["deliver/guardrail-check.md", "handrail/business-capabilities.md"]
+    watched = re.findall(r"commits\?path=(docs/[^&]+)&", rules)
+    for page in pages:
+        assert any(f"docs/{page}".startswith(w) for w in watched), page
+
+
+def test_sda_view_uses_defras_three_values():
+    rules = read(RULES)
+    assert "Supports, Does not support or Not consulted" in rules
+    assert "an SDA view the user did not give. Each stays `[PENDING" not in rules
+    checklist = read(ROOT / "plugins" / "arckit-claude" / "references" / "quality-checklist.md")
+    assert "otherwise Defra's own \"Not consulted\"" in checklist
+    assert "| SDA view | Supports / Does not support / Not consulted |" in read(GOVERNANCE)

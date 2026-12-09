@@ -36,6 +36,9 @@ The reference files are a snapshot. The live toolkit site refuses automated read
 | The doctrine and principles | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/principles&since=<snapshot date>T00:00:00Z` |
 | All guardrails | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/guardrails&since=<snapshot date>T00:00:00Z` |
 | Governance and its templates | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/governance&since=<snapshot date>T00:00:00Z` |
+| Security exceptions | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/security/managing-exceptions.md&since=<snapshot date>T00:00:00Z` |
+| Guardrails a tool can check | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/deliver/guardrail-check.md&since=<snapshot date>T00:00:00Z` |
+| The capability map pages | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/handrail&since=<snapshot date>T00:00:00Z` |
 | The capability maps | `https://api.github.com/repos/DEFRA/architecture/commits?path=capabilities&since=<snapshot date>T00:00:00Z` |
 
 Use the snapshot date from the header of the reference file concerned. Each answer is a JSON array of commits. Ignore the snapshot's own commit (its SHA is in the header).
@@ -147,6 +150,7 @@ The toolkit holds teams accountable for everything AI produces on their behalf, 
 
 - They follow Defra's templates, from `defra-architecture-governance.md`, heading for heading and field for field. ArcKit's Document Control and scope note sit above the template's content and are not part of the request.
 - ArcKit never sends, books or submits anything. The team sends the request, by the route the TDA page describes.
-- Never fill in an outcome, an exception register ID (`EX-YYYY-NNN`), an approval date or an SDA view the user did not give. Each stays `[PENDING: ...]` until the user or a document says what it is.
+- Never fill in an outcome, an exception register ID (`EX-YYYY-NNN`) or an approval date the user did not give. Each stays `[PENDING: ...]` until the user or a document says what it is.
+- The SDA view is one of the three values in Defra's template: Supports, Does not support or Not consulted. Write Supports or Does not support only when the user or a document says so; with no answer it is Not consulted, and consulting the solution design authority is listed as a step before sending.
 - People are named by role ("the service owner", "the technical architect"). The team adds names before it sends the request.
 - Keep within Defra's limits: an exception lasts until a date no more than 12 months away, and a TDA submission aims for no more than five pages.

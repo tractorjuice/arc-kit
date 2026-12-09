@@ -90,7 +90,7 @@ In a headless run, take every default and record each one in the Assumptions lin
 
 ### 5. Check the source is current
 
-Follow section 3 of the rules file for the governance pages (`docs/governance`), all guardrails (`docs/guardrails`) and the capability maps (`capabilities`), and fill the template's "Source currency" table. If Defra's TDA submission template has changed, use the live template.
+Follow section 3 of the rules file for the governance pages (`docs/governance`), all guardrails (`docs/guardrails`) and the capability maps (`capabilities` and `docs/handrail`), and fill the template's "Source currency" table. If Defra's TDA submission template has changed, use the live template.
 
 ### 6. Draft the submission
 
