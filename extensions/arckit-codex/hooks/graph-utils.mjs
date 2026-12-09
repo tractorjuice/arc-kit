@@ -119,6 +119,13 @@ export const ARTIFACT_SUBDIRS = Object.freeze([...new Set([
 ])]);
 
 /**
+ * Document types that index the rest of their project rather than cite it:
+ * a framework overview (/arckit:framework) lists every document in its
+ * Document Map. Their nodes are scanned; their references aren't edges.
+ */
+export const INDEX_TYPES = Object.freeze(new Set(['FWRK']));
+
+/**
  * Every folder of a project that can hold an ARC document, as `{ dir, prefix }`:
  * the project folder, ARTIFACT_SUBDIRS, and each vendor's folder and its
  * reviews/ folder (where /arckit:hld-review and /arckit:dld-review write).
@@ -226,10 +233,13 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
         }
       }
 
-      // Extract cross-references to other ARC documents (deduplicated per source)
+      // Extract cross-references to other ARC documents (deduplicated per source).
+      // An index document lists nearly every document in its project by ID, so
+      // its references are not recorded: as links they would connect every
+      // document and hide the orphans the navigator, graph report and pages show.
       const ARC_REF_RE = /\bARC-(\d{3})-([A-Z][\w-]*?)(?:-(\d{3}))?(?:-v[\d.]+)?(?:\.md)?\b/g;
       const seenRefs = new Set();
-      for (const m of content.matchAll(ARC_REF_RE)) {
+      for (const m of INDEX_TYPES.has(docType) ? [] : content.matchAll(ARC_REF_RE)) {
         const refStr = m[0].replace(/\.md$/, '');
         const refShort = refStr.replace(/-v[\d.]+$/, '');
         const edgeKey = fullId + '>' + refShort;

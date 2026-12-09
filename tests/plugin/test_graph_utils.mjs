@@ -276,11 +276,13 @@ test('excludeGlobal drops 000-global', () => {
   }
 });
 
-test('projectFilter restricts to one project', () => {
+test('projectFilter restricts to one project, keeping 000-global unless it is excluded (#1207)', () => {
   const { root, projectsDir } = makeFixture();
   try {
     const g = scanAllArtifacts(projectsDir, { projectFilter: '001' });
-    assert.deepEqual(g.projects, ['001-fixture']);
+    assert.deepEqual(g.projects, ['000-global', '001-fixture']);
+    const only = scanAllArtifacts(projectsDir, { projectFilter: '001', excludeGlobal: true });
+    assert.deepEqual(only.projects, ['001-fixture']);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

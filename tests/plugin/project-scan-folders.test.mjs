@@ -130,6 +130,28 @@ test('/arckit:navigator NNN finds the global principles and counts procurement d
   }
 });
 
+test('a framework overview is scanned without hiding orphan documents', () => {
+  // framework/ is scanned now, and the overview's Document Map names every
+  // document by ID. Those are an index, not links: recorded as edges they
+  // connected every document and the navigator stopped reporting orphans.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-scan-fwrk-'));
+  try {
+    write(root, 'projects/001-x/ARC-001-REQ-v1.0.md', doc('ARC-001-REQ-v1.0'));
+    write(root, 'projects/001-x/decisions/ARC-001-ADR-001-v1.0.md', doc('ARC-001-ADR-001-v1.0'));
+    write(root, 'projects/001-x/framework/ARC-001-FWRK-v1.0.md',
+      `${doc('ARC-001-FWRK-v1.0')}\n| ARC-001-REQ-v1.0 | Requirements |\n| ARC-001-ADR-001-v1.0 | Decision |\n`);
+    const { nodes, edges } = scanAllArtifacts(join(root, 'projects'), {});
+    assert.equal(nodes['ARC-001-FWRK-v1.0'].path, 'projects/001-x/framework/ARC-001-FWRK-v1.0.md');
+    assert.deepEqual(edges.filter(e => e.from === 'ARC-001-FWRK-v1.0'), []);
+    const context = runGraphInject({ prompt: '/arckit:navigator 001', cwd: root }).hookSpecificOutput.additionalContext;
+    const orphans = context.slice(context.indexOf('Orphan'));
+    assert.match(orphans, /ARC-001-REQ-v1\.0/);
+    assert.match(orphans, /ARC-001-ADR-001-v1\.0/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 function runSessionStart(cwd) {
   const result = spawnSync('node', [join(CLAUDE_HOOKS, 'arckit-session.mjs')], {
     input: JSON.stringify({ hook_event_name: 'SessionStart', cwd }),
