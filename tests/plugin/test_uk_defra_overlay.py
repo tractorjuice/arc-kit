@@ -481,6 +481,9 @@ def test_a_guardrail_whose_phases_have_passed_is_never_not_applicable():
     assert "A guardrail whose phases all came **before** the current one still applies" in rules
     assert "never Not applicable" in rules
     assert "phases do not include" not in rules, "section 5 must not contradict section 6"
+    # The quality checklist runs last, so it must not undo the rule.
+    checklist = read(ROOT / "plugins" / "arckit-claude" / "references" / "quality-checklist.md")
+    assert "whose phases exclude it is Not applicable" not in checklist
     command = read(COMMANDS / "uk-defra-ai-guardrails.md")
     assert "One whose phases have all passed is assessed against the evidence for the last phase it applied in" in command
     assert "do not include the current one is Not applicable" not in command
