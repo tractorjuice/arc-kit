@@ -27,7 +27,7 @@ If `projects/000-global/` already holds a principles document that this command 
 |---|---|
 | Keep both (recommended) | The Home Office principles come first; yours follow unchanged, with overlaps noted |
 | Replace | The Home Office principles only. Your earlier version stays on disk |
-| Map only | Your principles stay as they are, with a table showing which Home Office principles each one covers |
+| Map only | Your principles stay as they are, with a table showing which Home Office principles each one covers. No Home Office principle is adopted, so projects are checked against yours only |
 
 Pass `merge` or `map` to choose without being asked.
 

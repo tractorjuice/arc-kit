@@ -17,7 +17,7 @@
 
 ## Executive Summary
 
-These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sections I to IV adopt the Home Office's engineering principles, which guide the behaviour and decisions of engineering teams. [Section V keeps the organisation's own principles. / Section VI maps the organisation's principles to the Home Office ones.]
+These are the architecture principles for [ORGANIZATION_NAME]'s projects. [Sections I to IV adopt the Home Office's engineering principles, which guide the behaviour and decisions of engineering teams. Section V keeps the organisation's own principles. / Map only: section V holds the organisation's own principles, which are the only ones adopted, and section VI maps them to the Home Office's engineering principles.]
 
 **Scope**: every project in this repository
 **Authority**: [Architecture or engineering governance body that approves these principles]
@@ -33,6 +33,8 @@ These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sectio
 ---
 
 ## I. Ways of working
+
+[Sections I to IV are left out when the organisation chose Map only.]
 
 [REPEAT THIS BLOCK FOR EACH PRINCIPLE, NUMBERED 1 TO 19 ACROSS SECTIONS I TO IV]
 
@@ -74,7 +76,7 @@ These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sectio
 
 ## V. Organisation Principles
 
-[Only when the organisation's own principles are kept. Each keeps its earlier wording and number, prefixed `ORG-`, with a line "Overlaps with: [N]. [Home Office principle]" where it does.]
+[Only when the organisation's own principles are kept, including under Map only. Each keeps its earlier wording and number, prefixed `ORG-`, with a line "Overlaps with: [N]. [Home Office principle]" where it does, except under Map only, where section VI holds the overlaps.]
 
 ## VI. Mapping to the Home Office Principles
 
@@ -97,6 +99,8 @@ A project that cannot follow a principle records an exception as an architecture
 | # | Principle | HO ref | Section | Related standards |
 |---|-----------|--------|---------|-------------------|
 | 1 | [Principle name] | HOP-[nn] | Ways of working | [SEGAS-000NN] |
+
+[Under Map only, list the organisation's principles by their `ORG-` numbers, with "—" for the HO ref.]
 
 ---
 

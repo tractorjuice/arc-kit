@@ -231,3 +231,33 @@ def test_reference_files_keep_the_home_offices_code_examples():
     for spans in (builder().fence_spans(path.read_text(encoding="utf-8"))
                   for path in (STANDARDS, PRINCIPLES, PATTERNS)):
         assert all(end > start for start, end in spans)
+
+
+def subdir_map() -> dict[str, str]:
+    """SUBDIR_MAP from the core registry, read as text."""
+    text = (ROOT / "plugins" / "arckit-claude" / "config" / "doc-types.mjs").read_text(encoding="utf-8")
+    block = text.split("export const SUBDIR_MAP = {", 1)[1].split("};", 1)[0]
+    return dict(re.findall(r"'([A-Z0-9]+)':\s*'([a-z-]+)'", block))
+
+
+def test_commands_name_each_subfolder_document_with_its_folder():
+    """A design review lives in vendors/<vendor>/ and a decision in decisions/; a bare pattern finds nothing."""
+    subdirs = subdir_map()
+    for path in sorted((OVERLAY / "commands").glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        for m in re.finditer(r"([\w*/-]*/)?ARC-\{PID\}-([A-Z0-9]+)-\*", text):
+            folder, code = m.group(1) or "", m.group(2)
+            if code in subdirs:
+                assert folder == f"{subdirs[code]}/", (path.name, m.group(0))
+            elif code in {"HLDR", "DLDR"}:
+                assert folder == "vendors/*/", (path.name, m.group(0))
+
+
+def test_map_only_adopts_no_home_office_principle():
+    command = (OVERLAY / "commands" / "uk-ho-principles.md").read_text(encoding="utf-8")
+    assert "Sections I to IV are left out" in command
+    assert "Skip step 3 when the organisation chose Map only, now or in the version being refreshed" in command
+    assert "keep it Map only, adopting nothing" in command
+    template = (OVERLAY / "templates" / "uk-ho-principles-template.md").read_text(encoding="utf-8")
+    assert "[Sections I to IV are left out when the organisation chose Map only.]" in template
+    assert "which are the only ones adopted" in template

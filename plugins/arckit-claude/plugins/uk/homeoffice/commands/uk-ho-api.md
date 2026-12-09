@@ -60,7 +60,7 @@ Read `ARC-{PID}-REQ-*`: the integration requirements (`INT-`), and the security,
 Read these too, if present:
 
 - `ARC-{PID}-HOSEGAS-*`: reuse its SEGAS-00015 and 00016 rows as a starting point and say so
-- `ARC-{PID}-DATA-*`, `ARC-{PID}-SECD-*`, `ARC-{PID}-HLDR-*`, `ARC-{PID}-DLDR-*`, `ARC-{PID}-OPS-*`, `ARC-{PID}-HOREL-*`, `ARC-{PID}-HOTEST-*`, `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
+- `ARC-{PID}-DATA-*`, `ARC-{PID}-SECD-*`, `vendors/*/ARC-{PID}-HLDR-*`, `vendors/*/ARC-{PID}-DLDR-*` (design reviews), `ARC-{PID}-OPS-*`, `ARC-{PID}-HOREL-*`, `ARC-{PID}-HOTEST-*`, `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
 - documents under the project's `external/` folder (an API specification, an onboarding guide, a partner agreement), cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 
 ### 4. Find the APIs and their specifications

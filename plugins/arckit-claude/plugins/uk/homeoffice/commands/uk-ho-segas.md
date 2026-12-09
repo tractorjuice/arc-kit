@@ -68,7 +68,7 @@ Read whichever of these exist. A missing one is a gap to note, not a reason to s
 - `ARC-{PID}-SECD-*` (Secure by Design) for SEGAS-00005 to 00010
 - `ARC-{PID}-DEVOPS-*` for SEGAS-00005, 00013, 00017, 00018
 - `ARC-{PID}-OPS-*` (operational readiness) for SEGAS-00003, 00006, 00011, 00014
-- `ARC-{PID}-HLDR-*`, `ARC-{PID}-DLDR-*`, `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
+- `vendors/*/ARC-{PID}-HLDR-*`, `vendors/*/ARC-{PID}-DLDR-*` (design reviews), `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
 - `ARC-{PID}-HODOCS-*`, `ARC-{PID}-HOAIENG-*`, `ARC-{PID}-HOAPI-*`, `ARC-{PID}-HOREL-*` and `ARC-{PID}-HOTEST-*` if present: reuse their findings for SEGAS-00003, 00020, 00015 and 00016, 00011, 00014 and 00018, and 00013 and 00017, and say so
 - `audits/ARC-{PID}-CDAU-*` (codebase audit) if present
 - documents the user placed under the project's `external/` folder or `projects/000-global/policies/`, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`

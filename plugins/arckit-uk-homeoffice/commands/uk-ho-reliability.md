@@ -66,7 +66,7 @@ Read these; a missing one is a gap to note, not a reason to stop:
 Read these too, if present:
 
 - `ARC-{PID}-HOSEGAS-*`: reuse its SEGAS-00011, 00014 and 00018 rows as a starting point and say so
-- `ARC-{PID}-HOTEST-*` (performance tests), `ARC-{PID}-HOAPI-*` (rate limits), `ARC-{PID}-FINOPS-*` (sizing), `ARC-{PID}-RISK-*`, `ARC-{PID}-HLDR-*`, `ARC-{PID}-DLDR-*`, `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
+- `ARC-{PID}-HOTEST-*` (performance tests), `ARC-{PID}-HOAPI-*` (rate limits), `ARC-{PID}-FINOPS-*` (sizing), `ARC-{PID}-RISK-*`, `vendors/*/ARC-{PID}-HLDR-*`, `vendors/*/ARC-{PID}-DLDR-*` (design reviews), `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
 - documents under the project's `external/` folder (a load test report, a service level agreement, a dashboard export), cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 
 ### 4. Read the repository, if one was given
