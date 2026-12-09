@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-25T07:04:01.305Z",
+  "generated": "2026-12-09T11:41:27.830Z",
   "repository": {
     "name": "arc-kit"
   },
@@ -1711,6 +1711,38 @@
       "pack": "UK G-Cloud Supplier Overlay"
     },
     {
+      "path": "docs/guides/uk-ho-ai-engineering.md",
+      "title": "Home Office AI-Assisted Engineering Assessment Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-principles.md",
+      "title": "Home Office Engineering Principles Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-product-docs.md",
+      "title": "Home Office Minimal Documentation Set Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-segas.md",
+      "title": "Home Office Engineering Standards (SEGAS) Assessment Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
       "path": "docs/guides/legacy-assessment.md",
       "title": "Legacy IT assessment",
       "category": "UK Legacy IT Assessment Overlay",
@@ -1978,6 +2010,7 @@
     "UK G-Cloud Supplier Overlay",
     "UK Finance Payments Overlay",
     "UK Food Safety Overlay",
+    "UK Home Office Engineering Overlay",
     "UK Legacy IT Assessment Overlay",
     "UK NHS Clinical Safety Overlay",
     "USA Federal Civilian Overlay",
@@ -2180,6 +2213,9 @@
     "FOODCS": "Compliance",
     "FOODSUP": "Compliance",
     "FOODREC": "Compliance",
+    "HOSEGAS": "Compliance",
+    "HOAIENG": "Compliance",
+    "HODOCS": "Governance",
     "MMOD": "Governance"
   },
   "projects": []

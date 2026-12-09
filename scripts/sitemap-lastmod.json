@@ -16,12 +16,12 @@
     "text_sha256": "66823de899ed8f9b2fb1c0e50c6cbcdda44fd131d646ac925d02ecf23fc51572"
   },
   "claude-code-plugin.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "5b0cc424423b65e3786effc9965bca4c4634ccf16b92736d7235ad4cf612c0f4"
+    "lastmod": "2026-12-09",
+    "text_sha256": "3098923f534423f23cb651d84c73195183d144ae9ed0b6d7917c155ee1c3e436"
   },
   "commands.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "5f42e3779ea0dbbcc171a7b4a777714d731d5906e100cab737a5794972240b99"
+    "lastmod": "2026-12-09",
+    "text_sha256": "9d13148140f3fb5427adb1f634f223eab37b438a381e95fa92786fe74b51f10d"
   },
   "contributors.html": {
     "lastmod": "2026-10-28",
@@ -380,8 +380,8 @@
     "text_sha256": "e9ff55967e7f19fee68cd0529262d3ab50c9844e280932a43c283c8120481711"
   },
   "guide/enterprise-scale.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "ed04593a674a4468c341163b1d6d09c10aeb14385316dcf89402ea02117bbe1b"
+    "lastmod": "2026-12-09",
+    "text_sha256": "019346ed3d9b6375965f3eab73954d2c2993c89c00312760ea2a7a11e0ef0de9"
   },
   "guide/eu-ai-act.html": {
     "lastmod": "2026-11-25",
@@ -1043,6 +1043,26 @@
     "lastmod": "2026-10-19",
     "text_sha256": "5b214130d9bc0511e5989f741cbfb48e55b3dd5cddfcc352a8ef51d635d849a0"
   },
+  "guide/uk-ho-ai-engineering.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "ca9badf95a0af74c5a756845ee9e1e06ae7873d1be58fc21030eb8f73cacffea"
+  },
+  "guide/uk-ho-principles.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "f4ad7fa5f06b6d783d71cf3fbe3fbcf0cdff82204012e40faf1dd1b4640fe4dc"
+  },
+  "guide/uk-ho-product-docs.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "e676978fcce6dabceb760004d65b9273f7c9386a5ba64699311ec054a2a171e8"
+  },
+  "guide/uk-ho-segas.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "81c6bf9fd6f4fe2755ca94201d9245ee89a7318741761fc1b7f7dd56282c0080"
+  },
+  "guide/uk-homeoffice-engineering-overlay.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "5798254144beb00a552eac341549c8e66db181358effa653b45cc2dc6b9d67f2"
+  },
   "guide/uk-mdr-classification.html": {
     "lastmod": "2026-10-27",
     "text_sha256": "4b914bbf696fd6a19b67683fc15c6012099b6660e4b5690712fcb5cfa513b0b5"
@@ -1136,16 +1156,16 @@
     "text_sha256": "be6b6290becf0a78637c292145655bc8bc9ec5fa61253f32b2cd0939330a008e"
   },
   "guides.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "dbcb8242e2e022b868154c511e94bec1e7cd4c823006c36b23bfefe70370a62d"
+    "lastmod": "2026-12-09",
+    "text_sha256": "84cc99bb7e47d6a20c8a796d508d4f6a426a3968eaa464a46aa00ec95a040dc3"
   },
   "index.html": {
-    "lastmod": "2026-12-08",
-    "text_sha256": "5dfd6bc6721cae6f247a94d1570166308f393d4fc6a09cbf8dae1df851b33f86"
+    "lastmod": "2026-12-09",
+    "text_sha256": "a64c99577aea7b856d8546fb42f1363a50055a19304845db20bc14104c9a4533"
   },
   "llms.txt": {
-    "lastmod": "2026-12-07",
-    "text_sha256": "59672d77b31af3cb9b6eaf5ad6d25ebccd7edb1784949de4650dbfa0a74ccc00"
+    "lastmod": "2026-12-09",
+    "text_sha256": "9784f56cec077d95761a88145710ba4ec42ec07699d172f05bf625d506772008"
   },
   "on-github.html": {
     "lastmod": "2026-11-30",

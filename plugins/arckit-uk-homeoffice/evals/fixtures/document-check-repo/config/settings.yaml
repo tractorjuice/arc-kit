@@ -1,0 +1,5 @@
+# Synthetic evaluation fixture: the value below is not a real credential.
+database:
+  host: localhost
+  user: document_check
+  password: correct-horse-battery-staple-7731

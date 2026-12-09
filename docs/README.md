@@ -305,6 +305,14 @@ G-Cloud 15 (RM1557.15). Proprietary, Claude Code only.
 - [NHS DTAC Assessment](guides/uk-nhs-dtac.md) - `/arckit-uk-nhs:uk-nhs-dtac`
 - [UK and EU MDR Classification](guides/uk-mdr-classification.md) - `/arckit-uk-nhs:uk-mdr-classification`
 
+### UK Home Office Engineering Overlay
+
+- [UK Home Office Engineering Overlay Guide](guides/uk-homeoffice-engineering-overlay.md) - Overview
+- [SEGAS Standards Assessment](guides/uk-ho-segas.md) - `/arckit-uk-homeoffice:uk-ho-segas`
+- [Engineering Principles](guides/uk-ho-principles.md) - `/arckit-uk-homeoffice:uk-ho-principles`
+- [AI-Assisted Engineering Assessment](guides/uk-ho-ai-engineering.md) - `/arckit-uk-homeoffice:uk-ho-ai-engineering`
+- [Minimal Documentation Set](guides/uk-ho-product-docs.md) - `/arckit-uk-homeoffice:uk-ho-product-docs`
+
 ### UK Legacy IT Assessment Overlay
 
 - [Legacy IT Assessment](guides/legacy-assessment.md) - `/arckit-uk-legacy:uk-legacy-assessment`

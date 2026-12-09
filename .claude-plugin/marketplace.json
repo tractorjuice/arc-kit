@@ -312,6 +312,29 @@
       "category": "productivity"
     },
     {
+      "name": "arckit-uk-homeoffice",
+      "source": "./plugins/arckit-uk-homeoffice",
+      "description": "UK Home Office Engineering Overlay — 4 commands built from the Home Office's public Engineering Guidance and Standards (SEGAS): standards assessment, engineering principles, AI-assisted engineering (SEGAS-00020) and the minimal documentation set (SEGAS-00003). Unofficial. Experimental. Requires arckit core plugin.",
+      "version": "6.26.3",
+      "author": {
+        "name": "TractorJuice"
+      },
+      "homepage": "https://github.com/tractorjuice/arckit-claude",
+      "repository": "https://github.com/tractorjuice/arckit-claude",
+      "license": "MIT",
+      "keywords": [
+        "architecture",
+        "governance",
+        "uk",
+        "home-office",
+        "segas",
+        "engineering-standards",
+        "ai-assisted-development",
+        "documentation"
+      ],
+      "category": "productivity"
+    },
+    {
       "name": "arckit-fde",
       "source": "./plugins/arckit-fde",
       "description": "ArcKit FDE Site Generator — /arckit-fde:create interviews you and renders a brandable, GitHub-Pages-ready Forward Deploy Engineering consulting website to docs/. White-label brand, colour, pricing and contact; UK public sector or generic market preset. Claude Code only.",

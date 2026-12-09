@@ -1,0 +1,121 @@
+"""The UK Home Office engineering overlay quotes the Home Office's text exactly.
+
+Its two reference files are built from the Home Office's repository by
+scripts/uk-homeoffice/build-references.py, which needs a clone to run, so CI
+cannot rebuild them. These tests check what can be checked without one: that
+the files hold what their own headers say, and that the templates and the
+principles command quote requirement titles and principle names exactly as the
+reference files give them. A title copied by hand that drifts from the
+Home Office's wording fails here.
+"""
+from __future__ import annotations
+
+import json
+import re
+from pathlib import Path
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[2]
+OVERLAY = ROOT / "plugins" / "arckit-uk-homeoffice"
+STANDARDS = OVERLAY / "references" / "ho-segas-standards.md"
+PRINCIPLES = OVERLAY / "references" / "ho-engineering-principles.md"
+META_STANDARDS = {"SEGAS-00001", "SEGAS-00002"}
+
+
+def standards() -> dict[str, list[str]]:
+    """Each standard's ID, with its requirement titles in page order."""
+    out: dict[str, list[str]] = {}
+    current = None
+    for line in STANDARDS.read_text(encoding="utf-8").splitlines():
+        if m := re.match(r"^## (SEGAS-\d{5}): ", line):
+            current = m.group(1)
+            out[current] = []
+        elif m := re.match(r"^### (SEGAS-\d{5})\.(\d+): (.+)$", line):
+            assert m.group(1) == current, line
+            assert int(m.group(2)) == len(out[current]) + 1, f"{line}: numbered out of order"
+            out[current].append(m.group(3))
+    return out
+
+
+def principle_names() -> list[str]:
+    found = re.findall(r"^## HOP-(\d{2}): (.+)$", PRINCIPLES.read_text(encoding="utf-8"), re.M)
+    assert [int(n) for n, _ in found] == list(range(1, len(found) + 1)), "HOP numbers not consecutive"
+    return [name for _, name in found]
+
+
+def frontmatter(path: Path) -> dict:
+    text = path.read_text(encoding="utf-8")
+    return yaml.safe_load(text[4 : text.index("\n---", 4)]) or {}
+
+
+def test_standards_file_holds_what_its_header_says():
+    found = standards()
+    header = STANDARDS.read_text(encoding="utf-8").split("## Index", 1)[0]
+    n_std = int(re.search(r"^(\d+) standards\.", header, re.M).group(1))
+    n_req = int(re.search(r"set (\d+) MUST requirements", header).group(1))
+    assert len(found) == n_std
+    assert sum(len(t) for sid, t in found.items() if sid not in META_STANDARDS) == n_req
+    assert all("MUST" in title for titles in found.values() for title in titles)
+
+
+def test_index_table_counts_match_the_sections():
+    found = standards()
+    rows = re.findall(r"^\| (SEGAS-\d{5}) \| .+? \| [\d-]+ \| (\d+) \| (Yes|No[^|]*) \|$",
+                      STANDARDS.read_text(encoding="utf-8"), re.M)
+    assert {sid for sid, _, _ in rows} == set(found)
+    for sid, count, assessed in rows:
+        assert int(count) == len(found[sid]), sid
+        assert (assessed == "Yes") == (sid not in META_STANDARDS), sid
+
+
+def test_principles_are_numbered_alphabetically():
+    names = principle_names()
+    assert names == sorted(names, key=str.casefold)
+
+
+def requirement_rows(template: str, sid: str) -> list[str]:
+    text = (OVERLAY / "templates" / template).read_text(encoding="utf-8")
+    rows = re.findall(rf"^\| {sid}\.(\d+) \| ([^|\[]+?) \|", text, re.M)
+    assert rows, f"{template}: no {sid} summary rows"
+    assert [int(n) for n, _ in rows] == list(range(1, len(rows) + 1))
+    return [title for _, title in rows]
+
+
+def test_ai_engineering_template_quotes_segas_00020_exactly():
+    assert requirement_rows("uk-ho-ai-engineering-template.md", "SEGAS-00020") == standards()["SEGAS-00020"]
+
+
+def test_product_docs_template_quotes_segas_00003_exactly():
+    assert requirement_rows("uk-ho-product-docs-template.md", "SEGAS-00003") == standards()["SEGAS-00003"]
+
+
+def test_principles_command_groups_every_principle_once():
+    text = (OVERLAY / "commands" / "uk-ho-principles.md").read_text(encoding="utf-8")
+    grouped = [
+        name.strip()
+        for cell in re.findall(r"^\| [IVX]+\. [^|]+ \| ([^|]+) \|$", text, re.M)
+        for name in cell.split(";")
+    ]
+    assert sorted(grouped) == sorted(principle_names())
+
+
+def test_commands_are_labelled_community():
+    for path in sorted((OVERLAY / "commands").glob("*.md")):
+        assert frontmatter(path)["description"].startswith("[COMMUNITY] "), path.name
+
+
+def test_overlay_is_off_by_default_and_says_it_is_unofficial():
+    manifest = json.loads((OVERLAY / ".claude-plugin" / "plugin.json").read_text(encoding="utf-8"))
+    assert manifest["defaultEnabled"] is False
+    readme = (OVERLAY / "README.md").read_text(encoding="utf-8")
+    assert "## Not a Home Office product" in readme
+    assert "does not endorse it" in readme
+    guide = (ROOT / "docs" / "guides" / "uk-homeoffice-engineering-overlay.md").read_text(encoding="utf-8")
+    assert "not made or endorsed by the Home Office" in guide
+
+
+def test_reference_files_carry_the_licence_notice():
+    for path in (STANDARDS, PRINCIPLES):
+        text = path.read_text(encoding="utf-8")
+        assert "MIT" in text and "Crown Copyright" in text, path.name

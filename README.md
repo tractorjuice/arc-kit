@@ -118,7 +118,7 @@ Then in Claude Code:
 /plugin marketplace add tractorjuice/arckit-claude
 ```
 
-Then install from the Discover tab, or via CLI. The marketplace ships **21 plugins** — install only the overlays you need. Each `claude plugin install` takes one plugin name:
+Then install from the Discover tab, or via CLI. The marketplace ships **22 plugins** — install only the overlays you need. Each `claude plugin install` takes one plugin name:
 
 ```bash
 # Core (76 commands — UK Government civilian + generic enterprise)
@@ -165,7 +165,7 @@ For a managed rollout across an organisation, see the [enterprise scale guide](d
 
 To update by hand at any time, run `claude plugin update arckit@arckit-claude`, then `/reload-plugins`. To stay on one release, add the marketplace at its tag: `/plugin marketplace add tractorjuice/arckit-claude#vX.Y.Z`.
 
-The standalone `tractorjuice/arckit-claude` marketplace hosts all Claude Code plugins: the `arckit` core plugin, regional overlays, sector overlays, the TOGAF ADM, O-AA, arc42 and AI agent architecture overlays, the `arckit-fde` tooling plugin, and the public-but-proprietary `arckit-uk-gcloud` supplier overlay. The 19 community plugins (`arckit-uae`, `arckit-fr`, `arckit-nl`, `arckit-ca`, `arckit-eu`, `arckit-at`, `arckit-au`, `arckit-au-energy`, `arckit-us`, `arckit-uk-finance`, `arckit-uk-nhs`, `arckit-uk-legacy`, `arckit-uk-food`, `arckit-uk-gcloud`, `arckit-togaf-adm`, `arckit-agent-architecture`, `arckit-oaa`, `arckit-arc42`, `arckit-repo`) require the `arckit` core plugin. `arckit-au-energy` (sector) additionally requires `arckit-au` (jurisdiction), which it composes — install `arckit-au@arckit-claude` and `arckit-au-energy@arckit-claude`, one `claude plugin install` each, and enable both. `arckit-uk-gcloud` is a **proprietary, Claude Code only** supplier-side G-Cloud bid-authoring overlay — it is public for installation and inspection, but not MIT licensed and not distributed to the non-Claude extension formats. One **tooling plugin** — `arckit-fde` — is a lean, Claude Code only plugin with one command, `/arckit-fde:create`, that generates a brandable (white-label) Forward Deploy Engineering consulting website into `docs/` (GitHub Pages ready), with UK Public Sector and Generic market presets; no dependencies, not converted to non-Claude formats, no governance doc-types.
+The standalone `tractorjuice/arckit-claude` marketplace hosts all Claude Code plugins: the `arckit` core plugin, regional overlays, sector overlays, the TOGAF ADM, O-AA, arc42 and AI agent architecture overlays, the `arckit-fde` tooling plugin, and the public-but-proprietary `arckit-uk-gcloud` supplier overlay. The 20 community plugins (`arckit-uae`, `arckit-fr`, `arckit-nl`, `arckit-ca`, `arckit-eu`, `arckit-at`, `arckit-au`, `arckit-au-energy`, `arckit-us`, `arckit-uk-finance`, `arckit-uk-nhs`, `arckit-uk-legacy`, `arckit-uk-food`, `arckit-uk-homeoffice`, `arckit-uk-gcloud`, `arckit-togaf-adm`, `arckit-agent-architecture`, `arckit-oaa`, `arckit-arc42`, `arckit-repo`) require the `arckit` core plugin. `arckit-au-energy` (sector) additionally requires `arckit-au` (jurisdiction), which it composes — install `arckit-au@arckit-claude` and `arckit-au-energy@arckit-claude`, one `claude plugin install` each, and enable both. `arckit-uk-gcloud` is a **proprietary, Claude Code only** supplier-side G-Cloud bid-authoring overlay — it is public for installation and inspection, but not MIT licensed and not distributed to the non-Claude extension formats. One **tooling plugin** — `arckit-fde` — is a lean, Claude Code only plugin with one command, `/arckit-fde:create`, that generates a brandable (white-label) Forward Deploy Engineering consulting website into `docs/` (GitHub Pages ready), with UK Public Sector and Generic market presets; no dependencies, not converted to non-Claude formats, no governance doc-types.
 
 Use `tractorjuice/arckit-claude`, not the older `tractorjuice/arc-kit` marketplace: both publish the same plugins under the same names, so adding both registers every plugin twice. Claude Code is the **primary development platform** for ArcKit and provides the most complete experience: all official commands, autonomous research agents, automation hooks, bundled MCP servers (AWS Knowledge, Microsoft Learn, Google Developer Knowledge, Data Commons, govreposcrape, uk-tenders, Trello), and updates through the marketplace. See [Why Claude Code?](#why-claude-code) below.
 
@@ -573,6 +573,7 @@ Commands on this page are written as Claude Code names them, with the overlay's 
 | UK NHS clinical safety | `arckit-uk-nhs` | Sector | 4 | [Below](#uk-nhs-clinical-safety-overlay) |
 | UK legacy IT assessment | `arckit-uk-legacy` | Sector | 1 | [Below](#uk-legacy-it-assessment-overlay) |
 | UK food safety (England and Wales) | `arckit-uk-food` | Sector | 9 | [Below](#uk-food-safety-overlay) |
+| UK Home Office engineering | `arckit-uk-homeoffice` | Sector | 4 | [Below](#uk-home-office-engineering-overlay) |
 | Australian energy | `arckit-au-energy` | Sector | 2 | [README](plugins/arckit-au-energy/README.md) |
 | TOGAF ADM | `arckit-togaf-adm` | Method | 9 | [Below](#togaf-adm-overlay) |
 | Open Agile Architecture (O-AA) | `arckit-oaa` | Method | 5 | [Below](#o-aa-overlay) |
@@ -717,6 +718,24 @@ claude plugin enable arckit-uk-food
 Start with the profile, work through the five sections and your own methods, then the allergen information, cleaning schedule and suppliers and contacts in any order, and sign the profile off last. Recipe: `uk-food-sfbb` (12 targets in 4 waves: the profile, the five sections, your own methods, the allergen information, the cleaning schedule, the suppliers and contacts, the blank diary and record sheets, and the completion record). A build has nobody to answer, and its prompts give no named person's answers, so it confirms nothing: it writes draft documents in which every unconfirmed answer reads NOT YET ANSWERED, and it never signs anything off. It commits after each wave, so run it with `--no-commit` if the records folder is not a git repository; the recipe passes the recipe checks but has not yet been run end to end. Overview: [`docs/guides/uk-food-safety-overlay.md`](docs/guides/uk-food-safety-overlay.md). Help wanted: a food safety co-maintainer (open an issue tagged `co-maintainer: uk-food`).
 
 Contains public sector information licensed under the Open Government Licence v3.0.
+
+### UK Home Office engineering overlay
+
+> ⚠️ **Community-contributed and experimental. Not made or endorsed by the Home Office.** The optional `arckit-uk-homeoffice` overlay adds four commands built from the Home Office's public [Engineering Guidance and Standards](https://engineering.homeoffice.gov.uk/) (SEGAS), quoted from its MIT-licensed repository. Some standards rely on internal Home Office material (the Password Policy, the Technology Register of approved AI tools): the commands never say what it contains and record anything resting on it as pending.
+
+```bash
+claude plugin install arckit-uk-homeoffice@arckit-claude
+claude plugin enable arckit-uk-homeoffice
+```
+
+| Command | Description | Guide | Status |
+|---------|-------------|-------|--------|
+| `/arckit-uk-homeoffice:uk-ho-segas` | Assess a product against the SEGAS standards: every applicable MUST requirement with a status, evidence from the project's documents and, optionally, a local repository, and the action that closes each gap | [Guide](docs/guides/uk-ho-segas.md) | Experimental |
+| `/arckit-uk-homeoffice:uk-ho-principles` | Adopt the 19 Home Office engineering principles as the principles every project is checked against | [Guide](docs/guides/uk-ho-principles.md) | Experimental |
+| `/arckit-uk-homeoffice:uk-ho-ai-engineering` | Assess how the team builds with AI tools against the Use AI standard (SEGAS-00020) | [Guide](docs/guides/uk-ho-ai-engineering.md) | Experimental |
+| `/arckit-uk-homeoffice:uk-ho-product-docs` | Review and index the minimal documentation set (SEGAS-00003) | [Guide](docs/guides/uk-ho-product-docs.md) | Experimental |
+
+Overview: [UK Home Office Engineering Overlay guide](docs/guides/uk-homeoffice-engineering-overlay.md).
 
 ### UK legacy IT assessment overlay
 
