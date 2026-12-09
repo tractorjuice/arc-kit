@@ -60,7 +60,12 @@ The more ArcKit documents the project has, the more the command can evidence. Th
 - `/arckit:secure` for SEGAS-00005 to 00010
 - `/arckit:devops` for infrastructure as code, testing and DORA metrics
 - `/arckit:operationalize` for runbooks, monitoring and incident response
-- `/arckit:uk-ho-product-docs` and `/arckit:uk-ho-ai-engineering`, whose findings it reuses for SEGAS-00003 and 00020
+- the overlay's other five commands, whose findings it reuses, saying so in the document:
+  - `/arckit:uk-ho-product-docs` for SEGAS-00003
+  - `/arckit:uk-ho-ai-engineering` for SEGAS-00020
+  - `/arckit:uk-ho-api` for SEGAS-00015 and 00016
+  - `/arckit:uk-ho-reliability` for SEGAS-00011, 00014 and 00018
+  - `/arckit:uk-ho-test-strategy` for SEGAS-00013 and 00017
 
 None is required. A missing document makes more requirements Not evidenced.
 
@@ -79,5 +84,8 @@ The overlay carries a snapshot of the standards, taken on 4 December 2026. Befor
 
 - `/arckit:uk-ho-product-docs`: the full review of SEGAS-00003
 - `/arckit:uk-ho-ai-engineering`: the full assessment of SEGAS-00020
+- `/arckit:uk-ho-api`: a review of each API's specification against all 17 requirements of SEGAS-00015 and 00016
+- `/arckit:uk-ho-reliability`: service level objectives, failure tolerance, performance testing and DORA metrics for SEGAS-00011, 00014 and 00018, with an improvement plan
+- `/arckit:uk-ho-test-strategy`: the test strategy that meets SEGAS-00013 and 00017
 - `/arckit:uk-ho-principles`: the Home Office principles that these standards carry out
 - `/arckit:risk`: record the gaps the team accepts rather than fixes
