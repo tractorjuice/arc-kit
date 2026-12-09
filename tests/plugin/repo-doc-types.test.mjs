@@ -207,6 +207,27 @@ test('Gemini allows a registered code and still denies an unregistered one', () 
   });
 });
 
+test('a malformed category or a deeply nested file never breaks either filename check', () => {
+  // Gemini's loader once raised TypeError on a list category and
+  // RecursionError on deep nesting, so its hook exited 1 and Gemini let every
+  // ARC write through unchecked.
+  for (const registry of [
+    { types: { SECAS: { name: 'X', category: ['Governance'] } } },
+    { types: { SECAS: { name: 'X', category: { Governance: true } } } },
+    '['.repeat(5000),
+  ]) {
+    withRepo(registry, (root) => {
+      if (typeof registry === 'object') {
+        assert.deepEqual(loadRepoDocTypes(root), { SECAS: { name: 'X', category: 'Other' } });
+      }
+      assert.match(filenameCheck(root, 'projects/001-demo/ARC-1-REQ-v1.md'), /ARC-001-REQ-v1\.0\.md instead/);
+      const g = geminiCheck(root, 'projects/001-demo/ARC-1-REQ-v1.md');
+      assert.equal(g.status, 0, g.stderr);
+      assert.match(g.stdout, /ARC-001-REQ-v1\.0\.md/);
+    });
+  }
+});
+
 test('Gemini sends an unnumbered AASE to agent-security/', () => {
   withRepo(undefined, (root) => {
     const r = geminiCheck(root, 'projects/001-demo/ARC-001-AASE-v1.0.md');

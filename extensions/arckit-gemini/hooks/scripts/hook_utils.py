@@ -307,7 +307,7 @@ def load_repo_doc_types(repo_root):
             return registered
         with open(path, encoding="utf-8") as f:
             parsed = json.load(f)
-    except (OSError, ValueError):
+    except Exception:  # OSError, ValueError, RecursionError on deep nesting
         return registered
     types = parsed.get("types") if isinstance(parsed, dict) else None
     if not isinstance(types, dict):
@@ -321,10 +321,9 @@ def load_repo_doc_types(repo_root):
         name = re.sub(r"[^\w .,&()/'-]|_", "", name)
         name = re.sub(r" {2,}", " ", name).strip()[:_REPO_DOC_TYPE_NAME_MAX].strip()
         category = entry.get("category")
-        registered[code] = {
-            "name": name or code,
-            "category": category if category in _REPO_DOC_TYPE_CATEGORIES else "Other",
-        }
+        if not isinstance(category, str) or category not in _REPO_DOC_TYPE_CATEGORIES:
+            category = "Other"
+        registered[code] = {"name": name or code, "category": category}
     return registered
 
 

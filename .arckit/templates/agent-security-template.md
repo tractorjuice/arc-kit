@@ -8,7 +8,7 @@ templateVersion: "1.0"
 
 **Scope**: [SCOPE]
 
-> One Agent Security Architecture per scope: an agent, a toolset, an AI coding tool (such as GitHub Copilot, Claude Code or OpenAI Codex), a multi-agent system or the whole programme. Documents are numbered in `agent-security/` (`ARC-{P}-AASE-001`, `-002`, ...).
+> One Agent Security Architecture per scope: an agent, a toolset, an AI coding tool (such as GitHub Copilot, OpenAI Codex or Cursor), a multi-agent system or the whole programme. Documents are numbered in `agent-security/` (`ARC-{P}-AASE-001`, `-002`, ...).
 
 ## Document Control
 

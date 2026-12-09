@@ -50,7 +50,7 @@ $ARGUMENTS
    - **AAOV** (Agent Governance Framework)
      - Extract: Oversight model, approval workflow, audit requirements
    - **AASE** (Agent Security Architecture)
-     - Extract: Threat models, security controls, isolation requirements. There is one per scope (agent, toolset or AI coding tool) in `agent-security/`, plus any older one in the project root: read the latest version of each.
+     - Extract: Threat models, security controls, isolation requirements. There is one per scope (agent, toolset or AI coding tool) in `agent-security/`, plus any older one in the project root: read the latest version of each, and skip one whose Status is SUPERSEDED, which a numbered AASE has replaced.
    - **AAIN** (Agent Integration Patterns)
      - Extract: Agent-to-agent communication patterns, orchestration models
    - **AAMT** (Agent Maturity Assessment)
