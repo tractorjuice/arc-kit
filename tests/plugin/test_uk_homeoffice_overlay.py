@@ -256,8 +256,29 @@ def test_commands_name_each_subfolder_document_with_its_folder():
 def test_map_only_adopts_no_home_office_principle():
     command = (OVERLAY / "commands" / "uk-ho-principles.md").read_text(encoding="utf-8")
     assert "Sections I to IV are left out" in command
-    assert "Skip step 3 when the organisation chose Map only, now or in the version being refreshed" in command
-    assert "keep it Map only, adopting nothing" in command
+    assert "Skip step 3 under Map only, whether chosen now or kept from the version being refreshed" in command
+    # Map only is read from the Assumptions table, not guessed from which headings survive.
+    assert "which its Assumptions table records in the `Principles` row" in command
+    assert "stays Map only, adopting nothing, unless the arguments say `merge` or `replace`" in command
     template = (OVERLAY / "templates" / "uk-ho-principles-template.md").read_text(encoding="utf-8")
-    assert "[Sections I to IV are left out when the organisation chose Map only.]" in template
+    placeholder = "[Under Map only, leave out sections I to IV entirely, headings included, from here to section V.]"
+    assert template.index(placeholder) < template.index("## I. Ways of working")
     assert "which are the only ones adopted" in template
+    # Without Map only, section V is mentioned only when the organisation's principles were kept.
+    assert "[ Section V keeps the organisation's own principles.]" in template
+    # A Map only document must not credit the organisation's principles to the Home Office.
+    assert "Map only: the principles in section V are the organisation's own" in template
+    # extractPrinciples reads ### ORG-n. headings, so Map only principles reach principles-compliance.
+    assert "`### ORG-[n]. [Name]`" in template
+
+
+def test_design_review_rule_covers_old_locations_versions_and_vendors():
+    rules = (OVERLAY / "references" / "ho-assessment-rules.md").read_text(encoding="utf-8")
+    rule = rules.split("- **Design reviews.**", 1)[1].split("\n- **", 1)[0]
+    for phrase in ("`reviews/` folder or at the project root", "newest version",
+                   "the vendor the project selected or contracted", "Cite a review by its path"):
+        assert phrase in rule, phrase
+    for path in sorted((OVERLAY / "commands").glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        if "-HLDR-*" in text:
+            assert "section 5 of the rules file" in text.split("-HLDR-*", 1)[1].split("\n", 1)[0], path.name

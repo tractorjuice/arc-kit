@@ -29,7 +29,7 @@ If `projects/000-global/` already holds a principles document that this command 
 | Replace | The Home Office principles only. Your earlier version stays on disk |
 | Map only | Your principles stay as they are, with a table showing which Home Office principles each one covers. No Home Office principle is adopted, so projects are checked against yours only |
 
-Pass `merge` or `map` to choose without being asked.
+Pass `merge`, `replace` or `map` to choose without being asked. A document written as Map only stays Map only when you run the command again; pass `merge` or `replace` to adopt the Home Office principles later.
 
 ## Usage
 
