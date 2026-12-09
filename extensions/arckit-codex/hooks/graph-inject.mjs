@@ -870,10 +870,10 @@ function formatGraphReport(graph) {
 
   for (const projectName of workingProjects) {
     const projectNodes = Object.values(graph.nodes).filter(n => n.project === projectName);
-    const projectFullIds = new Set(projectNodes.map(n => n.path.split('/').pop().replace(/\.md$/, '')));
-
-    // Edges where source is in this project
-    const projectEdges = graph.edges.filter(e => projectFullIds.has(e.from.split('/').pop()));
+    // Edges whose source is in this project. Matched on the source node's
+    // project, not its ID: two project folders can share a number, and so
+    // a document ID.
+    const projectEdges = graph.edges.filter(e => graph.nodes[e.from]?.project === projectName);
     const density = projectNodes.length === 0 ? 0 : projectEdges.length / projectNodes.length;
 
     // Category coverage — group nodes by DOC_TYPES[].category
@@ -1086,7 +1086,7 @@ function formatNavigatorProject(projectName, graph) {
   const connected = new Set();
   for (const e of graph.edges) {
     const fromId = e.from.split('/').pop();
-    if (projectFullIds.has(fromId)) {
+    if (graph.nodes[e.from]?.project === projectName) {
       connected.add(fromId);
       connected.add(e.to);
     }

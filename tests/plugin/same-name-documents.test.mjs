@@ -153,6 +153,23 @@ test('impact reaches both reviews, and the rollups count the second review\'s ed
   }
 });
 
+test('two projects that share a number keep their own edges', () => {
+  // Merged branches can leave 002-alpha and 002-beta, both with ARC-002-REQ-v1.0.
+  // Edges are counted for a project by their source node's project, not its ID.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-same-number-'));
+  try {
+    write(root, 'projects/002-alpha/ARC-002-REQ-v1.0.md', req.replaceAll('001', '002').replace('ARC-002-HLDR-v1.0', 'ARC-002-ADR-001-v1.0'));
+    write(root, 'projects/002-beta/ARC-002-REQ-v1.0.md', req.replaceAll('001', '002').replace(/The design is reviewed in .*\n/, ''));
+    const graph = scanAllArtifacts(join(root, 'projects'), { withNodeMetadata: true });
+    assert.equal(computeProjectRollup('002-alpha', graph).edgeCount, 1);
+    assert.equal(computeProjectRollup('002-beta', graph).edgeCount, 0);
+    const context = runGraphInject({ prompt: '/arckit:navigator 002-beta', cwd: root }).hookSpecificOutput.additionalContext;
+    assert.match(context.slice(context.indexOf('### Orphan Artifacts')), /ARC-002-REQ-v1\.0/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('the pages template matches an edge\'s target against a key\'s last segment', () => {
   for (const rel of ['plugins/arckit-claude/templates/pages-template.html', '.arckit/templates/pages-template.html']) {
     const src = readFileSync(join(REPO, rel), 'utf8');
@@ -185,6 +202,11 @@ test('the Codex hooks read the second review too', async () => {
     rollups.tagNodeHealth(graph);
     assert.equal(graph.nodes['001-portal/vendors/beta/ARC-001-HLDR-v1.0'].health.orphan, false);
     assert.equal(rollups.computeProjectRollup('001-portal', graph).edgeCount, 3);
+
+    write(root, 'projects/002-alpha/ARC-002-REQ-v1.0.md', req.replaceAll('001', '002'));
+    write(root, 'projects/002-beta/ARC-002-REQ-v1.0.md', req.replaceAll('001', '002').replace(/The design is reviewed in .*\n/, ''));
+    const both = utils.scanAllArtifacts(join(root, 'projects'), { withNodeMetadata: true });
+    assert.equal(rollups.computeProjectRollup('002-beta', both).edgeCount, 0);
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(codexRoot, { recursive: true, force: true });

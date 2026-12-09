@@ -209,6 +209,28 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     }, { ignore: 'projects/001-tender/ARC-001-RISK-v1.0.md\n' });
   });
 
+  test(`${name}: an ignored review leaves no trace on a published review of the same name`, () => {
+    withRepo((dir) => {
+      // Both vendors' reviews are ARC-001-HLDR-v1.0.md. Acme's is scanned
+      // first, so beta's was keyed by its path, which showed that a hidden
+      // review of that name existed; and acme's edges must not pass to beta.
+      mkdirSync(join(dir, 'projects/001-tender/vendors/beta'), { recursive: true });
+      writeFileSync(join(dir, 'projects/001-tender/vendors/acme/ARC-001-HLDR-v1.0.md'),
+        doc('ARC-001-HLDR-v1.0', 'OFFICIAL', 'Acme: see ARC-001-RISK-v1.0 and FR-001.'));
+      writeFileSync(join(dir, 'projects/001-tender/vendors/beta/ARC-001-HLDR-v1.0.md'),
+        doc('ARC-001-HLDR-v1.0', 'OFFICIAL', 'Beta: meets ARC-001-REQ-v1.0.'));
+      runHook(hook, dir);
+      const m = manifestOf(dir);
+      const graph = graphOf(m);
+      assert.deepEqual(Object.keys(graph.nodes).filter((id) => id.includes('/')), []);
+      assert.equal(graph.nodes['ARC-001-HLDR-v1.0'].path, 'projects/001-tender/vendors/beta/ARC-001-HLDR-v1.0.md');
+      assert.ok(graph.edges.some((e) => e.from === 'ARC-001-HLDR-v1.0' && e.to === 'ARC-001-REQ'));
+      assert.ok(!graph.edges.some((e) => e.from === 'ARC-001-HLDR-v1.0' && e.to === 'ARC-001-RISK'),
+        'the ignored review\'s reference was published as beta\'s');
+      assert.doesNotMatch(JSON.stringify(m), /vendors\/acme\//);
+    }, { ignore: 'projects/001-tender/vendors/acme/\n' });
+  });
+
   test(`${name}: a gitignored project directory is not indexed or graphed`, () => {
     withRepo((dir) => {
       const ctx = runHook(hook, dir);
