@@ -50,7 +50,7 @@ $ARGUMENTS
    - **AAOV** (Agent Governance Framework)
      - Extract: Oversight model, approval workflow, audit requirements
    - **AASE** (Agent Security Architecture)
-     - Extract: Threat models, security controls, isolation requirements
+     - Extract: Threat models, security controls, isolation requirements. There is one per scope (agent, toolset or AI coding tool) in `agent-security/`, plus any older one in the project root: read the latest version of each, and skip one whose Status is SUPERSEDED, which a numbered AASE has replaced.
    - **AAIN** (Agent Integration Patterns)
      - Extract: Agent-to-agent communication patterns, orchestration models
    - **AAMT** (Agent Maturity Assessment)
@@ -81,7 +81,7 @@ $ARGUMENTS
    Search for existing agent definitions across:
    - Agent design documents (`ARC-*-AAGR-*.md`)
    - Agent operational views (`ARC-*-AAOV-*.md`)
-   - Agent security evaluations (`ARC-*-AASE-*.md`)
+   - Agent security evaluations (`agent-security/ARC-*-AASE-*.md`, and `ARC-*-AASE-*.md` in the project root from before AASE was numbered)
    - Code repositories and deployment configurations
    - Any external documents referencing AI agents
    - Known agent frameworks in use (LangGraph, CrewAI, AutoGen, etc.)

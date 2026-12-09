@@ -561,7 +561,7 @@ for a restart, <code>/compact</code>, or another <code>/arckit:</code> command. 
 <p>Validates that files written to <code>projects/</code> follow the ARC naming convention (<code>ARC-{PID}-{TYPE}-v{VERSION}.md</code>). Checks:</p>
 <ul>
 <li>Project ID matches the directory number</li>
-<li>Document type is a known type code</li>
+<li>Document type is a known type code: one of ArcKit's, or one the repository lists in <code>.arckit/doc-types.json</code> for a template made with <code>/arckit:template-builder</code></li>
 <li>Version format is valid</li>
 <li>Multi-instance types (ADR, DIAG, etc.) have sequence numbers</li>
 <li>File goes in the correct subdirectory (e.g., ADRs in <code>decisions/</code>)</li>

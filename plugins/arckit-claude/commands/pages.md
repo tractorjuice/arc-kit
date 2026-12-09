@@ -186,6 +186,8 @@ projects/
 │   │   ├── ARC-001-GCLD-v1.0.md        # G-Cloud Search
 │   │   ├── ARC-001-GCLC-v1.0.md        # G-Cloud Clarifications
 │   │   └── ARC-001-DOS-v1.0.md         # DOS Requirements
+│   ├── agent-security/
+│   │   └── ARC-001-AASE-{NNN}-v1.0.md  # Agent Security Architecture (AI Agent Architecture overlay)
 │   ├── vendors/
 │   │   ├── {vendor-slug}-profile.md      # Vendor profiles (flat)
 │   │   └── {vendor-name}/               # Vendor documents (nested)
@@ -208,7 +210,7 @@ projects/
 
 ### 1.3 Known ArcKit Artifact Types
 
-Only include these known artifact types. Match by type code pattern `ARC-{PID}-{TYPE}-*.md`:
+Only include these known artifact types. Match by type code pattern `ARC-{PID}-{TYPE}-*.md`. A repository can add its own codes for templates made with `/arckit:template-builder`: include a code listed under `types` in `.arckit/doc-types.json` too, with the name and category given there. The hook's manifest already carries them.
 
 | Category | Type Code | Pattern | Display Name |
 |----------|-----------|---------|--------------|
@@ -633,7 +635,7 @@ The hook generates `docs/manifest.json` with this structure:
 }
 ```
 
-Each artefact subdirectory gets its own project key, the camelCase of its directory name: `diagrams`, `decisions`, `wardleyMaps`, `dataContracts`, `research`, `changes`, `audits`, `framework` and `procurement` (one per `SUBDIR_MAP` destination in `config/doc-types.mjs`), plus `reviews`. Empty keys are left out.
+Each artefact subdirectory gets its own project key, the camelCase of its directory name: `diagrams`, `decisions`, `wardleyMaps`, `dataContracts`, `research`, `changes`, `audits`, `framework`, `procurement` and `agentSecurity` (one per `SUBDIR_MAP` destination in `config/doc-types.mjs`), plus `reviews`. Empty keys are left out.
 
 ## Step 5: Provide Summary
 

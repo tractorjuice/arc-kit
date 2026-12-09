@@ -73,7 +73,7 @@ flowchart TD
 | PRIN | [Principles] | `ARC-000-PRIN-v{VER}` |
 | AAGR | [Agent Architecture Specification] | `ARC-{P}-AAGR-v{VER}` |
 | AAOV | [Agent Governance Framework] | `ARC-{P}-AAOV-v{VER}` |
-| AASE | [Agent Security Architecture] | `ARC-{P}-AASE-v{VER}` |
+| AASE | [Agent Security Architecture] | `ARC-{P}-AASE-{NNN}-v{VER}` (one per scope) |
 
 ---
 

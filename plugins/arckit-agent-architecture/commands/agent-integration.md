@@ -51,7 +51,7 @@ Run this command after `/arckit:agent-governance` and `/arckit:agent-security`: 
 
    **OPTIONAL** (read if available, skip silently if missing):
    - **AASE** (Agent Security Architecture)
-     - Extract: Security controls, isolation requirements, threat models
+     - Extract: Security controls, isolation requirements, threat models. There is one per scope (agent, toolset or AI coding tool) in `agent-security/`, plus any older one in the project root: read the latest version of each, and skip one whose Status is SUPERSEDED, which a numbered AASE has replaced.
    - **PRIN** (Principles)
      - Extract: Integration standards, interoperability requirements
    - **ADMP** (ADM Preliminary / Architecture Vision)

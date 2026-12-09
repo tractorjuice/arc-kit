@@ -407,11 +407,16 @@ export const MULTI_INSTANCE_TYPES = new Set([
   // change request (ARC-001-ACHG-001-v1.0.md in changes/). Missing from both
   // lists, the hook read ACHG-001 as the doc-type and blocked every write (#949).
   'ACHG',
+  // arckit-agent-architecture: /arckit:agent-security writes one security
+  // architecture per agent, toolset or AI coding tool (ARC-001-AASE-001-v1.0.md
+  // in agent-security/). As a single-instance type a project could hold only
+  // one, and the hook denied ARC-001-AASE-002 as an unknown code (#1198).
+  'AASE',
 ]);
 
 // Type code -> required subdirectory
 // Multi-instance types use sequence numbers (ADR-001, DIAG-002, etc.)
-// Single-instance types in subdirs (RSCH) do not get sequence numbers
+// Single-instance types in subdirs (FWRK, GCLD) do not get sequence numbers
 export const SUBDIR_MAP = {
   'ADR':  'decisions',
   'DIAG': 'diagrams',
@@ -436,6 +441,7 @@ export const SUBDIR_MAP = {
   'CDAU': 'audits',
   'FWRK': 'framework',
   'ACHG': 'changes',
+  'AASE': 'agent-security',
   // /arckit:gcloud-search writes procurement/ARC-001-GCLD-v1.0.md, and
   // /arckit:evaluate and /arckit:gcloud-clarify look for it there. Unmapped,
   // the context hook and the manifest never scanned procurement/.

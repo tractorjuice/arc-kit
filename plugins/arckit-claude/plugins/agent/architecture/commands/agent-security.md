@@ -1,7 +1,7 @@
 ---
 description: Design AI agent security — sandboxing, permissions, injection defences, output validation
 doc-type: AASE
-argument-hint: "<agent or project ID, e.g. 'research-agent', '001'>"
+argument-hint: "<agent, toolset or project ID, e.g. 'research-agent', 'github-copilot', '001'>"
 effort: high
 handoffs:
   - command: agent-integration
@@ -27,8 +27,21 @@ $ARGUMENTS
 The user should specify:
 
 - Project name/number or agent ID
-- Scope of security assessment (single agent, multi-agent system, or full program)
+- Scope of security assessment: one agent, one toolset, one AI coding tool (such as GitHub Copilot, OpenAI Codex or Cursor), a multi-agent system, or the full programme
 - Applicable security frameworks (if known)
+
+A project holds one AASE per scope, numbered in `agent-security/`. A project that adopts three AI coding tools has three: for example `ARC-001-AASE-001` for GitHub Copilot, `ARC-001-AASE-002` for OpenAI Codex and `ARC-001-AASE-003` for Cursor. When the arguments name no scope, take the whole project's agent system as the scope and list that as an assumption.
+
+### 1a. Find the AASE this run writes
+
+1. List `projects/{project-dir}/agent-security/ARC-{PROJECT_ID}-AASE-*-v*.md` and read the **Scope** line of the latest version of each.
+2. **One already covers this scope**: revise it. Keep its number and take the next version from `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`, looking only at that number's files.
+3. **None covers it**: start a new one at version 1.0, with the next free number: the highest `AASE-{NNN}` in `agent-security/` plus one, zero-padded to three digits (`001` when there is none).
+4. **An AASE from before AASE was numbered** sits in the project root as `ARC-{PROJECT_ID}-AASE-v*.md`. Skip it if the Document Control **Status** of its latest version is `SUPERSEDED`: an earlier run has already moved it. Otherwise it has no Scope line, so take its scope from its title and contents, and the whole project's agent system when they don't narrow it. If this run revises it:
+   - give it the next free number and carry its version on: a root `v1.2` becomes `agent-security/ARC-{PROJECT_ID}-AASE-{NNN}-v1.3.md`, and the new Revision History row says it moved from `ARC-{PROJECT_ID}-AASE-v1.2`;
+   - leave the root file where it is, and change only one thing in its latest version: set its Document Control **Status** to `SUPERSEDED`. The other agent commands then read only the numbered AASE, and `/arckit:health` and the stale-document check stop reporting the old one.
+
+In the steps above, an AASE whose latest version has Status `SUPERSEDED` covers no scope. Never write a second AASE for a scope that already has one.
 
 ### 2. Read existing artifacts from the project context
 
@@ -192,17 +205,18 @@ Before completing the document, populate ALL document control fields in the head
 
 **Construct Document ID**:
 
-- **Document ID**: `ARC-{PROJECT_ID}-AASE-v{VERSION}` (e.g., `ARC-001-AASE-v1.0`)
+- **Document ID**: `ARC-{PROJECT_ID}-AASE-{NNN}-v{VERSION}` (e.g., `ARC-001-AASE-001-v1.0`), with `{NNN}` and `{VERSION}` from step 1a
 
 **Populate Required Fields**:
 
 *Auto-populated fields* (populate these automatically):
 
 - `[PROJECT_ID]` → Extract from project path (e.g., "001" from "projects/001-project-name")
-- `[VERSION]` → from `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: "1.0" only when no earlier `ARC-{PROJECT_ID}-AASE-v*.md` exists
+- `[VERSION]` → from step 1a: "1.0" for a new AASE, otherwise the next version of the one being revised
+- `[SCOPE]` → the agent, toolset, AI coding tool or system this AASE covers, from step 1
 - `[DATE]` / `[YYYY-MM-DD]` → Current date in YYYY-MM-DD format
 - `[DOCUMENT_TYPE_NAME]` → "Agent Security Architecture"
-- `ARC-[PROJECT_ID]-AASE-v[VERSION]` → Construct using format above
+- `ARC-[PROJECT_ID]-AASE-[NNN]-v[VERSION]` → Construct using format above
 - `[COMMAND]` → "arckit.agent-security"
 
 *User-provided fields* (extract from project metadata or user input):
@@ -260,11 +274,11 @@ Verify the security architecture meets minimum standards:
 
 ### 10. Write output
 
-- `projects/{project-dir}/ARC-{PROJECT_ID}-AASE-v{VERSION}.md` — Full security architecture document
+- `projects/{project-dir}/agent-security/ARC-{PROJECT_ID}-AASE-{NNN}-v{VERSION}.md` — Full security architecture document for one scope
 - Update traceability matrix with security references
 
 **CRITICAL - Show Summary Only**:
-After writing the file, show ONLY a brief summary with key security metrics (threat categories covered, defences implemented, risk posture). Do NOT output the full security document content in your response.
+After writing the file, show ONLY a brief summary with the AASE number and scope, whether it is new or a revision, and key security metrics (threat categories covered, defences implemented, risk posture). Do NOT output the full security document content in your response.
 
 ## Example Usage
 
@@ -291,7 +305,7 @@ You should:
   - ✅ 4 injection defences covering all attack vectors
   - ✅ Output validation pipeline with 6 stages
   - ✅ Secret rotation: 30-day (DB), 90-day (API, model)
-- Write to `projects/001-research-agent/ARC-001-AASE-v1.0.md`
+- Write to `projects/001-research-agent/agent-security/ARC-001-AASE-001-v1.0.md` (the first AASE in the project, scope: research-agent)
 
 ## Important Notes
 

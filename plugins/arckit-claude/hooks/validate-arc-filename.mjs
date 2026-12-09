@@ -17,6 +17,11 @@
  *   - Moves multi-instance types to correct subdirectory (ADR -> decisions/)
  *   - Assigns next sequence number for multi-instance types missing one
  *
+ * Valid type codes are those in config/doc-types.mjs plus any the repository
+ * registers in .arckit/doc-types.json for a /arckit:template-builder template
+ * (loadRepoDocTypes in hook-utils.mjs). A registered code can't redefine a
+ * built-in one and is always single-instance (#1198).
+ *
  * The hook only reads the filesystem. It resolves file_path and acts only when the
  * result lies inside <repo>/projects/<project>/, where <repo> is found from cwd, so a
  * path that climbs out of projects/ with '..' is neither normalised nor named back to
@@ -37,7 +42,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { KNOWN_TYPES, MULTI_INSTANCE_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { findRepoRoot, preToolUseDeny } from './hook-utils.mjs';
+import { findRepoRoot, loadRepoDocTypes, preToolUseDeny, REPO_DOC_TYPES_PATH } from './hook-utils.mjs';
 
 // --- Main ---
 let raw = '';
@@ -125,10 +130,18 @@ if (tm) {
 }
 
 // --- Validate doc type code ---
-if (!KNOWN_TYPES.has(docType)) {
+// A code the repository registers for a /arckit:template-builder template is
+// valid too (#1198). It is single-instance with no required subdirectory, so it
+// takes the project-root branch below.
+const repoTypes = loadRepoDocTypes(repoRoot);
+if (!KNOWN_TYPES.has(docType) && !Object.hasOwn(repoTypes, docType)) {
   const validList = [...KNOWN_TYPES].sort().join(' ');
+  const repoCodes = Object.keys(repoTypes).sort();
+  const repoList = repoCodes.length
+    ? ` Registered in this repository's ${REPO_DOC_TYPES_PATH}: ${repoCodes.join(' ')}.`
+    : '';
   console.log(JSON.stringify(preToolUseDeny(
-    `ArcKit: Unknown document type code '${docType}' in '${filename}'. Valid codes: ${validList}. Rename the file using one of those codes and retry.`,
+    `ArcKit: Unknown document type code '${docType}' in '${filename}'. Valid codes: ${validList}.${repoList} Rename the file using one of those codes and retry. A code made by /arckit:template-builder has to be listed under "types" in ${REPO_DOC_TYPES_PATH}.`,
   )));
   process.exit(0);
 }
