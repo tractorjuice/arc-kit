@@ -9,6 +9,11 @@ Releases before 6.16.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Added
+
+- **`arckit-uk-homeoffice`, a new optional overlay.** Four commands built from the Home Office's public Engineering Guidance and Standards: `/arckit-uk-homeoffice:uk-ho-principles` adopts its 19 engineering principles as the repository's principles, `/arckit-uk-homeoffice:uk-ho-segas` assesses a product against its standards requirement by requirement, `/arckit-uk-homeoffice:uk-ho-ai-engineering` assesses building with AI tools against its Use AI standard, and `/arckit-uk-homeoffice:uk-ho-product-docs` reviews the minimal documentation set. Experimental, off by default, and not made or endorsed by the Home Office.
+- **Core knows the overlay's three document types.** `HOSEGAS` (Engineering Standards Assessment), `HOAIENG` (AI-Assisted Engineering Assessment) and `HODOCS` (Minimal Documentation Set Review) are in the registry, so the file-name check accepts them and `/arckit:pages` lists them. None has a severity, so a UK project outside the Home Office isn't scored down for not having one. `uk-ho-principles` writes the existing `PRIN` type.
+
 ## [6.26.3] — 2026-12-07
 
 ### Changed

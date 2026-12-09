@@ -1864,3 +1864,33 @@ All artifacts must pass these 10 checks:
 - EU MDR 2017/745 classification determined separately with Rule 11 reasoning shown for software
 - Divergence between the UK and EU classifications flagged explicitly, on the basis that EU MDR is typically the more conservative reading
 - Marking pathway recommended across UKCA, UKNI and CE with Notified Body involvement and registration obligations stated per market
+
+### HOSEGAS -- Home Office Engineering Standards (SEGAS) Assessment
+
+- Scope note says the document is not a Home Office outcome, is AI-assisted output needing review and approval by a named person, and that requirement numbers such as `SEGAS-00009.2` are ArcKit's
+- SEGAS-00001 and SEGAS-00002 listed as not assessed, with no requirement rows
+- Every requirement of every standard in scope has a row, with its title quoted exactly from the reference file or, for a standard changed since the snapshot, from the live `standards.json`
+- Every status is one of Met, Partly met, Planned, Not met, Not evidenced or Not applicable; every Met, Partly met and Planned cites its evidence; every Not applicable gives a reason drawn from the product
+- No requirement marked Met where its evidence rests on internal Home Office material (the Password Policy, the Technology Register, approved secret stores) that neither the user nor a project document confirmed; such items listed under "Items needing confirmation"
+- Settings outside the repository (branch protection, host secret scanning, dashboards) recorded as Not evidenced in the repository, never as Not met
+- The Source currency table records the snapshot commit and whether the live list was checked, and names any standard that changed
+- Each standard's position is the weakest status among its applicable requirements, with Planned counted as Partly meets, and the totals in the position table add up
+- No secret value from a repository appears anywhere in the document
+
+### HOAIENG -- Home Office AI-Assisted Engineering Assessment
+
+- Scope note says the document covers AI used to build the product, not AI inside it, that it is not a Home Office outcome, and that it is AI-assisted output needing review and approval
+- All ten SEGAS-00020 requirements (or the live set, if the standard has changed) assessed with a status, evidence, gap and owner
+- No AI tool recorded as approved on the Technology Register unless the user or a project document says so; otherwise `[PENDING: confirm on the Technology Register]`
+- What the tools can see and how far AI acts on its own are each recorded as confirmed or pending, never assumed
+- Traceability counts state the window of history they cover, or say no repository was given
+- An agent that can merge or deploy without a person's approval is recorded as Not met for SEGAS-00020.1
+- Risks are specific to AI-assisted engineering and each has a mitigation and an owner role
+
+### HODOCS -- Home Office Minimal Documentation Set Review
+
+- All six SEGAS-00003 requirements reviewed, and every part the standard names under the product description (team, stakeholders and incident contacts, SRO, user research, roadmap, business analysis, governance and assurance, service design package) has a row
+- Every part has a location, or is marked Missing; a link that could not be opened is marked Linked, not checked
+- No person's name, contact or SRO invented: each comes from a document or the user
+- Every Partial or Missing part names the ArcKit command or the role that fills it
+- The documentation index links resolve: relative links point at files that exist in the project or repository

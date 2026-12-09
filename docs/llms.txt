@@ -297,6 +297,16 @@ French government (apply on top of EU baseline):
 - [Where things stand](https://arckit.org/guides/uk-food-check.md): `/arckit-uk-food:uk-food-check` what is finished and what is still waiting, and the completion record.
 - [Sign-off](https://arckit.org/guides/uk-food-sign-off.md): `/arckit-uk-food:uk-food-sign-off` a named person confirms a finished document, with their name, role and the version they read.
 
+### UK Home Office engineering (community-contributed, sector overlay)
+
+> ⚠️ EXPERIMENTAL sector overlay built from the Home Office's public Engineering Guidance and Standards (SEGAS, MIT licence). Not made or endorsed by the Home Office. Anything that rests on internal Home Office material is recorded as pending, never stated.
+
+- [UK Home Office Engineering Overlay](https://arckit.org/guides/uk-homeoffice-engineering-overlay.md): overview: the four commands, the order to run them, where the text comes from, and what the overlay cannot see
+- [SEGAS standards assessment](https://arckit.org/guides/uk-ho-segas.md): `/arckit-uk-homeoffice:uk-ho-segas` every applicable MUST requirement of the 17 assessed standards, with a status, the evidence behind it and the action that closes each gap
+- [Engineering principles](https://arckit.org/guides/uk-ho-principles.md): `/arckit-uk-homeoffice:uk-ho-principles` the 19 Home Office engineering principles adopted as the principles every project is checked against
+- [AI-assisted engineering](https://arckit.org/guides/uk-ho-ai-engineering.md): `/arckit-uk-homeoffice:uk-ho-ai-engineering` how the team builds with AI tools, against the ten requirements of the Use AI standard
+- [Minimal documentation set](https://arckit.org/guides/uk-ho-product-docs.md): `/arckit-uk-homeoffice:uk-ho-product-docs` where each of the six parts of a product's documentation lives, and what fills each gap
+
 ### UK Legacy IT assessment (community-contributed, optional overlay)
 
 - [Legacy IT Assessment](https://arckit.org/guides/legacy-assessment.md): `/arckit-uk-legacy:uk-legacy-assessment` optional UK overlay for evidence, classification, numerical risk and remediation.

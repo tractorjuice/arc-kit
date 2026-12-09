@@ -124,7 +124,7 @@ or golden images, pre-populate the plugin cache with `CLAUDE_CODE_PLUGIN_SEED_DI
 so startup does not need to clone the marketplace at runtime.
 
 **Keep the second ArcKit marketplace out.** The `tractorjuice/arc-kit`
-repository publishes the same 21 plugins, under the same names, as a
+repository publishes the same 22 plugins, under the same names, as a
 marketplace called `arc-kit`. A machine with both `arc-kit` and
 `arckit-claude` registered lists every plugin twice. The allowlist above
 prevents that, because it admits only `tractorjuice/arckit-claude`. If you

@@ -571,6 +571,7 @@
                 <li><strong>Tier = Community + Jurisdiction = USA</strong> → <code>arckit-us</code></li>
                 <li><strong>Tier = Community + Sector = UK Finance</strong> → <code>arckit-uk-finance</code> — payments slice (v1)</li>
                 <li><strong>Tier = Community + Sector = UK Food Safety</strong> → <code>arckit-uk-food</code> — food safety documents for small caterers in England and Wales, from the Food Standards Agency&#x27;s Safer food, better business pack (experimental)</li>
+                <li><strong>Tier = Community + Sector = UK Home Office</strong> → <code>arckit-uk-homeoffice</code> — the Home Office&#x27;s public engineering principles and standards (SEGAS); not made or endorsed by the Home Office (experimental)</li>
                 <li><strong>Tier = Community + Jurisdiction = UK Legacy IT</strong> → <code>arckit-uk-legacy</code> — assessment of existing systems against the UK&#x27;s updated definition of legacy IT, with remediation actions (experimental)</li>
                 <li><strong>Tier = Community + Sector = UK NHS</strong> → <code>arckit-uk-nhs</code> — clinical safety + medical-device classification</li>
                 <li><strong>Tier = Community + Category = UK G-Cloud Supplier</strong> → <code>arckit-uk-gcloud</code> — supplier-side G-Cloud 15 bid authoring and submission pack</li>
@@ -650,6 +651,7 @@
                     <option value="us-overlay">USA Federal Civilian Overlay (Community)</option>
                     <option value="uk-fs-overlay">UK Finance Payments Overlay (Community, Sector)</option>
                     <option value="uk-food-overlay">UK Food Safety Overlay (Community, Sector)</option>
+                    <option value="uk-homeoffice-overlay">UK Home Office Engineering Overlay (Community, Sector)</option>
                     <option value="uk-legacy-overlay">UK Legacy IT Assessment Overlay (Community)</option>
                     <option value="uk-nhs-overlay">UK NHS Clinical Safety Overlay (Community, Sector)</option>
                 </select>
@@ -674,6 +676,7 @@
                     <option value="usa">USA</option>
                     <option value="uk-finance">UK Finance (sector)</option>
                     <option value="uk-food">UK Food Safety (sector)</option>
+                    <option value="uk-homeoffice">UK Home Office (sector)</option>
                     <option value="uk-legacy">UK Legacy IT</option>
                     <option value="uk-nhs">UK NHS (sector)</option>
                     <option value="au-energy">Australian Energy (sector)</option>
@@ -2470,6 +2473,30 @@
                         <td><code>/arckit-uk-food:uk-food-sign-off</code></td>
                         <td class="description">[COMMUNITY] Record that a named person at the business has read a finished document and confirms it, with their name, role and the version they read, then mark the document's header as signed off. Refuses an unfinished document. <a href="guide/uk-food-sign-off.html" class="govuk-link">Guide</a></td>
                         <td>UK Food Safety Overlay</td><td>UK Food Safety</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-homeoffice-overlay" data-jurisdiction="uk-homeoffice" data-tier="community">
+                        <td><code>/arckit-uk-homeoffice:uk-ho-segas</code></td>
+                        <td class="description">[COMMUNITY] Assess a product against the Home Office&#x27;s Engineering Guidance and Standards (SEGAS): every applicable MUST requirement of the 17 assessed standards with a status, the evidence behind it (project documents and, optionally, a local repository read without running anything) and the action that closes each gap. Records anything resting on internal Home Office material as pending. Not made or endorsed by the Home Office. <a href="guide/uk-ho-segas.html" class="govuk-link">Guide</a></td>
+                        <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-homeoffice-overlay" data-jurisdiction="uk-homeoffice" data-tier="community">
+                        <td><code>/arckit-uk-homeoffice:uk-ho-principles</code></td>
+                        <td class="description">[COMMUNITY] Adopt the Home Office&#x27;s 19 engineering principles as the repository&#x27;s architecture principles, quoted in the Home Office&#x27;s words with ArcKit validation gates, so principles-compliance and the design reviews check work against them. Keeps, replaces or maps existing principles. <a href="guide/uk-ho-principles.html" class="govuk-link">Guide</a></td>
+                        <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-homeoffice-overlay" data-jurisdiction="uk-homeoffice" data-tier="community">
+                        <td><code>/arckit-uk-homeoffice:uk-ho-ai-engineering</code></td>
+                        <td class="description">[COMMUNITY] Assess how a team builds software with AI tools against the Home Office&#x27;s Use AI standard (SEGAS-00020): tools and uses, autonomy, data exposure, traceability in commits, and the ten requirements. Never says a tool is approved unless the team or a document does. <a href="guide/uk-ho-ai-engineering.html" class="govuk-link">Guide</a></td>
+                        <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-homeoffice-overlay" data-jurisdiction="uk-homeoffice" data-tier="community">
+                        <td><code>/arckit-uk-homeoffice:uk-ho-product-docs</code></td>
+                        <td class="description">[COMMUNITY] Review and index the Home Office&#x27;s minimal documentation set for a product (SEGAS-00003): where each of the six parts lives, what is missing, and the ArcKit command or person that fills each gap. <a href="guide/uk-ho-product-docs.html" class="govuk-link">Guide</a></td>
+                        <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
                         <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
                     </tr>
                     <tr data-status="experimental" data-category="uk-legacy-overlay" data-jurisdiction="uk-legacy" data-tier="community">
@@ -6295,6 +6322,21 @@
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-food:uk-food-record-sheets</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">uk-food-profile, uk-food-safe-methods</td><td class="govuk-table__cell">&mdash;</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-food:uk-food-check</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">uk-food-profile, uk-food-safe-methods, uk-food-own-methods, uk-food-allergens, uk-food-cleaning-schedule, uk-food-suppliers, uk-food-record-sheets</td><td class="govuk-table__cell">uk-food-sign-off</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-food:uk-food-sign-off</code></td><td class="govuk-table__cell">the document being signed: uk-food-profile, uk-food-safe-methods, uk-food-own-methods, uk-food-allergens, uk-food-cleaning-schedule or uk-food-suppliers</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        <details class="govuk-details">
+            <summary class="govuk-details__summary"><span class="govuk-details__summary-text">UK Home Office Engineering Overlay (4 commands)</span></summary>
+            <div class="govuk-details__text">
+                <p class="govuk-body">No command needs another document. <code>uk-ho-segas</code> and <code>uk-ho-product-docs</code> record a missing document as a gap, so their main inputs are recommended.</p>
+                <table class="govuk-table">
+                    <thead class="govuk-table__head"><tr class="govuk-table__row"><th scope="col" class="govuk-table__header">Command</th><th scope="col" class="govuk-table__header">Needs (mandatory)</th><th scope="col" class="govuk-table__header">Recommended</th><th scope="col" class="govuk-table__header">Optional</th></tr></thead>
+                    <tbody class="govuk-table__body">
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-principles</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">principles</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-segas</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, data-model, devops, diagram, dld-review, hld-review, operationalize, principles or uk-ho-principles, requirements, risk, secure, stakeholders</td><td class="govuk-table__cell">repo-audit, uk-ho-ai-engineering, uk-ho-product-docs</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-ai-engineering</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, devops, requirements, risk, secure, uk-ho-segas</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-product-docs</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, devops, diagram, operationalize, requirements, roadmap, stakeholders</td><td class="govuk-table__cell">backlog, data-model, dfd, dpia, secure, service-assessment, sobc, strategy, tcop</td></tr>
                     </tbody>
                 </table>
             </div>

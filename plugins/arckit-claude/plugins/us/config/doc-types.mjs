@@ -304,6 +304,14 @@ export const DOC_TYPES = {
   'FOODCS':    { name: 'Cleaning Schedule',                               category: 'Compliance', regime: 'UK', statusSetBy: '/arckit-uk-food:uk-food-sign-off' },
   'FOODSUP':   { name: 'Suppliers and Contacts',                          category: 'Compliance', regime: 'UK', statusSetBy: '/arckit-uk-food:uk-food-sign-off' },
   'FOODREC':   { name: 'Diary and Record Sheets',                         category: 'Compliance', regime: 'UK', statusSetBy: '/arckit-uk-food:uk-food-record-sheets' },
+  // UK Home Office Engineering Overlay (arckit-uk-homeoffice) — community-contributed, EXPERIMENTAL.
+  // Built from the Home Office's public Engineering Guidance and Standards (SEGAS), MIT licence;
+  // not an official Home Office product. /arckit-uk-homeoffice:uk-ho-principles writes the core
+  // PRIN type, so it has no code of its own. No severity: a UK project outside the Home Office
+  // must not be scored down for lacking these.
+  'HOSEGAS':   { name: 'Home Office Engineering Standards (SEGAS) Assessment', category: 'Compliance', regime: 'UK' },
+  'HOAIENG':   { name: 'Home Office AI-Assisted Engineering Assessment',  category: 'Compliance', regime: 'UK' },
+  'HODOCS':    { name: 'Home Office Minimal Documentation Set Review',    category: 'Governance', regime: 'UK' },
   'MMOD':      { name: 'Maturity Model Assessment',       category: 'Governance', severity: 'HIGH' },
 };
 

@@ -238,6 +238,10 @@ DOC_TYPES = {
     "FOODCS":    {"name": "Cleaning Schedule", "category": "Compliance"},
     "FOODSUP":   {"name": "Suppliers and Contacts", "category": "Compliance"},
     "FOODREC":   {"name": "Diary and Record Sheets", "category": "Compliance"},
+    # UK Home Office Engineering Overlay (experimental)
+    "HOSEGAS":   {"name": "Home Office Engineering Standards (SEGAS) Assessment", "category": "Compliance"},
+    "HOAIENG":   {"name": "Home Office AI-Assisted Engineering Assessment", "category": "Compliance"},
+    "HODOCS":    {"name": "Home Office Minimal Documentation Set Review", "category": "Governance"},
     "MMOD":       {"name": "Maturity Model Assessment",                                     "category": "Governance"},
 }
 
