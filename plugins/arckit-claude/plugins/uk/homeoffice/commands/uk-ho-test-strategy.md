@@ -66,7 +66,7 @@ Read these too, if present:
 
 - `ARC-{PID}-STKE-*` (who the users are, for testing with real users) and `ARC-{PID}-BKLG-*` (user stories and their acceptance criteria)
 - `ARC-{PID}-HOSEGAS-*`: reuse its SEGAS-00013 and 00017 rows as a starting point and say so
-- `ARC-{PID}-HOREL-*` (performance and resilience testing), `ARC-{PID}-HOAPI-*` (API testing), `ARC-{PID}-SECD-*` (security testing), `ARC-{PID}-RISK-*`, `ARC-{PID}-HLDR-*`, `ARC-{PID}-DLDR-*`, `ARC-{PID}-DATA-*`, `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
+- `ARC-{PID}-HOREL-*` (performance and resilience testing), `ARC-{PID}-HOAPI-*` (API testing), `ARC-{PID}-SECD-*` (security testing), `ARC-{PID}-RISK-*`, `vendors/*/ARC-{PID}-HLDR-*`, `vendors/*/ARC-{PID}-DLDR-*` (design reviews: older locations, which version and which vendor's review counts are in section 5 of the rules file), `ARC-{PID}-DATA-*`, `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
 - documents under the project's `external/` folder (a QA plan, a test report, an accessibility audit), cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 
 ### 4. Read the repository, if one was given

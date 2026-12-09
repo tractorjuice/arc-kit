@@ -1,7 +1,7 @@
 ---
 description: "[COMMUNITY] Adopt the Home Office engineering principles as the architecture principles every project is assessed against, written in the form ArcKit's principles-compliance, design review and conformance commands read"
 doc-type: PRIN
-argument-hint: "[optional: 'merge' to keep existing principles alongside, 'map' to map existing principles to the Home Office ones]"
+argument-hint: "[optional: 'merge' to keep existing principles alongside, 'replace' to replace them, 'map' to map existing principles to the Home Office ones]"
 effort: high
 handoffs:
   - command: principles-compliance
@@ -44,13 +44,15 @@ Follow section 3 of the rules file for principles: compare the "Principles" list
 List `projects/000-global/ARC-000-PRIN-v*.md`. If there is one, read the latest version.
 
 - **None**: write version 1.0 holding the Home Office principles. Nothing to ask.
-- **One written by this command** (its title or source section names the Home Office engineering principles): refresh it to the current principles as a minor version, keeping the organisation's own additions.
-- **One written another way**: decide how the two combine. Take `merge` or `map` from the arguments if given; otherwise ask, as the interview pattern says, one question with header `Principles`:
+- **One written by this command** (its title or source section names the Home Office engineering principles): refresh it to the current principles as a minor version, keeping the organisation's own additions and the way it combined with them, which its Assumptions table records in the `Principles` row. A version recorded there as Map only stays Map only, adopting nothing, unless the arguments say `merge` or `replace`: then adopt the Home Office principles as Keep both or Replace would, as a major increment.
+- **One written another way**: decide how the two combine. Take `merge`, `replace` or `map` from the arguments if given; otherwise ask, as the interview pattern says, one question with header `Principles`:
   - **Keep both (Recommended)**: the Home Office principles become sections I to IV, the organisation's own principles follow in section V unchanged, and each overlap is noted under both.
   - **Replace**: the Home Office principles only. The earlier version stays on disk, so nothing is lost.
-  - **Map only**: keep the organisation's principles as they are and add a section mapping each one to the Home Office principles it covers, without adopting the rest.
+  - **Map only**: keep the organisation's principles as they are and add a section mapping each one to the Home Office principles it covers, without adopting any. Sections I to IV are left out, so `/arckit:principles-compliance` checks projects against the organisation's principles only.
 
   In a headless run, take Keep both and record it in the Assumptions line.
+
+Skip step 3 under Map only, whether chosen now or kept from the version being refreshed: write sections V and VI instead, reading the Home Office principles from the reference file only to map against them.
 
 ### 3. Write each Home Office principle
 
@@ -76,7 +78,7 @@ Never add a requirement the Home Office does not state, and never present a vali
 ### 4. Write the document
 
 1. Read the template: `.arckit/templates-custom/uk-ho-principles-template.md`, then `.arckit/templates/uk-ho-principles-template.md`, then `${CLAUDE_PLUGIN_ROOT}/templates/uk-ho-principles-template.md`.
-2. Work out `{VERSION}` with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` for `ARC-000-PRIN-v*.md` in `projects/000-global/`. Replacing or first adopting the Home Office principles over principles written another way is a major increment; refreshing to newer Home Office text is a minor one. Create `projects/000-global/` if it does not exist.
+2. Work out `{VERSION}` with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` for `ARC-000-PRIN-v*.md` in `projects/000-global/`. Replacing or first adopting the Home Office principles over principles written another way is a major increment; adding only a mapping (Map only), or refreshing to newer Home Office text, is a minor one. Create `projects/000-global/` if it does not exist.
 3. The Document ID is `ARC-000-PRIN-v{VERSION}`: `000` marks a document that applies across projects.
 4. Resolve the `<!-- DOC-CONTROL-HEADER -->` marker per `RENDERING.md`.
 5. Fill the External References section per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`: the principles page and each principle's page.
@@ -85,7 +87,7 @@ Never add a requirement the Home Office does not state, and never present a vali
 
 ### 5. Summarise
 
-Show only a summary: the version written (and, from 1.1, what it supersedes); how many Home Office principles it holds and how many of the organisation's own were kept or mapped; any principle added or removed since the snapshot; the Assumptions line; and the next step, `/arckit:principles-compliance` for a project.
+Show only a summary: the version written (and, from 1.1, what it supersedes); how many Home Office principles it holds (none under Map only) and how many of the organisation's own were kept or mapped; any principle added or removed since the snapshot; the Assumptions line; and the next step, `/arckit:principles-compliance` for a project.
 
 ## Important notes
 

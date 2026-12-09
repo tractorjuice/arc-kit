@@ -17,7 +17,7 @@
 
 ## Executive Summary
 
-These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sections I to IV adopt the Home Office's engineering principles, which guide the behaviour and decisions of engineering teams. [Section V keeps the organisation's own principles. / Section VI maps the organisation's principles to the Home Office ones.]
+These are the architecture principles for [ORGANIZATION_NAME]'s projects. [Sections I to IV adopt the Home Office's engineering principles, which guide the behaviour and decisions of engineering teams.[ Section V keeps the organisation's own principles.] / Map only: section V holds the organisation's own principles, which are the only ones adopted, and section VI maps them to the Home Office's engineering principles.]
 
 **Scope**: every project in this repository
 **Authority**: [Architecture or engineering governance body that approves these principles]
@@ -25,12 +25,14 @@ These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sectio
 
 ## Source
 
-- **Home Office engineering principles**: <https://engineering.homeoffice.gov.uk/principles/>, copied from the Home Office repository at commit [SHA] ([DATE]) under its MIT licence. The statements, rationales and implications below are the Home Office's own words.
+- **Home Office engineering principles**: <https://engineering.homeoffice.gov.uk/principles/>, copied from the Home Office repository at commit [SHA] ([DATE]) under its MIT licence. [The statements, rationales and implications in sections I to IV are the Home Office's own words. / Map only: the principles in section V are the organisation's own; only the mapping in section VI refers to the Home Office principles, which this document does not adopt.]
 - **Live list checked**: [Yes, on YYYY-MM-DD: no changes / Yes: added ..., removed ... / No: reason]
-- **ArcKit's additions**: the grouping into sections I to IV, the numbering, the validation gates and any standard marked "(ArcKit mapping)". The Home Office does not group or number its principles or set validation gates.
+- **ArcKit's additions**: [the grouping into sections I to IV, the numbering, the validation gates and any standard marked "(ArcKit mapping)". The Home Office does not group or number its principles or set validation gates. / Map only: the mapping in section VI.]
 - **Not a Home Office document**: written with ArcKit's community Home Office overlay, which the Home Office did not make or endorse. It is AI-assisted output and needs review and approval by a named person before it is adopted.
 
 ---
+
+[Under Map only, leave out sections I to IV entirely, headings included, from here to section V.]
 
 ## I. Ways of working
 
@@ -74,7 +76,7 @@ These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sectio
 
 ## V. Organisation Principles
 
-[Only when the organisation's own principles are kept. Each keeps its earlier wording and number, prefixed `ORG-`, with a line "Overlaps with: [N]. [Home Office principle]" where it does.]
+[Only when the organisation's own principles are kept, including under Map only. Each keeps its earlier wording under the heading `### ORG-[n]. [Name]`, where n is its earlier number, with a line "Overlaps with: [N]. [Home Office principle]" where it does, except under Map only, where section VI holds the overlaps.]
 
 ## VI. Mapping to the Home Office Principles
 
@@ -97,6 +99,8 @@ A project that cannot follow a principle records an exception as an architecture
 | # | Principle | HO ref | Section | Related standards |
 |---|-----------|--------|---------|-------------------|
 | 1 | [Principle name] | HOP-[nn] | Ways of working | [SEGAS-000NN] |
+
+[Under Map only, list the organisation's principles by their `ORG-` numbers, with "—" for the HO ref.]
 
 ---
 

@@ -14,6 +14,10 @@ Releases before 6.16.0 are in the [changelog archive](https://github.com/tractor
 - **`arckit-uk-homeoffice`, a new optional overlay.** Seven commands built from the Home Office's public Engineering Guidance and Standards: `/arckit-uk-homeoffice:uk-ho-principles` adopts its 19 engineering principles as the repository's principles, `/arckit-uk-homeoffice:uk-ho-segas` assesses a product against its standards requirement by requirement, `/arckit-uk-homeoffice:uk-ho-ai-engineering` assesses building with AI tools against its Use AI standard, `/arckit-uk-homeoffice:uk-ho-product-docs` reviews the minimal documentation set, `/arckit-uk-homeoffice:uk-ho-api` reviews each API against the two API standards, `/arckit-uk-homeoffice:uk-ho-reliability` assesses and plans reliability, and `/arckit-uk-homeoffice:uk-ho-test-strategy` writes the test strategy. Experimental, off by default, and not made or endorsed by the Home Office.
 - **Core knows the overlay's six document types.** `HOSEGAS` (Engineering Standards Assessment), `HOAIENG` (AI-Assisted Engineering Assessment), `HODOCS` (Minimal Documentation Set Review), `HOAPI` (API Standards Review), `HOREL` (Service Reliability Assessment) and `HOTEST` (Test Strategy) are in the registry, so the file-name check accepts them and `/arckit:pages` lists them. None has a severity, so a UK project outside the Home Office isn't scored down for not having one. `uk-ho-principles` writes the existing `PRIN` type.
 
+### Fixed
+
+- **`extractPrinciples` reads prefixed principle IDs.** The principles table that `graph-inject.mjs` adds before `/arckit:principles-compliance` and the design reviews matched only `### N. Title`, so `### ORG-1. Title` and `### DDTS-01: Title` headings were skipped, and a principles document holding only those produced no table. It now also reads an ID such as `ORG-1`, `DDTS-01` or `GR-PRIN-01` followed by a full stop or colon.
+
 ## [6.26.3] — 2026-12-07
 
 ### Changed
