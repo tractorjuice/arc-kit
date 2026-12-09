@@ -17,7 +17,7 @@
 
 ## Executive Summary
 
-These are the architecture principles for [ORGANIZATION_NAME]'s projects. Section I adopts Defra's DDTS doctrine, seven non-negotiables set by Defra's Chief Digital and Information Officer. Section II adopts Defra's eight Strategic Architecture Principles, which apply the doctrine to technology change. [Section III keeps the organisation's own principles. / Section IV maps the organisation's principles to Defra's.]
+These are the architecture principles for [ORGANIZATION_NAME]'s projects. [Section I adopts Defra's DDTS doctrine, seven non-negotiables set by Defra's Chief Digital and Information Officer. Section II adopts Defra's eight Strategic Architecture Principles, which apply the doctrine to technology change.[ Section III keeps the organisation's own principles.] / Map only: section III holds the organisation's own principles, which are the only ones adopted, and section IV maps them to Defra's doctrine and principles.]
 
 **Scope**: every project in this repository
 **Authority**: [Architecture governance body that approves these principles]
@@ -27,16 +27,16 @@ These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sectio
 
 - **DDTS doctrine**: <https://defra.github.io/architecture/principles/doctrine/>. Defra describes it as the CDIO's initial draft, to be refined, challenged and improved with colleagues across DDTS.
 - **Strategic Architecture Principles**: <https://defra.github.io/architecture/principles/architecture-principles/>.
-- **Snapshot**: copied from the Defra architecture repository at commit [SHA] ([DATE]). Contains public sector information licensed under the Open Government Licence v3.0. The statements, rationales, examples and implications below are Defra's own words.
+- **Snapshot**: copied from the Defra architecture repository at commit [SHA] ([DATE]). Contains public sector information licensed under the Open Government Licence v3.0. [The statements, rationales, examples and implications in sections I and II are Defra's own words. / Map only: the principles in section III are the organisation's own; only the mapping in section IV refers to Defra's doctrine and principles, which this document does not adopt.]
 - **Live source checked**: [Yes, on YYYY-MM-DD: no changes / Yes: added ..., removed ... / No: reason]
-- **ArcKit's additions**: the `DDTS-nn` spelling of the doctrine identifiers (Defra's page uses the anchors `ddts-01` to `ddts-07`), the validation gates, and this document's layout. The `GR-PRIN-nn` identifiers are Defra's.
+- **ArcKit's additions**: [the `DDTS-nn` spelling of the doctrine identifiers (Defra's page uses the anchors `ddts-01` to `ddts-07`), the validation gates, and this document's layout. The `GR-PRIN-nn` identifiers are Defra's. / Map only: the mapping in section IV.]
 - **Not a Defra document**: written with ArcKit's community Defra overlay, which Defra did not make or endorse. It is AI-assisted output and needs review and approval by a named person before it is adopted.
 
 ---
 
-## I. DDTS Doctrine
+[Under Map only, leave out sections I and II entirely, headings included, from here to section III.]
 
-[Left out, with section II, when the organisation chose Map only.]
+## I. DDTS Doctrine
 
 [REPEAT THIS BLOCK FOR EACH DOCTRINE POINT, DDTS-01 TO DDTS-07]
 
@@ -94,7 +94,7 @@ These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sectio
 
 ## III. Organisation Principles
 
-[Only when the organisation's own principles are kept. Each keeps its earlier wording and number, prefixed `ORG-`, with a line "Overlaps with: [GR-PRIN-nn or DDTS-nn]" where it does.]
+[Only when the organisation's own principles are kept, including under Map only. Each keeps its earlier wording under the heading `### ORG-[n]. [Name]`, where n is its earlier number, with a line "Overlaps with: [GR-PRIN-nn or DDTS-nn]" where it does, except under Map only, where section IV holds the overlaps.]
 
 ## IV. Mapping to Defra's Principles
 

@@ -78,7 +78,7 @@ This document assesses [SERVICE_NAME] against Defra's architecture guardrails fo
 
 | ID | Status | Evidence expected now | Evidence found | Gap and action | Route if not met | Lead roles |
 |---|---|---|---|---|---|---|
-| GR-AI-01 | [Met / Partly met / Planned / Not met / Not evidenced / Not applicable for this phase: starts in {phase}] | [Defra's evidence for this phase, quoted] | [Cited evidence] | [— or the gap, the action and the ArcKit command] | [Must: TDA exception and ADR / Should: ADR to the solution design authority] | [From the reference file] |
+| GR-AI-01 | [Met / Partly met / Planned / Not met / Not evidenced / Not applicable for this phase: starts in {phase}] | [Defra's evidence for this phase, quoted; for a guardrail whose phases have passed, its evidence for the last phase it applied in: "(alpha) ..."] | [Cited evidence] | [— or the gap, the action and the ArcKit command] | [Must: TDA exception and ADR / Should: ADR to the solution design authority] | [From the reference file] |
 
 [One row for each guardrail, in order.]
 

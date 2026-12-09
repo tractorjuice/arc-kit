@@ -505,7 +505,7 @@
 </tr>
 </tbody>
 </table>
-<p>Each guardrail says which phases it applies in and what evidence Defra expects in each. The command tests each against the evidence for the service's current phase.</p>
+<p>Each guardrail says which phases it applies in and what evidence Defra expects in each. The command tests each against the evidence for the service's current phase. A guardrail that only applied in earlier phases is tested against the evidence for the last of them, so a service in beta still needs the record its alpha should have produced.</p>
 <h2 id="what-it-produces">What it produces</h2>
 <p><code>projects/{NNN}-&lt;slug&gt;/ARC-{NNN}-DEFAIGR-v1.0.md</code>, holding:</p>
 <ul>

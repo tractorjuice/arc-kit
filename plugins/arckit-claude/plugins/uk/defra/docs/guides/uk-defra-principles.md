@@ -19,12 +19,13 @@ Adopts Defra's **DDTS doctrine** and its eight **Strategic Architecture Principl
 ```text
 /arckit-uk-defra:uk-defra-principles
 /arckit-uk-defra:uk-defra-principles merge
+/arckit-uk-defra:uk-defra-principles replace
 /arckit-uk-defra:uk-defra-principles map
 ```
 
 ## What it asks
 
-Only if the repository already has principles written another way: whether to keep both (the default), replace them, or map the existing ones to Defra's. Replacing keeps the earlier version on disk. Mapping adopts none of Defra's doctrine or principles, so `/arckit:principles-compliance` checks projects against your own principles only.
+Only if the repository already has principles written another way: whether to keep both (the default), replace them, or map the existing ones to Defra's. Replacing keeps the earlier version on disk. Mapping adopts none of Defra's doctrine or principles, so `/arckit:principles-compliance` checks projects against your own principles only. A document written as Map only stays Map only when you run the command again; pass `merge` or `replace` to adopt Defra's doctrine and principles later.
 
 ## Things it will not do
 

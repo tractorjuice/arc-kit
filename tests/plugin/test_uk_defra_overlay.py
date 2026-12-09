@@ -476,6 +476,26 @@ def test_disclosure_query_counts_commits_not_lines():
     block = read(RULES).split("Useful read-only git queries:", 1)[1].split("```", 2)[1]
     log = next(line for line in block.splitlines() if " log " in line)
     assert "--grep=" in log and "--format='%h %s'" in log and "| grep" not in log
+    # -n on a grepped log limits the matches, not the commits searched: take the window first.
+    assert "rev-list -n 500 HEAD | git -C <path> log --stdin --no-walk" in log
+    assert " log -n 500" not in log
+
+
+def test_a_guardrail_whose_phases_have_passed_is_never_not_applicable():
+    rules = read(RULES)
+    assert "A guardrail whose phases all come **after** the current one is Not applicable for this phase" in rules
+    assert "A guardrail whose phases all came **before** the current one still applies" in rules
+    assert "never Not applicable" in rules
+    command = read(COMMANDS / "uk-defra-ai-guardrails.md")
+    assert "One whose phases have all passed is assessed against the evidence for the last phase it applied in" in command
+    assert "do not include the current one is Not applicable" not in command
+
+
+def test_rule_out_options_name_the_whole_characteristic():
+    """Ticking a narrower option would drop GR-AI-04 for AI that decides public outcomes."""
+    command = read(COMMANDS / "uk-defra-ai-guardrails.md")
+    options = command.split("header `Rule out`", 1)[1].split("\n", 1)[0]
+    assert "AI that the public interacts with, or that significantly influences a decision with a public effect" in options
 
 
 def test_guardrails_questions_default_to_present():
@@ -498,7 +518,29 @@ def test_doctrine_blocks_carry_the_labels_principles_compliance_reads():
 def test_map_only_adopts_nothing():
     text = read(COMMANDS / "uk-defra-principles.md")
     assert "Sections I and II are left out" in text
-    assert "Skip steps 3 and 4 when the organisation chose Map only" in text
+    assert "Skip steps 3 and 4 under Map only, whether chosen now or kept from the version being refreshed" in text
+    # Map only is read from the Assumptions table, and a refresh adopts nothing unless asked to.
+    assert "which its Assumptions table records in the `Principles` row" in text
+    assert "stays Map only, adopting nothing, unless the arguments say `merge` or `replace`" in text
+    template = read(OVERLAY / "templates" / "uk-defra-principles-template.md")
+    placeholder = "[Under Map only, leave out sections I and II entirely, headings included, from here to section III.]"
+    assert template.index(placeholder) < template.index("## I. DDTS Doctrine")
+    assert "[ Section III keeps the organisation's own principles.]" in template
+    # A Map only document must not credit the organisation's principles to Defra.
+    assert "Map only: the principles in section III are the organisation's own" in template
+    # extractPrinciples reads ### ORG-n. headings, so Map only principles reach principles-compliance.
+    assert "`### ORG-[n]. [Name]`" in template
+
+
+def test_design_review_rule_covers_old_locations_versions_and_vendors():
+    rule = read(RULES).split("- **Design reviews.**", 1)[1].split("\n- **", 1)[0]
+    for phrase in ("`reviews/` folder or at the project root", "newest version",
+                   "the vendor the project selected or contracted", "Cite a review by its path"):
+        assert phrase in rule, phrase
+    for path in sorted(COMMANDS.glob("*.md")):
+        text = read(path)
+        if "-HLDR-*" in text:
+            assert "section 5 of the rules file" in text.split("-HLDR-*", 1)[1].split("\n", 1)[0], path.name
 
 
 # ---------------------------------------------------------------------------
