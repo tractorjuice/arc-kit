@@ -1,6 +1,6 @@
 # Defra AI Guardrails Assessment Guide
 
-> **Command**: `/arckit-uk-defra:uk-defra-ai-guardrails` | **Overlay**: [UK Defra AI Overlay](uk-defra-overlay.md) | **Origin**: Community-contributed, experimental
+> **Command**: `/arckit-uk-defra:uk-defra-ai-guardrails` | **Overlay**: [UK Defra Overlay](uk-defra-overlay.md) | **Origin**: Community-contributed, experimental
 
 ## Purpose
 
@@ -49,7 +49,7 @@ At most two things, and only what the documents leave open:
 
 ## Gaps and exceptions
 
-Defra's exceptions process applies. A Should guardrail the service does not meet is recorded in an ADR and shared with the solution design authority. A Must guardrail needs an approved exception from the Technical Design Authority, with an exception request and an ADR.
+Defra's exceptions process applies. A Should guardrail the service does not meet is recorded in an ADR and shared with the solution design authority. A Must guardrail needs an approved exception from the Technical Design Authority, with an exception request and an ADR; `/arckit-uk-defra:uk-defra-exception` drafts the request.
 
 ## Things it will not do
 
@@ -60,6 +60,8 @@ Defra's exceptions process applies. A Should guardrail the service does not meet
 
 - `/arckit-uk-defra:uk-defra-ai-triage`: the record of what was considered, for GR-AI-01
 - `/arckit-uk-defra:uk-defra-ai-delivery`: the AI tools the team uses, for GR-AI-02 and GR-AI-07
+- `/arckit-uk-defra:uk-defra-ai-agents`: each agent's design in detail, for GR-AI-08 to GR-AI-11
+- `/arckit-uk-defra:uk-defra-guardrails`: the other 91 guardrails
 - `/arckit:atrs`: the transparency record GR-AI-04 asks for
 - `/arckit:secure` and `/arckit:dpia`: threat modelling and data protection
 - `/arckit:adr`: record decisions and the reasons for any Should guardrail not met

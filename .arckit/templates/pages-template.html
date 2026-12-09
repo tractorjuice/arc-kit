@@ -2416,6 +2416,17 @@
                         });
                     }
 
+                    if (project.exceptions) {
+                        project.exceptions.forEach(doc => {
+                            allDocuments.push({
+                                ...doc,
+                                project: projectName,
+                                category: 'Exceptions',
+                                searchText: `${doc.title} exception request guardrail ${projectName}`.toLowerCase()
+                            });
+                        });
+                    }
+
                     if (project.vendors) {
                         project.vendors.forEach(vendor => {
                             if (vendor.documents) {
@@ -2734,10 +2745,11 @@
                 const framework = project.framework || [];
                 const procurement = project.procurement || [];
                 const agentSecurity = project.agentSecurity || [];
+                const exceptions = project.exceptions || [];
                 const vendorProfiles = project.vendorProfiles || [];
                 const techNotes = project.techNotes || [];
                 const allDocs = [...docs, ...diagrams, ...decisions, ...wardleyMaps, ...dataContracts, ...research, ...reviews,
-                    ...changes, ...audits, ...framework, ...procurement, ...agentSecurity, ...vendorProfiles, ...techNotes];
+                    ...changes, ...audits, ...framework, ...procurement, ...agentSecurity, ...exceptions, ...vendorProfiles, ...techNotes];
                 vendors.forEach(v => { if (v.documents) allDocs.push(...v.documents); });
 
                 const projectDocCount = allDocs.length;
@@ -2762,7 +2774,7 @@
 
                 // First document path for linking
                 const firstDoc = docs[0] || diagrams[0] || decisions[0] || wardleyMaps[0] || dataContracts[0] || research[0] || reviews[0]
-                    || changes[0] || audits[0] || framework[0] || procurement[0] || agentSecurity[0];
+                    || changes[0] || audits[0] || framework[0] || procurement[0] || agentSecurity[0] || exceptions[0];
 
                 projectMetrics.push({
                     name: project.name || project.id,
@@ -2815,7 +2827,7 @@
                     ...(project.reviews || []),
                     ...(project.changes || []), ...(project.audits || []),
                     ...(project.framework || []), ...(project.procurement || []),
-                    ...(project.agentSecurity || []),
+                    ...(project.agentSecurity || []), ...(project.exceptions || []),
                     ...(project.vendorProfiles || []), ...(project.techNotes || [])];
                 allDocs.forEach(doc => {
                     const tc = extractTypeCode(doc.path || '');
@@ -4522,6 +4534,12 @@
             if (project.agentSecurity && project.agentSecurity.length > 0) {
                 listHtml += `<li class="app-nav-category">Agent Security</li>`;
                 listHtml += renderVersionedDocList(project.agentSecurity);
+            }
+
+            // Exceptions (exceptions/, one request per guardrail)
+            if (project.exceptions && project.exceptions.length > 0) {
+                listHtml += `<li class="app-nav-category">Exceptions</li>`;
+                listHtml += renderVersionedDocList(project.exceptions);
             }
 
             // Vendors

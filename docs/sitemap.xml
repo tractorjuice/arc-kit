@@ -1508,6 +1508,12 @@
         <priority>0.6</priority>
     </url>
     <url>
+        <loc>https://arckit.org/guide/uk-defra-ai-agents.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
         <loc>https://arckit.org/guide/uk-defra-ai-delivery.html</loc>
         <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
@@ -1526,6 +1532,18 @@
         <priority>0.6</priority>
     </url>
     <url>
+        <loc>https://arckit.org/guide/uk-defra-exception.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-guardrails.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
         <loc>https://arckit.org/guide/uk-defra-overlay.html</loc>
         <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
@@ -1533,6 +1551,12 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/uk-defra-principles.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-tda.html</loc>
         <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>

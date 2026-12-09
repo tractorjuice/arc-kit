@@ -1,6 +1,6 @@
 # Defra AI Triage Guide
 
-> **Command**: `/arckit:uk-defra-ai-triage` | **Overlay**: [UK Defra AI Overlay](uk-defra-overlay.md) | **Origin**: Community-contributed, experimental
+> **Command**: `/arckit:uk-defra-ai-triage` | **Overlay**: [UK Defra Overlay](uk-defra-overlay.md) | **Origin**: Community-contributed, experimental
 
 ## Purpose
 

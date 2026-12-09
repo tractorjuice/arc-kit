@@ -21,7 +21,7 @@
   },
   "commands.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "b2af6dad635a3965d64d9445b0db43ed700415eda8663d1b35a7803b12bc40d3"
+    "text_sha256": "84dc9c85059aeb9cf31f159ebcf75b9e6a6a8892e42dbddb710b202313cd89fd"
   },
   "contributors.html": {
     "lastmod": "2026-10-28",
@@ -971,25 +971,41 @@
     "lastmod": "2026-10-28",
     "text_sha256": "2210533774b3945f8ace46fee73494ff815e94dabe82f85692000a2211c157a0"
   },
+  "guide/uk-defra-ai-agents.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "16a5cda849597c319a79345ae27e7faf163e4d32c20463fd8ce648ebaa233b8f"
+  },
   "guide/uk-defra-ai-delivery.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "1a50a526f752e02f56fa33733ac1db0427e1b068dfc3658064d958db4dfd6436"
+    "text_sha256": "d29f882e89de4b18f813ed3dd233875b55b5a1e813318c5afc8e620cac180f3c"
   },
   "guide/uk-defra-ai-guardrails.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "ea19a3ea2eb3aea65d5bcbc5d9161f4452cbd3a37bbad6e17cc3197ecee041e5"
+    "text_sha256": "047e5958a1bd0acfb2e5b46457294e6a3d5a68945f73f01c53d9b7e69c25b0d2"
   },
   "guide/uk-defra-ai-triage.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "8490dfde5cbc6b55ce81c9afc7440c83043e34b8303e80433b2ab18d0f695008"
+    "text_sha256": "57889cc812e35e3ebd11ee563a7882f602b84ccf6b16a01245bcc4625f864b2a"
+  },
+  "guide/uk-defra-exception.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "d1e2a3358200035821c5453a564c0623668fcd740d29dcaaf777a32ada927ac6"
+  },
+  "guide/uk-defra-guardrails.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "d8b68b0d390d9a3e97bcc42528326de7686f9434f1f76e00bf7988cbabaac691"
   },
   "guide/uk-defra-overlay.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "b5da91cdcea9edf926059fc09b1dbc947e132e4c5eefb3adc92ab28ac4bba650"
+    "text_sha256": "4b9c1b0181aaaa8b1ae388ca9a147fa3b4832cfaa7a985cffeecfc484a918b32"
   },
   "guide/uk-defra-principles.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "f02e326030e7036cbe299161cf07e5b7ed29016a262542204bbb17d4396a56bf"
+    "text_sha256": "1121e768e362b81c188e3a61d61f7ff7234f9c4b37ac248cc73c3912c44419f8"
+  },
+  "guide/uk-defra-tda.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "986dc9a0000ceb4836def8c3912f50be7a9b8c56fc18dedfd112a52cd6501bfa"
   },
   "guide/uk-food-allergens.html": {
     "lastmod": "2026-11-23",
@@ -1189,15 +1205,15 @@
   },
   "guides.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "67e05fd9f92fcf4b2496395ce448161dd2caeb645df156749ab873e6cdc9915b"
+    "text_sha256": "b48e3767402b1a6de3d8a93f4d4a62d9e9283a45a848d79e9fa5ab9a4e379ba0"
   },
   "index.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "7aee550c3b5e0943a8a9445b26af380d159b1bc547911d3b2538c1b6f7e85a71"
+    "text_sha256": "5048956ed7eaed29cb8b49fe9039f604aa2082d67f632e30e16cc6f63f95c832"
   },
   "llms.txt": {
     "lastmod": "2026-12-09",
-    "text_sha256": "95d59854689240c2814516f98b5d59abef8f922e97338d23de0d4f06e47cbd74"
+    "text_sha256": "7559a4f7d9d941c2aae0b90e725b0f2f39eee4f994b5d6050c58543a2e9b4ed3"
   },
   "on-github.html": {
     "lastmod": "2026-11-30",

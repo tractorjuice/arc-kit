@@ -188,6 +188,8 @@ projects/
 │   │   └── ARC-001-DOS-v1.0.md         # DOS Requirements
 │   ├── agent-security/
 │   │   └── ARC-001-AASE-{NNN}-v1.0.md  # Agent Security Architecture (AI Agent Architecture overlay)
+│   ├── exceptions/
+│   │   └── ARC-001-DEFEXC-{NNN}-v1.0.md  # Defra Guardrail Exception Request (UK Defra overlay)
 │   ├── vendors/
 │   │   ├── {vendor-slug}-profile.md      # Vendor profiles (flat)
 │   │   └── {vendor-name}/               # Vendor documents (nested)
@@ -464,11 +466,16 @@ Only include these known artifact types. Match by type code pattern `ARC-{PID}-{
 | **Operations (Community-contributed — UK Home Office Engineering Overlay)** | | | |
 | | HOREL | `ARC-*-HOREL-*.md` | Home Office Service Reliability Assessment |
 | | HOTEST | `ARC-*-HOTEST-*.md` | Home Office Test Strategy |
-| **Discovery (Community-contributed — UK Defra AI Overlay)** | | | |
+| **Discovery (Community-contributed — UK Defra Overlay)** | | | |
 | | DEFAITRI | `ARC-*-DEFAITRI-*.md` | Defra AI Triage |
-| **Compliance (Community-contributed — UK Defra AI Overlay)** | | | |
+| **Compliance (Community-contributed — UK Defra Overlay)** | | | |
 | | DEFAIDEL | `ARC-*-DEFAIDEL-*.md` | Defra AI Delivery Assessment |
 | | DEFAIGR | `ARC-*-DEFAIGR-*.md` | Defra AI Guardrails Assessment |
+| | DEFAIAG | `ARC-*-DEFAIAG-*.md` | Defra AI Agent Design Assessment |
+| | DEFGR | `ARC-*-DEFGR-*.md` | Defra Architecture Guardrails Assessment |
+| **Governance (Community-contributed — UK Defra Overlay)** | | | |
+| | DEFEXC | `ARC-*-DEFEXC-*.md` | Defra Guardrail Exception Request |
+| | DEFTDA | `ARC-*-DEFTDA-*.md` | Defra TDA Submission |
 
 > **Single source of truth**: this table mirrors [`arckit-claude/config/doc-types.mjs`](../config/doc-types.mjs). When adding new commands, register the type code in `doc-types.mjs` first (so the hook resolves category + display name) and then add the row here so `/arckit:pages` includes the artifact in the dashboard.
 

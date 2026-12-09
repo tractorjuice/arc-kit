@@ -189,6 +189,27 @@ test('a second AASE is allowed, and an unnumbered one is sent to the next number
   });
 });
 
+// ── DEFEXC is multi-instance ─────────────────────────────────────────────────
+
+test('DEFEXC is numbered in exceptions/', () => {
+  assert.ok(MULTI_INSTANCE_TYPES.has('DEFEXC'));
+  assert.equal(SUBDIR_MAP.DEFEXC, 'exceptions');
+});
+
+test('a second DEFEXC is allowed, and an unnumbered one is sent to the next number', () => {
+  withRepo(undefined, (root) => {
+    assert.equal(filenameCheck(root, 'projects/001-demo/exceptions/ARC-001-DEFEXC-001-v1.0.md'), null);
+    assert.equal(filenameCheck(root, 'projects/001-demo/exceptions/ARC-001-DEFEXC-002-v1.0.md'), null);
+
+    mkdirSync(join(root, 'projects/001-demo/exceptions'), { recursive: true });
+    writeFileSync(join(root, 'projects/001-demo/exceptions/ARC-001-DEFEXC-001-v1.0.md'), '# GR-HOST-01\n');
+    assert.match(
+      filenameCheck(root, 'projects/001-demo/ARC-001-DEFEXC-v1.0.md'),
+      /exceptions\/ARC-001-DEFEXC-002-v1\.0\.md instead/,
+    );
+  });
+});
+
 // ── Gemini's filename check mirrors it ──────────────────────────────────────
 
 function geminiCheck(root, relPath) {
@@ -233,6 +254,14 @@ test('Gemini sends an unnumbered AASE to agent-security/', () => {
     const r = geminiCheck(root, 'projects/001-demo/ARC-001-AASE-v1.0.md');
     assert.equal(r.status, 0, r.stderr);
     assert.match(r.stdout, /agent-security\/ARC-001-AASE-001-v1\.0\.md/);
+  });
+});
+
+test('Gemini sends an unnumbered DEFEXC to exceptions/', () => {
+  withRepo(undefined, (root) => {
+    const r = geminiCheck(root, 'projects/001-demo/ARC-001-DEFEXC-v1.0.md');
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stdout, /exceptions\/ARC-001-DEFEXC-001-v1\.0\.md/);
   });
 });
 

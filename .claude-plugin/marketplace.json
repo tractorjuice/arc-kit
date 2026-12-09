@@ -337,7 +337,7 @@
     {
       "name": "arckit-uk-defra",
       "source": "./plugins/arckit-uk-defra",
-      "description": "UK Defra AI Overlay — 4 commands built from Defra's public AI digital toolkit and architecture guardrails: check whether AI is right for an idea the way Defra's AI Capability and Enablement team scores it, assess how a team and its suppliers use AI tools to build a service (tools radar, data rules, MCP servers, security gates), assess a service against the eleven AI guardrails (GR-AI-01 to GR-AI-11), and adopt the DDTS doctrine and Strategic Architecture Principles. Unofficial. Experimental. Requires arckit core plugin.",
+      "description": "UK Defra Overlay — 8 commands built from Defra's public AI digital toolkit and architecture guardrails: check whether AI is right for an idea the way Defra's AI Capability and Enablement team scores it, assess how a team and its suppliers use AI tools to build a service, assess a service against the eleven AI guardrails and the design of its AI agents, assess it against all of Defra's architecture guardrails with the self-assurance checklist, draft an exception request and a Technical Design Authority submission in Defra's templates, and adopt the DDTS doctrine and Strategic Architecture Principles. Unofficial. Experimental. Requires arckit core plugin.",
       "version": "6.26.3",
       "author": {
         "name": "TractorJuice"
@@ -353,7 +353,9 @@
         "ai-guardrails",
         "ai-triage",
         "ai-assisted-development",
-        "architecture-principles"
+        "architecture-principles",
+        "architecture-guardrails",
+        "design-authority"
       ],
       "category": "productivity"
     },

@@ -1952,3 +1952,39 @@ All artifacts must pass these 10 checks:
 - GR-AI-07 and GR-AI-08 to GR-AI-11 are Not applicable only where the user or a document says no supplier uses AI coding assistants or the service has no AI agents; an unanswered characteristic counts as present
 - No guardrail marked Met where its evidence rests on internal Defra material (approved tenancies, TDA outcomes, a supplier's agreed tools) that neither the user nor a project document confirmed
 - Every gap on a Must guardrail names the Technical Design Authority exception route and an ADR; every gap on a Should guardrail names an ADR shared with the solution design authority
+
+### DEFAIAG -- Defra AI Agent Design Assessment
+
+- Scope note says Defra marks the AI guardrails draft and that agents are new ground at Defra, that the assessment is not a Defra decision, and that it is AI-assisted output needing review and approval
+- Every agent found has a row, with the identity it acts under, each tool it can call and whether that tool writes, sends, pays or deletes; a model that only returns text to a person is listed under "Not agents" with the reason
+- GR-AI-08 to GR-AI-11 assessed across every agent, with titles and levels quoted exactly; one agent short of a guardrail makes it at best Partly met, naming the agent
+- Human approval counted as enforced only where it is a step in the tool layer or the platform; approval resting on a prompt instruction is Not met for GR-AI-09
+- Every toolkit rule cited by page and heading exactly as the reference file gives them; any MCP server an agent uses is held to Defra's approved list
+- The agent platform recorded with its radar status, and as `[PENDING: ...]` with AICE unless the user or a document says AICE agreed it; no credential value from a repository appears anywhere
+
+### DEFGR -- Defra Architecture Guardrails Assessment
+
+- Scope note says Defra marks the guardrails draft and "not a gate", that the assessment is not a Defra decision, and that it is AI-assisted output needing review and approval
+- Every guardrail in the areas assessed has a row, in Defra's order, with its title and level quoted exactly; the AI area reuses the project's AI guardrails assessment where there is one
+- The phase assessed is stated with where it came from, and a guardrail whose phases exclude it is Not applicable with the phase it starts in
+- Defra's ten-point self-assurance checklist quoted exactly, each point ticked only where the assessment shows it met
+- Every gap names its route: an exception request and ADR to the Technical Design Authority for a Must, an ADR to the solution design authority for a Should, none for a Could; a gap in a security control also names the security exception process
+- Repository settings (secret scanning, push protection, branch protection) recorded as Not evidenced in the repository, never as Not met; no exception recorded as approved unless the user or a document says so
+
+### DEFEXC -- Defra Guardrail Exception Request
+
+- Written only for a Must guardrail; a Should guardrail is routed to an ADR and a Could to no process, with no request written
+- The request follows Defra's exception request template heading for heading and field for field, and its title names the guardrail ID and the service
+- Duration requested is a date no more than 12 months away; the SDA view, outcome, register ID and expiry are the user's answer or `[PENDING: ...]`, never invented
+- A security control gap names the security exception process and a security risk record; a request Defra says it does not accept is not drafted unless the user chose to
+- People are named by role; nothing in the request would help an attacker
+- The document is saved in `exceptions/` with its own number, or as a new version of the earlier request for the same guardrail
+
+### DEFTDA -- Defra TDA Submission
+
+- The route from Defra's five questions is stated with the evidence; where it is not the TDA, the submission and the summary say so
+- The submission follows Defra's TDA submission template heading for heading, sections 1 to 8, with the header table complete or `[PENDING: ...]`
+- Business capabilities named by Defra's identifier and name from the capability map; strategic options from the technology capability catalogue recorded as pending with Strategic Architecture
+- Sections 1 to 8 kept to about 2,000 words, linking to the project's documents for detail
+- The guardrails table takes Met? from the project's assessments, with "Not evidenced" where they did not evidence a guardrail, never a guess
+- No outcome, condition or register entry filled in; the summary says how and when to send it

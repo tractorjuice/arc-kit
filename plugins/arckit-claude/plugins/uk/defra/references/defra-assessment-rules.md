@@ -17,6 +17,8 @@ The commands in this overlay read Defra's public AI digital toolkit and architec
 | `defra-ai-triage-and-patterns.md` | the five questions of "Check if AI is right for your idea", how AICE scores a request against eight criteria, and the five patterns |
 | `defra-ai-guardrails.md` | GR-AI-01 to GR-AI-11 with their level, phases, lead roles and evidence by phase; how to read a guardrail; the exceptions process; the guardrails they cite |
 | `defra-architecture-principles.md` | the seven points of the DDTS doctrine and the eight Strategic Architecture Principles |
+| `defra-architecture-guardrails.md` | every other guardrail, in fourteen areas from choosing technology to field working, each with its level, phases, lead roles, evidence by phase and automated check; how to read a guardrail; what the guardrails apply to; the self-assurance checklist; the guardrails a tool can check |
+| `defra-architecture-governance.md` | which route a decision takes; the exception process, security exceptions and the exception register; the Technical Design Authority, solution design authorities and the Technology Governance Board; architecture decision records; the exception request and TDA submission templates; the business and technology capability maps |
 
 Quote what you cite exactly as these files give it. The toolkit's rules have no numbers: cite one by page and heading, for example "Security: Check for embedded credentials". Guardrail and principle identifiers (`GR-AI-04`, `GR-PRIN-06`) are Defra's own. The doctrine identifiers (`DDTS-05`) follow the anchors on Defra's doctrine page; the spelling in capitals is ArcKit's, so say so once in a document that uses them.
 
@@ -32,6 +34,9 @@ The reference files are a snapshot. The live toolkit site refuses automated read
 | The tools radar | `https://api.github.com/repos/DEFRA/service-manual-ui/commits?path=src/server/common/tools-radar/tools.yaml&since=<snapshot date>T00:00:00Z` |
 | The AI guardrails | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/guardrails/ai.md&since=<snapshot date>T00:00:00Z` |
 | The doctrine and principles | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/principles&since=<snapshot date>T00:00:00Z` |
+| All guardrails | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/guardrails&since=<snapshot date>T00:00:00Z` |
+| Governance and its templates | `https://api.github.com/repos/DEFRA/architecture/commits?path=docs/governance&since=<snapshot date>T00:00:00Z` |
+| The capability maps | `https://api.github.com/repos/DEFRA/architecture/commits?path=capabilities&since=<snapshot date>T00:00:00Z` |
 
 Use the snapshot date from the header of the reference file concerned. Each answer is a JSON array of commits. Ignore the snapshot's own commit (its SHA is in the header).
 
@@ -53,6 +58,12 @@ The toolkit and the guardrails point to Defra documents and services that are no
 | GR-AI-02 | which enterprise agreements and tenancies Defra has approved |
 | GR-AI-06; exceptions | Technical Design Authority bookings, submissions and outcomes; the exception register's entries for this project |
 | GR-AI-07 | the supplier's agreed list of AI coding assistants, held with the Defra engagement lead |
+| Working with AI agents | which agent platforms AICE has evaluated, and what it says is working today |
+| Solution design authorities | which SDA covers the service, its principal architect and its terms of reference |
+| Technical Design Authority | meeting dates, the address submissions go to, and the architect who shapes a submission |
+| Technology capabilities | the full technology capability catalogue and its strategic options, on Defra's SharePoint |
+| Exceptions to the software development standards | the Delivery Architecture team's own exception process |
+| What the guardrails apply to | which guardrails apply to commercial off-the-shelf products, data and reporting platforms and arm's length bodies: Defra marks each "To be confirmed" |
 | Report an AI incident | the organisation's security incident process |
 
 Where the evidence is not in the project, record the item as `[PENDING: confirm with {who}]`, naming who would know (AICE, the information asset owner, the CDP team, the Technical Design Authority, the Defra engagement lead, the service owner), and list it in the closing summary. The toolkit says that where it and wider Defra policy seem to conflict, Defra policy takes precedence. The overlay cannot see that policy, so every document says it was checked against the public toolkit and guardrails only.
@@ -71,8 +82,9 @@ Where the evidence is not in the project, record the item as `[PENDING: confirm 
 Defra's guardrails carry a level (Must, Should or Could) and the phases they apply in (discovery, alpha, beta, live). Keep both visible:
 
 - Assess each guardrail against the evidence Defra lists for the project's **current phase** in its "Evidence by phase" table. A guardrail whose phases do not include the current phase is Not applicable for this phase; say which phase it starts in, so the team can plan for it.
-- **Must** not met: Defra's route is an approved exception from the Technical Design Authority, recorded in an exception request and an ADR. **Should** not met: record why in an ADR and share it with the solution design authority. **Could**: no process. Name the route beside each gap, from the "Exceptions to guardrails" section of `defra-ai-guardrails.md`. Never say an exception has been granted.
-- Defra marks the AI guardrails `draft`. Say so in every document that assesses them, and treat a gap as something to discuss with the solution design authority, not as an audit failure.
+- **Must** not met: Defra's route is an approved exception from the Technical Design Authority, recorded in an exception request and an ADR. **Should** not met: record why in an ADR and share it with the solution design authority. **Could**: no process. Name the route beside each gap, from the "Exceptions to guardrails" section of `defra-ai-guardrails.md` or `defra-architecture-governance.md`. A gap in a security control also goes through the security exception process, with a security risk record. Never say an exception has been granted.
+- Defra marks the guardrails `draft`. Say so in every document that assesses them, and treat a gap as something to discuss with the solution design authority, not as an audit failure.
+- Defra has not said which guardrails apply to commercial off-the-shelf products, data and reporting platforms, or arm's length bodies. For such a service, assess every guardrail and say once that its applicability is to be confirmed with the solution design authority.
 
 ## 7. Data this command reads
 
@@ -125,3 +137,13 @@ The toolkit holds teams accountable for everything AI produces on their behalf, 
 - Status stays DRAFT and Approved By stays PENDING.
 - ArcKit's Build Provenance block, added when the file is written, records the model and tool. Leave it in place.
 - GR-AI-07 asks delivery partners to say in pull requests or delivery reports where AI did significant work. When the team commits the document, say so in the commit or pull request.
+
+## 11. Requests the team sends to Defra's governance
+
+`/arckit-uk-defra:uk-defra-exception` and `/arckit-uk-defra:uk-defra-tda` draft documents a team sends to the Technical Design Authority. So:
+
+- They follow Defra's templates, from `defra-architecture-governance.md`, heading for heading and field for field. ArcKit's Document Control and scope note sit above the template's content and are not part of the request.
+- ArcKit never sends, books or submits anything. The team sends the request, by the route the TDA page describes.
+- Never fill in an outcome, an exception register ID (`EX-YYYY-NNN`), an approval date or an SDA view the user did not give. Each stays `[PENDING: ...]` until the user or a document says what it is.
+- People are named by role ("the service owner", "the technical architect"). The team adds names before it sends the request.
+- Keep within Defra's limits: an exception lasts until a date no more than 12 months away, and a TDA submission aims for no more than five pages.

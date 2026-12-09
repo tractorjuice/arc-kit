@@ -14,18 +14,18 @@
     </script>
     <script>(function(){var t=localStorage.getItem('arckit-theme');if(t==='dark')document.documentElement.classList.add('dark-mode');else if(t==='light')document.documentElement.classList.add('light-mode');else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark-mode')})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="The UK Defra AI Overlay adds four commands built from two public Defra sources:">
+    <meta name="description" content="The UK Defra Overlay adds eight commands built from two public Defra sources:">
     <meta name="author" content="ArcKit">
-    <title>UK Defra AI Overlay Guide | ArcKit</title>
-    <meta property="og:title" content="UK Defra AI Overlay Guide">
-    <meta property="og:description" content="The UK Defra AI Overlay adds four commands built from two public Defra sources:">
+    <title>UK Defra Overlay Guide | ArcKit</title>
+    <meta property="og:title" content="UK Defra Overlay Guide">
+    <meta property="og:description" content="The UK Defra Overlay adds eight commands built from two public Defra sources:">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://arckit.org/guide/uk-defra-overlay.html">
     <meta property="og:site_name" content="ArcKit">
     <meta property="og:image" content="https://arckit.org/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
-    <meta name="twitter:title" content="UK Defra AI Overlay Guide">
-    <meta name="twitter:description" content="The UK Defra AI Overlay adds four commands built from two public Defra sources:">
+    <meta name="twitter:title" content="UK Defra Overlay Guide">
+    <meta name="twitter:description" content="The UK Defra Overlay adds eight commands built from two public Defra sources:">
     <meta name="twitter:image" content="https://arckit.org/og-image.png">
     <link rel="canonical" href="https://arckit.org/guide/uk-defra-overlay.html">
     <link rel="alternate" type="text/markdown" href="https://arckit.org/guides/uk-defra-overlay.md">
@@ -338,8 +338,8 @@
             {
                 "@type": "TechArticle",
                 "@id": "https://arckit.org/guide/uk-defra-overlay.html",
-                "headline": "UK Defra AI Overlay Guide",
-                "description": "The UK Defra AI Overlay adds four commands built from two public Defra sources:",
+                "headline": "UK Defra Overlay Guide",
+                "description": "The UK Defra Overlay adds eight commands built from two public Defra sources:",
                 "url": "https://arckit.org/guide/uk-defra-overlay.html",
                 "inLanguage": "en-GB",
                 "author": {
@@ -376,7 +376,7 @@
                     {
                         "@type": "ListItem",
                         "position": 3,
-                        "name": "UK Defra AI Overlay Guide",
+                        "name": "UK Defra Overlay Guide",
                         "item": "https://arckit.org/guide/uk-defra-overlay.html"
                     }
                 ]
@@ -425,8 +425,8 @@
     <div class="app-page-hero app-page-hero--viewer">
         <div class="govuk-width-container app-page-hero__content">
             <span class="app-page-hero__stat">Guide</span>
-            <h1 class="app-page-hero__title">UK Defra AI Overlay Guide</h1>
-            <p class="app-page-hero__description">The UK Defra AI Overlay adds four commands built from two public Defra sources:</p>
+            <h1 class="app-page-hero__title">UK Defra Overlay Guide</h1>
+            <p class="app-page-hero__description">The UK Defra Overlay adds eight commands built from two public Defra sources:</p>
         </div>
     </div>
 
@@ -437,14 +437,14 @@
 <blockquote>
 <p><strong>Overlay Origin</strong>: Community-contributed, experimental | <strong>Domain co-maintainer</strong>: recruiting</p>
 </blockquote>
-<p>The UK Defra AI Overlay adds four commands built from two public Defra sources:</p>
+<p>The UK Defra Overlay adds eight commands built from two public Defra sources:</p>
 <ul>
 <li>the <strong>AI digital toolkit</strong>, <a href="https://digital.defra.gov.uk/ai-toolkit">https://digital.defra.gov.uk/ai-toolkit</a>, run by Defra's AI Capability and Enablement team (AICE). It sets the rules for building with AI: which tools teams use, what data can go into them, the security gates AI-written code must clear, and how AICE decides whether AI suits an idea.</li>
-<li>the <strong>architecture guardrails and principles</strong>, <a href="https://defra.github.io/architecture/">https://defra.github.io/architecture/</a>. Eleven guardrails cover services that use AI, from considering AI first to defending agents against prompt injection. The DDTS doctrine and eight Strategic Architecture Principles sit above them.</li>
+<li>the <strong>architecture guardrails, principles and governance</strong>, <a href="https://defra.github.io/architecture/">https://defra.github.io/architecture/</a>. 102 guardrails in 15 areas, from hosting and identity to data, security and AI, set Defra's defaults for designing, building and running services. The DDTS doctrine and eight Strategic Architecture Principles sit above them, and the governance pages say when a team self-assures, goes to its solution design authority or comes to the Technical Design Authority.</li>
 </ul>
 <p>The overlay turns these into ArcKit documents. It is not made or endorsed by Defra.</p>
 <hr />
-<h2 id="the-four-commands">The four commands</h2>
+<h2 id="the-eight-commands">The eight commands</h2>
 <table>
 <thead>
 <tr>
@@ -470,6 +470,26 @@
 <td><code>ARC-{NNN}-DEFAIGR</code></td>
 </tr>
 <tr>
+<td><a href="uk-defra-ai-agents.html"><code>/arckit-uk-defra:uk-defra-ai-agents</code></a></td>
+<td>Checks the design of a service's AI agents against the four agentic guardrails and the toolkit's agent guidance</td>
+<td><code>ARC-{NNN}-DEFAIAG</code></td>
+</tr>
+<tr>
+<td><a href="uk-defra-guardrails.html"><code>/arckit-uk-defra:uk-defra-guardrails</code></a></td>
+<td>Assesses a service against all of Defra's architecture guardrails, with the self-assurance checklist</td>
+<td><code>ARC-{NNN}-DEFGR</code></td>
+</tr>
+<tr>
+<td><a href="uk-defra-exception.html"><code>/arckit-uk-defra:uk-defra-exception</code></a></td>
+<td>Drafts a request for an exception to a Must guardrail, in Defra's template</td>
+<td><code>exceptions/ARC-{NNN}-DEFEXC-001</code></td>
+</tr>
+<tr>
+<td><a href="uk-defra-tda.html"><code>/arckit-uk-defra:uk-defra-tda</code></a></td>
+<td>Drafts a Technical Design Authority submission, in Defra's template</td>
+<td><code>ARC-{NNN}-DEFTDA</code></td>
+</tr>
+<tr>
 <td><a href="uk-defra-principles.html"><code>/arckit-uk-defra:uk-defra-principles</code></a></td>
 <td>Adopts the DDTS doctrine and Defra's architecture principles as the principles every project is checked against</td>
 <td><code>ARC-000-PRIN</code></td>
@@ -481,9 +501,11 @@
 <li>Run <code>/arckit-uk-defra:uk-defra-principles</code> once for the repository. ArcKit's design reviews then check against Defra's principles.</li>
 <li>For a new idea, run <code>/arckit-uk-defra:uk-defra-ai-triage</code> before anything is built. It drafts the answers to send to AICE and records the options considered.</li>
 <li>If the team uses AI tools to build software, run <code>/arckit-uk-defra:uk-defra-ai-delivery</code>.</li>
-<li>If the service uses AI, run <code>/arckit-uk-defra:uk-defra-ai-guardrails</code> in each phase.</li>
+<li>In each phase, run <code>/arckit-uk-defra:uk-defra-guardrails</code>. Its self-assurance checklist says whether the design is inside the guardrails.</li>
+<li>If the service uses AI, run <code>/arckit-uk-defra:uk-defra-ai-guardrails</code> too, and <code>/arckit-uk-defra:uk-defra-ai-agents</code> if it has agents.</li>
+<li>For each Must guardrail the service can't meet, run <code>/arckit-uk-defra:uk-defra-exception</code>. For novel or cross-cutting work, or an exception, run <code>/arckit-uk-defra:uk-defra-tda</code>. Both are drafts for the team to check and send.</li>
 </ol>
-<p>The core ArcKit commands fill most gaps these find: <code>/arckit:adr</code>, <code>/arckit:atrs</code>, <code>/arckit:ai-playbook</code>, <code>/arckit:dpia</code> and <code>/arckit:secure</code>.</p>
+<p>The core ArcKit commands fill most gaps these find: <code>/arckit:adr</code>, <code>/arckit:atrs</code>, <code>/arckit:ai-playbook</code>, <code>/arckit:diagram</code>, <code>/arckit:dpia</code> and <code>/arckit:secure</code>.</p>
 <h2 id="before-a-defra-team-uses-arckit">Before a Defra team uses ArcKit</h2>
 <p>Defra's tools radar lists the Claude Code plugin marketplace as Exploring: &quot;Plugins are not yet approved for delivery.&quot; Its Model Context Protocol page allows two MCP servers, SonarQube and Playwright. In Claude Code, ArcKit is a plugin, and its core plugin ships seven MCP servers that are not on that list. ArcKit's versions for other AI tools configure servers from the same list, and a tool not on the radar has not been looked at yet.</p>
 <p>So before using ArcKit on delivery work, confirm the use with AICE and turn ArcKit's MCP servers off in the tool's MCP settings (<code>/mcp</code> in Claude Code). None of this overlay's commands needs them. <code>/arckit-uk-defra:uk-defra-ai-delivery</code> reports both points until they are done.</p>
@@ -493,12 +515,12 @@
 <p>It needs the <code>arckit</code> core plugin and is off by default, like every overlay.</p>
 <hr />
 <h2 id="source">Source</h2>
-<p>The overlay quotes Defra's text from two public repositories, both under the Open Government Licence v3.0: <a href="https://github.com/DEFRA/service-manual-ui">https://github.com/DEFRA/service-manual-ui</a> (the toolkit, snapshot of 9 December 2026) and <a href="https://github.com/DEFRA/architecture">https://github.com/DEFRA/architecture</a> (the guardrails and principles, snapshot of 14 October 2026). Before writing, each command asks GitHub which commits have touched those sources since the snapshot, and a document records anything that has changed.</p>
+<p>The overlay quotes Defra's text from two public repositories, both under the Open Government Licence v3.0: <a href="https://github.com/DEFRA/service-manual-ui">https://github.com/DEFRA/service-manual-ui</a> (the toolkit, snapshot of 9 December 2026) and <a href="https://github.com/DEFRA/architecture">https://github.com/DEFRA/architecture</a> (the guardrails, principles and governance, snapshot of 14 October 2026). Before writing, each command asks GitHub which commits have touched those sources since the snapshot, and a document records anything that has changed.</p>
 <p>The guardrail and principle identifiers (<code>GR-AI-04</code>, <code>GR-PRIN-06</code>) are Defra's. The toolkit's rules have no numbers, so the commands cite one by page and heading, such as &quot;Security: Check for embedded credentials&quot;.</p>
 <h2 id="what-it-cannot-see">What it cannot see</h2>
-<p>The toolkit and the guardrails point to Defra material that isn't public: the AI governance page, the AI DPIA screening form, the Core Delivery Platform's Bedrock documentation, which tenancies are approved, which plugins AICE has vetted, Technical Design Authority outcomes and a supplier's agreed list of AI tools. The overlay never says what these contain or that a service complies with them. It records each such item as pending, with the role who can confirm it.</p>
+<p>The toolkit and the guardrails point to Defra material that isn't public: the AI governance page, the AI DPIA screening form, the Core Delivery Platform's Bedrock documentation, which tenancies are approved, which plugins AICE has vetted, Technical Design Authority outcomes and meeting dates, the technology capability catalogue, a supplier's agreed list of AI tools, and which guardrails apply to commercial products, data platforms and arm's length bodies. The overlay never says what these contain or that a service complies with them. It records each such item as pending, with the role who can confirm it.</p>
 <h2 id="status">Status</h2>
-<p>Every document the overlay writes is AI-assisted. Defra's toolkit asks for human review of AI output, so documents stay in DRAFT until someone reviews and approves them. Defra marks the AI guardrails draft too.</p>
+<p>Every document the overlay writes is AI-assisted. Defra's toolkit asks for human review of AI output, so documents stay in DRAFT until someone reviews and approves them. Defra marks the guardrails and governance pages draft too. The exception request and TDA submission are drafts: ArcKit sends nothing and never fills in a decision.</p>
 <p>The overlay is experimental and looking for a co-maintainer from Defra's digital, data and technology community. Raise issues at <a href="https://github.com/tractorjuice/arc-kit/issues">https://github.com/tractorjuice/arc-kit/issues</a>.</p>
 </div>
         </div>

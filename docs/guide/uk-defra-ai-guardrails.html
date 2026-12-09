@@ -435,7 +435,7 @@
             <a href="../guides.html" class="govuk-back-link govuk-!-margin-bottom-6">Back to Guides</a>
 <div id="content" class="app-markdown">
 <blockquote>
-<p><strong>Command</strong>: <code>/arckit-uk-defra:uk-defra-ai-guardrails</code> | <strong>Overlay</strong>: <a href="uk-defra-overlay.html">UK Defra AI Overlay</a> | <strong>Origin</strong>: Community-contributed, experimental</p>
+<p><strong>Command</strong>: <code>/arckit-uk-defra:uk-defra-ai-guardrails</code> | <strong>Overlay</strong>: <a href="uk-defra-overlay.html">UK Defra Overlay</a> | <strong>Origin</strong>: Community-contributed, experimental</p>
 </blockquote>
 <h2 id="purpose">Purpose</h2>
 <p>Assesses a service that uses, or may use, AI against Defra's eleven architecture guardrails for artificial intelligence. Defra marks them draft.</p>
@@ -526,7 +526,7 @@
 <li>what the service does. Anything not answered counts as present, so GR-AI-08 to GR-AI-11 are assessed unless you say the service has no AI agents.</li>
 </ul>
 <h2 id="gaps-and-exceptions">Gaps and exceptions</h2>
-<p>Defra's exceptions process applies. A Should guardrail the service does not meet is recorded in an ADR and shared with the solution design authority. A Must guardrail needs an approved exception from the Technical Design Authority, with an exception request and an ADR.</p>
+<p>Defra's exceptions process applies. A Should guardrail the service does not meet is recorded in an ADR and shared with the solution design authority. A Must guardrail needs an approved exception from the Technical Design Authority, with an exception request and an ADR; <code>/arckit-uk-defra:uk-defra-exception</code> drafts the request.</p>
 <h2 id="things-it-will-not-do">Things it will not do</h2>
 <ul>
 <li>Confirm an approval. Which tenancies Defra has approved, what the TDA decided and which tools a supplier agreed are internal; they stay pending until you or a project document says so.</li>
@@ -536,6 +536,8 @@
 <ul>
 <li><code>/arckit-uk-defra:uk-defra-ai-triage</code>: the record of what was considered, for GR-AI-01</li>
 <li><code>/arckit-uk-defra:uk-defra-ai-delivery</code>: the AI tools the team uses, for GR-AI-02 and GR-AI-07</li>
+<li><code>/arckit-uk-defra:uk-defra-ai-agents</code>: each agent's design in detail, for GR-AI-08 to GR-AI-11</li>
+<li><code>/arckit-uk-defra:uk-defra-guardrails</code>: the other 91 guardrails</li>
 <li><code>/arckit:atrs</code>: the transparency record GR-AI-04 asks for</li>
 <li><code>/arckit:secure</code> and <code>/arckit:dpia</code>: threat modelling and data protection</li>
 <li><code>/arckit:adr</code>: record decisions and the reasons for any Should guardrail not met</li>
