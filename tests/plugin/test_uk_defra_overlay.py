@@ -486,6 +486,7 @@ def test_a_guardrail_whose_phases_have_passed_is_never_not_applicable():
     assert "A guardrail whose phases all come **after** the current one is Not applicable for this phase" in rules
     assert "A guardrail whose phases all came **before** the current one still applies" in rules
     assert "never Not applicable" in rules
+    assert "phases do not include" not in rules, "section 5 must not contradict section 6"
     command = read(COMMANDS / "uk-defra-ai-guardrails.md")
     assert "One whose phases have all passed is assessed against the evidence for the last phase it applied in" in command
     assert "do not include the current one is Not applicable" not in command
