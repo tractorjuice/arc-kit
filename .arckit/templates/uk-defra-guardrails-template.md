@@ -127,10 +127,10 @@ Defra's checklist from "Self-assure in 10 minutes". A box is ticked only where t
 |---|---|
 | Level | [Must / Should / Could] |
 | Status | [Status] |
-| Evidence expected now | [Defra's evidence for this phase, quoted] |
+| Evidence expected now | [Defra's evidence for this phase, quoted; for a guardrail whose phases have passed, its evidence for the last phase it applied in: "(alpha) ..."] |
 | Evidence found | [Cited evidence, or none] |
 | Gap and action | [What is missing, the smallest action that would close it, and the ArcKit command] |
-| Route if not met | [Must: exception request (`/arckit-uk-defra:uk-defra-exception GR-XXX-nn`) and ADR to the Technical Design Authority / Should: ADR to the solution design authority / Could: none] |
+| Route if not met | [Must: exception request (`/arckit:uk-defra-exception GR-XXX-nn`) and ADR to the Technical Design Authority / Should: ADR to the solution design authority / Could: none] |
 | Lead roles | [From the reference file] |
 
 ---

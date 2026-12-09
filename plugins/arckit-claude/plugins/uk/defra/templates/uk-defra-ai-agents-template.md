@@ -80,7 +80,7 @@ This document checks the design of [SERVICE_NAME]'s AI agents against Defra's ag
 
 | ID | Status | Evidence expected now | Evidence found | Gap and action | Route if not met | Lead roles |
 |---|---|---|---|---|---|---|
-| GR-AI-08 | [Met / Partly met / Planned / Not met / Not evidenced / Not applicable for this phase: starts in {phase}] | [Defra's evidence for this phase, quoted] | [Cited evidence, naming any agent short of it] | [— or the gap, the action and the ArcKit command] | [Should: ADR to the solution design authority] | [From the reference file] |
+| GR-AI-08 | [Met / Partly met / Planned / Not met / Not evidenced / Not applicable for this phase: starts in {phase}] | [Defra's evidence for this phase, quoted; for a guardrail whose phases have passed, its evidence for the last phase it applied in: "(alpha) ..."] | [Cited evidence, naming any agent short of it] | [— or the gap, the action and the ArcKit command] | [Should: ADR to the solution design authority] | [From the reference file] |
 
 [One row for each of GR-AI-08 to GR-AI-11.]
 

@@ -56,7 +56,7 @@ Take the guardrail ID from the arguments (`GR-HOST-01`; case does not matter). I
 
 - exactly one: use it, and say so;
 - several: which one is a choice only the user can make, so follow section 5 of the interview pattern: list them, ask, and never pick one yourself;
-- none: say there is no Must guardrail recorded as not met, suggest `/arckit-uk-defra:uk-defra-guardrails`, and stop.
+- none: say there is no Must guardrail recorded as not met, suggest `/arckit:uk-defra-guardrails`, and stop.
 
 An ID not in either reference file is not a Defra guardrail: say so and stop.
 

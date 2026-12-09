@@ -59,7 +59,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 
 - `ARC-{PID}-DEFAIGR-*` (AI guardrails) for its findings on GR-AI-08 to GR-AI-11, and `ARC-{PID}-DEFAIDEL-*` (AI delivery) for the MCP servers in use: reuse them and say so
 - `ARC-{PID}-REQ-*`, `ARC-{PID}-DATA-*`, `ARC-{PID}-RISK-*`, `ARC-{PID}-DPIA-*`, `ARC-{PID}-SECD-*` and any threat model
-- `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews), `diagrams/ARC-{PID}-DIAG-*`, `decisions/ARC-{PID}-ADR-*`
+- `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews: older locations, which version and which vendor's review counts are in section 5 of the rules file), `diagrams/ARC-{PID}-DIAG-*`, `decisions/ARC-{PID}-ADR-*`
 - the agent architecture overlay's documents, where the project has them: `ARC-{PID}-AAGR-*` (agent design), `ARC-{PID}-AAIN-*` (agent integration), `agent-security/ARC-{PID}-AASE-*` (agent security)
 - documents under the project's `external/` folder, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 
@@ -98,7 +98,7 @@ Follow section 8 of the rules file. Look for:
 
 ### 7. Assess
 
-**The guardrails.** For each of GR-AI-08 to GR-AI-11, give the level and phases, a status (Met, Partly met, Planned, Not met, Not evidenced, Not applicable, as section 5 of the rules file defines them), Defra's evidence for the current phase quoted from its "Evidence by phase" table, the evidence found, the gap and action, the route if not met (section 6 of the rules file) and Defra's lead roles. Assess each across every agent: one agent short of the guardrail makes it at best Partly met, and the agent is named.
+**The guardrails.** For each of GR-AI-08 to GR-AI-11, give the level and phases, a status (Met, Partly met, Planned, Not met, Not evidenced, Not applicable, as section 5 of the rules file defines them), Defra's evidence for the current phase quoted from its "Evidence by phase" table (for a guardrail whose phases have passed, its evidence for the last phase it applied in, as section 6 of the rules file says), the evidence found, the gap and action, the route if not met (section 6 of the rules file) and Defra's lead roles. Assess each across every agent: one agent short of the guardrail makes it at best Partly met, and the agent is named.
 
 **The toolkit's rules.** For each rule in the template's checks table, give a status, the evidence and the gap. These rules have no numbers: cite each by page and heading, as the template does.
 

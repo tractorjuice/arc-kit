@@ -4,7 +4,7 @@
 
 ## Purpose
 
-Assesses a service against all of Defra's architecture guardrails, which Defra describes as "opinionated, good-practice defaults for designing, building and running services". There are 102 in 15 areas, each with a level (Must, Should or Could), the phases it applies in, the roles who lead it and the evidence Defra expects in each phase. Defra marks them draft and says they are "not a gate".
+Assesses a service against all of Defra's architecture guardrails, which Defra describes as "opinionated, good-practice defaults for designing, building and running services". There are 102 in 15 areas, each with a level (Must, Should or Could), the phases it applies in, the roles who lead it and the evidence Defra expects in each phase. Defra marks them draft and says they are "not a gate". Each guardrail is tested against the evidence for the service's current phase; one that only applied in earlier phases is tested against the evidence for the last of them.
 
 | Area | Guardrails | Must |
 |---|---|---|

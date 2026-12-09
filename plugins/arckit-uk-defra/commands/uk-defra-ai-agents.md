@@ -59,7 +59,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 
 - `ARC-{PID}-DEFAIGR-*` (AI guardrails) for its findings on GR-AI-08 to GR-AI-11, and `ARC-{PID}-DEFAIDEL-*` (AI delivery) for the MCP servers in use: reuse them and say so
 - `ARC-{PID}-REQ-*`, `ARC-{PID}-DATA-*`, `ARC-{PID}-RISK-*`, `ARC-{PID}-DPIA-*`, `ARC-{PID}-SECD-*` and any threat model
-- `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews), `diagrams/ARC-{PID}-DIAG-*`, `decisions/ARC-{PID}-ADR-*`
+- `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews: older locations, which version and which vendor's review counts are in section 5 of the rules file), `diagrams/ARC-{PID}-DIAG-*`, `decisions/ARC-{PID}-ADR-*`
 - the agent architecture overlay's documents, where the project has them: `ARC-{PID}-AAGR-*` (agent design), `ARC-{PID}-AAIN-*` (agent integration), `agent-security/ARC-{PID}-AASE-*` (agent security)
 - documents under the project's `external/` folder, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 
@@ -69,7 +69,7 @@ From the documents, list every agent: anything that chooses and calls tools, fun
 
 For each agent, record what the documents say about: its purpose; the identity it acts under (its own workload identity, the signed-in user's identity, a shared service account, or not known); each tool it can call and what that tool can do (read, write, send, pay, delete); how it connects (MCP, direct function calls, structured prompts or payloads, code execution: the four ways the toolkit names); the data it reads and its classification; every untrusted input it reads (documents, emails, web pages, form fields, tool results); the actions with legal, financial or significant effects, or that cannot easily be undone; where a person approves those actions; what is logged; its evaluations; its traces; and the platform it runs on.
 
-If the documents and the user say the service has no agents, say that GR-AI-08 to GR-AI-11 do not apply, point to `/arckit-uk-defra:uk-defra-ai-guardrails` for the rest, and stop without writing a document.
+If the documents and the user say the service has no agents, say that GR-AI-08 to GR-AI-11 do not apply, point to `/arckit:uk-defra-ai-guardrails` for the rest, and stop without writing a document.
 
 ### 4. Settle the phase and what only the team can say
 
@@ -98,7 +98,7 @@ Follow section 8 of the rules file. Look for:
 
 ### 7. Assess
 
-**The guardrails.** For each of GR-AI-08 to GR-AI-11, give the level and phases, a status (Met, Partly met, Planned, Not met, Not evidenced, Not applicable, as section 5 of the rules file defines them), Defra's evidence for the current phase quoted from its "Evidence by phase" table, the evidence found, the gap and action, the route if not met (section 6 of the rules file) and Defra's lead roles. Assess each across every agent: one agent short of the guardrail makes it at best Partly met, and the agent is named.
+**The guardrails.** For each of GR-AI-08 to GR-AI-11, give the level and phases, a status (Met, Partly met, Planned, Not met, Not evidenced, Not applicable, as section 5 of the rules file defines them), Defra's evidence for the current phase quoted from its "Evidence by phase" table (for a guardrail whose phases have passed, its evidence for the last phase it applied in, as section 6 of the rules file says), the evidence found, the gap and action, the route if not met (section 6 of the rules file) and Defra's lead roles. Assess each across every agent: one agent short of the guardrail makes it at best Partly met, and the agent is named.
 
 **The toolkit's rules.** For each rule in the template's checks table, give a status, the evidence and the gap. These rules have no numbers: cite each by page and heading, as the template does.
 
@@ -108,7 +108,7 @@ Follow section 8 of the rules file. Look for:
 
 **Platform.** Record the platform with its radar status (AWS Bedrock and Azure AI Foundry are Trialling, AWS Bedrock AgentCore is Exploring, and a platform not on the radar has not been looked at yet), and that AICE "is evaluating agent platforms" and asks teams to talk to it before committing to one ("Working with AI agents: Before you pick a platform"). The platform's approval is internal: `[PENDING: confirm the agent platform with AICE]` unless the user or a document says AICE agreed it.
 
-**Novel use.** Agents are new ground at Defra. Say whether the team has talked to the Technical Design Authority about the use (GR-AI-06), from the documents; if not, point to `/arckit-uk-defra:uk-defra-tda`.
+**Novel use.** Agents are new ground at Defra. Say whether the team has talked to the Technical Design Authority about the use (GR-AI-06), from the documents; if not, point to `/arckit:uk-defra-tda`.
 
 ### 8. Write the document
 

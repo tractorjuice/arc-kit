@@ -62,7 +62,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 - `ARC-{PID}-DEFAIGR-*` (AI guardrails), `ARC-{PID}-DEFAIAG-*` (AI agents) and `ARC-{PID}-DEFAIDEL-*` (AI delivery): reuse their findings for the AI area and say so
 - `ARC-{PID}-REQ-*`, `ARC-{PID}-STKE-*`, `ARC-{PID}-DATA-*`, `ARC-{PID}-RISK-*`, `ARC-{PID}-PLAN-*`, `ARC-{PID}-SOBC-*`
 - `ARC-{PID}-SECD-*` (Secure by Design) and any threat model, `ARC-{PID}-DPIA-*`, `ARC-{PID}-DEVOPS-*`, `ARC-{PID}-OPS-*`, `ARC-{PID}-FINOPS-*`, `ARC-{PID}-SVCASS-*` (service assessment preparation: its phase is evidence for step 3)
-- `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews), `diagrams/ARC-{PID}-DIAG-*`, `decisions/ARC-{PID}-ADR-*`, `research/ARC-{PID}-RSCH-*`, `exceptions/ARC-{PID}-DEFEXC-*` (exception requests already drafted)
+- `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews: older locations, which version and which vendor's review counts are in section 5 of the rules file), `diagrams/ARC-{PID}-DIAG-*`, `decisions/ARC-{PID}-ADR-*`, `research/ARC-{PID}-RSCH-*`, `exceptions/ARC-{PID}-DEFEXC-*` (exception requests already drafted)
 - `projects/000-global/ARC-000-PRIN-*` (principles)
 - documents under the project's `external/` folder or `projects/000-global/policies/`, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 
@@ -103,8 +103,8 @@ Then look for evidence guardrail by guardrail across the other areas: infrastruc
 For each guardrail in the areas assessed, in Defra's order, give:
 
 - **Level** and **phases**, from the reference file
-- **Status**: one of Met, Partly met, Planned, Not met, Not evidenced, Not applicable (section 5 of the rules file). A guardrail whose phases do not include the current one is Not applicable for this phase: give the phase it starts in.
-- **Evidence expected now**: Defra's evidence for the current phase, quoted from the guardrail's "Evidence by phase" table (or its "Evidence" line where it has no table)
+- **Status**: one of Met, Partly met, Planned, Not met, Not evidenced, Not applicable (section 5 of the rules file). A guardrail whose phases all come after the current one is Not applicable for this phase: give the phase it starts in. One whose phases have all passed is assessed against the evidence for the last phase it applied in (section 6 of the rules file), never marked Not applicable.
+- **Evidence expected now**: Defra's evidence for the current phase, quoted from the guardrail's "Evidence by phase" table (or its "Evidence" line where it has no table); for a guardrail whose phases have passed, its evidence for the last phase it applied in, naming that phase
 - **Evidence found**: what supports the status, cited
 - **Gap and action**: for anything short of Met or Not applicable, what is missing, the smallest action that would close it, and the ArcKit command that produces the missing document where one exists
 - **Route if not met**: from section 6 of the rules file. For a Must: an approved exception from the Technical Design Authority, recorded in an exception request (`/arckit-uk-defra:uk-defra-exception <guardrail ID>`) and an ADR. For a Should: an ADR shared with the solution design authority (`/arckit:adr`). For a Could: none. A gap in a security control also goes through the security exception process.

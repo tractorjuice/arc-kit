@@ -58,7 +58,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 
 - `ARC-{PID}-STKE-*`, `ARC-{PID}-REQ-*`, `ARC-{PID}-SOBC-*` (the problem, outcomes and how success is measured)
 - `research/ARC-{PID}-RSCH-*`, `wardley-maps/ARC-{PID}-WARD-*`, `ARC-{PID}-DEFAITRI-*` (options considered)
-- `diagrams/ARC-{PID}-DIAG-*`, `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (the design and its diagrams)
+- `diagrams/ARC-{PID}-DIAG-*`, `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (the design and its diagrams; design reviews: older locations, which version and which vendor's review counts are in section 5 of the rules file)
 - `ARC-{PID}-DEFGR-*`, `ARC-{PID}-DEFAIGR-*`, `ARC-{PID}-DEFAIAG-*` (guardrails), `exceptions/ARC-{PID}-DEFEXC-*` (exception requests)
 - `ARC-{PID}-RISK-*`, `ARC-{PID}-SECD-*` and any threat model, `ARC-{PID}-DPIA-*`
 - `decisions/ARC-{PID}-ADR-*`, `ARC-{PID}-PLAN-*` (phase), `ARC-{PID}-DEFTDA-*` (an earlier submission, which this one updates)

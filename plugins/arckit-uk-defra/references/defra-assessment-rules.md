@@ -143,7 +143,7 @@ The toolkit holds teams accountable for everything AI produces on their behalf, 
 
 ## 11. Requests the team sends to Defra's governance
 
-`/arckit-uk-defra:uk-defra-exception` and `/arckit-uk-defra:uk-defra-tda` draft documents a team sends to the Technical Design Authority. So:
+`/arckit:uk-defra-exception` and `/arckit:uk-defra-tda` draft documents a team sends to the Technical Design Authority. So:
 
 - They follow Defra's templates, from `defra-architecture-governance.md`, heading for heading and field for field. ArcKit's Document Control and scope note sit above the template's content and are not part of the request.
 - ArcKit never sends, books or submits anything. The team sends the request, by the route the TDA page describes.
