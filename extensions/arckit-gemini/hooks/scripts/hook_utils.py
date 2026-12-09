@@ -245,6 +245,10 @@ DOC_TYPES = {
     "HOAPI":     {"name": "Home Office API Standards Review", "category": "Compliance"},
     "HOREL":     {"name": "Home Office Service Reliability Assessment", "category": "Operations"},
     "HOTEST":    {"name": "Home Office Test Strategy", "category": "Operations"},
+    # UK Defra AI Overlay (experimental)
+    "DEFAITRI":  {"name": "Defra AI Triage", "category": "Discovery"},
+    "DEFAIDEL":  {"name": "Defra AI Delivery Assessment", "category": "Compliance"},
+    "DEFAIGR":   {"name": "Defra AI Guardrails Assessment", "category": "Compliance"},
     "MMOD":       {"name": "Maturity Model Assessment",                                     "category": "Governance"},
 }
 

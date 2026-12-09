@@ -336,6 +336,29 @@
       "category": "productivity"
     },
     {
+      "name": "arckit-uk-defra",
+      "source": "./plugins/uk/defra",
+      "description": "UK Defra AI Overlay — 4 commands built from Defra's public AI digital toolkit and architecture guardrails: check whether AI is right for an idea the way Defra's AI Capability and Enablement team scores it, assess how a team and its suppliers use AI tools to build a service (tools radar, data rules, MCP servers, security gates), assess a service against the eleven AI guardrails (GR-AI-01 to GR-AI-11), and adopt the DDTS doctrine and Strategic Architecture Principles. Unofficial. Experimental. Requires arckit core plugin.",
+      "version": "6.26.3",
+      "author": {
+        "name": "TractorJuice"
+      },
+      "homepage": "https://github.com/tractorjuice/arckit-claude",
+      "repository": "https://github.com/tractorjuice/arckit-claude",
+      "license": "MIT",
+      "keywords": [
+        "architecture",
+        "governance",
+        "uk",
+        "defra",
+        "ai-guardrails",
+        "ai-triage",
+        "ai-assisted-development",
+        "architecture-principles"
+      ],
+      "category": "productivity"
+    },
+    {
       "name": "arckit-fde",
       "source": "./plugins/fde",
       "description": "ArcKit FDE Site Generator — /arckit-fde:create interviews you and renders a brandable, GitHub-Pages-ready Forward Deploy Engineering consulting website to docs/. White-label brand, colour, pricing and contact; UK public sector or generic market preset. Claude Code only.",

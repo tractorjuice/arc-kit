@@ -52,6 +52,7 @@ export const GUIDE_CATEGORY_ORDER = [
   'Community overlays - Netherlands',
   'UAE Federal Overlay',
   'UK G-Cloud Supplier Overlay',
+  'UK Defra AI Overlay',
   'UK Finance Payments Overlay',
   'UK Food Safety Overlay',
   'UK Home Office Engineering Overlay',
@@ -398,6 +399,14 @@ add(GUIDE_SECTIONS.OVERLAY, 'UK Food Safety Overlay', 'community', [
   'uk-food-check',
   'uk-food-sign-off',
 ], 'UK Food Safety Overlay');
+
+add(GUIDE_SECTIONS.OVERLAY, 'UK Defra AI Overlay', 'community', [
+  'uk-defra-overlay',
+  'uk-defra-ai-triage',
+  'uk-defra-ai-delivery',
+  'uk-defra-ai-guardrails',
+  'uk-defra-principles',
+], 'UK Defra AI Overlay');
 
 add(GUIDE_SECTIONS.OVERLAY, 'UK Home Office Engineering Overlay', 'community', [
   'uk-homeoffice-engineering-overlay',

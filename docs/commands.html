@@ -572,6 +572,7 @@
                 <li><strong>Tier = Community + Sector = UK Finance</strong> → <code>arckit-uk-finance</code> — payments slice (v1)</li>
                 <li><strong>Tier = Community + Sector = UK Food Safety</strong> → <code>arckit-uk-food</code> — food safety documents for small caterers in England and Wales, from the Food Standards Agency&#x27;s Safer food, better business pack (experimental)</li>
                 <li><strong>Tier = Community + Sector = UK Home Office</strong> → <code>arckit-uk-homeoffice</code> — the Home Office&#x27;s public engineering principles and standards (SEGAS); not made or endorsed by the Home Office (experimental)</li>
+                <li><strong>Tier = Community + Sector = UK Defra</strong> → <code>arckit-uk-defra</code> — Defra&#x27;s public AI digital toolkit, AI guardrails and architecture principles; not made or endorsed by Defra (experimental)</li>
                 <li><strong>Tier = Community + Jurisdiction = UK Legacy IT</strong> → <code>arckit-uk-legacy</code> — assessment of existing systems against the UK&#x27;s updated definition of legacy IT, with remediation actions (experimental)</li>
                 <li><strong>Tier = Community + Sector = UK NHS</strong> → <code>arckit-uk-nhs</code> — clinical safety + medical-device classification</li>
                 <li><strong>Tier = Community + Category = UK G-Cloud Supplier</strong> → <code>arckit-uk-gcloud</code> — supplier-side G-Cloud 15 bid authoring and submission pack</li>
@@ -652,6 +653,7 @@
                     <option value="uk-fs-overlay">UK Finance Payments Overlay (Community, Sector)</option>
                     <option value="uk-food-overlay">UK Food Safety Overlay (Community, Sector)</option>
                     <option value="uk-homeoffice-overlay">UK Home Office Engineering Overlay (Community, Sector)</option>
+                    <option value="uk-defra-overlay">UK Defra AI Overlay (Community, Sector)</option>
                     <option value="uk-legacy-overlay">UK Legacy IT Assessment Overlay (Community)</option>
                     <option value="uk-nhs-overlay">UK NHS Clinical Safety Overlay (Community, Sector)</option>
                 </select>
@@ -677,6 +679,7 @@
                     <option value="uk-finance">UK Finance (sector)</option>
                     <option value="uk-food">UK Food Safety (sector)</option>
                     <option value="uk-homeoffice">UK Home Office (sector)</option>
+                    <option value="uk-defra">UK Defra (sector)</option>
                     <option value="uk-legacy">UK Legacy IT</option>
                     <option value="uk-nhs">UK NHS (sector)</option>
                     <option value="au-energy">Australian Energy (sector)</option>
@@ -2515,6 +2518,30 @@
                         <td><code>/arckit-uk-homeoffice:uk-ho-test-strategy</code></td>
                         <td class="description">[COMMUNITY] Write a product&#x27;s test strategy around the Home Office&#x27;s testing standards (SEGAS-00013 and SEGAS-00017) and the eleven practices of its quality assurance and testing principle: quality goals, the test pyramid, environments, requirement coverage, edge cases and measures. <a href="guide/uk-ho-test-strategy.html" class="govuk-link">Guide</a></td>
                         <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-defra-overlay" data-jurisdiction="uk-defra" data-tier="community">
+                        <td><code>/arckit-uk-defra:uk-defra-ai-triage</code></td>
+                        <td class="description">[COMMUNITY] Check whether AI is right for an idea the way Defra&#x27;s AI Capability and Enablement team (AICE) does: the toolkit&#x27;s five triage questions answered from the project&#x27;s documents, the eight scoring criteria rated green, amber or red with the reason, the ethics questions, a matching pattern, and the options considered for guardrail GR-AI-01. Not AICE&#x27;s decision; not made or endorsed by Defra. <a href="guide/uk-defra-ai-triage.html" class="govuk-link">Guide</a></td>
+                        <td>UK Defra AI Overlay</td><td>UK Defra</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-defra-overlay" data-jurisdiction="uk-defra" data-tier="community">
+                        <td><code>/arckit-uk-defra:uk-defra-ai-delivery</code></td>
+                        <td class="description">[COMMUNITY] Assess how a Defra delivery team and its suppliers use AI tools to build a service, against the AI digital toolkit&#x27;s rules: a register of every AI tool and MCP server with its radar status and the data it may see, privacy settings, devices, personal data, the security gates on AI-written code, the incident route and GR-AI-07. Records ArcKit itself as a tool in use. Not made or endorsed by Defra. <a href="guide/uk-defra-ai-delivery.html" class="govuk-link">Guide</a></td>
+                        <td>UK Defra AI Overlay</td><td>UK Defra</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-defra-overlay" data-jurisdiction="uk-defra" data-tier="community">
+                        <td><code>/arckit-uk-defra:uk-defra-ai-guardrails</code></td>
+                        <td class="description">[COMMUNITY] Assess a service that uses AI against Defra&#x27;s eleven AI architecture guardrails (GR-AI-01 to GR-AI-11), each tested against the evidence Defra asks for in the project&#x27;s current phase, with its level, the exception route for any gap and the ArcKit command that produces the missing evidence. Records anything resting on internal Defra material as pending. Not made or endorsed by Defra. <a href="guide/uk-defra-ai-guardrails.html" class="govuk-link">Guide</a></td>
+                        <td>UK Defra AI Overlay</td><td>UK Defra</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-defra-overlay" data-jurisdiction="uk-defra" data-tier="community">
+                        <td><code>/arckit-uk-defra:uk-defra-principles</code></td>
+                        <td class="description">[COMMUNITY] Adopt Defra&#x27;s DDTS doctrine and its eight Strategic Architecture Principles as the repository&#x27;s architecture principles, quoted in Defra&#x27;s words with ArcKit validation gates, so principles-compliance and the design reviews check work against them. Keeps, replaces or maps existing principles. <a href="guide/uk-defra-principles.html" class="govuk-link">Guide</a></td>
+                        <td>UK Defra AI Overlay</td><td>UK Defra</td><td>Community</td>
                         <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
                     </tr>
                     <tr data-status="experimental" data-category="uk-legacy-overlay" data-jurisdiction="uk-legacy" data-tier="community">
@@ -6358,6 +6385,21 @@
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-api</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements</td><td class="govuk-table__cell">adr, data-model, diagram, dld-review, hld-review, operationalize, secure, uk-ho-reliability, uk-ho-segas, uk-ho-test-strategy</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-reliability</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">devops, operationalize, requirements</td><td class="govuk-table__cell">adr, diagram, dld-review, finops, hld-review, risk, uk-ho-api, uk-ho-segas, uk-ho-test-strategy</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-test-strategy</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">devops, requirements</td><td class="govuk-table__cell">adr, backlog, data-model, diagram, dld-review, hld-review, risk, secure, stakeholders, uk-ho-api, uk-ho-reliability, uk-ho-segas</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        <details class="govuk-details">
+            <summary class="govuk-details__summary"><span class="govuk-details__summary-text">UK Defra AI Overlay (4 commands)</span></summary>
+            <div class="govuk-details__text">
+                <p class="govuk-body">No command needs another document. Each records a missing document as a gap, and <code>uk-defra-ai-triage</code> works from the user&#x27;s description of an idea when no project exists yet.</p>
+                <table class="govuk-table">
+                    <thead class="govuk-table__head"><tr class="govuk-table__row"><th scope="col" class="govuk-table__header">Command</th><th scope="col" class="govuk-table__header">Needs (mandatory)</th><th scope="col" class="govuk-table__header">Recommended</th><th scope="col" class="govuk-table__header">Optional</th></tr></thead>
+                    <tbody class="govuk-table__body">
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-defra:uk-defra-principles</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">principles</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-defra:uk-defra-ai-triage</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">data-model, requirements, stakeholders</td><td class="govuk-table__cell">adr, datascout, plan, research, risk, sobc</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-defra:uk-defra-ai-delivery</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, devops, dpia, requirements, risk, secure, sow, stakeholders, uk-defra-ai-guardrails</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-defra:uk-defra-ai-guardrails</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, ai-playbook, atrs, dpia, secure, uk-defra-ai-triage</td><td class="govuk-table__cell">data-model, diagram, dld-review, hld-review, requirements, risk, service-assessment, stakeholders, uk-defra-ai-delivery</td></tr>
                     </tbody>
                 </table>
             </div>

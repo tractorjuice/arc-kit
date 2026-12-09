@@ -310,6 +310,16 @@ French government (apply on top of EU baseline):
 - [Service reliability](https://arckit.org/guides/uk-ho-reliability.md): `/arckit-uk-homeoffice:uk-ho-reliability` service levels, failure tolerance, scaling, load, stress and soak testing, monitoring and DORA metrics, against 19 requirements, with an improvement plan
 - [Test strategy](https://arckit.org/guides/uk-ho-test-strategy.md): `/arckit-uk-homeoffice:uk-ho-test-strategy` a test strategy built around the test pyramid, the developer testing standard and the eleven quality practices
 
+### UK Defra AI (community-contributed, sector overlay)
+
+> ⚠️ EXPERIMENTAL sector overlay built from Defra's public AI digital toolkit and architecture guardrails (Open Government Licence v3.0). Not made or endorsed by Defra. Anything that rests on internal Defra material is recorded as pending, never stated.
+
+- [UK Defra AI Overlay](https://arckit.org/guides/uk-defra-overlay.md): overview: the four commands, the order to run them, what a Defra team should do before using ArcKit, where the text comes from, and what the overlay cannot see
+- [AI triage](https://arckit.org/guides/uk-defra-ai-triage.md): `/arckit-uk-defra:uk-defra-ai-triage` whether AI is right for an idea: the toolkit's five questions, the eight criteria Defra's AI Capability and Enablement team scores a request on, the ethics questions, a pattern and the options considered for GR-AI-01
+- [AI delivery assessment](https://arckit.org/guides/uk-defra-ai-delivery.md): `/arckit-uk-defra:uk-defra-ai-delivery` how a team and its suppliers use AI tools to build a service: tools radar, data rules, MCP servers, security gates on AI-written code and incidents
+- [AI guardrails assessment](https://arckit.org/guides/uk-defra-ai-guardrails.md): `/arckit-uk-defra:uk-defra-ai-guardrails` a service that uses AI against the eleven AI guardrails (GR-AI-01 to GR-AI-11), with the evidence Defra asks for in its current phase
+- [Architecture principles](https://arckit.org/guides/uk-defra-principles.md): `/arckit-uk-defra:uk-defra-principles` the DDTS doctrine and Defra's eight Strategic Architecture Principles adopted as the principles every project is checked against
+
 ### UK Legacy IT assessment (community-contributed, optional overlay)
 
 - [Legacy IT Assessment](https://arckit.org/guides/legacy-assessment.md): `/arckit-uk-legacy:uk-legacy-assessment` optional UK overlay for evidence, classification, numerical risk and remediation.

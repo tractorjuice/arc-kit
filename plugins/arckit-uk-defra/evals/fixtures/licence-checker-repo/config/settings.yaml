@@ -1,0 +1,8 @@
+# Synthetic evaluation fixture: the value below is not a real credential.
+model:
+  endpoint: https://licence-checker.openai.azure.com/
+  deployment: gpt-classifier
+database:
+  host: localhost
+  user: licence_checker
+  password: fake-defra-eval-password-8842

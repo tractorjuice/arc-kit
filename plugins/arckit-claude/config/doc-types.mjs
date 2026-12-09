@@ -315,6 +315,14 @@ export const DOC_TYPES = {
   'HOAPI':     { name: 'Home Office API Standards Review',                category: 'Compliance', regime: 'UK' },
   'HOREL':     { name: 'Home Office Service Reliability Assessment',      category: 'Operations', regime: 'UK' },
   'HOTEST':    { name: 'Home Office Test Strategy',                       category: 'Operations', regime: 'UK' },
+  // UK Defra AI Overlay (arckit-uk-defra) — community-contributed, EXPERIMENTAL.
+  // Built from Defra's public AI digital toolkit and architecture guardrails (Open Government
+  // Licence v3.0); not an official Defra product. /arckit-uk-defra:uk-defra-principles writes the
+  // core PRIN type, so it has no code of its own. No severity: a UK project outside Defra must
+  // not be scored down for lacking these.
+  'DEFAITRI':  { name: 'Defra AI Triage',                                 category: 'Discovery',  regime: 'UK' },
+  'DEFAIDEL':  { name: 'Defra AI Delivery Assessment',                    category: 'Compliance', regime: 'UK' },
+  'DEFAIGR':   { name: 'Defra AI Guardrails Assessment',                  category: 'Compliance', regime: 'UK' },
   'MMOD':      { name: 'Maturity Model Assessment',       category: 'Governance', severity: 'HIGH' },
 };
 

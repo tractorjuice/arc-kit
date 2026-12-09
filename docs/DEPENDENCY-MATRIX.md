@@ -463,6 +463,17 @@ The overlay reads no ArcKit core document. Its commands read each other's worksh
 | `/arckit-uk-homeoffice:uk-ho-reliability` | — | devops, operationalize, requirements | adr, diagram, dld-review, finops, hld-review, risk, uk-ho-api, uk-ho-segas, uk-ho-test-strategy |
 | `/arckit-uk-homeoffice:uk-ho-test-strategy` | — | devops, requirements | adr, backlog, data-model, diagram, dld-review, hld-review, risk, secure, stakeholders, uk-ho-api, uk-ho-reliability, uk-ho-segas |
 
+### ArcKit UK Defra AI Overlay (`arckit-uk-defra`)
+
+No command needs another document: each reads the documents it lists if they exist and records a missing one as a gap. `uk-defra-ai-triage` works from the user's description of an idea when the project has nothing yet. `uk-defra-ai-guardrails` reuses the triage note for GR-AI-01 and the delivery assessment for GR-AI-02 and GR-AI-07.
+
+| Command | Needs (M) | Recommended (R) | Optional (O) |
+|---------|-----------|-----------------|--------------|
+| `/arckit-uk-defra:uk-defra-principles` | — | — | principles |
+| `/arckit-uk-defra:uk-defra-ai-triage` | — | data-model, requirements, stakeholders | adr, datascout, plan, research, risk, sobc |
+| `/arckit-uk-defra:uk-defra-ai-delivery` | — | — | adr, devops, dpia, requirements, risk, secure, sow, stakeholders, uk-defra-ai-guardrails |
+| `/arckit-uk-defra:uk-defra-ai-guardrails` | — | adr, ai-playbook, atrs, dpia, secure, uk-defra-ai-triage | data-model, diagram, dld-review, hld-review, requirements, risk, service-assessment, stakeholders, uk-defra-ai-delivery |
+
 ### ArcKit UK Legacy IT Assessment Overlay (`arckit-uk-legacy`)
 
 | Command | Needs (M) | Recommended (R) | Optional (O) |
@@ -696,11 +707,17 @@ principles-compliance → conformance → analyze → service-assessment → sto
 
 - **ArcKit Version**: 6.26.3
 - **Matrix Date**: 2026-12-09
-- **Commands Documented**: 76 core commands in the matrix; 144 community overlay and tooling commands in Community Overlay Dependencies
+- **Commands Documented**: 76 core commands in the matrix; 148 community overlay and tooling commands in Community Overlay Dependencies
 - **Matrix Rows**: 65 (63 commands + 2 external documents)
 - **Note**: `/arckit:build`, `/arckit:customize`, `/arckit:export-okf`, `/arckit:graph-report`, `/arckit:health`, `/arckit:impact`, `/arckit:import-okf`, `/arckit:init`, `/arckit:navigator`, `/arckit:pages`, `/arckit:search`, `/arckit:start`, `/arckit:template-builder` are not in the matrix. They need no earlier documents, or they work across whatever the project already holds rather than on particular documents, and no other command reads their output
 
 ## Changelog
+
+### 2026-12-09 - UK Defra AI Overlay (Community, Sector)
+
+- **Added**: an `arckit-uk-defra` table to Community Overlay Dependencies for the four commands built from Defra's public AI digital toolkit and architecture guardrails: `uk-defra-principles`, `uk-defra-ai-triage`, `uk-defra-ai-delivery` and `uk-defra-ai-guardrails`
+- **Dependencies**: no command needs another document. Each records a missing document as a gap, so its main inputs are recommended; `uk-defra-ai-guardrails` reuses the triage note and the delivery assessment where they exist
+- **Updated**: Commands Documented from 144 to 148 community overlay and tooling commands
 
 ### 2026-12-09 - UK Home Office Engineering Overlay (Community, Sector)
 

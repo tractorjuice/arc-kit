@@ -1487,6 +1487,38 @@
       "pack": "UAE Federal Overlay"
     },
     {
+      "path": "docs/guides/uk-defra-ai-delivery.md",
+      "title": "Defra AI Delivery Assessment Guide",
+      "category": "UK Defra AI Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra AI Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-ai-guardrails.md",
+      "title": "Defra AI Guardrails Assessment Guide",
+      "category": "UK Defra AI Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra AI Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-ai-triage.md",
+      "title": "Defra AI Triage Guide",
+      "category": "UK Defra AI Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra AI Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-principles.md",
+      "title": "Defra Architecture Principles Guide",
+      "category": "UK Defra AI Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra AI Overlay"
+    },
+    {
       "path": "docs/guides/uk-fs-consumer-duty.md",
       "title": "Consumer Duty Annual Board Report (`/arckit-uk-finance:uk-fs-consumer-duty`)",
       "category": "UK Finance Payments Overlay",
@@ -2032,6 +2064,7 @@
     "Community overlays - Netherlands",
     "UAE Federal Overlay",
     "UK G-Cloud Supplier Overlay",
+    "UK Defra AI Overlay",
     "UK Finance Payments Overlay",
     "UK Food Safety Overlay",
     "UK Home Office Engineering Overlay",
@@ -2243,6 +2276,9 @@
     "HOAPI": "Compliance",
     "HOREL": "Operations",
     "HOTEST": "Operations",
+    "DEFAITRI": "Discovery",
+    "DEFAIDEL": "Compliance",
+    "DEFAIGR": "Compliance",
     "MMOD": "Governance"
   },
   "projects": []

@@ -1,0 +1,62 @@
+# UK Defra AI Overlay Guide
+
+> **Overlay Origin**: Community-contributed, experimental | **Domain co-maintainer**: recruiting | **ArcKit Version**: [VERSION]
+
+The UK Defra AI Overlay adds four commands built from two public Defra sources:
+
+- the **AI digital toolkit**, <https://digital.defra.gov.uk/ai-toolkit>, run by Defra's AI Capability and Enablement team (AICE). It sets the rules for building with AI: which tools teams use, what data can go into them, the security gates AI-written code must clear, and how AICE decides whether AI suits an idea.
+- the **architecture guardrails and principles**, <https://defra.github.io/architecture/>. Eleven guardrails cover services that use AI, from considering AI first to defending agents against prompt injection. The DDTS doctrine and eight Strategic Architecture Principles sit above them.
+
+The overlay turns these into ArcKit documents. It is not made or endorsed by Defra.
+
+---
+
+## The four commands
+
+| Command | What it does | Document |
+|---|---|---|
+| [`/arckit:uk-defra-ai-triage`](uk-defra-ai-triage.md) | Checks whether AI is right for an idea, the way AICE scores a request | `ARC-{NNN}-DEFAITRI` |
+| [`/arckit:uk-defra-ai-delivery`](uk-defra-ai-delivery.md) | Assesses how the team and its suppliers use AI tools to build the service | `ARC-{NNN}-DEFAIDEL` |
+| [`/arckit:uk-defra-ai-guardrails`](uk-defra-ai-guardrails.md) | Assesses a service that uses AI against the eleven AI guardrails | `ARC-{NNN}-DEFAIGR` |
+| [`/arckit:uk-defra-principles`](uk-defra-principles.md) | Adopts the DDTS doctrine and Defra's architecture principles as the principles every project is checked against | `ARC-000-PRIN` |
+
+## Where to start
+
+1. Run `/arckit:uk-defra-principles` once for the repository. ArcKit's design reviews then check against Defra's principles.
+2. For a new idea, run `/arckit:uk-defra-ai-triage` before anything is built. It drafts the answers to send to AICE and records the options considered.
+3. If the team uses AI tools to build software, run `/arckit:uk-defra-ai-delivery`.
+4. If the service uses AI, run `/arckit:uk-defra-ai-guardrails` in each phase.
+
+The core ArcKit commands fill most gaps these find: `/arckit:adr`, `/arckit:atrs`, `/arckit:ai-playbook`, `/arckit:dpia` and `/arckit:secure`.
+
+## Before a Defra team uses ArcKit
+
+Defra's tools radar lists the Claude Code plugin marketplace as Exploring: "Plugins are not yet approved for delivery." Its Model Context Protocol page allows two MCP servers, SonarQube and Playwright. In Claude Code, ArcKit is a plugin, and its core plugin ships seven MCP servers that are not on that list. ArcKit's versions for other AI tools configure servers from the same list, and a tool not on the radar has not been looked at yet.
+
+So before using ArcKit on delivery work, confirm the use with AICE and turn ArcKit's MCP servers off in the tool's MCP settings (`/mcp` in Claude Code). None of this overlay's commands needs them. `/arckit:uk-defra-ai-delivery` reports both points until they are done.
+
+## Install
+
+```text
+/plugin install arckit-uk-defra@arckit-claude
+```
+
+It needs the `arckit` core plugin and is off by default, like every overlay.
+
+---
+
+## Source
+
+The overlay quotes Defra's text from two public repositories, both under the Open Government Licence v3.0: <https://github.com/DEFRA/service-manual-ui> (the toolkit, snapshot of 9 December 2026) and <https://github.com/DEFRA/architecture> (the guardrails and principles, snapshot of 14 October 2026). Before writing, each command asks GitHub which commits have touched those sources since the snapshot, and a document records anything that has changed.
+
+The guardrail and principle identifiers (`GR-AI-04`, `GR-PRIN-06`) are Defra's. The toolkit's rules have no numbers, so the commands cite one by page and heading, such as "Security: Check for embedded credentials".
+
+## What it cannot see
+
+The toolkit and the guardrails point to Defra material that isn't public: the AI governance page, the AI DPIA screening form, the Core Delivery Platform's Bedrock documentation, which tenancies are approved, which plugins AICE has vetted, Technical Design Authority outcomes and a supplier's agreed list of AI tools. The overlay never says what these contain or that a service complies with them. It records each such item as pending, with the role who can confirm it.
+
+## Status
+
+Every document the overlay writes is AI-assisted. Defra's toolkit asks for human review of AI output, so documents stay in DRAFT until someone reviews and approves them. Defra marks the AI guardrails draft too.
+
+The overlay is experimental and looking for a co-maintainer from Defra's digital, data and technology community. Raise issues at <https://github.com/tractorjuice/arc-kit/issues>.

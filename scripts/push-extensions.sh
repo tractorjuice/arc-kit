@@ -75,6 +75,7 @@ CLAUDE_PLUGIN_LAYOUT=(
   "plugins/arckit-uk-legacy:plugins/uk/legacy"
   "plugins/arckit-uk-food:plugins/uk/food"
   "plugins/arckit-uk-homeoffice:plugins/uk/homeoffice"
+  "plugins/arckit-uk-defra:plugins/uk/defra"
   "plugins/arckit-fde:plugins/fde"
   "plugins/arckit-uk-gcloud:plugins/uk/gcloud"
   "plugins/arckit-togaf-adm:plugins/togaf/adm"
@@ -342,7 +343,7 @@ Each plugin lives in its own folder under `plugins/`, with its own README:
 
 - [`plugins/arckit`](plugins/arckit): the core plugin
 - Jurisdiction overlays: [`uae`](plugins/uae), [`fr`](plugins/fr), [`nl`](plugins/nl), [`ca`](plugins/ca), [`eu`](plugins/eu), [`at`](plugins/at), [`au`](plugins/au), [`au/energy`](plugins/au/energy), [`us`](plugins/us)
-- Sector overlays: [`uk/finance`](plugins/uk/finance), [`uk/nhs`](plugins/uk/nhs), [`uk/legacy`](plugins/uk/legacy), [`uk/food`](plugins/uk/food), [`uk/homeoffice`](plugins/uk/homeoffice), [`uk/gcloud`](plugins/uk/gcloud) (proprietary, see its LICENSE)
+- Sector overlays: [`uk/finance`](plugins/uk/finance), [`uk/nhs`](plugins/uk/nhs), [`uk/legacy`](plugins/uk/legacy), [`uk/food`](plugins/uk/food), [`uk/homeoffice`](plugins/uk/homeoffice), [`uk/defra`](plugins/uk/defra), [`uk/gcloud`](plugins/uk/gcloud) (proprietary, see its LICENSE)
 - Method overlays: [`togaf/adm`](plugins/togaf/adm), [`oaa`](plugins/oaa), [`arc42`](plugins/arc42), [`agent/architecture`](plugins/agent/architecture)
 - Tooling: [`repo`](plugins/repo), [`fde`](plugins/fde)
 

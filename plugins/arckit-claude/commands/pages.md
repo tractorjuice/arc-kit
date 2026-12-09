@@ -464,6 +464,11 @@ Only include these known artifact types. Match by type code pattern `ARC-{PID}-{
 | **Operations (Community-contributed — UK Home Office Engineering Overlay)** | | | |
 | | HOREL | `ARC-*-HOREL-*.md` | Home Office Service Reliability Assessment |
 | | HOTEST | `ARC-*-HOTEST-*.md` | Home Office Test Strategy |
+| **Discovery (Community-contributed — UK Defra AI Overlay)** | | | |
+| | DEFAITRI | `ARC-*-DEFAITRI-*.md` | Defra AI Triage |
+| **Compliance (Community-contributed — UK Defra AI Overlay)** | | | |
+| | DEFAIDEL | `ARC-*-DEFAIDEL-*.md` | Defra AI Delivery Assessment |
+| | DEFAIGR | `ARC-*-DEFAIGR-*.md` | Defra AI Guardrails Assessment |
 
 > **Single source of truth**: this table mirrors [`arckit-claude/config/doc-types.mjs`](../config/doc-types.mjs). When adding new commands, register the type code in `doc-types.mjs` first (so the hook resolves category + display name) and then add the row here so `/arckit:pages` includes the artifact in the dashboard.
 

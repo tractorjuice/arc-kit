@@ -118,7 +118,7 @@ Then in Claude Code:
 /plugin marketplace add tractorjuice/arckit-claude
 ```
 
-Then install from the Discover tab, or via CLI. The marketplace ships **22 plugins** — install only the overlays you need. Each `claude plugin install` takes one plugin name:
+Then install from the Discover tab, or via CLI. The marketplace ships **23 plugins** — install only the overlays you need. Each `claude plugin install` takes one plugin name:
 
 ```bash
 # Core (76 commands — UK Government civilian + generic enterprise)
@@ -165,7 +165,7 @@ For a managed rollout across an organisation, see the [enterprise scale guide](d
 
 To update by hand at any time, run `claude plugin update arckit@arckit-claude`, then `/reload-plugins`. To stay on one release, add the marketplace at its tag: `/plugin marketplace add tractorjuice/arckit-claude#vX.Y.Z`.
 
-The standalone `tractorjuice/arckit-claude` marketplace hosts all Claude Code plugins: the `arckit` core plugin, regional overlays, sector overlays, the TOGAF ADM, O-AA, arc42 and AI agent architecture overlays, the `arckit-fde` tooling plugin, and the public-but-proprietary `arckit-uk-gcloud` supplier overlay. The 20 community plugins (`arckit-uae`, `arckit-fr`, `arckit-nl`, `arckit-ca`, `arckit-eu`, `arckit-at`, `arckit-au`, `arckit-au-energy`, `arckit-us`, `arckit-uk-finance`, `arckit-uk-nhs`, `arckit-uk-legacy`, `arckit-uk-food`, `arckit-uk-homeoffice`, `arckit-uk-gcloud`, `arckit-togaf-adm`, `arckit-agent-architecture`, `arckit-oaa`, `arckit-arc42`, `arckit-repo`) require the `arckit` core plugin. `arckit-au-energy` (sector) additionally requires `arckit-au` (jurisdiction), which it composes — install `arckit-au@arckit-claude` and `arckit-au-energy@arckit-claude`, one `claude plugin install` each, and enable both. `arckit-uk-gcloud` is a **proprietary, Claude Code only** supplier-side G-Cloud bid-authoring overlay — it is public for installation and inspection, but not MIT licensed and not distributed to the non-Claude extension formats. One **tooling plugin** — `arckit-fde` — is a lean, Claude Code only plugin with one command, `/arckit-fde:create`, that generates a brandable (white-label) Forward Deploy Engineering consulting website into `docs/` (GitHub Pages ready), with UK Public Sector and Generic market presets; no dependencies, not converted to non-Claude formats, no governance doc-types.
+The standalone `tractorjuice/arckit-claude` marketplace hosts all Claude Code plugins: the `arckit` core plugin, regional overlays, sector overlays, the TOGAF ADM, O-AA, arc42 and AI agent architecture overlays, the `arckit-fde` tooling plugin, and the public-but-proprietary `arckit-uk-gcloud` supplier overlay. The 21 community plugins (`arckit-uae`, `arckit-fr`, `arckit-nl`, `arckit-ca`, `arckit-eu`, `arckit-at`, `arckit-au`, `arckit-au-energy`, `arckit-us`, `arckit-uk-finance`, `arckit-uk-nhs`, `arckit-uk-legacy`, `arckit-uk-food`, `arckit-uk-homeoffice`, `arckit-uk-defra`, `arckit-uk-gcloud`, `arckit-togaf-adm`, `arckit-agent-architecture`, `arckit-oaa`, `arckit-arc42`, `arckit-repo`) require the `arckit` core plugin. `arckit-au-energy` (sector) additionally requires `arckit-au` (jurisdiction), which it composes — install `arckit-au@arckit-claude` and `arckit-au-energy@arckit-claude`, one `claude plugin install` each, and enable both. `arckit-uk-gcloud` is a **proprietary, Claude Code only** supplier-side G-Cloud bid-authoring overlay — it is public for installation and inspection, but not MIT licensed and not distributed to the non-Claude extension formats. One **tooling plugin** — `arckit-fde` — is a lean, Claude Code only plugin with one command, `/arckit-fde:create`, that generates a brandable (white-label) Forward Deploy Engineering consulting website into `docs/` (GitHub Pages ready), with UK Public Sector and Generic market presets; no dependencies, not converted to non-Claude formats, no governance doc-types.
 
 Use `tractorjuice/arckit-claude`, not the older `tractorjuice/arc-kit` marketplace: both publish the same plugins under the same names, so adding both registers every plugin twice. Claude Code is the **primary development platform** for ArcKit and provides the most complete experience: all official commands, autonomous research agents, automation hooks, bundled MCP servers (AWS Knowledge, Microsoft Learn, Google Developer Knowledge, Data Commons, govreposcrape, uk-tenders, Trello), and updates through the marketplace. See [Why Claude Code?](#why-claude-code) below.
 
@@ -574,6 +574,7 @@ Commands on this page are written as Claude Code names them, with the overlay's 
 | UK legacy IT assessment | `arckit-uk-legacy` | Sector | 1 | [Below](#uk-legacy-it-assessment-overlay) |
 | UK food safety (England and Wales) | `arckit-uk-food` | Sector | 9 | [Below](#uk-food-safety-overlay) |
 | UK Home Office engineering | `arckit-uk-homeoffice` | Sector | 7 | [Below](#uk-home-office-engineering-overlay) |
+| UK Defra AI | `arckit-uk-defra` | Sector | 4 | [Below](#uk-defra-ai-overlay) |
 | Australian energy | `arckit-au-energy` | Sector | 2 | [README](plugins/arckit-au-energy/README.md) |
 | TOGAF ADM | `arckit-togaf-adm` | Method | 9 | [Below](#togaf-adm-overlay) |
 | Open Agile Architecture (O-AA) | `arckit-oaa` | Method | 5 | [Below](#o-aa-overlay) |
@@ -739,6 +740,26 @@ claude plugin enable arckit-uk-homeoffice
 | `/arckit-uk-homeoffice:uk-ho-test-strategy` | Write the test strategy around the testing standards (SEGAS-00013 and SEGAS-00017) and the quality assurance and testing principle | [Guide](docs/guides/uk-ho-test-strategy.md) | Experimental |
 
 Overview: [UK Home Office Engineering Overlay guide](docs/guides/uk-homeoffice-engineering-overlay.md).
+
+### UK Defra AI overlay
+
+> ⚠️ **Community-contributed and experimental. Not made or endorsed by Defra.** The optional `arckit-uk-defra` overlay adds four commands built from Defra's public [AI digital toolkit](https://digital.defra.gov.uk/ai-toolkit) and [architecture guardrails and principles](https://defra.github.io/architecture/), quoted from its two repositories under the Open Government Licence v3.0. Anything that rests on internal Defra material (approved tenancies, the plugins AICE has vetted, Technical Design Authority outcomes) is recorded as pending, never stated. Defra's tools radar lists Claude Code plugins as not yet approved for delivery and allows two MCP servers, so a Defra team should confirm its use of ArcKit with AICE and turn ArcKit's MCP servers off first: the [overview guide](docs/guides/uk-defra-overlay.md) says how.
+
+```bash
+claude plugin install arckit-uk-defra@arckit-claude
+claude plugin enable arckit-uk-defra
+```
+
+| Command | Description | Guide | Status |
+|---------|-------------|-------|--------|
+| `/arckit-uk-defra:uk-defra-ai-triage` | Check whether AI is right for an idea against the five questions and eight criteria Defra's AI Capability and Enablement team (AICE) scores a request on, and record the options considered for GR-AI-01 | [Guide](docs/guides/uk-defra-ai-triage.md) | Experimental |
+| `/arckit-uk-defra:uk-defra-ai-delivery` | Assess how the team and its suppliers use AI tools to build the service: tools radar, data rules, MCP servers, security gates on AI-written code, incidents and GR-AI-07 | [Guide](docs/guides/uk-defra-ai-delivery.md) | Experimental |
+| `/arckit-uk-defra:uk-defra-ai-guardrails` | Assess a service that uses AI against the eleven AI guardrails (GR-AI-01 to GR-AI-11), with the evidence Defra asks for in its current phase and the exception route for each gap | [Guide](docs/guides/uk-defra-ai-guardrails.md) | Experimental |
+| `/arckit-uk-defra:uk-defra-principles` | Adopt the DDTS doctrine and Defra's eight Strategic Architecture Principles as the principles every project is checked against | [Guide](docs/guides/uk-defra-principles.md) | Experimental |
+
+Overview: [UK Defra AI Overlay guide](docs/guides/uk-defra-overlay.md).
+
+Contains public sector information licensed under the Open Government Licence v3.0.
 
 ### UK legacy IT assessment overlay
 

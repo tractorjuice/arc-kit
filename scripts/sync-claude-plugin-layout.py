@@ -26,6 +26,7 @@ PLUGIN_LAYOUT = (
     ("plugins/arckit-uk-legacy", "plugins/uk/legacy"),
     ("plugins/arckit-uk-food", "plugins/uk/food"),
     ("plugins/arckit-uk-homeoffice", "plugins/uk/homeoffice"),
+    ("plugins/arckit-uk-defra", "plugins/uk/defra"),
     ("plugins/arckit-fde", "plugins/fde"),
     ("plugins/arckit-uk-gcloud", "plugins/uk/gcloud"),
     ("plugins/arckit-togaf-adm", "plugins/togaf/adm"),
