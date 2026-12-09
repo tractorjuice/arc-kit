@@ -315,7 +315,7 @@
     {
       "name": "arckit-uk-homeoffice",
       "source": "./plugins/uk/homeoffice",
-      "description": "UK Home Office Engineering Overlay — 4 commands built from the Home Office's public Engineering Guidance and Standards (SEGAS): standards assessment, engineering principles, AI-assisted engineering (SEGAS-00020) and the minimal documentation set (SEGAS-00003). Unofficial. Experimental. Requires arckit core plugin.",
+      "description": "UK Home Office Engineering Overlay — 7 commands built from the Home Office's public Engineering Guidance and Standards (SEGAS): standards assessment, engineering principles, AI-assisted engineering (SEGAS-00020), the minimal documentation set (SEGAS-00003), API review (SEGAS-00015 and 00016), service reliability (SEGAS-00011, 00014 and 00018) and test strategy (SEGAS-00013 and 00017). Unofficial. Experimental. Requires arckit core plugin.",
       "version": "6.26.3",
       "author": {
         "name": "TractorJuice"

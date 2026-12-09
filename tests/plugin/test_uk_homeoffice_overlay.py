@@ -1,6 +1,6 @@
 """The UK Home Office engineering overlay quotes the Home Office's text exactly.
 
-Its two reference files are built from the Home Office's repository by
+Its three reference files are built from the Home Office's repository by
 scripts/uk-homeoffice/build-references.py, which needs a clone to run, so CI
 cannot rebuild them. These tests check what can be checked without one: that
 the files hold what their own headers say, and that the templates and the
@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 OVERLAY = ROOT / "plugins" / "arckit-uk-homeoffice"
 STANDARDS = OVERLAY / "references" / "ho-segas-standards.md"
 PRINCIPLES = OVERLAY / "references" / "ho-engineering-principles.md"
+PATTERNS = OVERLAY / "references" / "ho-engineering-patterns.md"
 META_STANDARDS = {"SEGAS-00001", "SEGAS-00002"}
 
 
@@ -90,6 +91,55 @@ def test_product_docs_template_quotes_segas_00003_exactly():
     assert requirement_rows("uk-ho-product-docs-template.md", "SEGAS-00003") == standards()["SEGAS-00003"]
 
 
+def test_api_template_quotes_segas_00015_and_00016_exactly():
+    found = standards()
+    assert requirement_rows("uk-ho-api-template.md", "SEGAS-00015") == found["SEGAS-00015"]
+    assert requirement_rows("uk-ho-api-template.md", "SEGAS-00016") == found["SEGAS-00016"]
+
+
+def test_reliability_template_quotes_its_three_standards_exactly():
+    found = standards()
+    for sid in ("SEGAS-00011", "SEGAS-00014", "SEGAS-00018"):
+        assert requirement_rows("uk-ho-reliability-template.md", sid) == found[sid], sid
+
+
+def test_test_strategy_template_quotes_its_standards_and_practices_exactly():
+    found = standards()
+    for sid in ("SEGAS-00013", "SEGAS-00017"):
+        assert requirement_rows("uk-ho-test-strategy-template.md", sid) == found[sid], sid
+    principles = PRINCIPLES.read_text(encoding="utf-8")
+    block = principles.split("Quality assurance and testing\n", 1)[1].split("\n## HOP-", 1)[0]
+    practices = re.findall(r"^### (\d+)\. (.+)$", block, re.M)
+    assert [int(n) for n, _ in practices] == list(range(1, 12)), "the quality principle has eleven practices"
+    template = (OVERLAY / "templates" / "uk-ho-test-strategy-template.md").read_text(encoding="utf-8")
+    rows = re.findall(r"^\| (\d+) \| ([^|\[]+?) \| \[How\]", template, re.M)
+    assert rows == practices
+
+
+def test_patterns_file_holds_what_its_header_says():
+    text = PATTERNS.read_text(encoding="utf-8")
+    n = int(re.search(r"^(\d+) patterns\.", text, re.M).group(1))
+    index = re.findall(r"^\| \[([^\]]+)\]\(https://engineering\.homeoffice\.gov\.uk/patterns/", text, re.M)
+    sections = re.findall(r"^## (.+)$", text, re.M)
+    sections = [t for t in sections if t not in ("Index", "Licence")]
+    assert len(index) == len(sections) == n
+    assert index == sections
+
+
+def test_commands_name_only_patterns_and_principles_that_exist():
+    """A pattern or principle a command quotes by name must be in the reference files."""
+    patterns = set(re.findall(r"^## (.+)$", PATTERNS.read_text(encoding="utf-8"), re.M))
+    principles = set(principle_names())
+    for path in sorted((OVERLAY / "commands").glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        for name in re.findall(r'the patterns? "([^"]+)"(?:, "([^"]+)")?(?: and "([^"]+)")?', text):
+            for item in filter(None, name):
+                assert item in patterns, f"{path.name}: no pattern named {item!r}"
+        for name in re.findall(r'the principles? "([^"]+)"(?: and "([^"]+)")?', text):
+            for item in filter(None, name):
+                assert item in principles, f"{path.name}: no principle named {item!r}"
+
+
 def test_principles_command_groups_every_principle_once():
     text = (OVERLAY / "commands" / "uk-ho-principles.md").read_text(encoding="utf-8")
     grouped = [
@@ -116,6 +166,6 @@ def test_overlay_is_off_by_default_and_says_it_is_unofficial():
 
 
 def test_reference_files_carry_the_licence_notice():
-    for path in (STANDARDS, PRINCIPLES):
+    for path in (STANDARDS, PRINCIPLES, PATTERNS):
         text = path.read_text(encoding="utf-8")
         assert "MIT" in text and "Crown Copyright" in text, path.name

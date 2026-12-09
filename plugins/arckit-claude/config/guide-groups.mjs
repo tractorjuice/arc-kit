@@ -405,6 +405,9 @@ add(GUIDE_SECTIONS.OVERLAY, 'UK Home Office Engineering Overlay', 'community', [
   'uk-ho-principles',
   'uk-ho-ai-engineering',
   'uk-ho-product-docs',
+  'uk-ho-api',
+  'uk-ho-reliability',
+  'uk-ho-test-strategy',
 ], 'UK Home Office Engineering Overlay');
 
 add(GUIDE_SECTIONS.OVERLAY, 'UK Legacy IT Assessment Overlay', 'community', [

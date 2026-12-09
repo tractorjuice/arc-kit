@@ -1622,6 +1622,12 @@
         <priority>0.6</priority>
     </url>
     <url>
+        <loc>https://arckit.org/guide/uk-ho-api.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
         <loc>https://arckit.org/guide/uk-ho-principles.html</loc>
         <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
@@ -1634,7 +1640,19 @@
         <priority>0.6</priority>
     </url>
     <url>
+        <loc>https://arckit.org/guide/uk-ho-reliability.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
         <loc>https://arckit.org/guide/uk-ho-segas.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-ho-test-strategy.html</loc>
         <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>

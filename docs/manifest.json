@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-09T11:41:27.830Z",
+  "generated": "2026-12-09T13:22:30.463Z",
   "repository": {
     "name": "arc-kit"
   },
@@ -1719,6 +1719,14 @@
       "pack": "UK Home Office Engineering Overlay"
     },
     {
+      "path": "docs/guides/uk-ho-api.md",
+      "title": "Home Office API Standards Review Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
       "path": "docs/guides/uk-ho-principles.md",
       "title": "Home Office Engineering Principles Guide",
       "category": "UK Home Office Engineering Overlay",
@@ -1735,8 +1743,24 @@
       "pack": "UK Home Office Engineering Overlay"
     },
     {
+      "path": "docs/guides/uk-ho-reliability.md",
+      "title": "Home Office Service Reliability Assessment Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
       "path": "docs/guides/uk-ho-segas.md",
       "title": "Home Office Engineering Standards (SEGAS) Assessment Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-test-strategy.md",
+      "title": "Home Office Test Strategy Guide",
       "category": "UK Home Office Engineering Overlay",
       "status": "community",
       "section": "Overlay Packs",
@@ -2216,6 +2240,9 @@
     "HOSEGAS": "Compliance",
     "HOAIENG": "Compliance",
     "HODOCS": "Governance",
+    "HOAPI": "Compliance",
+    "HOREL": "Operations",
+    "HOTEST": "Operations",
     "MMOD": "Governance"
   },
   "projects": []

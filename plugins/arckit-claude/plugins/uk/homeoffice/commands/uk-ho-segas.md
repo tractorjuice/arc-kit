@@ -9,6 +9,12 @@ handoffs:
     description: SEGAS-00003 (minimal documentation set) is assessed here in one table; run uk-ho-product-docs for the full review and an index of where each part lives.
   - command: uk-ho-ai-engineering
     description: SEGAS-00020 (Use AI) is assessed here in one table; run uk-ho-ai-engineering for the full assessment of how the team builds with AI tools.
+  - command: uk-ho-api
+    description: SEGAS-00015 and 00016 are assessed here; run uk-ho-api for a review of each API's specification against all 17 requirements.
+  - command: uk-ho-reliability
+    description: SEGAS-00011, 00014 and 00018 are assessed here; run uk-ho-reliability for service level objectives, failure tolerance, performance testing, DORA metrics and an improvement plan.
+  - command: uk-ho-test-strategy
+    description: SEGAS-00013 and 00017 are assessed here; run uk-ho-test-strategy to write the test strategy that meets them.
   - command: secure
     description: The Secure by Design assessment holds the security evidence behind SEGAS-00005 to 00010; run it if it is missing.
   - command: operationalize
@@ -63,7 +69,7 @@ Read whichever of these exist. A missing one is a gap to note, not a reason to s
 - `ARC-{PID}-DEVOPS-*` for SEGAS-00005, 00013, 00017, 00018
 - `ARC-{PID}-OPS-*` (operational readiness) for SEGAS-00003, 00006, 00011, 00014
 - `ARC-{PID}-HLDR-*`, `ARC-{PID}-DLDR-*`, `decisions/ARC-{PID}-ADR-*`, `diagrams/ARC-{PID}-DIAG-*`
-- `ARC-{PID}-HODOCS-*` and `ARC-{PID}-HOAIENG-*` if present: reuse their findings for SEGAS-00003 and 00020 and say so
+- `ARC-{PID}-HODOCS-*`, `ARC-{PID}-HOAIENG-*`, `ARC-{PID}-HOAPI-*`, `ARC-{PID}-HOREL-*` and `ARC-{PID}-HOTEST-*` if present: reuse their findings for SEGAS-00003, 00020, 00015 and 00016, 00011, 00014 and 00018, and 00013 and 00017, and say so
 - `audits/ARC-{PID}-CDAU-*` (codebase audit) if present
 - documents the user placed under the project's `external/` folder or `projects/000-global/policies/`, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 

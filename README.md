@@ -573,7 +573,7 @@ Commands on this page are written as Claude Code names them, with the overlay's 
 | UK NHS clinical safety | `arckit-uk-nhs` | Sector | 4 | [Below](#uk-nhs-clinical-safety-overlay) |
 | UK legacy IT assessment | `arckit-uk-legacy` | Sector | 1 | [Below](#uk-legacy-it-assessment-overlay) |
 | UK food safety (England and Wales) | `arckit-uk-food` | Sector | 9 | [Below](#uk-food-safety-overlay) |
-| UK Home Office engineering | `arckit-uk-homeoffice` | Sector | 4 | [Below](#uk-home-office-engineering-overlay) |
+| UK Home Office engineering | `arckit-uk-homeoffice` | Sector | 7 | [Below](#uk-home-office-engineering-overlay) |
 | Australian energy | `arckit-au-energy` | Sector | 2 | [README](plugins/arckit-au-energy/README.md) |
 | TOGAF ADM | `arckit-togaf-adm` | Method | 9 | [Below](#togaf-adm-overlay) |
 | Open Agile Architecture (O-AA) | `arckit-oaa` | Method | 5 | [Below](#o-aa-overlay) |
@@ -721,7 +721,7 @@ Contains public sector information licensed under the Open Government Licence v3
 
 ### UK Home Office engineering overlay
 
-> ⚠️ **Community-contributed and experimental. Not made or endorsed by the Home Office.** The optional `arckit-uk-homeoffice` overlay adds four commands built from the Home Office's public [Engineering Guidance and Standards](https://engineering.homeoffice.gov.uk/) (SEGAS), quoted from its MIT-licensed repository. Some standards rely on internal Home Office material (the Password Policy, the Technology Register of approved AI tools): the commands never say what it contains and record anything resting on it as pending.
+> ⚠️ **Community-contributed and experimental. Not made or endorsed by the Home Office.** The optional `arckit-uk-homeoffice` overlay adds seven commands built from the Home Office's public [Engineering Guidance and Standards](https://engineering.homeoffice.gov.uk/) (SEGAS), quoted from its MIT-licensed repository. Some standards rely on internal Home Office material (the Password Policy, the Technology Register of approved AI tools): the commands never say what it contains and record anything resting on it as pending.
 
 ```bash
 claude plugin install arckit-uk-homeoffice@arckit-claude
@@ -734,6 +734,9 @@ claude plugin enable arckit-uk-homeoffice
 | `/arckit-uk-homeoffice:uk-ho-principles` | Adopt the 19 Home Office engineering principles as the principles every project is checked against | [Guide](docs/guides/uk-ho-principles.md) | Experimental |
 | `/arckit-uk-homeoffice:uk-ho-ai-engineering` | Assess how the team builds with AI tools against the Use AI standard (SEGAS-00020) | [Guide](docs/guides/uk-ho-ai-engineering.md) | Experimental |
 | `/arckit-uk-homeoffice:uk-ho-product-docs` | Review and index the minimal documentation set (SEGAS-00003) | [Guide](docs/guides/uk-ho-product-docs.md) | Experimental |
+| `/arckit-uk-homeoffice:uk-ho-api` | Review each API against the two API standards (SEGAS-00015 and SEGAS-00016), reading its specification without calling it | [Guide](docs/guides/uk-ho-api.md) | Experimental |
+| `/arckit-uk-homeoffice:uk-ho-reliability` | Assess and plan service reliability against SEGAS-00011, 00014 and 00018: service levels, failure tolerance, load, stress and soak testing, monitoring and DORA metrics | [Guide](docs/guides/uk-ho-reliability.md) | Experimental |
+| `/arckit-uk-homeoffice:uk-ho-test-strategy` | Write the test strategy around the testing standards (SEGAS-00013 and SEGAS-00017) and the quality assurance and testing principle | [Guide](docs/guides/uk-ho-test-strategy.md) | Experimental |
 
 Overview: [UK Home Office Engineering Overlay guide](docs/guides/uk-homeoffice-engineering-overlay.md).
 

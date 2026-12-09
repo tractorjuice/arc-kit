@@ -312,6 +312,9 @@ G-Cloud 15 (RM1557.15). Proprietary, Claude Code only.
 - [Engineering Principles](guides/uk-ho-principles.md) - `/arckit-uk-homeoffice:uk-ho-principles`
 - [AI-Assisted Engineering Assessment](guides/uk-ho-ai-engineering.md) - `/arckit-uk-homeoffice:uk-ho-ai-engineering`
 - [Minimal Documentation Set](guides/uk-ho-product-docs.md) - `/arckit-uk-homeoffice:uk-ho-product-docs`
+- [API Standards Review](guides/uk-ho-api.md) - `/arckit-uk-homeoffice:uk-ho-api`
+- [Service Reliability Assessment](guides/uk-ho-reliability.md) - `/arckit-uk-homeoffice:uk-ho-reliability`
+- [Test Strategy](guides/uk-ho-test-strategy.md) - `/arckit-uk-homeoffice:uk-ho-test-strategy`
 
 ### UK Legacy IT Assessment Overlay
 
