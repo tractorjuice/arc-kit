@@ -1,7 +1,7 @@
 ---
 description: "[COMMUNITY] Adopt Defra's DDTS doctrine and its eight Strategic Architecture Principles as the architecture principles every project is assessed against, written in the form ArcKit's principles-compliance, design review and conformance commands read"
 doc-type: PRIN
-argument-hint: "[optional: 'merge' to keep existing principles alongside, 'map' to map existing principles to Defra's]"
+argument-hint: "[optional: 'merge' to keep existing principles alongside, 'replace' to replace them, 'map' to map existing principles to Defra's]"
 effort: high
 handoffs:
   - command: principles-compliance
@@ -46,8 +46,8 @@ Follow section 3 of the rules file for the doctrine and principles (`docs/princi
 List `projects/000-global/ARC-000-PRIN-v*.md`. If there is one, read the latest version.
 
 - **None**: write version 1.0 holding Defra's doctrine and principles. Nothing to ask.
-- **One written by this command** (its title or source section names Defra's Strategic Architecture Principles): refresh it to the current text as a minor version, keeping the organisation's own additions and the way it combined with them. A version with section IV and no sections I and II was written as Map only: refresh its mapping and keep it Map only, adopting nothing.
-- **One written another way**: decide how the two combine. Take `merge` or `map` from the arguments if given; otherwise ask, as the interview pattern says, one question with header `Principles`:
+- **One written by this command** (its title or source section names Defra's Strategic Architecture Principles): refresh it to the current text as a minor version, keeping the organisation's own additions and the way it combined with them, which its Assumptions table records in the `Principles` row. A version recorded there as Map only stays Map only, adopting nothing, unless the arguments say `merge` or `replace`: then adopt Defra's doctrine and principles as Keep both or Replace would, as a major increment.
+- **One written another way**: decide how the two combine. Take `merge`, `replace` or `map` from the arguments if given; otherwise ask, as the interview pattern says, one question with header `Principles`:
   - **Keep both (Recommended)**: Defra's doctrine and principles become sections I and II, the organisation's own principles follow in section III unchanged, and each overlap is noted under both.
   - **Replace**: Defra's doctrine and principles only. The earlier version stays on disk, so nothing is lost.
   - **Map only**: keep the organisation's principles as they are and add a section mapping each one to the Defra doctrine and principles it covers, without adopting the rest. Sections I and II are left out, so `/arckit:principles-compliance` checks a project only against the principles the organisation adopted.
@@ -56,7 +56,7 @@ List `projects/000-global/ARC-000-PRIN-v*.md`. If there is one, read the latest 
 
 ### 3. Write the doctrine
 
-Skip steps 3 and 4 when the organisation chose Map only, now or in the version being refreshed: write section III and section IV instead, reading the doctrine and principles from the reference file only to map against them.
+Skip steps 3 and 4 under Map only, whether chosen now or kept from the version being refreshed: write section III and section IV instead, reading the doctrine and principles from the reference file only to map against them.
 
 Section I holds the seven doctrine points, in Defra's order, each with its `DDTS-nn` number (section 2 of the rules file: the spelling is ArcKit's, from the anchors on Defra's page). Say once that Defra describes the doctrine as the CDIO's initial draft, to be refined with colleagues across DDTS. For each point, following the template:
 

@@ -62,7 +62,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 - `decisions/ARC-{PID}-ADR-*` for GR-AI-01 (options considered) and GR-AI-06 (the TDA outcome)
 - `ARC-{PID}-ATRS-*` for GR-AI-04, `ARC-{PID}-AIPB-*` (AI Playbook), `ARC-{PID}-DPIA-*`
 - `ARC-{PID}-SECD-*` (Secure by Design) and any threat model for GR-AI-05 and GR-AI-11
-- `ARC-{PID}-REQ-*`, `ARC-{PID}-STKE-*`, `ARC-{PID}-RISK-*`, `ARC-{PID}-DATA-*`, `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews, which `/arckit:hld-review` and `/arckit:dld-review` save under the vendor's folder), `diagrams/ARC-{PID}-DIAG-*`
+- `ARC-{PID}-REQ-*`, `ARC-{PID}-STKE-*`, `ARC-{PID}-RISK-*`, `ARC-{PID}-DATA-*`, `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews: older locations, which version and which vendor's review counts are in section 5 of the rules file), `diagrams/ARC-{PID}-DIAG-*`
 - `ARC-{PID}-SVCASS-*` (service assessment preparation): its phase is evidence for step 3
 - documents under the project's `external/` folder or `projects/000-global/policies/`, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 

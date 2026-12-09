@@ -512,6 +512,26 @@ def test_doctrine_blocks_carry_the_labels_principles_compliance_reads():
 def test_map_only_adopts_nothing():
     text = read(COMMANDS / "uk-defra-principles.md")
     assert "Sections I and II are left out" in text
-    assert "Skip steps 3 and 4 when the organisation chose Map only, now or in the version being refreshed" in text
-    # A refresh of a Map only document must not adopt Defra's principles.
-    assert "keep it Map only, adopting nothing" in text
+    assert "Skip steps 3 and 4 under Map only, whether chosen now or kept from the version being refreshed" in text
+    # Map only is read from the Assumptions table, and a refresh adopts nothing unless asked to.
+    assert "which its Assumptions table records in the `Principles` row" in text
+    assert "stays Map only, adopting nothing, unless the arguments say `merge` or `replace`" in text
+    template = read(OVERLAY / "templates" / "uk-defra-principles-template.md")
+    placeholder = "[Under Map only, leave out sections I and II entirely, headings included, from here to section III.]"
+    assert template.index(placeholder) < template.index("## I. DDTS Doctrine")
+    assert "[ Section III keeps the organisation's own principles.]" in template
+    # A Map only document must not credit the organisation's principles to Defra.
+    assert "Map only: the principles in section III are the organisation's own" in template
+    # extractPrinciples reads ### ORG-n. headings, so Map only principles reach principles-compliance.
+    assert "`### ORG-[n]. [Name]`" in template
+
+
+def test_design_review_rule_covers_old_locations_versions_and_vendors():
+    rule = read(RULES).split("- **Design reviews.**", 1)[1].split("\n- **", 1)[0]
+    for phrase in ("`reviews/` folder or at the project root", "newest version",
+                   "the vendor the project selected or contracted", "Cite a review by its path"):
+        assert phrase in rule, phrase
+    for path in sorted(COMMANDS.glob("*.md")):
+        text = read(path)
+        if "-HLDR-*" in text:
+            assert "section 5 of the rules file" in text.split("-HLDR-*", 1)[1].split("\n", 1)[0], path.name
