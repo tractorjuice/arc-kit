@@ -111,26 +111,105 @@ def read_page(path: Path) -> tuple[dict, str]:
 
 
 def absolute_links(text: str) -> str:
-    return re.sub(r"\]\(\s*(/[^)\s]*)\s*\)", lambda m: f"]({SITE}{m.group(1)})", text)
+    """Point the site's relative links at the site; links in code are left alone."""
+    return outside_fences(text, lambda t: re.sub(
+        r"\]\(\s*(/[^)\s]*)\s*\)", lambda m: f"]({SITE}{m.group(1)})", t))
+
+
+# The Home Office's pages indent some fences inside list items, so any indent counts.
+FENCE_OPEN = re.compile(r"^[ \t]*(`{3,}|~{3,})")
+
+
+def fence_spans(text: str) -> list[tuple[int, int]]:
+    """Where each fenced code block starts and ends in text, fences included.
+
+    A block closes on a line holding only the same fence character, at least
+    as many times as it opened; one that never closes runs to the end, as
+    Markdown renders it.
+    """
+    spans, start, fence, pos = [], 0, None, 0
+    for line in text.splitlines(keepends=True):
+        bare = line.rstrip("\n")
+        if fence is None:
+            m = FENCE_OPEN.match(bare)
+            if m:
+                fence, start = m.group(1), pos
+        elif re.fullmatch(rf"[ \t]*{re.escape(fence[0])}{{{len(fence)},}}[ \t]*", bare):
+            spans.append((start, pos + len(bare)))
+            fence = None
+        pos += len(line)
+    if fence is not None:
+        spans.append((start, len(text)))
+    return spans
+
+
+def outside_fences(text: str, change) -> str:
+    """Apply change to text with every fenced code block held back.
+
+    The copied text must stay word for word, and the passes that even out
+    headings, lists and whitespace would otherwise rewrite code: a YAML
+    example's list would gain a blank line, a shell comment would become a
+    heading. Each block is swapped for a one-line marker while change runs.
+    """
+    blocks, out, last = [], [], 0
+    for start, end in fence_spans(text):
+        out.append(text[last:start])
+        out.append(f"\x00{len(blocks)}\x00")
+        blocks.append(text[start:end])
+        last = end
+    out.append(text[last:])
+    changed = change("".join(out))
+    return re.sub(r"\x00(\d+)\x00", lambda m: blocks[int(m.group(1))], changed)
+
+
+def headings(text: str, pattern: str) -> list[re.Match]:
+    """Matches of a heading pattern that are not inside a code block."""
+    spans = fence_spans(text)
+    return [m for m in re.finditer(pattern, text, re.M)
+            if not any(start <= m.start() < end for start, end in spans)]
+
+
+def before_heading(text: str, pattern: str) -> str:
+    """Text up to the first heading matching pattern outside a code block."""
+    found = headings(text, pattern)
+    return text[: found[0].start()] if found else text
 
 
 def paragraphs(block: str) -> list[str]:
     """Split a markdown block into paragraphs and lists, dropping rules.
 
     A `---` rule is dropped wherever it stands outside a code fence, including
-    straight after one, where it would otherwise sit against the fence. A
-    paragraph keeps its first line's indent, so a list nested under the item
-    before it stays nested.
+    straight after one, where it would otherwise sit against the fence. A code
+    block is never split, so its blank lines stay as they are. A paragraph
+    keeps its first line's indent, so a list nested under the item before it
+    stays nested.
     """
-    kept, fenced = [], False
-    for line in block.splitlines():
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-        elif not fenced and re.fullmatch(r"\s*---\s*", line):
-            line = ""
-        kept.append(line)
-    parts = [p.strip("\n").rstrip() for p in re.split(r"\n\s*\n", "\n".join(kept))]
-    return [p for p in parts if p.strip()]
+    parts, current, last = [], [], 0
+    spans = fence_spans(block)
+
+    def flush() -> None:
+        text = "\n".join(current).strip("\n").rstrip()
+        if text.strip():
+            parts.append(text)
+        current.clear()
+
+    def plain(text: str) -> None:
+        for line in text.split("\n"):
+            if not line.strip() or re.fullmatch(r"\s*---\s*", line):
+                flush()
+            else:
+                current.append(line)
+
+    for start, end in spans:
+        # A fence continues the paragraph its opening line belongs to, and the
+        # line after it continues the fence's paragraph unless a blank comes first.
+        segment = block[last:start]
+        plain((segment.removeprefix("\n") if last else segment).removesuffix("\n"))
+        current.append(block[start:end])
+        last = end
+    plain(block[last:].removeprefix("\n") if spans else block[last:])
+    flush()
+    return parts
 
 
 def lead(paras: list[str]) -> str:
@@ -151,9 +230,8 @@ def lead(paras: list[str]) -> str:
 
 
 def sections(body: str, level: str) -> list[tuple[str, str]]:
-    """Split body on headings of the given level ('##' or '###')."""
-    pattern = re.compile(rf"^{level}\s+(.+?)\s*$", re.M)
-    found = list(pattern.finditer(body))
+    """Split body on headings of the given level ('##' or '###'), outside code."""
+    found = headings(body, rf"^{level}\s+(.+?)\s*$")
     out = []
     for i, m in enumerate(found):
         end = found[i + 1].start() if i + 1 < len(found) else len(body)
@@ -168,18 +246,18 @@ def full(block: str) -> str:
     load, the API catalogue for a public API), so a requirement keeps all of it.
     The two writing standards end in a `## Template` section, which is cut.
     """
-    block = re.split(r"^##\s", block, maxsplit=1, flags=re.M)[0]
-    return "\n\n".join(paragraphs(block))
+    return "\n\n".join(paragraphs(before_heading(block, r"^##\s")))
 
 
 def demote(text: str, levels: int = 1) -> str:
     """Push every heading down, so a page's `## Solution` sits under its title."""
-    return re.sub(r"(?m)^(#{1,5})(\s)", lambda m: "#" * (len(m.group(1)) + levels) + m.group(2), text)
+    return outside_fences(text, lambda t: re.sub(
+        r"(?m)^(#{1,5})(\s)", lambda m: "#" * (len(m.group(1)) + levels) + m.group(2), t))
 
 
 def intro(body: str) -> str:
     """First paragraph of the page, before the first heading or rule."""
-    head = re.split(r"^(?:##\s|---\s*$)", body, maxsplit=1, flags=re.M)[0]
+    head = before_heading(body, r"^(?:##\s|---\s*$)")
     return lead(paragraphs(head))
 
 
@@ -393,7 +471,7 @@ def build_principles(source: Path, commit: str, commit_date: str) -> tuple[str, 
             # Others put the applications under headings of their own, some of
             # them numbered with prose under each (the quality principle's
             # eleven practices): keep everything under each heading.
-            apps = bullets(apps_block[: apps_block.index("###")])
+            apps = bullets(before_heading(apps_block, r"^###\s"))
             headed = [(t, "\n\n".join(paragraphs(b))) for t, b in subs]
         else:
             apps = bullets(apps_block)
@@ -533,8 +611,9 @@ def main() -> int:
     for path, text in outputs.items():
         title, rest = text.split("\n", 1)
         text = f"{title}\n\n{LINT_EXEMPTIONS}\n{rest}"
-        text = blank_after_headings(blank_before_lists(tidy(text)))
-        text = re.sub(r"\n{3,}", "\n\n", text).rstrip("\n") + "\n"
+        text = outside_fences(text, lambda t: re.sub(
+            r"\n{3,}", "\n\n", blank_after_headings(blank_before_lists(tidy(t)))))
+        text = text.rstrip("\n") + "\n"
         if args.check:
             if not path.exists() or path.read_text(encoding="utf-8") != text:
                 stale.append(path.relative_to(ROOT))

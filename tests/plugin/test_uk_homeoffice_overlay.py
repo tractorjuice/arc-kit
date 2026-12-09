@@ -6,10 +6,12 @@ cannot rebuild them. These tests check what can be checked without one: that
 the files hold what their own headers say, and that the templates and the
 principles command quote requirement titles and principle names exactly as the
 reference files give them. A title copied by hand that drifts from the
-Home Office's wording fails here.
+Home Office's wording fails here. The builder's own text handling is tested on
+made-up pages, which need no clone.
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
 from pathlib import Path
@@ -22,6 +24,15 @@ STANDARDS = OVERLAY / "references" / "ho-segas-standards.md"
 PRINCIPLES = OVERLAY / "references" / "ho-engineering-principles.md"
 PATTERNS = OVERLAY / "references" / "ho-engineering-patterns.md"
 META_STANDARDS = {"SEGAS-00001", "SEGAS-00002"}
+
+
+def builder():
+    """The reference builder, loaded from its file (its name has a hyphen)."""
+    path = ROOT / "scripts" / "uk-homeoffice" / "build-references.py"
+    spec = importlib.util.spec_from_file_location("build_references", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def standards() -> dict[str, list[str]]:
@@ -169,3 +180,54 @@ def test_reference_files_carry_the_licence_notice():
     for path in (STANDARDS, PRINCIPLES, PATTERNS):
         text = path.read_text(encoding="utf-8")
         assert "MIT" in text and "Crown Copyright" in text, path.name
+
+
+CODE_PAGE = """Intro text.
+
+### You MUST tag it
+
+Add the tags:
+
+```yaml
+tags:
+  - Example
+
+# a comment, not a heading
+## Not a requirement either
+see: (/standards/x)
+```
+Text after the block.
+
+### You MUST date it
+
+More.
+"""
+
+
+def test_builder_never_splits_a_requirement_inside_a_code_block():
+    b = builder()
+    titles = [t for t, _ in b.sections(CODE_PAGE, "###")]
+    assert titles == ["You MUST tag it", "You MUST date it"]
+    first = b.full(b.sections(CODE_PAGE, "###")[0][1])
+    assert "## Not a requirement either" in first
+    assert "Text after the block." in first
+
+
+def test_builder_copies_code_blocks_word_for_word():
+    b = builder()
+    block = CODE_PAGE[CODE_PAGE.index("```yaml"):CODE_PAGE.index("```\nText") + 3]
+    paras = b.paragraphs(CODE_PAGE)
+    assert any(block in p for p in paras), "a code block with a blank line stays one piece"
+    whole = "\n\n".join(paras)
+    tidied = b.outside_fences(whole, lambda t: b.blank_after_headings(b.blank_before_lists(b.tidy(t))))
+    assert block in tidied
+    assert block in b.demote(whole)
+    assert block in b.absolute_links(whole)
+
+
+def test_reference_files_keep_the_home_offices_code_examples():
+    text = STANDARDS.read_text(encoding="utf-8")
+    assert "```yaml\ntags:\n  - Source management\n  - Security\n```" in text
+    for spans in (builder().fence_spans(path.read_text(encoding="utf-8"))
+                  for path in (STANDARDS, PRINCIPLES, PATTERNS)):
+        assert all(end > start for start, end in spans)

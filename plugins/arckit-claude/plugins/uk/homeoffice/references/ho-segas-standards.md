@@ -53,7 +53,6 @@ title: Writing a standard
 date: 2024-11-28
 id: SEGAS-00001
 tags:
-
   - Example
 ```
 
@@ -89,7 +88,6 @@ Do not create tags based on other attributes of your standard, like 'Draft' or'I
 
 ```yaml
 tags:
-
   - Source management
   - Security
 ```
@@ -119,7 +117,6 @@ layout: principle
 order: 1
 title: Writing a principle
 tags:
-
   - Example
 ```
 
@@ -151,7 +148,6 @@ Do not create tags based on other attributes of your standard, like 'Draft' or '
 
 ```yaml
 tags:
-
   - Source management
   - Security
 ```
