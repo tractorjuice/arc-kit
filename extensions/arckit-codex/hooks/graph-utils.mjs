@@ -18,7 +18,7 @@ import {
   extractDocControlFields, extractRequirementIds,
   extractRequirementDetails, extractPrinciples, extractRiskEntries,
 } from './hook-utils.mjs';
-import { DOC_TYPES } from '../config/doc-types.mjs';
+import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
 
 const DEFAULT_OPTS = Object.freeze({
   withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields, reqIds
@@ -107,6 +107,45 @@ function locationFromPrefix(prefix) {
 }
 
 /**
+ * The project subfolders ArcKit writes documents to: the six the scan has
+ * always read, in their old order so a project without the others scans as
+ * before, then every other folder in SUBDIR_MAP. A hand-written list missed
+ * procurement/, agent-security/, exceptions/ and the rest (#1208); taken from
+ * SUBDIR_MAP, a new output folder is scanned the day its type is registered.
+ */
+export const ARTIFACT_SUBDIRS = Object.freeze([...new Set([
+  'decisions', 'diagrams', 'wardley-maps', 'data-contracts', 'reviews', 'research',
+  ...Object.values(SUBDIR_MAP).sort(),
+])]);
+
+/**
+ * Every folder of a project that can hold an ARC document, as `{ dir, prefix }`:
+ * the project folder, ARTIFACT_SUBDIRS, and each vendor's folder and its
+ * reviews/ folder (where /arckit:hld-review and /arckit:dld-review write).
+ */
+export function projectArtifactDirs(projectDir) {
+  const dirs = [
+    { dir: projectDir, prefix: '' },
+    ...ARTIFACT_SUBDIRS.map(sub => ({ dir: join(projectDir, sub), prefix: `${sub}/` })),
+  ];
+
+  const vendorsDir = join(projectDir, 'vendors');
+  if (isDir(vendorsDir)) {
+    for (const vendor of listDir(vendorsDir)) {
+      const vd = join(vendorsDir, vendor);
+      if (isDir(vd)) {
+        dirs.push({ dir: vd, prefix: `vendors/${vendor}/` });
+        const vrd = join(vd, 'reviews');
+        if (isDir(vrd)) {
+          dirs.push({ dir: vrd, prefix: `vendors/${vendor}/reviews/` });
+        }
+      }
+    }
+  }
+  return dirs;
+}
+
+/**
  * Scan a single project directory for ARC documents and build graph data.
  * Mutates nodes, edges, reqIndex in-place (legacy contract preserved).
  *
@@ -115,29 +154,7 @@ function locationFromPrefix(prefix) {
  */
 export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, opts, aggregations) {
   const o = resolveOpts(opts);
-  const dirsToScan = [
-    { dir: projectDir, prefix: '' },
-    { dir: join(projectDir, 'decisions'), prefix: 'decisions/' },
-    { dir: join(projectDir, 'diagrams'), prefix: 'diagrams/' },
-    { dir: join(projectDir, 'wardley-maps'), prefix: 'wardley-maps/' },
-    { dir: join(projectDir, 'data-contracts'), prefix: 'data-contracts/' },
-    { dir: join(projectDir, 'reviews'), prefix: 'reviews/' },
-    { dir: join(projectDir, 'research'), prefix: 'research/' },
-  ];
-
-  const vendorsDir = join(projectDir, 'vendors');
-  if (isDir(vendorsDir)) {
-    for (const vendor of listDir(vendorsDir)) {
-      const vd = join(vendorsDir, vendor);
-      if (isDir(vd)) {
-        dirsToScan.push({ dir: vd, prefix: `vendors/${vendor}/` });
-        const vrd = join(vd, 'reviews');
-        if (isDir(vrd)) {
-          dirsToScan.push({ dir: vrd, prefix: `vendors/${vendor}/reviews/` });
-        }
-      }
-    }
-  }
+  const dirsToScan = projectArtifactDirs(projectDir);
 
   // Aggregations only populated when caller passes the bucket
   const reqAccum = aggregations?.requirements;
@@ -439,9 +456,13 @@ export function scanAllArtifacts(projectsDir, opts) {
     projectDirs = projectDirs.filter(e => e !== '000-global');
   }
 
+  // A project filter keeps 000-global unless the caller excluded it: the
+  // navigator scans one project and needs to know whether the global
+  // principles exist (#1207).
   if (o.projectFilter) {
     projectDirs = projectDirs.filter(d =>
-      d === o.projectFilter || d.startsWith(o.projectFilter)
+      d === o.projectFilter || d.startsWith(o.projectFilter) ||
+      (!o.excludeGlobal && d === '000-global')
     );
   }
 

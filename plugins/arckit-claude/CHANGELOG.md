@@ -19,6 +19,9 @@ Releases before 6.16.0 are in the [changelog archive](https://github.com/tractor
 ### Fixed
 
 - **`extractPrinciples` reads prefixed principle IDs.** The principles table that `graph-inject.mjs` adds before `/arckit:principles-compliance` and the design reviews matched only `### N. Title`, so `### ORG-1. Title` and `### DDTS-01: Title` headings were skipped, and a principles document holding only those produced no table. It now also reads an ID such as `ORG-1`, `DDTS-01` or `GR-PRIN-01` followed by a full stop or colon.
+- **The project scan takes its folders from `SUBDIR_MAP` (#1208).** `scanProjectDir` read a hand-written list of six subfolders and missed `procurement/`, `agent-security/`, `exceptions/`, `audits/`, `changes/` and `framework/`. `graph-utils.mjs` now exports `ARTIFACT_SUBDIRS` (the original six first, in their old order, then the rest of `SUBDIR_MAP`) and `projectArtifactDirs()`, which adds each vendor's folder; `arckit-session.mjs` uses it for the new-external-files notice instead of its own five-folder list.
+- **`scanAllArtifacts` keeps `000-global` under a project filter unless `excludeGlobal` is set (#1207)**, so `/arckit:navigator NNN` no longer reports the global principles as missing.
+- **The Codex `extractPrinciples` reads prefixed IDs.** The hand-maintained `extensions/arckit-codex/hooks/hook-utils.mjs` kept the old pattern; `tests/plugin/project-scan-folders.test.mjs` now holds it and the Codex `graph-utils.mjs` to the plugin's.
 
 ## [6.26.3] — 2026-12-07
 
