@@ -6,7 +6,7 @@ the WHOLE session lifecycle (not just around tool calls):
   GOVERNED ARTIFACTS  (projects/)                     <- top (outputs)
         ^ generates (governed)
   THE ENTERPRISE GOVERNANCE HARNESS  (perimeter)
-        [after]  PostCompact . Stop                   (top rails)
+        [after]  Compaction . Stop                    (top rails)
         [after]  PostToolUse OBSERVERS
         ----  ARCKIT CORE ENGINE  (overlays + MCP)  ----
         [before] PreToolUse GATES                      (bottom rails)
@@ -233,7 +233,7 @@ def hook_row(y, label, label_col, items, dot):
 
 
 # --- TOP rails: AFTER tool / session end (exit toward artifacts) ---
-hook_row(HY0 + 18, "PostCompact  .  Stop", PURPLE_T,
+hook_row(HY0 + 18, "After compaction  .  Stop", PURPLE_T,
          ["postcompact-rehydrate", "session-learner"], PURPLE)
 hook_row(HY0 + 52, "PostToolUse  OBSERVERS", GREEN_T,
          ["provenance-stamp", "update-manifest", "tidy-wardley-labels", "telemetry"], GREEN)

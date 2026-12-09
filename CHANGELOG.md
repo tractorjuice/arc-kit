@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **The project list comes back after compaction.** ArcKit's hook that re-adds your projects and documents to the conversation after `/compact` or auto-compaction was registered on Claude Code's PostCompact event, which can't add anything to the conversation. So it never worked, and Claude Code 2.1.339 showed a validation error after each compaction. It now runs on SessionStart, which Claude Code runs again after every compaction (#1201).
+
 ## [6.26.3] — 2026-12-07
 
 ### Changed

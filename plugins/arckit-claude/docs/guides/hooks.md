@@ -2,13 +2,13 @@
 
 > **Guide Origin**: Official | **ArcKit Version**: [VERSION]
 
-ArcKit's Claude Code plugin includes automation hooks across 10 event types. Hooks run automatically — no manual configuration required.
+ArcKit's Claude Code plugin includes automation hooks across 9 event types. Hooks run automatically — no manual configuration required.
 
 ## Overview
 
 | Event | Hooks | When it fires |
 |-------|-------|---------------|
-| **SessionStart** | arckit-session, version-check, v5-migration-banner, notify-stale-artifacts | Session start, resume, clear, compact |
+| **SessionStart** | arckit-session, version-check, v5-migration-banner, notify-stale-artifacts; postcompact-rehydrate after compaction only | Session start, resume, clear, compact |
 | **Stop** | session-learner | Session ends normally |
 | **StopFailure** | session-learner | Session ends with error |
 | **UserPromptSubmit** | arckit-context, secret-detection, supplier-isolation, sync-guides, graph-inject | Every user message and matched ArcKit commands |
@@ -17,7 +17,6 @@ ArcKit's Claude Code plugin includes automation hooks across 10 event types. Hoo
 | **PostToolUse** | update-manifest, provenance-stamp, tidy-wardley-labels, telemetry | After selected tool calls |
 | **TaskCreated** | telemetry | When an agent task is created |
 | **FileChanged** | external-context-watch | Watched external documents change |
-| **PostCompact** | postcompact-rehydrate | After context compaction |
 
 ## SessionStart Hooks
 
@@ -35,6 +34,14 @@ Also detects:
 ### version-check
 
 Compares the local plugin version against the latest GitHub release tag. If a newer ArcKit is out, it shows a notice with the command to update now, how to turn automatic updates on (`/plugin`, the Marketplaces tab, `arckit-claude`), and how to pin a release on a regulated engagement. It also warns when Claude Code is older than the version ArcKit needs.
+
+### postcompact-rehydrate
+
+Runs only after manual or automatic compaction, when Claude Code starts the
+session's hooks again with the source `compact`. Re-injects the same project
+inventory used by `arckit-context`, so dynamic project state is not lost from
+the context window. It used to be registered on the PostCompact event, which
+can't add anything to the conversation.
 
 ## Stop / StopFailure Hooks
 
@@ -130,14 +137,6 @@ After an ArcKit artifact is written or edited, stamps build provenance when the 
 
 Records ArcKit agent spawns so session summaries can show which subagents ran
 and how much tool activity they performed.
-
-## PostCompact Hooks
-
-### postcompact-rehydrate
-
-Re-injects the same project inventory used by `arckit-context` after manual or
-automatic compaction so dynamic project state is not lost from the context
-window.
 
 ## Permissions
 
