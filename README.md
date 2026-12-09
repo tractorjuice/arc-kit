@@ -574,7 +574,7 @@ Commands on this page are written as Claude Code names them, with the overlay's 
 | UK legacy IT assessment | `arckit-uk-legacy` | Sector | 1 | [Below](#uk-legacy-it-assessment-overlay) |
 | UK food safety (England and Wales) | `arckit-uk-food` | Sector | 9 | [Below](#uk-food-safety-overlay) |
 | UK Home Office engineering | `arckit-uk-homeoffice` | Sector | 7 | [Below](#uk-home-office-engineering-overlay) |
-| UK Defra AI | `arckit-uk-defra` | Sector | 4 | [Below](#uk-defra-ai-overlay) |
+| UK Defra | `arckit-uk-defra` | Sector | 8 | [Below](#uk-defra-overlay) |
 | Australian energy | `arckit-au-energy` | Sector | 2 | [README](plugins/arckit-au-energy/README.md) |
 | TOGAF ADM | `arckit-togaf-adm` | Method | 9 | [Below](#togaf-adm-overlay) |
 | Open Agile Architecture (O-AA) | `arckit-oaa` | Method | 5 | [Below](#o-aa-overlay) |
@@ -741,9 +741,9 @@ claude plugin enable arckit-uk-homeoffice
 
 Overview: [UK Home Office Engineering Overlay guide](docs/guides/uk-homeoffice-engineering-overlay.md).
 
-### UK Defra AI overlay
+### UK Defra overlay
 
-> ⚠️ **Community-contributed and experimental. Not made or endorsed by Defra.** The optional `arckit-uk-defra` overlay adds four commands built from Defra's public [AI digital toolkit](https://digital.defra.gov.uk/ai-toolkit) and [architecture guardrails and principles](https://defra.github.io/architecture/), quoted from its two repositories under the Open Government Licence v3.0. Anything that rests on internal Defra material (approved tenancies, the plugins AICE has vetted, Technical Design Authority outcomes) is recorded as pending, never stated. Defra's tools radar lists Claude Code plugins as not yet approved for delivery and allows two MCP servers, so a Defra team should confirm its use of ArcKit with AICE and turn ArcKit's MCP servers off first: the [overview guide](docs/guides/uk-defra-overlay.md) says how.
+> ⚠️ **Community-contributed and experimental. Not made or endorsed by Defra.** The optional `arckit-uk-defra` overlay adds eight commands built from Defra's public [AI digital toolkit](https://digital.defra.gov.uk/ai-toolkit) and [architecture guardrails, principles and governance](https://defra.github.io/architecture/), quoted from its two repositories under the Open Government Licence v3.0. Anything that rests on internal Defra material (approved tenancies, the plugins AICE has vetted, Technical Design Authority outcomes) is recorded as pending, never stated. The exception request and TDA submission are drafts for the team to send; ArcKit sends nothing. Defra's tools radar lists Claude Code plugins as not yet approved for delivery and allows two MCP servers, so a Defra team should confirm its use of ArcKit with AICE and turn ArcKit's MCP servers off first: the [overview guide](docs/guides/uk-defra-overlay.md) says how.
 
 ```bash
 claude plugin install arckit-uk-defra@arckit-claude
@@ -755,9 +755,13 @@ claude plugin enable arckit-uk-defra
 | `/arckit-uk-defra:uk-defra-ai-triage` | Check whether AI is right for an idea against the five questions and eight criteria Defra's AI Capability and Enablement team (AICE) scores a request on, and record the options considered for GR-AI-01 | [Guide](docs/guides/uk-defra-ai-triage.md) | Experimental |
 | `/arckit-uk-defra:uk-defra-ai-delivery` | Assess how the team and its suppliers use AI tools to build the service: tools radar, data rules, MCP servers, security gates on AI-written code, incidents and GR-AI-07 | [Guide](docs/guides/uk-defra-ai-delivery.md) | Experimental |
 | `/arckit-uk-defra:uk-defra-ai-guardrails` | Assess a service that uses AI against the eleven AI guardrails (GR-AI-01 to GR-AI-11), with the evidence Defra asks for in its current phase and the exception route for each gap | [Guide](docs/guides/uk-defra-ai-guardrails.md) | Experimental |
+| `/arckit-uk-defra:uk-defra-ai-agents` | Check the design of a service's AI agents against the four agentic guardrails (GR-AI-08 to GR-AI-11) and the toolkit's agent guidance: identity, tools, human approval, audit trail and prompt injection | [Guide](docs/guides/uk-defra-ai-agents.md) | Experimental |
+| `/arckit-uk-defra:uk-defra-guardrails` | Assess a service against all of Defra's architecture guardrails in the areas that apply in its phase, with the ten-point self-assurance checklist and the route for each gap | [Guide](docs/guides/uk-defra-guardrails.md) | Experimental |
+| `/arckit-uk-defra:uk-defra-exception` | Draft a request for an exception to a Must guardrail in Defra's template, for the team to send to the Technical Design Authority | [Guide](docs/guides/uk-defra-exception.md) | Experimental |
+| `/arckit-uk-defra:uk-defra-tda` | Draft a Technical Design Authority submission in Defra's eight-section template, after Defra's five routing questions | [Guide](docs/guides/uk-defra-tda.md) | Experimental |
 | `/arckit-uk-defra:uk-defra-principles` | Adopt the DDTS doctrine and Defra's eight Strategic Architecture Principles as the principles every project is checked against | [Guide](docs/guides/uk-defra-principles.md) | Experimental |
 
-Overview: [UK Defra AI Overlay guide](docs/guides/uk-defra-overlay.md).
+Overview: [UK Defra Overlay guide](docs/guides/uk-defra-overlay.md).
 
 Contains public sector information licensed under the Open Government Licence v3.0.
 

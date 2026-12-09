@@ -8,7 +8,7 @@ https://defra.github.io/architecture/ from https://github.com/DEFRA/architecture
 Both are published under the Open Government Licence v3.0. The live toolkit
 site refuses automated readers, so the repositories are the source.
 
-This script reads a local clone of each and writes five reference files into
+This script reads a local clone of each and writes seven reference files into
 the overlay:
 
   references/defra-ai-toolkit-guidance.md    "Deliver with AI" and its eight guidance pages
@@ -19,6 +19,13 @@ the overlay:
                                              and the guardrails they cite
   references/defra-architecture-principles.md the DDTS doctrine and the eight
                                              Strategic Architecture Principles
+  references/defra-architecture-guardrails.md every other guardrail area, with each
+                                             guardrail's metadata, how to read a
+                                             guardrail and the self-assurance checklist
+  references/defra-architecture-governance.md which route a decision takes, exceptions,
+                                             the TDA, SDAs and TGB, the exception request
+                                             and TDA submission templates, and the
+                                             business and technology capability maps
 
 The text is copied, not paraphrased. HTML in the toolkit's pages becomes
 Markdown, links relative to either site become absolute, and code blocks are
@@ -704,14 +711,16 @@ def build_guardrails(arch: Path, src: tuple) -> str:
     return tidy("\n".join(parts) + footer())
 
 
-def render_guardrail(r: dict) -> str:
+def render_guardrail(r: dict, level: int = 2) -> str:
     m = r["meta"]
-    lines = [f"## {r['id']} {r['title']}", "", r["text"], "", "| Field | Value |", "|---|---|"]
+    text = demote(r["text"], level - 2) if level > 2 else r["text"]
+    lines = [f"{'#' * level} {r['id']} {r['title']}", "", text, "", "| Field | Value |", "|---|---|"]
     lines.append(f"| Level | {r['level']} |")
     lines.append(f"| Status | {m.get('status', '')} |")
     lines.append(f"| Phases | {', '.join(m.get('phases', []))} |")
     lines.append(f"| Lead roles | {', '.join(m.get('lead_roles', []))} |")
     lines.append(f"| Evidence | {str(m.get('evidence', '')).strip()} |")
+    lines.append(f"| Automated check | {str(m.get('automated_check', '')).strip()} |")
     for key, label in (("service_standard_points", "Service Standard points"),
                        ("tcop_points", "Technology Code of Practice points"),
                        ("sbd_principles", "Secure by Design principles")):
@@ -724,7 +733,7 @@ def render_guardrail(r: dict) -> str:
         lines += ["", "**Evidence by phase**:", "", "| Phase | Evidence |", "|---|---|"]
         for phase, ev in by_phase.items():
             lines.append(f"| {phase} | {str(ev).strip()} |")
-    lines.append(f"\n- **Page**: <{ARCH_SITE}/guardrails/ai/#{r['id'].lower()}>\n")
+    lines.append(f"\n- **Page**: <{mkdocs_url(r['page'], '#' + r['id'].lower())}>\n")
     return "\n".join(lines)
 
 
@@ -805,6 +814,148 @@ def build_principles(arch: Path, src: tuple) -> str:
     return tidy("\n".join(parts) + footer())
 
 
+# Guardrail areas in the order Defra's guardrails index lists them. The AI area
+# has its own reference file, so it is left out here.
+AREA_ORDER = [
+    "choosing-technology", "hosting-and-platforms", "software-development",
+    "apis-and-integration", "identity-and-access", "data", "security",
+    "observability-and-operations", "front-end-and-accessibility", "open-source",
+    "sustainability", "products-and-platforms", "digital-first",
+    "field-working-and-devices",
+]
+
+
+def build_all_guardrails(arch: Path, src: tuple) -> str:
+    docs = arch / "docs"
+    gdir = docs / "guardrails"
+    found = {p.stem for p in gdir.glob("*.md")} - {"index", "library", "ai"}
+    missing = found - set(AREA_ORDER)
+    if missing:
+        raise SystemExit(f"error: guardrail areas not in AREA_ORDER: {sorted(missing)}")
+    areas = []
+    for stem in AREA_ORDER:
+        page = gdir / f"{stem}.md"
+        meta, body = split_front_matter(page.read_text(encoding="utf-8"))
+        rails = guardrail_sections(page, docs)
+        extra = [(h, t) for h, t in sections(body, "##") if not GR_HEADING.match(re.sub(r"\s*\{#[^}]+\}\s*$", "", h))]
+        areas.append((stem, page, meta, body, rails, extra))
+    every = [r for a in areas for r in a[4]]
+    musts = sum(1 for r in every if r["level"] == "Must")
+    statuses = sorted({str(r["meta"].get("status", "")) for r in every})
+    parts = [header(
+        "Defra Architecture Guardrails",
+        f"{len(every)} guardrails in {len(areas)} areas: {musts} Must, "
+        f"{sum(1 for r in every if r['level'] == 'Should')} Should and "
+        f"{sum(1 for r in every if r['level'] == 'Could')} Could. The eleven artificial "
+        "intelligence guardrails, GR-AI-01 to GR-AI-11, are in `defra-ai-guardrails.md`. "
+        "Each guardrail is copied whole, with the metadata Defra keeps for it: the phases it "
+        "applies in, the roles who lead it, the evidence it expects in each phase, whether a "
+        "tool can check it, and the Service Standard, Technology Code of Practice and Secure "
+        f"by Design points it supports. Defra marks these guardrails `{', '.join(statuses)}`.",
+        [src],
+    )]
+    index = gdir / "index.md"
+    _, ibody = split_front_matter(index.read_text(encoding="utf-8"))
+    isec = dict(sections(ibody, "##"))
+    irel = index.relative_to(docs)
+    parts.append(f"## What guardrails are\n\n- **Page**: <{ARCH_SITE}/guardrails/>\n\n{page_intro(ibody, irel)}")
+    for name, anchor in (("Why guardrails", "why-guardrails"),
+                         ("How to read a guardrail", "how-to-read-a-guardrail"),
+                         ("What the guardrails apply to", "what-the-guardrails-apply-to"),
+                         ("Self-assure in 10 minutes", "self-assure-in-10-minutes"),
+                         ("How guardrails change", "how-guardrails-change")):
+        text = isec.get(name, "")
+        # Only the levels table carries HTML (a link to guardrails.json); the
+        # HTML pass would drop the blank line an admonition needs elsewhere.
+        text = mkdocs_to_markdown(html_to_markdown(text, ARCH_SITE) if "<a " in text else text, irel)
+        parts.append(f"## {name}\n\n- **Page**: <{ARCH_SITE}/guardrails/#{anchor}>\n\n"
+                     f"{text.strip()}\n")
+    check = docs / "deliver" / "guardrail-check.md"
+    _, cbody = split_front_matter(check.read_text(encoding="utf-8"))
+    what = dict(sections(cbody, "##")).get("What it checks", "")
+    parts.append(f"## Guardrails a tool can check\n\n- **Page**: <{ARCH_SITE}/deliver/guardrail-check/>\n\n"
+                 + mkdocs_to_markdown(what, check.relative_to(docs)).strip() + "\n")
+    parts.append("## Index\n\n| ID | Guardrail | Level | Area | Phases | Lead roles |\n|---|---|---|---|---|---|")
+    for stem, page, meta, body, rails, _ in areas:
+        for r in rails:
+            parts.append(f"| {r['id']} | {r['title']} | {r['level']} | {page_title(body)} | "
+                         f"{', '.join(r['meta'].get('phases', []))} | {', '.join(r['meta'].get('lead_roles', []))} |")
+    parts.append("")
+    for stem, page, meta, body, rails, extra in areas:
+        rel = page.relative_to(docs)
+        principles = ", ".join(meta.get("principles") or []) or "none listed"
+        parts.append(f"## {page_title(body)}\n\n- **Page**: <{mkdocs_url(rel, '')}>\n"
+                     f"- **Applicability**: {meta.get('applicability', '')}\n"
+                     f"- **Principles it applies**: {principles}\n\n{page_intro(body, rel)}")
+        for h, t in extra:
+            parts.append(f"### {h}\n\n{demote(mkdocs_to_markdown(t, rel), 1).strip()}\n")
+        for r in rails:
+            parts.append(render_guardrail(r, level=3))
+    return tidy("\n".join(parts) + footer())
+
+
+def governance_page(docs: Path, rel: str, title: str) -> str:
+    """One governance page, under a level 2 heading, with its link and status."""
+    page = docs / rel
+    meta, body = split_front_matter(page.read_text(encoding="utf-8"))
+    body = re.sub(r"(?m)^# .+\n", "", body, count=1)
+    body = mkdocs_to_markdown(html_to_markdown(body, ARCH_SITE), page.relative_to(docs))
+    status = f"\n- **Status**: {meta['status']}" if meta.get("status") else ""
+    return (f"## {title}\n\n- **Page**: <{mkdocs_url(page.relative_to(docs), '')}>{status}\n\n"
+            f"{demote(body, 1).strip()}\n")
+
+
+def build_governance(arch: Path, src: tuple) -> str:
+    docs = arch / "docs"
+    parts = [header(
+        "Defra Architecture Governance",
+        "How a design decision reaches the right place in Defra: the five-question route, "
+        "the exception process and its register, the Technical Design Authority, solution "
+        "design authorities and the Technology Governance Board, and architecture decision "
+        "records. Then Defra's exception request and TDA submission templates, copied word "
+        "for word, and the business and technology capability maps a TDA submission names. "
+        "Defra marks most of these pages `draft`.",
+        [src],
+    )]
+    for rel, title in (
+        ("governance/triage.md", "Which route do I take?"),
+        ("governance/exceptions.md", "Exceptions to guardrails"),
+        ("security/managing-exceptions.md", "Security exceptions"),
+        ("governance/exception-register.md", "Exception register"),
+        ("governance/tda.md", "Technical Design Authority (TDA)"),
+        ("governance/solution-design-authorities.md", "Solution design authorities (SDAs)"),
+        ("governance/tgb.md", "Technology Governance Board (TGB)"),
+        ("governance/architecture-decision-records.md", "Architecture decision records"),
+        ("governance/templates/exception-request.md", "Exception request template"),
+        ("governance/templates/tda-submission.md", "TDA submission template"),
+    ):
+        parts.append(governance_page(docs, rel, title))
+    caps = yaml.safe_load((arch / "capabilities" / "business-capabilities.yaml").read_text(encoding="utf-8"))
+    bpage = Path("handrail/business-capabilities.md")
+    _, bbody = split_front_matter((docs / bpage).read_text(encoding="utf-8"))
+    parts.append(f"## Business capabilities\n\n- **Page**: <{mkdocs_url(bpage, '')}>\n"
+                 f"- **Data**: <{ARCH_REPO}/blob/main/capabilities/business-capabilities.yaml>\n\n"
+                 f"{page_intro(bbody, bpage)}\nLevel 1 capabilities are agreed; level 2 capabilities "
+                 "are a draft.\n\n| ID | Capability | Type | Level 2 (draft) |\n|---|---|---|---|")
+    for c in caps.get("capabilities") or []:
+        parts.append(f"| {c['id']} | {c['name']} | {c.get('type', '')} | {'; '.join(c.get('level2') or [])} |")
+    for c in caps.get("capabilities") or []:
+        outcomes = "; ".join(c.get("outcomes") or [])
+        parts.append(f"\n### {c['id']} {c['name']}\n\n{' '.join(str(c.get('description', '')).split())}"
+                     + (f"\n\n**Outcomes**: {outcomes}" if outcomes else "") + "\n")
+    tech = yaml.safe_load((arch / "capabilities" / "technology-capabilities.yaml").read_text(encoding="utf-8"))
+    tpage = Path("handrail/technology-capabilities.md")
+    _, tbody = split_front_matter((docs / tpage).read_text(encoding="utf-8"))
+    parts.append(f"## Technology capabilities\n\n- **Page**: <{mkdocs_url(tpage, '')}>\n"
+                 f"- **Data**: <{ARCH_REPO}/blob/main/capabilities/technology-capabilities.yaml>\n\n"
+                 f"{page_intro(tbody, tpage)}\n| Level 1 | Level 2 |\n|---|---|")
+    for d in tech.get("domains") or []:
+        parts.append(f"| {d['name']} | {'; '.join(l2['name'] for l2 in d.get('level2') or [])} |")
+    parts.append("\nThe full technology capability catalogue, with definitions, ownership and "
+                 "lifecycle status, is on Defra's SharePoint and open to Defra staff only.\n")
+    return tidy("\n".join(parts) + footer())
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--toolkit", type=Path, required=True, help="clone of DEFRA/service-manual-ui")
@@ -826,6 +977,8 @@ def main() -> int:
         "defra-ai-triage-and-patterns.md": build_triage(args.toolkit, toolkit),
         "defra-ai-guardrails.md": build_guardrails(args.architecture, arch),
         "defra-architecture-principles.md": build_principles(args.architecture, arch),
+        "defra-architecture-guardrails.md": build_all_guardrails(args.architecture, arch),
+        "defra-architecture-governance.md": build_governance(args.architecture, arch),
     }
     for name, text in files.items():
         (out / name).write_text(text, encoding="utf-8")

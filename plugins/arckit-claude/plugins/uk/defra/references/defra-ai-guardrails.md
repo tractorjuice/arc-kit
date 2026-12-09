@@ -54,6 +54,7 @@ AI agents do more than answer questions: they plan steps and take actions throug
 | Phases | discovery, alpha |
 | Lead roles | product-manager, service-designer |
 | Evidence | ADR recording the AI options considered and why they were or were not used |
+| Automated check | manual |
 | Service Standard points | 11 |
 | Since version | 0.1.0 |
 | Last reviewed | 2026-10-01 |
@@ -73,6 +74,7 @@ AI agents do more than answer questions: they plan steps and take actions throug
 | Phases | discovery, alpha, beta, live |
 | Lead roles | technical-architect, security-architect |
 | Evidence | List of the AI services the service uses and the Defra tenancy or enterprise agreement each runs under |
+| Automated check | manual |
 | Service Standard points | 9 |
 | Technology Code of Practice points | 6, 7 |
 | Secure by Design principles | 2 |
@@ -101,6 +103,7 @@ AI agents do more than answer questions: they plan steps and take actions throug
 | Phases | alpha, beta, live |
 | Lead roles | service-designer, user-researcher |
 | Evidence | Design of the human oversight and challenge route, tested with users |
+| Automated check | manual |
 | Since version | 0.1.0 |
 | Last reviewed | 2026-10-01 |
 
@@ -125,6 +128,7 @@ AI agents do more than answer questions: they plan steps and take actions throug
 | Phases | beta, live |
 | Lead roles | content-designer, interaction-designer |
 | Evidence | Link to the published Algorithmic Transparency Recording Standard record and the AI notice shown to users |
+| Automated check | manual |
 | Since version | 0.1.0 |
 | Last reviewed | 2026-10-01 |
 
@@ -152,6 +156,7 @@ AI agents do more than answer questions: they plan steps and take actions throug
 | Phases | alpha, beta, live |
 | Lead roles | data-architect, security-architect |
 | Evidence | Model evaluation results for accuracy, bias and safety, live monitoring, and a threat model that covers AI-specific threats |
+| Automated check | manual |
 | Service Standard points | 9 |
 | Secure by Design principles | 3, 9 |
 | Since version | 0.1.0 |
@@ -178,6 +183,7 @@ AI agents do more than answer questions: they plan steps and take actions throug
 | Phases | discovery, alpha |
 | Lead roles | technical-architect |
 | Evidence | Technical Design Authority review outcome recorded in the ADR |
+| Automated check | manual |
 | Since version | 0.1.0 |
 | Last reviewed | 2026-10-01 |
 
@@ -214,6 +220,7 @@ This guardrail is a **draft** proposal. Comment on it by [opening an issue](http
 | Phases | alpha, beta, live |
 | Lead roles | delivery-manager, developer |
 | Evidence | Supplier's agreed list of AI coding assistants and how each runs within Defra-approved terms, the review process for generated code, and disclosure in pull requests or delivery reports |
+| Automated check | manual |
 | Secure by Design principles | 2, 10 |
 | Since version | 0.2.0 |
 | Last reviewed | 2026-10-01 |
@@ -237,6 +244,7 @@ This guardrail is a **draft** proposal. Comment on it by [opening an issue](http
 | Phases | alpha, beta, live |
 | Lead roles | technical-architect, security-architect |
 | Evidence | List of each agent's tools and permissions, granted to the agent's own identity and reviewed |
+| Automated check | manual |
 | Secure by Design principles | 7 |
 | Since version | 0.2.0 |
 | Last reviewed | 2026-10-01 |
@@ -268,6 +276,7 @@ This guardrail is a **draft** proposal. Comment on it by [opening an issue](http
 | Phases | alpha, beta, live |
 | Lead roles | service-designer, technical-architect |
 | Evidence | Design showing which agent actions need human approval, and tests proving they cannot happen without it |
+| Automated check | manual |
 | Secure by Design principles | 4 |
 | Since version | 0.2.0 |
 | Last reviewed | 2026-10-01 |
@@ -299,6 +308,7 @@ This guardrail is a **draft** proposal. Comment on it by [opening an issue](http
 | Phases | beta, live |
 | Lead roles | developer, security-architect |
 | Evidence | Audit records of agent inputs, tool calls, approvals and outcomes, sent to security monitoring |
+| Automated check | manual |
 | Secure by Design principles | 5 |
 | Since version | 0.2.0 |
 | Last reviewed | 2026-10-01 |
@@ -329,6 +339,7 @@ This guardrail is a **draft** proposal. Comment on it by [opening an issue](http
 | Phases | alpha, beta, live |
 | Lead roles | security-architect, developer |
 | Evidence | Threat model covering prompt injection through every input the agent reads, with tested mitigations |
+| Automated check | manual |
 | Secure by Design principles | 3, 8 |
 | Since version | 0.2.0 |
 | Last reviewed | 2026-10-01 |

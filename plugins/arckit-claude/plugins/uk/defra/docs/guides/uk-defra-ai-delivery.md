@@ -1,6 +1,6 @@
 # Defra AI Delivery Assessment Guide
 
-> **Command**: `/arckit-uk-defra:uk-defra-ai-delivery` | **Overlay**: [UK Defra AI Overlay](uk-defra-overlay.md) | **Origin**: Community-contributed, experimental
+> **Command**: `/arckit-uk-defra:uk-defra-ai-delivery` | **Overlay**: [UK Defra Overlay](uk-defra-overlay.md) | **Origin**: Community-contributed, experimental
 
 ## Purpose
 

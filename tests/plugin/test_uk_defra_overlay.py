@@ -1,4 +1,4 @@
-"""The UK Defra AI overlay quotes Defra's text exactly.
+"""The UK Defra overlay quotes Defra's text exactly.
 
 Its five reference files are built from Defra's two public repositories by
 scripts/uk-defra/build-references.py, which needs clones to run, so CI cannot
@@ -28,8 +28,10 @@ RADAR = REFS / "defra-ai-tools-radar.md"
 TRIAGE = REFS / "defra-ai-triage-and-patterns.md"
 GUARDRAILS = REFS / "defra-ai-guardrails.md"
 PRINCIPLES = REFS / "defra-architecture-principles.md"
+ALL_GUARDRAILS = REFS / "defra-architecture-guardrails.md"
+GOVERNANCE = REFS / "defra-architecture-governance.md"
 RULES = REFS / "defra-assessment-rules.md"
-BUILT = (GUIDANCE, RADAR, TRIAGE, GUARDRAILS, PRINCIPLES)
+BUILT = (GUIDANCE, RADAR, TRIAGE, GUARDRAILS, PRINCIPLES, ALL_GUARDRAILS, GOVERNANCE)
 TEMPLATES = OVERLAY / "templates"
 COMMANDS = OVERLAY / "commands"
 
@@ -298,6 +300,10 @@ def test_commands_are_labelled_community_and_declare_their_doc_type():
         "uk-defra-ai-delivery.md": "DEFAIDEL",
         "uk-defra-ai-guardrails.md": "DEFAIGR",
         "uk-defra-principles.md": "PRIN",
+        "uk-defra-ai-agents.md": "DEFAIAG",
+        "uk-defra-guardrails.md": "DEFGR",
+        "uk-defra-exception.md": "DEFEXC",
+        "uk-defra-tda.md": "DEFTDA",
     }
     found = {p.name: frontmatter(p) for p in sorted(COMMANDS.glob("*.md"))}
     assert set(found) == set(expected)
@@ -309,7 +315,7 @@ def test_commands_are_labelled_community_and_declare_their_doc_type():
 
 def test_new_doc_types_are_registered_in_core():
     core = read(ROOT / "plugins" / "arckit-claude" / "config" / "doc-types.mjs")
-    for code in ("DEFAITRI", "DEFAIDEL", "DEFAIGR"):
+    for code in ("DEFAITRI", "DEFAIDEL", "DEFAIGR", "DEFAIAG", "DEFGR", "DEFEXC", "DEFTDA"):
         assert re.search(rf"^  '{code}':\s+\{{ name: 'Defra [^']+',\s+category: '\w+',\s+regime: 'UK' \}},$", core, re.M), code
 
 
@@ -484,9 +490,10 @@ def test_a_guardrail_whose_phases_have_passed_is_never_not_applicable():
     # The quality checklist runs last, so it must not undo the rule.
     checklist = read(ROOT / "plugins" / "arckit-claude" / "references" / "quality-checklist.md")
     assert "whose phases exclude it is Not applicable" not in checklist
-    command = read(COMMANDS / "uk-defra-ai-guardrails.md")
-    assert "One whose phases have all passed is assessed against the evidence for the last phase it applied in" in command
-    assert "do not include the current one is Not applicable" not in command
+    for name in ("uk-defra-ai-guardrails.md", "uk-defra-guardrails.md"):
+        command = read(COMMANDS / name)
+        assert "One whose phases have all passed is assessed against the evidence for the last phase it applied in" in command, name
+        assert "do not include the current one is Not applicable" not in command, name
 
 
 def test_rule_out_options_name_the_whole_characteristic():
@@ -539,3 +546,288 @@ def test_design_review_rule_covers_old_locations_versions_and_vendors():
         text = read(path)
         if "-HLDR-*" in text:
             assert "section 5 of the rules file" in text.split("-HLDR-*", 1)[1].split("\n", 1)[0], path.name
+
+
+# ---------------------------------------------------------------------------
+# All the architecture guardrails, and the governance that routes their gaps
+# ---------------------------------------------------------------------------
+
+
+def architecture_guardrails() -> dict[str, tuple[str, str, str]]:
+    """Each non-AI guardrail's ID, with its title, level and area, from its own section."""
+    out: dict[str, tuple[str, str, str]] = {}
+    text = read(ALL_GUARDRAILS)
+    area = None
+    for line in text.splitlines():
+        if line.startswith("## "):
+            area = line[3:]
+        m = re.match(r"^### (GR-[A-Z]+-\d{2}) (.+)$", line)
+        if m:
+            body = text.split(f"\n{line}\n", 1)[1].split("\n### ", 1)[0]
+            level = re.search(r"^\| Level \| (Must|Should|Could) \|$", body, re.M)
+            assert level, f"{m.group(1)}: no level row"
+            out[m.group(1)] = (m.group(2), level.group(1), area)
+    return out
+
+
+def strip_links(text: str) -> str:
+    """Link text and emphasis only: the templates quote Defra's words, not its markup."""
+    return re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text).replace("**", "")
+
+
+def fenced_template(heading: str) -> str:
+    """One of Defra's templates, as the governance reference copies it inside a fence."""
+    body = read(GOVERNANCE).split(f"\n## {heading}\n", 1)[1]
+    return body.split("```markdown\n", 1)[1].split("\n```", 1)[0]
+
+
+def table_fields(text: str) -> list[str]:
+    """The first column of a two-column header table that has an empty header row."""
+    block = text.split("| | |\n| --- | --- |\n", 1)[1]
+    return [row.split(" | ", 1)[0].lstrip("| ") for row in block.split("\n\n", 1)[0].splitlines()]
+
+
+def test_architecture_guardrails_file_holds_what_its_header_says():
+    found = architecture_guardrails()
+    header = read(ALL_GUARDRAILS).split("\n## ", 1)[0]
+    m = re.search(r"^(\d+) guardrails in (\d+) areas: (\d+) Must, (\d+) Should and (\d+) Could\.", header, re.M)
+    assert m, "header does not state the counts"
+    total, areas, must, should, could = map(int, m.groups())
+    levels = [level for _, level, _ in found.values()]
+    assert len(found) == total
+    assert len({area for _, _, area in found.values()}) == areas
+    assert (levels.count("Must"), levels.count("Should"), levels.count("Could")) == (must, should, could)
+    assert not any(gid.startswith("GR-AI-") for gid in found), "the AI guardrails belong in defra-ai-guardrails.md"
+
+
+def test_architecture_guardrails_index_matches_the_sections():
+    rows = re.findall(r"^\| (GR-[A-Z]+-\d{2}) \| (.+?) \| (Must|Should|Could) \| (.+?) \|", read(ALL_GUARDRAILS), re.M)
+    assert {gid: (title, level, area) for gid, title, level, area in rows} == architecture_guardrails()
+
+
+def test_guardrails_reference_quotes_what_the_commands_quote():
+    """The commands and the template quote the index page's opening and its note on repeated exceptions."""
+    text = read(ALL_GUARDRAILS)
+    assert "Guardrails are opinionated, good-practice defaults for designing, building and running services in Defra." in text
+    assert "Guardrails are **not** a gate." in text
+    assert "If several teams need the same exception, the guardrail is probably wrong." in text
+    for path in (COMMANDS / "uk-defra-exception.md", TEMPLATES / "uk-defra-exception-template.md", COMMANDS / "uk-defra-guardrails.md"):
+        assert '"If several teams need the same exception, the guardrail is probably wrong."' in read(path), path.name
+
+
+def area_counts() -> dict[str, tuple[int, int]]:
+    """(guardrails, Must) per area, the AI area included."""
+    counts: dict[str, list[int]] = {}
+    for _, level, area in architecture_guardrails().values():
+        c = counts.setdefault(area, [0, 0])
+        c[0] += 1
+        c[1] += level == "Must"
+    ai = guardrails()
+    counts["Artificial intelligence"] = [len(ai), sum(1 for _, level in ai.values() if level == "Must")]
+    return {area: tuple(c) for area, c in counts.items()}
+
+
+def test_guardrails_template_counts_each_area_exactly():
+    rows = re.findall(r"^\| ([A-Z][^|]+?) \| (\d+) \| (\d+) \| \[n\] \|", read(TEMPLATES / "uk-defra-guardrails-template.md"), re.M)
+    assert {area: (int(n), int(must)) for area, n, must in rows} == area_counts()
+
+
+def test_guardrails_guide_counts_each_area_exactly():
+    guide = read(ROOT / "docs" / "guides" / "uk-defra-guardrails.md")
+    rows = re.findall(r"^\| ([A-Z][^|]+?) \| (\d+) \| (\d+) \|$", guide, re.M)
+    assert {area: (int(n), int(must)) for area, n, must in rows} == area_counts()
+    total = sum(n for n, _ in area_counts().values())
+    assert f"There are {total} in {len(area_counts())} areas" in guide
+
+
+def test_guardrails_template_quotes_the_self_assurance_checklist_exactly():
+    section = read(ALL_GUARDRAILS).split("\n## Self-assure in 10 minutes\n", 1)[1].split("\n## ", 1)[0]
+    points = [strip_links(line[2:]) for line in section.splitlines() if line.startswith("- ") and not line.startswith("- **Page**")]
+    assert len(points) == 10
+    rows = re.findall(r"^\| (\d+) \| (.+?) \| \[Yes / No / Not yet: starts in \{phase\}\] \|", read(TEMPLATES / "uk-defra-guardrails-template.md"), re.M)
+    assert [text for _, text in rows] == points
+    assert [int(n) for n, _ in rows] == list(range(1, 11))
+
+
+def test_guardrails_template_quotes_the_tool_checks_exactly():
+    section = read(ALL_GUARDRAILS).split("\n## Guardrails a tool can check\n", 1)[1].split("\n## ", 1)[0]
+    checks = re.findall(r"^\| \[(GR-[A-Z]+-\d{2}) [^\]]+\]\([^)]+\) \| (.+?) \|$", section, re.M)
+    assert len(checks) == 7
+    template = read(TEMPLATES / "uk-defra-guardrails-template.md")
+    rows = re.findall(r"^\| (GR-[A-Z]+-\d{2}) \| (.+?) \| \[", template, re.M)
+    assert rows == checks
+    command = read(COMMANDS / "uk-defra-guardrails.md")
+    for gid, _ in checks:
+        assert gid in command, gid
+
+
+def test_agents_template_quotes_the_agentic_guardrails_exactly():
+    rows = re.findall(r"^\| (GR-AI-\d{2}) \| ([^|\[]+?) \| (Must|Should|Could) \| \[Status\] \|$",
+                      read(TEMPLATES / "uk-defra-ai-agents-template.md"), re.M)
+    ai = guardrails()
+    assert {gid: (title, level) for gid, title, level in rows} == {gid: ai[gid] for gid in ("GR-AI-08", "GR-AI-09", "GR-AI-10", "GR-AI-11")}
+
+
+def test_exception_template_follows_defras_template_exactly():
+    defra = fenced_template("Exception request template")
+    ours = read(TEMPLATES / "uk-defra-exception-template.md").split("\n## Exception request: ", 1)[1].split("\n---\n", 1)[0]
+    assert table_fields(ours) == table_fields(defra)
+    assert re.findall(r"^### (.+)$", ours, re.M) == re.findall(r"^## (.+)$", defra, re.M)
+    assert "| Risk | Likelihood | Impact | Mitigation | Owner |" in ours
+    for item in re.findall(r"^- (.+?):$", defra, re.M):
+        assert f"- {item}: " in ours, item
+
+
+def test_tda_template_follows_defras_template_exactly():
+    defra = fenced_template("TDA submission template")
+    ours = read(TEMPLATES / "uk-defra-tda-template.md").split("\n## TDA submission: ", 1)[1].split("\n---\n", 1)[0]
+    assert table_fields(ours) == table_fields(defra)
+    assert re.findall(r"^### (.+)$", ours, re.M) == re.findall(r"^## (.+)$", defra, re.M)
+    assert "| Guardrail | Met? | Notes |" in ours
+
+
+def test_before_you_send_it_quotes_defras_lists_exactly():
+    gov = read(GOVERNANCE)
+    for template, page, heading in (
+        ("uk-defra-exception-template.md", "Exceptions to guardrails", "What a good exception request includes"),
+        ("uk-defra-tda-template.md", "Technical Design Authority (TDA)", "What good looks like in a submission"),
+    ):
+        section = gov.split(f"\n## {page}\n", 1)[1].split("\n## ", 1)[0].split(f"\n### {heading}\n", 1)[1].split("\n### ", 1)[0]
+        points = [line[2:].strip() for line in section.splitlines() if line.startswith("- ")]
+        ours = read(TEMPLATES / template).split("\n## Before you send it\n", 1)[1].split("\n## ", 1)[0]
+        rows = re.findall(r"^\| (.+?) \| \[", ours, re.M)
+        assert [strip_links(r) for r in rows] == [strip_links(p) for p in points], template
+
+
+def test_governance_citations_exist():
+    """A "Page: Heading" citation of a governance page names a heading the reference holds."""
+    gov = read(GOVERNANCE)
+    pages = {}
+    page = None
+    for line in gov.splitlines():
+        if line.startswith("## "):
+            page = line[3:]
+            pages.setdefault(page, [])
+        elif line.startswith("### ") and page:
+            pages[page].append(line[4:])
+    cited = 0
+    for path in sorted(COMMANDS.glob("*.md")):
+        for name, heading in re.findall(r'"([^":\n]+): ([^"\n]+)"', read(path)):
+            if name in pages:
+                assert heading in pages[name], (path.name, name, heading)
+                cited += 1
+    assert cited >= 5
+
+
+def test_exception_and_tda_never_fill_in_a_decision():
+    rules = read(RULES)
+    assert "## 11. Requests the team sends to Defra's governance" in rules
+    for name in ("uk-defra-exception", "uk-defra-tda"):
+        command = read(COMMANDS / f"{name}.md")
+        template = read(TEMPLATES / f"{name}-template.md")
+        assert "section 11 of the rules file" in command.lower(), name
+        assert "ArcKit sends nothing" in command or "ArcKit has not sent it" in template, name
+        outcome = re.search(r"^\| Outcome \| (.+) \|$", template, re.M)
+        assert outcome and outcome.group(1).startswith("[PENDING"), name
+    exc = read(TEMPLATES / "uk-defra-exception-template.md")
+    assert re.search(r"^\| Exception register ID \| \[PENDING", exc, re.M)
+    assert "Until [YYYY-MM-DD] (maximum 12 months)" in exc
+
+
+def test_exception_routes_only_a_must_guardrail_to_a_request():
+    command = read(COMMANDS / "uk-defra-exception.md")
+    route = command.split("### 3. Check the route", 1)[1].split("### 4.", 1)[0]
+    assert "| Must | The Technical Design Authority: an exception request and an ADR | Drafts the request |" in route
+    assert re.search(r"^\| Should \| .+ \| Writes no request", route, re.M)
+    assert re.search(r"^\| Could \| No process needed \| Writes no request", route, re.M)
+    gov = read(GOVERNANCE).split("\n## Exceptions to guardrails\n", 1)[1].split("\n## ", 1)[0]
+    assert "No process needed" in gov
+
+
+def test_exceptions_are_numbered_in_their_own_folder():
+    core = read(ROOT / "plugins" / "arckit-claude" / "config" / "doc-types.mjs")
+    multi = core.split("export const MULTI_INSTANCE_TYPES", 1)[1].split("]);", 1)[0]
+    assert "'DEFEXC'" in multi
+    assert subdir_map()["DEFEXC"] == "exceptions"
+    command = read(COMMANDS / "uk-defra-exception.md")
+    assert "--next-num projects/{NNN}-<slug>/exceptions" in command
+    assert "exceptions/ARC-{NNN}-DEFEXC-{NUM}-v{VERSION}.md" in command
+
+
+def test_tda_asks_defras_five_route_questions_exactly():
+    triage = read(GOVERNANCE).split("\n## Which route do I take?\n", 1)[1].split("\n## ", 1)[0]
+    questions = re.findall(r"^#### \d\. (.+)$", triage, re.M)
+    assert len(questions) == 5
+    step = read(COMMANDS / "uk-defra-tda.md").split("### 3. Check the route", 1)[1].split("### 4.", 1)[0]
+    asked = [q.split(" (")[0].replace("**", "") for q in re.findall(r"^\d\. (.+)$", step, re.M)]
+    assert asked == questions
+
+
+def test_builder_writes_a_governance_page_with_its_link_and_status(tmp_path):
+    b = builder()
+    docs = tmp_path / "docs"
+    (docs / "governance").mkdir(parents=True)
+    (docs / "governance" / "tda.md").write_text(
+        "---\nstatus: draft\n---\n# TDA\n\nThe TDA decides.\n\n## When to come\n\nEarly.\n", encoding="utf-8")
+    out = b.governance_page(docs, "governance/tda.md", "Technical Design Authority (TDA)")
+    assert out.startswith("## Technical Design Authority (TDA)\n\n- **Page**: <https://defra.github.io/architecture/governance/tda/>\n- **Status**: draft\n")
+    assert "\n### When to come\n" in out
+    assert "# TDA\n" not in out
+
+
+def test_builder_demotes_a_guardrail_under_its_area():
+    b = builder()
+    r = {"id": "GR-HOST-01", "title": "Use the platform", "level": "Must", "text": "**Must** use it.\n\n## Why\n\nCost.",
+         "meta": {"phases": ["alpha"], "automated_check": "none"}, "page": Path("guardrails/hosting-and-platforms.md")}
+    out = b.render_guardrail(r, level=3)
+    assert out.startswith("### GR-HOST-01 Use the platform\n")
+    assert "\n### Why\n" in out
+    assert "| Automated check | none |" in out
+    assert "<https://defra.github.io/architecture/guardrails/hosting-and-platforms/#gr-host-01>" in out
+
+
+def test_self_assurance_does_not_count_guardrails_that_start_later():
+    """Defra asks for the checklist at the end of discovery, before most guardrails start."""
+    command = read(COMMANDS / "uk-defra-guardrails.md")
+    assert "a box whose guardrails all start later is \"Not yet: starts in {phase}\", not a gap" in command
+    template = read(TEMPLATES / "uk-defra-guardrails-template.md")
+    assert template.count("| [Yes / No / Not yet: starts in {phase}] |") == 10
+    assert "**Reading**: [Every box ticked or not yet due: inside the guardrails," in template
+
+
+def test_exception_picks_every_must_the_guardrails_command_routes_to_it():
+    command = read(COMMANDS / "uk-defra-exception.md")
+    step = command.split("### 2. Settle the guardrail", 1)[1].split("\n### ", 1)[0]
+    assert "Must guardrails assessed Not met or Partly met" in step
+    assert "recorded only as Not evidenced may already be met" in step
+
+
+def test_exception_checks_the_live_guardrails_before_settling_one():
+    command = read(COMMANDS / "uk-defra-exception.md")
+    step = command.split("### 2. Settle the guardrail", 1)[1].split("\n### ", 1)[0]
+    assert step.index("First follow section 3 of the rules file") < step.index("Take the guardrail ID")
+    for path in ("`docs/guardrails`", "`docs/governance`", "`docs/security/managing-exceptions.md`"):
+        assert path in step, path
+    assert "### Source currency" in read(TEMPLATES / "uk-defra-exception-template.md")
+
+
+def test_currency_checks_cover_every_page_the_references_copy():
+    """A page the builder copies but no check watches goes stale without anyone being told."""
+    rules = read(RULES)
+    builder = read(ROOT / "scripts" / "uk-defra" / "build-references.py")
+    governance = builder.split("def build_governance", 1)[1].split("\ndef ", 1)[0]
+    pages = re.findall(r'\("([a-z/-]+\.md)", "', governance)
+    assert len(pages) >= 10
+    pages += ["deliver/guardrail-check.md", "handrail/business-capabilities.md"]
+    watched = re.findall(r"commits\?path=(docs/[^&]+)&", rules)
+    for page in pages:
+        assert any(f"docs/{page}".startswith(w) for w in watched), page
+
+
+def test_sda_view_uses_defras_three_values():
+    rules = read(RULES)
+    assert "Supports, Does not support or Not consulted" in rules
+    assert "an SDA view the user did not give. Each stays `[PENDING" not in rules
+    checklist = read(ROOT / "plugins" / "arckit-claude" / "references" / "quality-checklist.md")
+    assert "otherwise Defra's own \"Not consulted\"" in checklist
+    assert "| SDA view | Supports / Does not support / Not consulted |" in read(GOVERNANCE)

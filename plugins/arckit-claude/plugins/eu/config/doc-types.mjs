@@ -315,14 +315,18 @@ export const DOC_TYPES = {
   'HOAPI':     { name: 'Home Office API Standards Review',                category: 'Compliance', regime: 'UK' },
   'HOREL':     { name: 'Home Office Service Reliability Assessment',      category: 'Operations', regime: 'UK' },
   'HOTEST':    { name: 'Home Office Test Strategy',                       category: 'Operations', regime: 'UK' },
-  // UK Defra AI Overlay (arckit-uk-defra) — community-contributed, EXPERIMENTAL.
+  // UK Defra Overlay (arckit-uk-defra) — community-contributed, EXPERIMENTAL.
   // Built from Defra's public AI digital toolkit and architecture guardrails (Open Government
   // Licence v3.0); not an official Defra product. /arckit-uk-defra:uk-defra-principles writes the
   // core PRIN type, so it has no code of its own. No severity: a UK project outside Defra must
-  // not be scored down for lacking these.
+  // not be scored down for lacking these. DEFEXC is numbered, one per guardrail, in exceptions/.
   'DEFAITRI':  { name: 'Defra AI Triage',                                 category: 'Discovery',  regime: 'UK' },
   'DEFAIDEL':  { name: 'Defra AI Delivery Assessment',                    category: 'Compliance', regime: 'UK' },
   'DEFAIGR':   { name: 'Defra AI Guardrails Assessment',                  category: 'Compliance', regime: 'UK' },
+  'DEFAIAG':   { name: 'Defra AI Agent Design Assessment',                category: 'Compliance', regime: 'UK' },
+  'DEFGR':     { name: 'Defra Architecture Guardrails Assessment',        category: 'Compliance', regime: 'UK' },
+  'DEFEXC':    { name: 'Defra Guardrail Exception Request',               category: 'Governance', regime: 'UK' },
+  'DEFTDA':    { name: 'Defra TDA Submission',                            category: 'Governance', regime: 'UK' },
   'MMOD':      { name: 'Maturity Model Assessment',       category: 'Governance', severity: 'HIGH' },
 };
 
@@ -431,6 +435,9 @@ export const MULTI_INSTANCE_TYPES = new Set([
   // in agent-security/). As a single-instance type a project could hold only
   // one, and the hook denied ARC-001-AASE-002 as an unknown code (#1198).
   'AASE',
+  // arckit-uk-defra: /arckit-uk-defra:uk-defra-exception drafts one exception
+  // request per guardrail (ARC-001-DEFEXC-001-v1.0.md in exceptions/).
+  'DEFEXC',
 ]);
 
 // Type code -> required subdirectory
@@ -461,6 +468,7 @@ export const SUBDIR_MAP = {
   'FWRK': 'framework',
   'ACHG': 'changes',
   'AASE': 'agent-security',
+  'DEFEXC': 'exceptions',
   // /arckit:gcloud-search writes procurement/ARC-001-GCLD-v1.0.md, and
   // /arckit:evaluate and /arckit:gcloud-clarify look for it there. Unmapped,
   // the context hook and the manifest never scanned procurement/.

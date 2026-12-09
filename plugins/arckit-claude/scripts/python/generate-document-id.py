@@ -37,6 +37,7 @@ MULTI_INSTANCE_TYPES = {
     "CDAU",
     "ACHG",
     "AASE",
+    "DEFEXC",
 }
 
 

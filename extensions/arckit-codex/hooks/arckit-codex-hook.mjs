@@ -175,6 +175,7 @@ const SUBDIR_TO_MANIFEST_KEY = {
   changes: "changes",
   procurement: "procurement",
   "agent-security": "agentSecurity",
+  exceptions: "exceptions",
 };
 
 const ESSENTIAL_DOC_TYPES = ["REQ", "PRIN", "STKE", "RISK", "ADR", "TRAC"];

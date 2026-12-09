@@ -245,10 +245,14 @@ DOC_TYPES = {
     "HOAPI":     {"name": "Home Office API Standards Review", "category": "Compliance"},
     "HOREL":     {"name": "Home Office Service Reliability Assessment", "category": "Operations"},
     "HOTEST":    {"name": "Home Office Test Strategy", "category": "Operations"},
-    # UK Defra AI Overlay (experimental)
+    # UK Defra Overlay (experimental)
     "DEFAITRI":  {"name": "Defra AI Triage", "category": "Discovery"},
     "DEFAIDEL":  {"name": "Defra AI Delivery Assessment", "category": "Compliance"},
     "DEFAIGR":   {"name": "Defra AI Guardrails Assessment", "category": "Compliance"},
+    "DEFAIAG":   {"name": "Defra AI Agent Design Assessment", "category": "Compliance"},
+    "DEFGR":     {"name": "Defra Architecture Guardrails Assessment", "category": "Compliance"},
+    "DEFEXC":    {"name": "Defra Guardrail Exception Request", "category": "Governance"},
+    "DEFTDA":    {"name": "Defra TDA Submission", "category": "Governance"},
     "MMOD":       {"name": "Maturity Model Assessment",                                     "category": "Governance"},
 }
 
@@ -259,7 +263,7 @@ KNOWN_TYPES = set(DOC_TYPES.keys())
 MULTI_INSTANCE_TYPES = {
     "ADR", "DIAG", "DFD", "WARD", "DMC", "RSCH", "AWRS", "AZRS",
     "GCRS", "DSCT", "TNDR", "CMPT", "WGAM", "WCLM", "WVCH", "GOVR",
-    "GCSR", "GLND", "GRNT", "CDAU", "ACHG", "AASE",
+    "GCSR", "GLND", "GRNT", "CDAU", "ACHG", "AASE", "DEFEXC",
 }
 
 # Type code -> required subdirectory
@@ -288,6 +292,7 @@ SUBDIR_MAP = {
     "FWRK":  "framework",
     "ACHG":  "changes",
     "AASE":  "agent-security",
+    "DEFEXC": "exceptions",
     "GCLD":  "procurement",
     "DOS":   "procurement",
     "GCLC":  "procurement",

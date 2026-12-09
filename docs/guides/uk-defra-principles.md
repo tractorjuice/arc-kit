@@ -1,6 +1,6 @@
 # Defra Architecture Principles Guide
 
-> **Command**: `/arckit:uk-defra-principles` | **Overlay**: [UK Defra AI Overlay](uk-defra-overlay.md) | **Origin**: Community-contributed, experimental
+> **Command**: `/arckit:uk-defra-principles` | **Overlay**: [UK Defra Overlay](uk-defra-overlay.md) | **Origin**: Community-contributed, experimental
 
 ## Purpose
 
