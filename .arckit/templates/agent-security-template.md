@@ -4,7 +4,11 @@ docType: AASE
 templateVersion: "1.0"
 ---
 
-# Agent Security Architecture
+# Agent Security Architecture: [SCOPE]
+
+**Scope**: [SCOPE]
+
+> One Agent Security Architecture per scope: an agent, a toolset, an AI coding tool (such as GitHub Copilot, Claude Code or OpenAI Codex), a multi-agent system or the whole programme. Documents are numbered in `agent-security/` (`ARC-{P}-AASE-001`, `-002`, ...).
 
 ## Document Control
 

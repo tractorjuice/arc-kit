@@ -141,25 +141,25 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-integration.html</loc>
-        <lastmod>2026-10-27</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-inventory.html</loc>
-        <lastmod>2026-10-18</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-maturity.html</loc>
-        <lastmod>2026-10-28</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-security.html</loc>
-        <lastmod>2026-10-27</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -855,7 +855,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/hooks.html</loc>
-        <lastmod>2026-12-08</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -1389,7 +1389,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/template-builder.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>

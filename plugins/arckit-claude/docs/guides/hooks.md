@@ -92,7 +92,7 @@ These fire before Claude writes or edits a file. They can block the operation.
 Validates that files written to `projects/` follow the ARC naming convention (`ARC-{PID}-{TYPE}-v{VERSION}.md`). Checks:
 
 - Project ID matches the directory number
-- Document type is a known type code
+- Document type is a known type code: one of ArcKit's, or one the repository lists in `.arckit/doc-types.json` for a template made with `/arckit:template-builder`
 - Version format is valid
 - Multi-instance types (ADR, DIAG, etc.) have sequence numbers
 - File goes in the correct subdirectory (e.g., ADRs in `decisions/`)

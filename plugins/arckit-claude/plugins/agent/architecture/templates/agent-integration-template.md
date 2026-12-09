@@ -124,7 +124,7 @@ sequenceDiagram
 | AAGR | [Agent Architecture Specification] | `ARC-{P}-AAGR-v{VER}` |
 | AAGI | [Agent Inventory] | `ARC-{P}-AAGI-v{VER}` |
 | AAOV | [Agent Governance Framework] | `ARC-{P}-AAOV-v{VER}` |
-| AASE | [Agent Security Architecture] | `ARC-{P}-AASE-v{VER}` |
+| AASE | [Agent Security Architecture] | `ARC-{P}-AASE-{NNN}-v{VER}` (one per scope) |
 
 ---
 

@@ -174,6 +174,7 @@ const SUBDIR_TO_MANIFEST_KEY = {
   framework: "framework",
   changes: "changes",
   procurement: "procurement",
+  "agent-security": "agentSecurity",
 };
 
 const ESSENTIAL_DOC_TYPES = ["REQ", "PRIN", "STKE", "RISK", "ADR", "TRAC"];

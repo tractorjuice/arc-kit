@@ -30,6 +30,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
     parse_hook_input, output_json, output_block,
     KNOWN_TYPES, MULTI_INSTANCE_TYPES, SUBDIR_MAP,
+    REPO_DOC_TYPES_PATH, load_repo_doc_types,
 )
 
 data = parse_hook_input()
@@ -108,10 +109,21 @@ else:
     doc_type = type_and_seq
 
 # --- Validate doc type code ---
-if doc_type not in KNOWN_TYPES:
+# A code the repository registers for a /arckit:template-builder template is
+# valid too (#1198); it is single-instance, so it takes the project-root branch.
+repo_root = os.path.dirname(projects_base) or data.get("cwd") or os.getcwd()
+repo_types = load_repo_doc_types(repo_root)
+if doc_type not in KNOWN_TYPES and doc_type not in repo_types:
     valid_list = " ".join(sorted(KNOWN_TYPES))
+    repo_list = ""
+    if repo_types:
+        repo_list = (
+            f" Registered in this repository's {REPO_DOC_TYPES_PATH}: "
+            + " ".join(sorted(repo_types)) + "."
+        )
     output_block(
-        f"ArcKit: Unknown document type code '{doc_type}'. Valid codes: {valid_list}"
+        f"ArcKit: Unknown document type code '{doc_type}'. Valid codes: {valid_list}.{repo_list}"
+        f" A code made by /arckit:template-builder has to be listed under \"types\" in {REPO_DOC_TYPES_PATH}."
     )
 
 # --- Normalize project ID (3-digit zero-padded) ---

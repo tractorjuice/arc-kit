@@ -13,7 +13,7 @@
 | Agent design (`ARC-<id>-AAGR-v1.0.md`) | Mandatory agent definitions and interface requirements |
 | Agent inventory (`ARC-<id>-AAGI-v1.0.md`) | Agent register, lifecycle, and deployment context |
 | Agent governance (`ARC-<id>-AAOV-v1.0.md`) | Oversight, approval, and audit requirements |
-| Agent security (`ARC-<id>-AASE-v1.0.md`) | Security controls and permitted communication patterns |
+| Agent security (`agent-security/ARC-<id>-AASE-<NNN>-v1.0.md`, one per scope) | Security controls and permitted communication patterns |
 | Global principles (`ARC-000-PRIN-v1.0.md`) | Integration standards and interoperability requirements |
 | ADM preliminary (`ARC-<id>-ADMP-v1.0.md`) | Integration architecture references and migration phases |
 

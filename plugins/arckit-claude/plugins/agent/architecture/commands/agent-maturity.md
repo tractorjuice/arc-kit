@@ -36,7 +36,7 @@ $ARGUMENTS
   - If missing: Note that enterprise maturity context is limited
 - **PRIN** (Architecture Principles, in 000-global) — Extract: AI/agent principles, governance principles, technology standards
 - **AAOV** (Agent Governance Framework) — Extract: oversight tiers, compliance status, audit program, governance maturity
-- **AASE** (Agent Security Architecture) — Extract: security controls, threat model, security maturity
+- **AASE** (Agent Security Architecture) — Extract: security controls, threat model, security maturity. There is one per scope (agent, toolset or AI coding tool) in `agent-security/`, plus any older one in the project root: read the latest version of each.
 - **AAIN** (Agent Integration Architecture) — Extract: integration patterns, API maturity, interoperability
 - **RISK** (Risk Register) — Extract: AI-specific risks, governance gaps, operational risks
 

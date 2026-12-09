@@ -248,7 +248,7 @@ KNOWN_TYPES = set(DOC_TYPES.keys())
 MULTI_INSTANCE_TYPES = {
     "ADR", "DIAG", "DFD", "WARD", "DMC", "RSCH", "AWRS", "AZRS",
     "GCRS", "DSCT", "TNDR", "CMPT", "WGAM", "WCLM", "WVCH", "GOVR",
-    "GCSR", "GLND", "GRNT", "CDAU", "ACHG",
+    "GCSR", "GLND", "GRNT", "CDAU", "ACHG", "AASE",
 }
 
 # Type code -> required subdirectory
@@ -276,10 +276,57 @@ SUBDIR_MAP = {
     "CDAU":  "audits",
     "FWRK":  "framework",
     "ACHG":  "changes",
+    "AASE":  "agent-security",
     "GCLD":  "procurement",
     "DOS":   "procurement",
     "GCLC":  "procurement",
 }
+
+# Codes a repository registers in .arckit/doc-types.json for its
+# /arckit:template-builder templates (#1198). Same rules as loadRepoDocTypes in
+# plugins/arckit-claude/hooks/hook-utils.mjs: a registered code can't redefine a
+# built-in one, is single-instance with no required subdirectory, and is 3 to 10
+# capitals or digits starting with a capital. Anything missing, too large or
+# malformed gives no extra codes and never an error.
+REPO_DOC_TYPES_PATH = os.path.join(".arckit", "doc-types.json")
+_REPO_DOC_TYPE_CODE = re.compile(r"[A-Z][A-Z0-9]{2,9}")
+_REPO_DOC_TYPES_MAX_BYTES = 64 * 1024
+_REPO_DOC_TYPES_MAX_ENTRIES = 200
+_REPO_DOC_TYPE_NAME_MAX = 80
+_REPO_DOC_TYPE_CATEGORIES = {t["category"] for t in DOC_TYPES.values()}
+
+
+def load_repo_doc_types(repo_root):
+    """Return {code: {"name", "category"}} registered by the repository."""
+    registered = {}
+    if not repo_root:
+        return registered
+    path = os.path.join(repo_root, REPO_DOC_TYPES_PATH)
+    try:
+        if not os.path.isfile(path) or os.path.getsize(path) > _REPO_DOC_TYPES_MAX_BYTES:
+            return registered
+        with open(path, encoding="utf-8") as f:
+            parsed = json.load(f)
+    except (OSError, ValueError):
+        return registered
+    types = parsed.get("types") if isinstance(parsed, dict) else None
+    if not isinstance(types, dict):
+        return registered
+    for code, info in list(types.items())[:_REPO_DOC_TYPES_MAX_ENTRIES]:
+        if not _REPO_DOC_TYPE_CODE.fullmatch(code) or code in DOC_TYPES:
+            continue
+        entry = info if isinstance(info, dict) else {}
+        name = entry.get("name") if isinstance(entry.get("name"), str) else ""
+        name = re.sub(r"\s+", " ", name)
+        name = re.sub(r"[^\w .,&()/'-]|_", "", name)
+        name = re.sub(r" {2,}", " ", name).strip()[:_REPO_DOC_TYPE_NAME_MAX].strip()
+        category = entry.get("category")
+        registered[code] = {
+            "name": name or code,
+            "category": category if category in _REPO_DOC_TYPE_CATEGORIES else "Other",
+        }
+    return registered
+
 
 # Compound types (contain hyphens) -- checked first during extraction
 COMPOUND_TYPES = [k for k in DOC_TYPES if "-" in k]

@@ -34,7 +34,7 @@ import {
 import { spawnSync } from 'node:child_process';
 import {
   isDir, isFile, mtimeMs, readText, listDir,
-  findRepoRoot, overlayGuideDirs, parseHookInput,
+  findRepoRoot, loadRepoDocTypes, overlayGuideDirs, parseHookInput,
 } from './hook-utils.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
 import {
@@ -985,7 +985,7 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs:
 
   // Type code → category map for client-side JS (pages-template.html can't import .mjs)
   manifest.typeCategories = Object.fromEntries(
-    Object.entries(DOC_TYPES).map(([code, { category }]) => [code, category])
+    Object.entries(DOC_TYPE_META).map(([code, { category }]) => [code, category])
   );
 
   if (globalExternal.length > 0) manifest.globalExternal = globalExternal;
@@ -1059,6 +1059,13 @@ if (!isDir(sourceDir)) process.exit(0);
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
 if (!repoRoot) process.exit(0);
+
+// Codes the repository registers for /arckit:template-builder templates
+// (#1198): their documents show under their own name and category, not as
+// "Other" with the bare code.
+for (const [code, { name, category }] of Object.entries(loadRepoDocTypes(repoRoot))) {
+  DOC_TYPE_META[code] = { category, title: name };
+}
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
@@ -1261,6 +1268,7 @@ let changeCount = 0;
 let auditCount = 0;
 let frameworkCount = 0;
 let procurementCount = 0;
+let agentSecurityCount = 0;
 let vendorDocCount = 0;
 let vendorProfileCount = 0;
 let techNoteCount = 0;
@@ -1277,6 +1285,7 @@ for (const p of manifest.projects) {
   auditCount = auditCount + (p.audits ? p.audits.length : 0);
   frameworkCount = frameworkCount + (p.framework ? p.framework.length : 0);
   procurementCount = procurementCount + (p.procurement ? p.procurement.length : 0);
+  agentSecurityCount = agentSecurityCount + (p.agentSecurity ? p.agentSecurity.length : 0);
   if (p.vendors) for (const v of p.vendors) vendorDocCount = vendorDocCount + v.documents.length;
   vendorProfileCount = vendorProfileCount + (p.vendorProfiles ? p.vendorProfiles.length : 0);
   techNoteCount = techNoteCount + (p.techNotes ? p.techNotes.length : 0);
@@ -1333,6 +1342,7 @@ const message = [
   `| Audits | ${auditCount} |`,
   `| Framework | ${frameworkCount} |`,
   `| Procurement | ${procurementCount} |`,
+  `| Agent Security | ${agentSecurityCount} |`,
   `| Vendor Documents | ${vendorDocCount} |`,
   `| Vendor Profiles | ${vendorProfileCount} |`,
   `| Tech Notes | ${techNoteCount} |`,

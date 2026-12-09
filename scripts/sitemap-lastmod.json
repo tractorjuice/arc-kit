@@ -60,20 +60,20 @@
     "text_sha256": "0869a4abc0b5e1fca6b211b593fdf846c780d94c6a715596b484b90b59facdd0"
   },
   "guide/agent-integration.html": {
-    "lastmod": "2026-10-27",
-    "text_sha256": "32573a91c992cf2e56f01da220e3e7f93892d6fa924010362a699c04cba3221e"
+    "lastmod": "2026-12-09",
+    "text_sha256": "e9155a7c359b90fec93094816dcab4f4cae2a5ed6cb70563bfc86560c2d8b214"
   },
   "guide/agent-inventory.html": {
-    "lastmod": "2026-10-18",
-    "text_sha256": "dce264e0ee7ac7a406834f068289c5dd76978f218795ea74e5984c685dd3f314"
+    "lastmod": "2026-12-09",
+    "text_sha256": "85b42e681c388882c2220367bebbae9dbbb00fb0dd6c614e5f197435b4b5819f"
   },
   "guide/agent-maturity.html": {
-    "lastmod": "2026-10-28",
-    "text_sha256": "0944a309c888089c1a996c2d11e7657cf74da0d8d887bf44fa4001f7e1dd498a"
+    "lastmod": "2026-12-09",
+    "text_sha256": "d9036d8795a08046c6b354375b7dcd2cea7c35c90575063cf201384ea0b7f90b"
   },
   "guide/agent-security.html": {
-    "lastmod": "2026-10-27",
-    "text_sha256": "4fc9c1686658115c08c54fad226228cec295c7097c13ba0428777e400eebfa74"
+    "lastmod": "2026-12-09",
+    "text_sha256": "9c3d561ae5c9491fc074e4d7d9c396dbefb8ae438ed2f832e61b216a81811638"
   },
   "guide/agile-governance.html": {
     "lastmod": "2026-10-27",
@@ -536,8 +536,8 @@
     "text_sha256": "5ad3fe7b834b959c2344fba57cbd7d0cba4d050f3c98fa94482c0d30d8dbb39b"
   },
   "guide/hooks.html": {
-    "lastmod": "2026-12-08",
-    "text_sha256": "16ac6a114b0685fed1e2ab2aa64838d6dfaf2152b0f108237a20156be8b89cc6"
+    "lastmod": "2026-12-09",
+    "text_sha256": "2af8af6c8e789a400792d83102f6fcaebe844e94e0bb66ab1ccd8246ec4817d3"
   },
   "guide/impact.html": {
     "lastmod": "2026-03-09",
@@ -892,8 +892,8 @@
     "text_sha256": "e96e246aa7398bfaeb77b8b23ac4e257f3f6ba36bde4f81578cadbecbe7675fb"
   },
   "guide/template-builder.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "688bb4c46ecf42915f65d4b1585b5dcd5cacaa241a5a7ec2df16f02f655d89d9"
+    "lastmod": "2026-12-09",
+    "text_sha256": "079353f87fd16879efeb071fc8688f112d665447af219b9d1da5e00c88af9047"
   },
   "guide/tenders.html": {
     "lastmod": "2026-11-13",

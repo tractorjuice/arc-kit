@@ -486,9 +486,11 @@
 </table>
 <hr />
 <h2 id="command">Command</h2>
-<pre><code class="language-bash">/arckit-agent-architecture:agent-security &lt;agent or project ID&gt;
+<pre><code class="language-bash">/arckit-agent-architecture:agent-security &lt;agent, toolset or project ID&gt;
 </code></pre>
-<p>Output: <code>projects/&lt;id&gt;/ARC-&lt;id&gt;-AASE-v1.0.md</code></p>
+<p>Output: <code>projects/&lt;id&gt;/agent-security/ARC-&lt;id&gt;-AASE-001-v1.0.md</code></p>
+<p>A project holds one Agent Security Architecture per scope: an agent, a toolset, an AI coding tool, a multi-agent system or the whole programme. A project that adopts GitHub Copilot, Claude Code and OpenAI Codex gets three, numbered <code>AASE-001</code> to <code>AASE-003</code>. Running the command again for a scope that already has one writes that document's next version, not a new number.</p>
+<p>An AASE written before they were numbered stays in the project root as <code>ARC-&lt;id&gt;-AASE-v1.0.md</code>. Its next version goes to <code>agent-security/</code> under the next free number.</p>
 <hr />
 <h2 id="deliverable-snapshot">Deliverable Snapshot</h2>
 <table>

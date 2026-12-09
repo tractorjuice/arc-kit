@@ -1222,6 +1222,7 @@ let changeCount = 0;
 let auditCount = 0;
 let frameworkCount = 0;
 let procurementCount = 0;
+let agentSecurityCount = 0;
 let vendorDocCount = 0;
 let vendorProfileCount = 0;
 let techNoteCount = 0;
@@ -1238,6 +1239,7 @@ for (const p of manifest.projects) {
   auditCount = auditCount + (p.audits ? p.audits.length : 0);
   frameworkCount = frameworkCount + (p.framework ? p.framework.length : 0);
   procurementCount = procurementCount + (p.procurement ? p.procurement.length : 0);
+  agentSecurityCount = agentSecurityCount + (p.agentSecurity ? p.agentSecurity.length : 0);
   if (p.vendors) for (const v of p.vendors) vendorDocCount = vendorDocCount + v.documents.length;
   vendorProfileCount = vendorProfileCount + (p.vendorProfiles ? p.vendorProfiles.length : 0);
   techNoteCount = techNoteCount + (p.techNotes ? p.techNotes.length : 0);
@@ -1294,6 +1296,7 @@ const message = [
   `| Audits | ${auditCount} |`,
   `| Framework | ${frameworkCount} |`,
   `| Procurement | ${procurementCount} |`,
+  `| Agent Security | ${agentSecurityCount} |`,
   `| Vendor Documents | ${vendorDocCount} |`,
   `| Vendor Profiles | ${vendorProfileCount} |`,
   `| Tech Notes | ${techNoteCount} |`,
