@@ -14,18 +14,18 @@
     </script>
     <script>(function(){var t=localStorage.getItem('arckit-theme');if(t==='dark')document.documentElement.classList.add('dark-mode');else if(t==='light')document.documentElement.classList.add('light-mode');else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark-mode')})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="The UK Home Office Engineering Overlay adds four commands built from the Home Office&#x27;s public Engineering Guidance and Standards (SEGAS), published at…">
+    <meta name="description" content="The UK Home Office Engineering Overlay adds seven commands built from the Home Office&#x27;s public Engineering Guidance and Standards (SEGAS), published at…">
     <meta name="author" content="ArcKit">
     <title>UK Home Office Engineering Overlay Guide | ArcKit</title>
     <meta property="og:title" content="UK Home Office Engineering Overlay Guide">
-    <meta property="og:description" content="The UK Home Office Engineering Overlay adds four commands built from the Home Office&#x27;s public Engineering Guidance and Standards (SEGAS), published at https://engineering.homeoffice.gov.uk/. The guidance has three parts:">
+    <meta property="og:description" content="The UK Home Office Engineering Overlay adds seven commands built from the Home Office&#x27;s public Engineering Guidance and Standards (SEGAS), published at https://engineering.homeoffice.gov.uk/. The guidance has three…">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://arckit.org/guide/uk-homeoffice-engineering-overlay.html">
     <meta property="og:site_name" content="ArcKit">
     <meta property="og:image" content="https://arckit.org/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="UK Home Office Engineering Overlay Guide">
-    <meta name="twitter:description" content="The UK Home Office Engineering Overlay adds four commands built from the Home Office&#x27;s public Engineering Guidance and Standards (SEGAS), published at https://engineering.homeoffice.gov.uk/. The guidance has three parts:">
+    <meta name="twitter:description" content="The UK Home Office Engineering Overlay adds seven commands built from the Home Office&#x27;s public Engineering Guidance and Standards (SEGAS), published at https://engineering.homeoffice.gov.uk/. The guidance has three…">
     <meta name="twitter:image" content="https://arckit.org/og-image.png">
     <link rel="canonical" href="https://arckit.org/guide/uk-homeoffice-engineering-overlay.html">
     <link rel="alternate" type="text/markdown" href="https://arckit.org/guides/uk-homeoffice-engineering-overlay.md">
@@ -339,7 +339,7 @@
                 "@type": "TechArticle",
                 "@id": "https://arckit.org/guide/uk-homeoffice-engineering-overlay.html",
                 "headline": "UK Home Office Engineering Overlay Guide",
-                "description": "The UK Home Office Engineering Overlay adds four commands built from the Home Office's public Engineering Guidance and Standards (SEGAS), published at https://engineering.homeoffice.gov.uk/. The guidance has three parts:",
+                "description": "The UK Home Office Engineering Overlay adds seven commands built from the Home Office's public Engineering Guidance and Standards (SEGAS), published at https://engineering.homeoffice.gov.uk/. The guidance has three…",
                 "url": "https://arckit.org/guide/uk-homeoffice-engineering-overlay.html",
                 "inLanguage": "en-GB",
                 "author": {
@@ -426,7 +426,7 @@
         <div class="govuk-width-container app-page-hero__content">
             <span class="app-page-hero__stat">Guide</span>
             <h1 class="app-page-hero__title">UK Home Office Engineering Overlay Guide</h1>
-            <p class="app-page-hero__description">The UK Home Office Engineering Overlay adds four commands built from the Home Office&#x27;s public Engineering Guidance and Standards (SEGAS), published at https://engineering.homeoffice.gov.uk/. The guidance has three parts:</p>
+            <p class="app-page-hero__description">The UK Home Office Engineering Overlay adds seven commands built from the Home Office&#x27;s public Engineering Guidance and Standards (SEGAS), published at https://engineering.homeoffice.gov.uk/. The guidance has three…</p>
         </div>
     </div>
 
@@ -437,15 +437,15 @@
 <blockquote>
 <p><strong>Overlay Origin</strong>: Community-contributed, experimental | <strong>Domain co-maintainer</strong>: recruiting</p>
 </blockquote>
-<p>The UK Home Office Engineering Overlay adds four commands built from the Home Office's public <strong>Engineering Guidance and Standards</strong> (SEGAS), published at <a href="https://engineering.homeoffice.gov.uk/">https://engineering.homeoffice.gov.uk/</a>. The guidance has three parts:</p>
+<p>The UK Home Office Engineering Overlay adds seven commands built from the Home Office's public <strong>Engineering Guidance and Standards</strong> (SEGAS), published at <a href="https://engineering.homeoffice.gov.uk/">https://engineering.homeoffice.gov.uk/</a>. The guidance has three parts:</p>
 <ul>
 <li><strong>Principles</strong> guide the behaviour and decisions of engineering teams. There are 19.</li>
 <li><strong>Standards</strong> set explicit MUST requirements. There are 19: two say how to write a standard or a principle, and the other 17 set 94 requirements for products.</li>
 <li><strong>Patterns</strong> are recommended ways to solve common problems, such as threat modelling and code reviews.</li>
 </ul>
-<p>The overlay turns the principles and standards into ArcKit documents. It is not made or endorsed by the Home Office.</p>
+<p>The overlay turns the principles and standards into ArcKit documents, and names the patterns where they help meet a standard. It is not made or endorsed by the Home Office.</p>
 <hr />
-<h2 id="the-four-commands">The four commands</h2>
+<h2 id="the-seven-commands">The seven commands</h2>
 <table>
 <thead>
 <tr>
@@ -475,6 +475,21 @@
 <td>Reviews and indexes the minimal documentation set</td>
 <td><code>ARC-{NNN}-HODOCS</code></td>
 </tr>
+<tr>
+<td><a href="uk-ho-api.html"><code>/arckit-uk-homeoffice:uk-ho-api</code></a></td>
+<td>Reviews each API's design and documentation against the two API standards</td>
+<td><code>ARC-{NNN}-HOAPI</code></td>
+</tr>
+<tr>
+<td><a href="uk-ho-reliability.html"><code>/arckit-uk-homeoffice:uk-ho-reliability</code></a></td>
+<td>Assesses and plans reliability: service levels, failure tolerance, performance testing, monitoring and DORA metrics</td>
+<td><code>ARC-{NNN}-HOREL</code></td>
+</tr>
+<tr>
+<td><a href="uk-ho-test-strategy.html"><code>/arckit-uk-homeoffice:uk-ho-test-strategy</code></a></td>
+<td>Writes the test strategy around the testing standards and the quality principle</td>
+<td><code>ARC-{NNN}-HOTEST</code></td>
+</tr>
 </tbody>
 </table>
 <h2 id="where-to-start">Where to start</h2>
@@ -483,6 +498,7 @@
 <li>For each product, run <code>/arckit-uk-homeoffice:uk-ho-product-docs</code> to see what documentation exists and where it lives.</li>
 <li>Run <code>/arckit-uk-homeoffice:uk-ho-segas</code> for the full picture against the standards. Give it the product's repository with <code>--repo</code> for more evidence.</li>
 <li>If the team uses AI tools to build software, run <code>/arckit-uk-homeoffice:uk-ho-ai-engineering</code>.</li>
+<li>Go deeper where the assessment shows gaps: <code>/arckit-uk-homeoffice:uk-ho-api</code> for each API, <code>/arckit-uk-homeoffice:uk-ho-reliability</code> for running the service, and <code>/arckit-uk-homeoffice:uk-ho-test-strategy</code> for testing.</li>
 </ol>
 <p>The core ArcKit commands fill most gaps these find: <code>/arckit:secure</code>, <code>/arckit:devops</code>, <code>/arckit:operationalize</code>, <code>/arckit:diagram</code> and <code>/arckit:adr</code>.</p>
 <h2 id="install">Install</h2>
@@ -494,7 +510,7 @@
 <p>The overlay quotes the Home Office's text from its public repository, <a href="https://github.com/UKHomeOffice/engineering-guidance-and-standards">https://github.com/UKHomeOffice/engineering-guidance-and-standards</a>, published under the MIT licence (Crown Copyright). The snapshot was taken on 4 December 2026. Before writing, each command checks the Home Office's live list of standards and principles, and a document records anything that has changed since the snapshot.</p>
 <p>The Home Office numbers its standards but not the requirements inside them, nor its principles. The overlay numbers requirements by their order on the page (<code>SEGAS-00009.2</code> is the second requirement of SEGAS-00009) and principles alphabetically (<code>HOP-08</code>), and says so in every document.</p>
 <h2 id="what-it-cannot-see">What it cannot see</h2>
-<p>Some standards rely on Home Office material that isn't public: the Password Policy, the Account Management Standard, the approved secret management systems, the Technology Register of approved AI tools, and the departmental AI guardrails. The overlay never says what these contain or that a product complies with them. It records each such item as pending, with the role who can confirm it.</p>
+<p>Some standards rely on Home Office material that isn't public: the Password Policy, the Account Management Standard, the approved secret management systems, the Technology Register of approved AI tools, the departmental AI guardrails, and the quality assurance and testing team's security testing standard, QA Strategy and risk handbook. The overlay never says what these contain or that a product complies with them. It records each such item as pending, with the role who can confirm it.</p>
 <h2 id="status">Status</h2>
 <p>Every document the overlay writes is AI-assisted. The Home Office's own Use AI standard asks that a suitably experienced person reviews and approves AI-assisted output before it is relied on, so documents stay in DRAFT until someone does.</p>
 <p>The overlay is experimental and looking for a co-maintainer from the Home Office engineering community. Raise issues at <a href="https://github.com/tractorjuice/arc-kit/issues">https://github.com/tractorjuice/arc-kit/issues</a>.</p>

@@ -451,14 +451,17 @@ The overlay reads no ArcKit core document. Its commands read each other's worksh
 
 ### ArcKit UK Home Office Engineering Overlay (`arckit-uk-homeoffice`)
 
-`uk-ho-segas` reads each document it lists if it exists and notes the gap if it doesn't. `uk-ho-product-docs` records a part of the minimal documentation set as missing when no document holds it; each part can be held by more than one document, so the main holder is listed as recommended and the others as optional. `uk-ho-principles` writes the global `PRIN` document, so the commands that read principles read the Home Office ones once it has run.
+`uk-ho-segas` reads each document it lists if it exists and notes the gap if it doesn't. `uk-ho-product-docs` records a part of the minimal documentation set as missing when no document holds it; each part can be held by more than one document, so the main holder is listed as recommended and the others as optional. `uk-ho-api`, `uk-ho-reliability` and `uk-ho-test-strategy` each note a gap when their main inputs are missing, so those are recommended, and read the overlay's other documents if present. `uk-ho-principles` writes the global `PRIN` document, so the commands that read principles read the Home Office ones once it has run.
 
 | Command | Needs (M) | Recommended (R) | Optional (O) |
 |---------|-----------|-----------------|--------------|
 | `/arckit-uk-homeoffice:uk-ho-principles` | — | — | principles |
-| `/arckit-uk-homeoffice:uk-ho-segas` | — | adr, data-model, devops, diagram, dld-review, hld-review, operationalize, principles or uk-ho-principles, requirements, risk, secure, stakeholders | repo-audit, uk-ho-ai-engineering, uk-ho-product-docs |
+| `/arckit-uk-homeoffice:uk-ho-segas` | — | adr, data-model, devops, diagram, dld-review, hld-review, operationalize, principles or uk-ho-principles, requirements, risk, secure, stakeholders | repo-audit, uk-ho-ai-engineering, uk-ho-api, uk-ho-product-docs, uk-ho-reliability, uk-ho-test-strategy |
 | `/arckit-uk-homeoffice:uk-ho-ai-engineering` | — | — | adr, devops, requirements, risk, secure, uk-ho-segas |
 | `/arckit-uk-homeoffice:uk-ho-product-docs` | — | adr, devops, diagram, operationalize, requirements, roadmap, stakeholders | backlog, data-model, dfd, dpia, secure, service-assessment, sobc, strategy, tcop |
+| `/arckit-uk-homeoffice:uk-ho-api` | — | requirements | adr, data-model, diagram, dld-review, hld-review, operationalize, secure, uk-ho-reliability, uk-ho-segas, uk-ho-test-strategy |
+| `/arckit-uk-homeoffice:uk-ho-reliability` | — | devops, operationalize, requirements | adr, diagram, dld-review, finops, hld-review, risk, uk-ho-api, uk-ho-segas, uk-ho-test-strategy |
+| `/arckit-uk-homeoffice:uk-ho-test-strategy` | — | devops, requirements | adr, backlog, data-model, diagram, dld-review, hld-review, risk, secure, stakeholders, uk-ho-api, uk-ho-reliability, uk-ho-segas |
 
 ### ArcKit UK Legacy IT Assessment Overlay (`arckit-uk-legacy`)
 
@@ -693,7 +696,7 @@ principles-compliance → conformance → analyze → service-assessment → sto
 
 - **ArcKit Version**: 6.26.3
 - **Matrix Date**: 2026-12-09
-- **Commands Documented**: 76 core commands in the matrix; 141 community overlay and tooling commands in Community Overlay Dependencies
+- **Commands Documented**: 76 core commands in the matrix; 144 community overlay and tooling commands in Community Overlay Dependencies
 - **Matrix Rows**: 65 (63 commands + 2 external documents)
 - **Note**: `/arckit:build`, `/arckit:customize`, `/arckit:export-okf`, `/arckit:graph-report`, `/arckit:health`, `/arckit:impact`, `/arckit:import-okf`, `/arckit:init`, `/arckit:navigator`, `/arckit:pages`, `/arckit:search`, `/arckit:start`, `/arckit:template-builder` are not in the matrix. They need no earlier documents, or they work across whatever the project already holds rather than on particular documents, and no other command reads their output
 
@@ -701,9 +704,9 @@ principles-compliance → conformance → analyze → service-assessment → sto
 
 ### 2026-12-09 - UK Home Office Engineering Overlay (Community, Sector)
 
-- **Added**: an `arckit-uk-homeoffice` table to Community Overlay Dependencies for the four commands built from the Home Office's public Engineering Guidance and Standards: `uk-ho-principles`, `uk-ho-segas`, `uk-ho-ai-engineering` and `uk-ho-product-docs`
-- **Dependencies**: no command needs another document. `uk-ho-segas` and `uk-ho-product-docs` record a missing document as a gap, so their main inputs are recommended
-- **Updated**: Commands Documented from 137 to 141 community overlay and tooling commands
+- **Added**: an `arckit-uk-homeoffice` table to Community Overlay Dependencies for the seven commands built from the Home Office's public Engineering Guidance and Standards: `uk-ho-principles`, `uk-ho-segas`, `uk-ho-ai-engineering`, `uk-ho-product-docs`, `uk-ho-api`, `uk-ho-reliability` and `uk-ho-test-strategy`
+- **Dependencies**: no command needs another document. `uk-ho-segas`, `uk-ho-product-docs`, `uk-ho-api`, `uk-ho-reliability` and `uk-ho-test-strategy` record a missing document as a gap, so their main inputs are recommended
+- **Updated**: Commands Documented from 137 to 144 community overlay and tooling commands
 
 ### 2026-11-23 - UK Food Safety Overlay: four more commands (Community, Sector)
 

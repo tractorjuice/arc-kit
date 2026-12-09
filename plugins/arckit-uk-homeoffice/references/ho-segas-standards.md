@@ -1,10 +1,12 @@
 # Home Office Engineering Standards (SEGAS)
 
+<!-- markdownlint-disable MD026 MD040 MD049 -->
+
 Source: <https://engineering.homeoffice.gov.uk/standards/>, built from <https://github.com/UKHomeOffice/engineering-guidance-and-standards> at commit `2c279e2ca` (2026-12-04).
 
 19 standards. 2 of them (SEGAS-00001, SEGAS-00002) say how to write a standard or a principle, so they are listed here and never assessed. The other 17 set 94 MUST requirements between them.
 
-Each requirement keeps the Home Office's own title and the first paragraph of the guidance under it, with the list that paragraph introduces when it ends in a colon. The page link has the rest. Requirement numbers (`SEGAS-00009.2`) are ArcKit's, counted in the page's order, so an assessment can name a requirement in a table; the Home Office does not number them.
+Each requirement keeps the Home Office's own title and all the guidance under it, word for word; only the page's opening list of requirement links is left out. Requirement numbers (`SEGAS-00009.2`) are ArcKit's, counted in the page's order, so an assessment can name a requirement in a table; the Home Office does not number them.
 
 Check the live list before relying on this copy: <https://engineering.homeoffice.gov.uk/standards.json> gives every standard's ID, last-updated date and requirement titles. A standard that is missing here, or whose date is later than the one below, has changed since this file was built.
 
@@ -44,25 +46,59 @@ To be effective, standards must explicitly state what is expected of engineering
 
 An unambiguous and unique identifier is needed for each standard. This provides clarity and can be helpful in communication. This must be included as part of the page metadata.
 
+```yaml
+layout: standard
+order: 1
+title: Writing a standard
+date: 2024-11-28
+id: SEGAS-00001
+tags:
+  - Example
+```
+
 ### SEGAS-00001.2: A standard MUST have a title
 
 A short meaningful name is helpful to reference in conversation. Don't include words like 'Standard', 'Principle', 'Pattern' or 'Guidance' where they are redundant. It must be provided in the page metadata which will form the heading on the page.
+
+```yaml
+title: Writing a standard
+```
+
+The filename must be the kebab-cased title so that the standard's url matches its title. E.g. `writing-a-standard.md`.
 
 ### SEGAS-00001.3: A standard MUST have a description
 
 An overview for each standard must be included.  This will add high level information about the collection of requirements that make up the standard. This section will be used as a rationale for the standard as a whole.
 
+It must be no longer than 2 paragraphs and make it very clear whether this standard is relevant to the reader. It will be the first paragraph in the markdown file following the metadata.
+
 ### SEGAS-00001.4: A standard MUST have one or more requirements
 
 The requirements are the explicit expectations of the standard. Engineers need to know what to do to meet the standard and will clearly state what MUST apply.
+
+There must be details on the context and justification of each requirement, as this provides clarity and will add the spirit to the letter of the law.
+
+When writing requirements, include a list of requirements after the standard's description, which link to the context, description and any supporting information below. The site builder expects an unordered list of links, each linking to the header for that requirement's section.
 
 ### SEGAS-00001.5: A standard MUST have tags
 
 We use tags as a means to link entities in the body of standards. From principles, through standards, to patterns and guidance. Tags should be based on the relevant domain to achieve this.
 
+Do not create tags based on other attributes of your standard, like 'Draft' or'Important'.  All tags must be sentence case i.e. Starts with a capital and the rest lower case. These need to be defined in the page metadata and will be automatically displayed at the top of the page.
+
+```yaml
+tags:
+  - Source management
+  - Security
+```
+
 ### SEGAS-00001.6: A standard MUST show when it was last updated
 
 Products and services are built to a standard and as time goes by standards evolve. Show the date the standard was last updated. The metadata needs to include the date in YYYY-MM-DD format (see below).
+
+```yaml
+date: 2023-12-31
+```
 
 ## SEGAS-00002: Writing a principle
 
@@ -76,25 +112,53 @@ An engineering principle is a goal or property that is foundational to software 
 
 State the essence of the principle and make it easy to remember. Avoid ambiguous words such as: "support", "open", "consider", and remove unnecessary adjectives and adverbs (fluff). The title must be included as part of the page metadata.
 
+```yaml
+layout: principle
+order: 1
+title: Writing a principle
+tags:
+  - Example
+```
+
+The filename must be the kebab-cased title so that the principle's url matches its title. E.g. `writing-a-principle.md`.
+
 ### SEGAS-00002.2: A principle MUST have a description
 
 This description should be no longer than 2 paragraphs. It will be the first paragraph in the markdown file following the metadata. The reader should readily discern the answer to the question: "How does this affect me?".
+
+Succinctly communicate the fundamental principle. It is vital that the description of the principle is unambiguous. Avoid referencing specific technology and platforms, principles will usually span multiple technologies.
 
 ### SEGAS-00002.3: A principle MUST have a rationale
 
 State why the principle is important and why it has been adopted. Highlight the technical and business benefits of adhering to the principle. Do not oversimplify or overestimate the merit of the principle.
 
+The reader should readily discern the answer to: "Why do we do this?"
+
 ### SEGAS-00002.4: A principle MUST include applications and implications
 
 Highlight ways to apply the principle - approaches, activities and tasks - then elaborate on the value of those things. If there are any known negative implications then you must also clearly state these. This could be a bullet point list.
+
+You do not need to write a complete set of things to do or enumerate on all of the implications. The reader should have a list of helpful examples of "How can we do this, and what happens if we don't?".
 
 ### SEGAS-00002.5: A principle MUST have tags
 
 We use tags as a means to link entities in the body of standards. From principles, through standards, to patterns and guidance. Tags should be based on the relevant domain to achieve this.
 
+Do not create tags based on other attributes of your standard, like 'Draft' or 'Important'.  All tags must be sentence case i.e. Starts with a capital and the rest lower case. These need to be defined in the page metadata and will be automatically displayed at the top of the page.
+
+```yaml
+tags:
+  - Source management
+  - Security
+```
+
 ### SEGAS-00002.6: A principle MUST show when it was last updated
 
 Show the date the principle was last updated. The metadata needs to include the date in YYYY-MM-DD format (see below).
+
+```yaml
+date: 2023-12-31
+```
 
 ## SEGAS-00003: Minimal documentation set for a product
 
@@ -132,6 +196,8 @@ A decision log should record key design decisions in context. A pattern should b
 
 Document any incident support, disaster recovery, and maintenance tasks that are the responsibility of the product team.
 
+Where a task can't be automated, provide a runbook detailing how to carry out that task.
+
 ### SEGAS-00003.5: Product documentation MUST include information about observability
 
 Documentation should include details of logging, alerting and monitoring designs, and links to alerting and monitoring dashboards.
@@ -156,9 +222,17 @@ Ensure that there is a LICENCE or LICENCE.md file in the root of your repository
 
 At the Home Office, you should in most cases use [the MIT License](https://opensource.org/license/mit/) for open source code.
 
+If the MIT License is not appropriate for your code or project, you can select a different licence, provided it adheres to the Open Source Definition. The Open Source Initiative (OSI) maintains a [list of approved licences that meet the definition](https://opensource.org/licenses/).
+
+#### Open documentation
+
+Where repositories produce websites serving documentation, you should make it clear the documentation is licensed under the [Open Government Licence (OGL)](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). This is in addition to the LICENCE file and should be visible on the website, for example contained in the footer as on this website and the [GOV.UK Design System](https://design-system.service.gov.uk/components/footer/).
+
 ### SEGAS-00004.3: Open source repositories MUST state who owns the copyright
 
 The work that civil servants and contractors create for the Home Office is Crown Copyright. To declare this the copyright notice contained in your LICENCE file should read "Copyright (c) 2022 Crown Copyright (Home Office)".
+
+The year should be the year the code was first published. If the code is continually and substantially updated across several years, you can put the years between the first and its most recent update; for example, "2019‒2021".
 
 ## SEGAS-00005: Infrastructure as code
 
@@ -180,13 +254,26 @@ You must store your [Infrastructure as Code (IaC)](https://www.ibm.com/topics/in
 - define your cloud resources (e.g. [AWS](https://aws.amazon.com/)) in [Terraform](https://developer.hashicorp.com/terraform)
 - define your Kubernetes resources in [k8s YAML](https://kubernetes.io/docs/concepts/overview/working-with-objects/kubernetes-objects/) or [Helm charts](https://helm.sh/).
 
+You should deploy your infrastructure via a Continuous Deployment (CD) pipeline. Avoid making changes through CLI and cloud consoles (e.g. [AWS console](https://aws.amazon.com/console/) or [kubectl](https://kubernetes.io/docs/reference/kubectl/)).
+
+You should aim to ensure consistency across deployment environments, for instance by using the same infrastructure definitions and by managing environment-specific values in separate configuration.
+
 ### SEGAS-00005.2: Infrastructure definitions MUST be validated
 
 At a minimum, syntax must be validated, either through a tool-specific checker, or a generic language (e.g. JSON/YAML) linter.
 
+Additional checks should be done wherever possible, such as:
+
+- Security scanning (to check for poor security practices such as hard-coding passwords)
+- Dry running (to check validity and test that the required actions can be performed OK)
+
+It is important to validate infrastructure definitions before deployment in order to catch things early. This should be done as early as possible, for instance on a commit to a feature branch.
+
 ### SEGAS-00005.3: Secrets MUST NOT be stored in infrastructure definitions
 
 Secrets (for instance passwords, tokens, private keys) must not be stored in infrastructure code, otherwise anyone with access to the code will be able to impersonate the system.
+
+An appropriate secrets management tool must be used, such as Vault, AWS Secrets Manager or Kubernetes secrets (with appropriate [security practices](https://kubernetes.io/docs/concepts/security/secrets-good-practices/)). Your platform engineering team will be able to assist you to locate the right tool.
 
 ### SEGAS-00005.4: Source management best practices MUST be followed for infrastructure definitions
 
@@ -209,17 +296,31 @@ Protecting access credentials and secret keys is essential for securing Home Off
 
 Talk to your Home Office Cyber Security representative to ensure that the secrets you create and use are generated according to the Home Office Password Policy. This will ensure that they are suitable for their use case.
 
+Secrets that are used in production, or other environments containing live data, must be unique. You should not replicate secrets or use the same secrets across environments.
+
 ### SEGAS-00006.2: You MUST only store secrets in an approved secret management system
 
 You should not generally be planning on creating or building your own secret management system, your platform team and Home Office Cyber Security (HOCS) contacts will advise on which secret management system to use. Secrets must not be committed into source control, built into artefacts, stored otherwise, or shared via channels that have not been approved.
+
+Using an approved secret management system means that you will inherit compliance with HOCS standards for transit, management, logging and other secret related requirements.
 
 ### SEGAS-00006.3: You MUST proactively manage access to secrets
 
 Configure Identity and Access Management (IAM) rules for your secrets management in accordance with the Home Office Cyber Security Account Management Standard.
 
+Use a least privilege access model to ensure that secrets are only available to those people and services that require them, when they require them. Use Role-based Access Controls (RBAC) and consider using quorum authentication, or [Shamir's secret sharing](https://en.wikipedia.org/wiki/Shamir%27s_Secret_Sharing), for the management of fundamental secrets.
+
+Secrets should only be available for a limited but appropriate length of time. Access rules should be reviewed proactively to ensure they are appropriate. Credentials that are no longer required should be revoked.
+
 ### SEGAS-00006.4: You MUST implement secret scanning
 
 You must limit the potential leakage of secrets to ensure that secrets are not stored outside of your secret management system. There are a number of different ways to scan for secrets at different stages, and there are agreed tools available that can be configured to meet the need for secret scanning.
+
+- **Pre-commit** secret scanning, for example with IDE plugins. This is a good way to catch problems early but, by nature of being decentralised, should not be relied upon for assurance
+- **Pre-receive** scanning, for example with GitHub server-side hooks. When code is pushed to the origin, the hook kicks off scanning server-side. If scanning fails, the push command fails
+- **Pipeline** scanning scans source code and dependencies at the stage before they are packaged or built into an artefact
+- **Artefact** scanning identifies sensitive information in container images and other artefacts. This can be continuously applied over artefact repositories for ongoing assurance
+- **Observability mechanisms** are a potential source of secrets that can be exploited by attackers. Scan logs, alerts and other observability related files
 
 ### SEGAS-00006.5: You MUST ensure that secrets are not exported into monitoring systems
 
@@ -255,17 +356,35 @@ You must understand how well developed and maintained your software components a
 - What protections are in place to prevent the incorporation of malicious code into that component?
 - Are you able to verify the integrity and provenance of components, to reduce the risk of including modified or malicious components?
 
+Assessment of software components should take in to account nested or transitive dependencies as well as direct dependencies.
+
 ### SEGAS-00007.2: You MUST maintain a discoverable dependency tree for your systems
 
 [POMs](https://maven.apache.org/guides/introduction/introduction-to-the-pom.html) and [package.json](https://docs.npmjs.com/cli/v9/configuring-npm/package-json) are examples of files that include the specification of dependencies required to build a piece of software. However they do not always provide a full picture of the dependency tree of a built application, this because they do not always specify precisely which version of a dependency is to be used, and they do not always elaborate on nested dependencies.
+
+Engineers must be able to fully understand which dependencies are running or included in an application, and be able to tie built artefacts to a precise dependency tree and versioned code. Teams should generate Software Bills of Materials (SBOMs) in the build process, and share them with operations teams, so that vulnerabilities in applications can be accurately identified and appropriately remediated.
 
 ### SEGAS-00007.3: You MUST proactively identify vulnerabilities in dependencies with scanning and other tools
 
 Teams must identify and then triage vulnerabilities in their code and dependencies, understand and document the risks to the product, and then instigate the appropriate course of action to mitigate them. Scanning tools assist with this by providing checks for known vulnerabilities, and can increase the automation of their mitigation, for example raising pull requests. However, teams should also subscribe to security bulletins for components when scanning tools do not provide sufficient coverage.
 
+Vulnerability scanning should be automated and implemented in multiple locations, as below. Platform teams and Home Office Cyber Security (HOCS) will advise on the appropriate tooling to use in each case.
+
+- Source code scanning should be implemented on source code repositories, for example with Dependabot. This enables the identification of vulnerabilities during development, shifting remediation activities to the left
+- In pipelines. Vulnerability scanners like Trivy should be employed to check code and dependencies as they are built, and can also scan containers. This reduces the risk of vulnerabilities being built into artefacts and allows for pipelines to be failed on set criteria
+- Vulnerabilities can become known in applications that have previously been successfully built. Regular and continuous scanning of built artefacts allows teams to understand the risks to running systems in higher environments. Discoverable and accurate dependency trees assist with this
+
 ### SEGAS-00007.4: You MUST regularly update, replace and remove dependencies
 
 [Vulnerable and outdated components remains an OWASP Top 10 application security risk](https://owasp.org/Top10/A06_2021-Vulnerable_and_Outdated_Components/). Un-patchable systems are a [recognised anti-pattern](https://www.ncsc.gov.uk/whitepaper/security-architecture-anti-patterns#section_8) that prevent or delay the mitigation of those security risks, and introduce further risks to the timely management of technical debt. Teams must be prepared to patch systems at short notice.
+
+Engineering teams must plan and perform updates to their software components. There are a number of things teams should do to enable this on an ongoing basis:
+
+- [Select and define a deployment strategy](https://engineering.homeoffice.gov.uk/patterns/selecting-a-deployment-strategy/) that enables the promotion of patches and dependency changes into production frequently
+- Configure pipelines and test suites to allow testing for the compatibility of modified software components
+- Monitor and triage the ongoing need to patch, update or change the configuration of components, over the lifecycle of the product
+- Employ good software design principles to loosely couple external dependencies where possible, making it easier to replace them if required
+- Use package managers and software composition analysis tools to automate patch management and identify unnecessary dependencies that can be removed
 
 ## SEGAS-00008: Accessibility
 
@@ -293,9 +412,18 @@ Signing code commits means that each developer has a private/public key pair ass
 
 Guidance on configuring git commit signing with common source code management systems is available as below.
 
+- [Git tools - Signing your work](https://git-scm.com/book/en/v2/Git-Tools-Signing-Your-Work)
+- [GitLab - Signed commits](https://docs.gitlab.com/ee/user/project/repository/signed_commits/)
+- [GitHub - Signing commits](https://docs.github.com/en/enterprise-cloud@latest/authentication/managing-commit-signature-verification/signing-commits)
+- [Bitbucket - Using GPG keys](https://confluence.atlassian.com/bitbucketserver/using-gpg-keys-913477014.html)
+
 ### SEGAS-00009.2: All source code repositories MUST require all commits be signed
 
 While commit signing can often be enforced in the global configuration of source code management systems, this is not always implemented. Engineering teams must ensure that all of their repositories are configured to require commits be signed. Guidance on configuration for common source code management systems is available as below.
+
+- [GitHub - requiring commit signing with branch protection rules](https://docs.github.com/en/enterprise-cloud@latest/repositories/configuring-branches-and-merges-in-your-repository/managing-protected-branches/about-protected-branches#require-signed-commits) - generally, this should be configured for the main branch at minimum. Dependent on your branching and release strategies it may need to be configured more widely, to ensure that only signed commits are promoted to higher environments
+- [Bitbucket - using repository hooks](https://confluence.atlassian.com/bitbucketserver/using-repository-hooks-776639836.html) - Bitbucket has default hooks for verifying committers and commit signatures
+- [GitLab - push rules](https://docs.gitlab.com/ee/user/project/repository/push_rules.html#prevent-unintended-consequences) - the 'Reject unsigned commits' rule should be enabled. Be sure to understand how this rule behaves with the GitLab UI and Web IDE
 
 ## SEGAS-00010: Encrypting data at rest and in transit
 
@@ -310,13 +438,21 @@ All data in transit or at rest must be encrypted according to the Home Office Cr
 
 All data at rest must be encrypted according to the Home Office Cryptography Policy and the Home Office Cryptography Standard.
 
+Different types of data can have different requirements based on its nature. The differences and decisions can be complex, you should seek assistance from the HOCS security architecture team to define what's right for your service.
+
+If your service is using data storage provided by a Home Office platform, a level of encryption might be provided to you transparently. Check in your platform's documentation to know what is provided.
+
 ### SEGAS-00010.2: Data in transit MUST be encrypted
 
 Data in transit must be encrypted, and the endpoints of that transit must be authenticated. This must be in accordance with the Home Office Cryptography Policy and the Home Office Cryptography Standard. Obsolete cryptographic protocols for transit should be retired as soon as possible.
 
+Depending on what your service does you might need to use more than one technology or cryptographic protocol. For advice on this you should seek assistance from the HOCS security architecture team.
+
 ### SEGAS-00010.3: Cryptographic keys MUST be protected
 
 All encryption of data at rest and in transit requires the use of cryptographic keys. Cryptographic keys are application secrets and must be protected appropriately.
+
+Follow the [Managing secrets standard](https://engineering.homeoffice.gov.uk/standards/managing-secrets/) to ensure that your are using appropriate secret storage and processes.
 
 ## SEGAS-00011: Infrastructure utilisation monitoring
 
@@ -403,6 +539,8 @@ Testing code forms part of the core of developing code. Testing your changes is 
 
 Writing tests early and often in a software development process reduces the amount of time spent debugging. Good tests written early helps improve the overall assurance and design quality of your application.
 
+Test Driven Development (TDD) is a valuable development approach that can help towards achieving this. This development approach encourages you to think ahead on how your requirements can be met by thinking on how your solution can be tested first at unit level. Once a test is written first albeit failing due to non-existing solution, you can implement your solution to pass the test, and then refactor. "Testing early and often" in this case leads to "refactoring early and often", which continuously improves the quality of your application code and design. This is more commonly referred to as the Red, Green, Refactor approach.
+
 ### SEGAS-00013.2: You MUST automate tests
 
 Automating tests enables the tests to be run consistently and often. Automated tests can be run as part of a build pipeline, and block the pipeline if they fail. It also means code is tested often, making sure that everything is working as expected.
@@ -415,9 +553,15 @@ The ability to repeat the same tests gives confidence that if there is a failure
 
 You need to know whether your test effectiveness has changed over the course of your development and that you haven't had any regressions on your changes. Tracking this effectiveness over time helps to understand the landscape of your testing moving forward.
 
+One way of doing this is through monitoring test coverage. Test coverage helps a team understand the amount of code that is tested within a codebase. Setting a minimum threshold (such as 80%) ensures that any new code is tested. Another example is mutation testing.
+
 ### SEGAS-00013.5: Tests MUST have a purpose and explicit result
 
 Tests must indicate why they are failing, showing expected and actual responses and the name of the test.
+
+An example is through making sure pipelines fail when tests fail, and you're able to see more information about why.
+
+A test failing due to a regression often implies that a functionality has been added that contradict existing (and previous expectations), this should be reviewed to understand why this happened and what needs to be done to fix the regression issue. Although the area of concern may be unfamiliar, the information logged along with the test implementation should provide enough context to help with this review - in understanding what is being tested, what has gone wrong, and hence be able to reason about how the issue can be resolved.
 
 ### SEGAS-00013.6: You MUST think about the edge cases
 
@@ -439,6 +583,8 @@ Reliability expectations should be clear and baselined so that service level obj
 
 In the event of an unexpected catastrophic event (flooding, fire, etc.) or an expected event (data centre maintenance), an entire data centre may be lost causing outages of services that are hosted in the affected data centre.
 
+Although rare, services should consider the possibility and guard against such scenarios by spreading applications / services across multiple data centres (e.g. availability zones) either in active/active or active/passive configuration.
+
 ### SEGAS-00014.3: Service MUST be tolerant to expected and unexpected failure of physical or virtualised hardware as well as network
 
 In the event of an unexpected event (hardware fault, withdrawal of virtualised hardware e.g. spot instances) or an expected event (maintenance activities) your service may suffer an outage.
@@ -456,13 +602,29 @@ Your service should guard against such scenarios by:
 - attempting to reconnect
 - attempting to retry within reasonable limits of your service
 
+When retrying transactions, particularly when an upstream service was down, avoid flooding the upstream service(s) with requests thus potentially creating a DDoS style attack on the upstream service, potentially causing further upstream service outages. Furthermore, implement a backoff strategy if your transactions allow it.
+
 ### SEGAS-00014.5: Service MUST be sized appropriately for normal operations and MUST be able to automatically scale as appropriate based on metrics
 
 The service must be sized appropriately in terms of system resources (CPU, memory, storage, etc.) for normal operating conditions preventing unnecessary resource wastage.
 
+All components of a service can be scaled up or out (or down or in) based on some metric (such as CPU, memory, thread utilisation or some appropriate metric) so as to ensure continued successful operation of the service during expected and unexpected peak or off-peak operating periods.
+
+Ideally, scaling should be based on some metric that is indicative of an application's performance (such as number of busy threads, queue depth) rather than system resources such as CPU and memory. Not scaling based on intelligent metrics could result in situations such as:
+
+- your application has exhausted threads and cannot service any more requests, while CPU and memory utilisation is low
+- a messaging queue has filled up, and there are not enough consumers to process messages
+
+Basing scaling policies on system resources should be the fallback option, rather than the main criteria by which you scale.
+Allowing for automatic scaling of a service not only enables a service to respond accordingly during peak or off-peak times, but is also a valuable cost saver.
+
+**Services should be continuously reviewed.**
+
 ### SEGAS-00014.6: Service MUST be able to handle requests to protect the overall service
 
 The service must be able to apply rate limiting rules to protect itself from being overwhelmed by external and internal clients, preventing such scenarios as DDoS style attacks either intentional or accidental.
+
+Check that services respond accordingly during load and stress testing; usually services should respond with HTTP 503
 
 ### SEGAS-00014.7: Service MUST be able to tolerate expected load
 
@@ -479,6 +641,8 @@ The service must be stressed tested beyond normal load conditions (at least 200%
 - understand how the application behaves beyond normal conditions, and document any findings
 - ensure scaling policies behave as expected, and that normal service can be expected from unexpected load conditions
 - identify and remediate performance bottlenecks in the service and upstream / downstream systems and services
+
+This is particularly important as there will be hidden limits that affect scaling capacity, such as limits on upstream systems, cloud accounts, or network throughput on appliances connecting to 3rd parties/POISE.
 
 ### SEGAS-00014.9: Service MUST be soak tested
 
@@ -500,17 +664,33 @@ When designing an API aspects such as naming and versioning will help with not o
 
 It is good practice to maintain and keep a good versioning of your API where appropriate, when using versioning it is recommended we follow the [semver standards](https://semver.org).
 
+There are a few [different ways of versioning](https://www.xmatters.com/blog/blog-four-rest-api-versioning-strategies) an API, via the URI path, query parameters or headers. You will also need to decide a versioning strategy, whether that be per endpoint or for the whole API.
+
+You should also consider how a version should be deprecated and communicate this to any consumers.
+
 ### SEGAS-00015.2: You MUST return appropriate status codes from each endpoint
 
 Your API endpoints must return the relevant status code for each endpoint, for example a 403 if a user doesn't have access.
+
+It's important that the correct status codes are used as these are recognisable codes and can make it easier to debug for any consumers.
+
+The Mozilla Foundation has a [definitive list of status codes](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status), and what they mean and do.
 
 ### SEGAS-00015.3: You MUST use appropriate nouns for resource names
 
 Using appropriate nouns for resource names rather than actions, because nouns describe the data, and can be used hierarchically to allow a consumer to navigate an API more easily. An example may be to use /devices to list all devices and /devices/:id to list the attributes of a particular device.
 
+Although this advice is given on the [RESTful resource naming page](https://restfulapi.net/resource-naming/) it details a recommended approach to help regardless of the type of API (RESTful, GraphQL etc.).
+
 ### SEGAS-00015.4: You MUST include some way to observe your API
 
 When maintaining an API we must have a way to make sure that is in good health and there is a way to trace activity.
+
+Application logs that are sent to an aggregation service are recommended for this. Review [the securing application logging pattern](https://engineering.homeoffice.gov.uk/patterns/securing-application-logging/) if your requests or responses could contain sensitive information.
+
+Metrics are also a good way to understand the current state of your API, as developers will be able to track and observe in real time any issues or downtime via alerts that can be set up.
+
+There's some useful info on the [GOV.UK GDS guidance](https://www.gov.uk/guidance/gds-api-technical-and-data-standards#operate-your-api).
 
 ### SEGAS-00015.5: You MUST apply security best practices
 
@@ -520,6 +700,8 @@ Considering security will help keep your API secure and up to date, things like 
 
 Input validation is the process of verifying data entered into the API by other systems or users. The aim is to prevent invalid, malicious or malformed inputs. This increases the security of your API if you check for exploits such as [cross-site scripting (XSS)](https://owasp.org/www-community/attacks/xss/) and [injection attacks](https://owasp.org/www-community/Injection_Theory) among others.
 
+Making sure database queries are also secure from malicious actors by using parameterised queries is also important to make your API secure.
+
 ### SEGAS-00015.7: You MUST consider authentication and authorisation
 
 Authentication and authorisation are really important for API, this can mean restricting certain tasks or functions to a limited number of users. A user should have the least privilege possible. Role Based Access Control (RBAC) is an example of how to implement this.
@@ -528,13 +710,25 @@ Authentication and authorisation are really important for API, this can mean res
 
 You should test your API, there's more information on the developer testing standard.
 
+This helps keep code to a high quality and helps gain assurance that your API is working correctly and can be deployed safely to production.
+
+Using integration tests, checking errors and status codes can help maintain quality within your API and build confidence that all is working as expected.
+
+Load testing is also important to make sure your API handles the projected number of users that your API will handle.
+
 ### SEGAS-00015.9: You MUST consider scalability of your API
 
 Knowing how your API scales helps to make sure your API is resilient and can handle peaks of traffic.
 
+A stateless API means that the client is responsible for providing information about authentication etc. In turn, this means an application can then scale easily horizontally, as it doesn't matter which instance a client connects to.
+
+Using techniques such as asynchronous code, multithreading or an event driven approach can help scale an API.
+
 ### SEGAS-00015.10: You MUST use an API Specification
 
 Using an API Specification will help define your API endpoints and is widely supported by a large community.
+
+An example is using [OpenAPI (previously Swagger)](https://www.openapis.org/) to help build, maintain and document your API.
 
 ## SEGAS-00016: Documenting an API
 
@@ -549,17 +743,40 @@ Documenting an API is an important part of the software design lifecycle. It hel
 
 Listing our APIs contributes to the government community as well as other organisations and wider industry. Listing our APIs here will also help inter-departmental data exchanges, as well as sharing best practice in API development.
 
+Public API's must be on the [UK public sector API Catalogue](https://www.api.gov.uk/ho/#home-office).
+
 ### SEGAS-00016.2: You MUST have documentation on requests and responses of all endpoints
 
 Documenting the requests and responses of endpoints makes it easy for consumers to understand what is required and how to use the given responses from an endpoint.
+
+It should include all of the following that apply to a request:
+
+- Request method
+- URI query parameters
+- Request headers
+- Requirements for the request body
+
+For each possible response, including error responses, you should document the following:
+
+- Response status code
+- Response headers
+- The format of the response body
+
+This can be achieved for a RESTful API by using [OpenAPI (Swagger v3)](https://www.openapis.org/what-is-openapi).
 
 ### SEGAS-00016.3: You MUST provide specific feedback in error responses
 
 It's important that response is clear and gives a brief overview of what has happened when called an endpoint. For example. Access Denied or Not Found. Your documentation should also state what each status code represents.
 
+This can make it easier to debug for any consumers.
+
+A response should not include any information about the technologies used or any internal information for example internal server addresses etc.
+
 ### SEGAS-00016.4: You MUST document how to connect to your API
 
 You must have documentation in place explaining how you onboard users to your API, if your API requires authorisation or authentication, you must document how to gain access to the API.
+
+If you have multiple versions of your API you need document each supported version.
 
 ### SEGAS-00016.5: You MUST document how to raise an issue with your API if your API has external consumers
 
@@ -572,6 +789,8 @@ Rate limiting is important to secure your API and consumers may want to query yo
 ### SEGAS-00016.7: You MUST document different versions of your API
 
 Documentation is important, especially if you have downstream consumers of your API. This documentation should include a list of changes between versions and ways to migrate to the next version.
+
+If releasing a version with depreciated properties or breaking changes, this should be clearly documented and, if possible include any updated endpoints/parameters etc.
 
 ## SEGAS-00017: Test pyramid
 
@@ -625,17 +844,31 @@ The 4 metrics that must be collected are as follows:
 - **Change fail percentage** - measuring the percentage of deployments that cause failures in production, requiring hotfixes or rollbacks.
 - **Failed deployment recovery time** - measuring the time it takes to recover from a failed deployment.
 
+To begin to understand the strengths and pitfalls of a project we must collect these metrics first.
+
 ### SEGAS-00018.2: You MUST continuously monitor these metrics over time
 
 When we collect the DORA metrics we must have consistent references to check against over time and therefore we must have a procedure in place to constantly capture the metrics.
+
+This is done for the purpose of improving our deployment pipelines and these metrics help us understand the performance impact on the project they are relevant to.
+
+We must then make these metrics accessible to whoever is appropriate to view them.
 
 ### SEGAS-00018.3: You MUST understand what these metrics mean for your team
 
 The DORA metrics come from research that indicates that these metrics correllate with team performance. To utilise these well in your own team you need to understand what is contributing negatively or positively to these metrics in context.
 
+For example, if your deployment frequency is low, can you split large features into smaller deployable changes using feature flags? Adopting a principle like "[Deploy Little and Often](https://engineering.homeoffice.gov.uk/principles/deploy-little-and-often/)", are you also keeping your dependencies up to date?
+
+It's ok if some of these metrics are lower than average for your team, as long as you understand why, and you can show that they are not an indication of a performance issue.
+
 ### SEGAS-00018.4: You MUST have an action plan/procedure to improve metrics when they drop
 
 While you will be monitoring these metrics, if they do drop to a level of concern, you must be able to react and make the appropriate changes to get back on track.
+
+This can be as simple as flagging an issue and raising the appropriate ticket with the appropriate team to remedy the situation.
+
+An example of this could be that your most recent deployment time has spiked, is there a reason for that? Have there been fundamental structure changes which means all your builds are expected to take slightly longer? Has there been downtime in your deployment pipelines? An action plan would cover this and set out a path to fix the situation.
 
 ## SEGAS-00020: Use AI
 
@@ -649,9 +882,27 @@ Teams should use AI where it improves developer productivity, code quality, acce
 
 Teams must ensure any AI-assisted code or outputs are reviewed and approved by suitably qualified and experienced people. This must happen before code reaches production. Usually this would be done through a code review and testing.
 
+Teams will retain full accountability for all AI‑assisted code and outputs. AI tools cannot replace human judgement, understanding, ownership, or responsibility for decisions, designs, or changes made to systems.
+
+Teams need to be confident that they understand what they are running and can assert its security and maintainability.
+
 ### SEGAS-00020.2: AI‑assisted changes MUST be traceable through engineering processes
 
 AI‑assisted changes must be marked as such, made visible, and be auditable through standard engineering practices (e.g. commits, pull requests, reviews). Teams should be able to demonstrate how AI‑generated outputs were reviewed, validated, and approved through existing processes.
+
+An example of how this could be done:
+
+In a commit message using a marker such as:
+
+```
+Add input validation for email field [AI-assisted]
+```
+
+And in a pull request description this states:
+
+```
+Parts of this change were generated with the assistance of an AI coding tool and have been reviewed and amended by the author.
+```
 
 ### SEGAS-00020.3: You MUST test your code
 
@@ -661,9 +912,13 @@ All AI‑assisted changes must be tested in line with existing engineering stand
 
 You must follow all approved organisational and technical guardrails when using AI tools. Guardrails exist to ensure AI is used safely, securely and responsibly, and to prevent outcomes such as data leakage, insecure code, biased or inappropriate outputs, or erosion of established engineering standards.
 
+AI‑assisted work must comply with Home Office security policies, engineering standards, legal and ethical obligations, and any service or programme‑specific controls that apply. Where guardrails restrict or prohibit certain uses of AI, teams mustn’t bypass or weaken those controls or attempt to do so.
+
 ### SEGAS-00020.5: You MUST plan for the worst
 
 You must plan for worst‑case outcomes when using AI tools. This includes assuming that AI‑generated outputs may be incorrect, insecure, biased, misleading, or inappropriate, and that failures may not be obvious at the point they are introduced.
+
+Designs and delivery approaches should account for the impact of AI‑related failures, including how issues will be detected, mitigated, and recovered from. AI use shouldn’t create single points of failure, remove meaningful human oversight, or reduce the ability to respond effectively to defects, security incidents, or misuse.
 
 ### SEGAS-00020.6: You MUST ensure that sensitive, personal, classified, or otherwise restricted data is not exposed to AI tools unless explicitly approved
 

@@ -242,6 +242,9 @@ DOC_TYPES = {
     "HOSEGAS":   {"name": "Home Office Engineering Standards (SEGAS) Assessment", "category": "Compliance"},
     "HOAIENG":   {"name": "Home Office AI-Assisted Engineering Assessment", "category": "Compliance"},
     "HODOCS":    {"name": "Home Office Minimal Documentation Set Review", "category": "Governance"},
+    "HOAPI":     {"name": "Home Office API Standards Review", "category": "Compliance"},
+    "HOREL":     {"name": "Home Office Service Reliability Assessment", "category": "Operations"},
+    "HOTEST":    {"name": "Home Office Test Strategy", "category": "Operations"},
     "MMOD":       {"name": "Maturity Model Assessment",                                     "category": "Governance"},
 }
 

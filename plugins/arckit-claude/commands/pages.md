@@ -458,8 +458,12 @@ Only include these known artifact types. Match by type code pattern `ARC-{PID}-{
 | **Compliance (Community-contributed — UK Home Office Engineering Overlay)** | | | |
 | | HOSEGAS | `ARC-*-HOSEGAS-*.md` | Home Office Engineering Standards (SEGAS) Assessment |
 | | HOAIENG | `ARC-*-HOAIENG-*.md` | Home Office AI-Assisted Engineering Assessment |
+| | HOAPI | `ARC-*-HOAPI-*.md` | Home Office API Standards Review |
 | **Governance (Community-contributed — UK Home Office Engineering Overlay)** | | | |
 | | HODOCS | `ARC-*-HODOCS-*.md` | Home Office Minimal Documentation Set Review |
+| **Operations (Community-contributed — UK Home Office Engineering Overlay)** | | | |
+| | HOREL | `ARC-*-HOREL-*.md` | Home Office Service Reliability Assessment |
+| | HOTEST | `ARC-*-HOTEST-*.md` | Home Office Test Strategy |
 
 > **Single source of truth**: this table mirrors [`arckit-claude/config/doc-types.mjs`](../config/doc-types.mjs). When adding new commands, register the type code in `doc-types.mjs` first (so the hook resolves category + display name) and then add the row here so `/arckit:pages` includes the artifact in the dashboard.
 

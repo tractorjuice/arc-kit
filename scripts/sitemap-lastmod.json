@@ -21,7 +21,7 @@
   },
   "commands.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "9d13148140f3fb5427adb1f634f223eab37b438a381e95fa92786fe74b51f10d"
+    "text_sha256": "9c9b1e221b34c7042d51a6f32478a209bc47741d8648cb91e05823dd1ce3ca57"
   },
   "contributors.html": {
     "lastmod": "2026-10-28",
@@ -1047,6 +1047,10 @@
     "lastmod": "2026-12-09",
     "text_sha256": "ca9badf95a0af74c5a756845ee9e1e06ae7873d1be58fc21030eb8f73cacffea"
   },
+  "guide/uk-ho-api.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "0d34a05dc3e34dd82cc48936329ab4a85c4dad13b8ef266f84a70231e52f8d7e"
+  },
   "guide/uk-ho-principles.html": {
     "lastmod": "2026-12-09",
     "text_sha256": "f4ad7fa5f06b6d783d71cf3fbe3fbcf0cdff82204012e40faf1dd1b4640fe4dc"
@@ -1055,13 +1059,21 @@
     "lastmod": "2026-12-09",
     "text_sha256": "e676978fcce6dabceb760004d65b9273f7c9386a5ba64699311ec054a2a171e8"
   },
+  "guide/uk-ho-reliability.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "e913359b534e73fd9070a2038867061c0d39d202e04766239cb2b9eba6c74f73"
+  },
   "guide/uk-ho-segas.html": {
     "lastmod": "2026-12-09",
     "text_sha256": "81c6bf9fd6f4fe2755ca94201d9245ee89a7318741761fc1b7f7dd56282c0080"
   },
+  "guide/uk-ho-test-strategy.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "411556251ce069d9a70371e192e92098be8aeac51b40b044f7b67ec63585b03e"
+  },
   "guide/uk-homeoffice-engineering-overlay.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "5798254144beb00a552eac341549c8e66db181358effa653b45cc2dc6b9d67f2"
+    "text_sha256": "82bc06955902319ba6ea0e5ced4eeeb79be1860d2df64235bdd0273260bc6109"
   },
   "guide/uk-mdr-classification.html": {
     "lastmod": "2026-10-27",
@@ -1157,15 +1169,15 @@
   },
   "guides.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "84cc99bb7e47d6a20c8a796d508d4f6a426a3968eaa464a46aa00ec95a040dc3"
+    "text_sha256": "7ead434c0866078fdfeea76870ac6b25c9c6e9feffe9e869f4254d73a16f6e1d"
   },
   "index.html": {
     "lastmod": "2026-12-09",
-    "text_sha256": "a64c99577aea7b856d8546fb42f1363a50055a19304845db20bc14104c9a4533"
+    "text_sha256": "513267915bf6e7ad1aeed4a33ff8627bcbffd887831ff8c1e6ee773daf1b3d87"
   },
   "llms.txt": {
     "lastmod": "2026-12-09",
-    "text_sha256": "9784f56cec077d95761a88145710ba4ec42ec07699d172f05bf625d506772008"
+    "text_sha256": "f79801deb0f4b9b6faff790696e667452fd708a53a19d7776334cd5d6fe02f26"
   },
   "on-github.html": {
     "lastmod": "2026-11-30",

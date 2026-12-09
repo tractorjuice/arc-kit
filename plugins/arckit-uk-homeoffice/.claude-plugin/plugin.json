@@ -4,7 +4,7 @@
   "displayName": "ArcKit UK Home Office Engineering Overlay",
   "version": "6.26.3",
   "defaultEnabled": false,
-  "description": "UK Home Office Engineering Overlay for ArcKit — 4 commands built from the Home Office's public Engineering Guidance and Standards (SEGAS): assess a product against the SEGAS standards, adopt the 19 Home Office engineering principles as the project's principles, assess AI-assisted engineering against SEGAS-00020 Use AI, and review the SEGAS-00003 minimal documentation set. Unofficial: not made or endorsed by the Home Office. Experimental. Requires arckit core plugin.",
+  "description": "UK Home Office Engineering Overlay for ArcKit — 7 commands built from the Home Office's public Engineering Guidance and Standards (SEGAS): assess a product against the SEGAS standards, adopt the 19 Home Office engineering principles as the project's principles, assess AI-assisted engineering against SEGAS-00020 Use AI, review the SEGAS-00003 minimal documentation set, review APIs against SEGAS-00015 and 00016, assess and plan service reliability against SEGAS-00011, 00014 and 00018, and write a test strategy around SEGAS-00013 and 00017. Unofficial: not made or endorsed by the Home Office. Experimental. Requires arckit core plugin.",
   "author": {
     "name": "TractorJuice",
     "url": "https://github.com/tractorjuice"
@@ -26,7 +26,10 @@
     "engineering-standards",
     "engineering-principles",
     "ai-assisted-development",
-    "documentation"
+    "documentation",
+    "api-design",
+    "reliability",
+    "test-strategy"
   ],
   "dependencies": [
     {

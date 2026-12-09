@@ -2499,6 +2499,24 @@
                         <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
                         <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
                     </tr>
+                    <tr data-status="experimental" data-category="uk-homeoffice-overlay" data-jurisdiction="uk-homeoffice" data-tier="community">
+                        <td><code>/arckit-uk-homeoffice:uk-ho-api</code></td>
+                        <td class="description">[COMMUNITY] Review each API a product exposes against the Home Office&#x27;s API standards (SEGAS-00015 and SEGAS-00016): findings read from its OpenAPI, AsyncAPI, GraphQL or protobuf specification without calling the API, and a status, evidence and action for each of the 17 requirements. <a href="guide/uk-ho-api.html" class="govuk-link">Guide</a></td>
+                        <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-homeoffice-overlay" data-jurisdiction="uk-homeoffice" data-tier="community">
+                        <td><code>/arckit-uk-homeoffice:uk-ho-reliability</code></td>
+                        <td class="description">[COMMUNITY] Assess and plan a service&#x27;s reliability against the Home Office&#x27;s standards for utilisation monitoring, service reliability and DORA metrics (SEGAS-00011, 00014 and 00018): service level objectives, failure tolerance, scaling, load, stress and soak testing, with an improvement plan. <a href="guide/uk-ho-reliability.html" class="govuk-link">Guide</a></td>
+                        <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-homeoffice-overlay" data-jurisdiction="uk-homeoffice" data-tier="community">
+                        <td><code>/arckit-uk-homeoffice:uk-ho-test-strategy</code></td>
+                        <td class="description">[COMMUNITY] Write a product&#x27;s test strategy around the Home Office&#x27;s testing standards (SEGAS-00013 and SEGAS-00017) and the eleven practices of its quality assurance and testing principle: quality goals, the test pyramid, environments, requirement coverage, edge cases and measures. <a href="guide/uk-ho-test-strategy.html" class="govuk-link">Guide</a></td>
+                        <td>UK Home Office Engineering Overlay</td><td>UK Home Office</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
                     <tr data-status="experimental" data-category="uk-legacy-overlay" data-jurisdiction="uk-legacy" data-tier="community">
                         <td><code>/arckit-uk-legacy:uk-legacy-assessment</code><br><a href="https://youtu.be/YRvCL0wxkFo" class="govuk-link app-film-link" target="_blank" rel="noopener" aria-label="Watch the film for /arckit-uk-legacy:uk-legacy-assessment on YouTube (opens in a new tab)">&#9654; Film</a></td>
                         <td class="description">Assess existing systems and dependencies against the updated UK legacy definition, independently calculate published numerical risk, and plan remediation. Optional overlay with offline framework sources. <a href="guide/legacy-assessment.html" class="govuk-link">Guide</a></td>
@@ -6327,16 +6345,19 @@
             </div>
         </details>
         <details class="govuk-details">
-            <summary class="govuk-details__summary"><span class="govuk-details__summary-text">UK Home Office Engineering Overlay (4 commands)</span></summary>
+            <summary class="govuk-details__summary"><span class="govuk-details__summary-text">UK Home Office Engineering Overlay (7 commands)</span></summary>
             <div class="govuk-details__text">
-                <p class="govuk-body">No command needs another document. <code>uk-ho-segas</code> and <code>uk-ho-product-docs</code> record a missing document as a gap, so their main inputs are recommended.</p>
+                <p class="govuk-body">No command needs another document. <code>uk-ho-segas</code>, <code>uk-ho-product-docs</code>, <code>uk-ho-api</code>, <code>uk-ho-reliability</code> and <code>uk-ho-test-strategy</code> record a missing document as a gap, so their main inputs are recommended.</p>
                 <table class="govuk-table">
                     <thead class="govuk-table__head"><tr class="govuk-table__row"><th scope="col" class="govuk-table__header">Command</th><th scope="col" class="govuk-table__header">Needs (mandatory)</th><th scope="col" class="govuk-table__header">Recommended</th><th scope="col" class="govuk-table__header">Optional</th></tr></thead>
                     <tbody class="govuk-table__body">
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-principles</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">principles</td></tr>
-                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-segas</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, data-model, devops, diagram, dld-review, hld-review, operationalize, principles or uk-ho-principles, requirements, risk, secure, stakeholders</td><td class="govuk-table__cell">repo-audit, uk-ho-ai-engineering, uk-ho-product-docs</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-segas</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, data-model, devops, diagram, dld-review, hld-review, operationalize, principles or uk-ho-principles, requirements, risk, secure, stakeholders</td><td class="govuk-table__cell">repo-audit, uk-ho-ai-engineering, uk-ho-api, uk-ho-product-docs, uk-ho-reliability, uk-ho-test-strategy</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-ai-engineering</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, devops, requirements, risk, secure, uk-ho-segas</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-product-docs</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, devops, diagram, operationalize, requirements, roadmap, stakeholders</td><td class="govuk-table__cell">backlog, data-model, dfd, dpia, secure, service-assessment, sobc, strategy, tcop</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-api</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements</td><td class="govuk-table__cell">adr, data-model, diagram, dld-review, hld-review, operationalize, secure, uk-ho-reliability, uk-ho-segas, uk-ho-test-strategy</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-reliability</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">devops, operationalize, requirements</td><td class="govuk-table__cell">adr, diagram, dld-review, finops, hld-review, risk, uk-ho-api, uk-ho-segas, uk-ho-test-strategy</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-homeoffice:uk-ho-test-strategy</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">devops, requirements</td><td class="govuk-table__cell">adr, backlog, data-model, diagram, dld-review, hld-review, risk, secure, stakeholders, uk-ho-api, uk-ho-reliability, uk-ho-segas</td></tr>
                     </tbody>
                 </table>
             </div>

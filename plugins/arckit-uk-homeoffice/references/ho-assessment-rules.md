@@ -1,6 +1,6 @@
 # Home Office Overlay: Rules for Every Command
 
-The four commands in this overlay read the Home Office's public Engineering Guidance and Standards (SEGAS) and write ArcKit documents from them. These rules apply to all four.
+The commands in this overlay read the Home Office's public Engineering Guidance and Standards (SEGAS) and write ArcKit documents from them. These rules apply to every one of them.
 
 ## 1. What this overlay is, and is not
 
@@ -8,10 +8,11 @@ The four commands in this overlay read the Home Office's public Engineering Guid
 - The overlay is not made, checked or endorsed by the Home Office. Every document it writes says so in its scope note. Never describe an assessment as a Home Office assurance outcome, a pass, a sign-off or an approval. It is evidence a team can take to its own governance.
 - Never use the Home Office crest, logo or name in a way that suggests the document came from the Home Office.
 
-## 2. The two reference files
+## 2. The three reference files
 
-- `ho-segas-standards.md`: every standard, with its MUST requirements and the first paragraph of guidance under each (with the list it introduces), copied from the Home Office repository at the commit it names.
+- `ho-segas-standards.md`: every standard, with its MUST requirements and all the guidance under each, copied from the Home Office repository at the commit it names.
 - `ho-engineering-principles.md`: every principle, with its description, rationale and applications.
+- `ho-engineering-patterns.md`: every pattern, the whole page. A pattern is a recommended approach with no MUST requirements: name one as a route to meeting a requirement, never assess a team against it.
 
 Quote requirement titles exactly as these files give them. The requirement numbers (`SEGAS-00009.2`) and principle numbers (`HOP-08`) are ArcKit's, so say so once in each document that uses them.
 
@@ -38,6 +39,8 @@ Several standards rely on Home Office documents and services that are not public
 | SEGAS-00020 Use AI | the Technology Register (which AI tools are approved); the departmental AI policies and guardrails |
 | Use AI tools principle | Home Office Digital guidance on GitHub accounts and Copilot licences |
 | Several | Home Office Cyber Security (HOCS) contacts and processes; IT health check reports |
+| Quality assurance and testing principle | the Home Office security testing standard and the QAT HOST team's security testing frameworks; the QA Strategy; the QAT risk handbook and the QAT risk and assurance policy |
+| SEGAS-00014 Service reliability | the limits of POISE and other appliances that connect to third parties |
 
 Where the evidence is not in the project, record the item as `[PENDING: confirm with {who}]`, naming who would know (the team's Home Office Cyber Security contact, the Technology Register owner, the product's SRO), and list it in the closing summary.
 

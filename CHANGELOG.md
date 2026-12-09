@@ -9,11 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- **A new overlay for teams that follow the Home Office's engineering standards.** `arckit-uk-homeoffice` is built from the Home Office's public Engineering Guidance and Standards, published at <https://engineering.homeoffice.gov.uk/> under the MIT licence. It is experimental, community-maintained, switched off until you enable it, and not made or endorsed by the Home Office. Its four commands:
+- **A new overlay for teams that follow the Home Office's engineering standards.** `arckit-uk-homeoffice` is built from the Home Office's public Engineering Guidance and Standards, published at <https://engineering.homeoffice.gov.uk/> under the MIT licence. It is experimental, community-maintained, switched off until you enable it, and not made or endorsed by the Home Office. Its seven commands:
   - `/arckit-uk-homeoffice:uk-ho-principles` adopts the Home Office's 19 engineering principles as your architecture principles, so `/arckit:principles-compliance` and the design reviews check work against them.
   - `/arckit-uk-homeoffice:uk-ho-segas` assesses a product against the standards: each of the MUST requirements that applies gets a status, the evidence behind it and the action that closes any gap. Give it a local copy of the product's repository with `--repo` and it also reads the files and git history, without running anything.
   - `/arckit-uk-homeoffice:uk-ho-ai-engineering` assesses how the team builds software with AI tools, against the Home Office's Use AI standard.
   - `/arckit-uk-homeoffice:uk-ho-product-docs` finds where each part of the product's minimal documentation set lives, and what is missing.
+  - `/arckit-uk-homeoffice:uk-ho-api` reviews each API the product offers against the Home Office's two API standards, reading its OpenAPI or other specification without calling the API.
+  - `/arckit-uk-homeoffice:uk-ho-reliability` assesses how reliable the service is and plans what it needs: service levels, surviving failures, scaling, load, stress and soak testing, monitoring, and the four DORA delivery metrics.
+  - `/arckit-uk-homeoffice:uk-ho-test-strategy` writes the product's test strategy around the Home Office's testing standards and its eleven quality practices.
 
   Some standards rest on Home Office material that isn't public, such as the Password Policy and the register of approved AI tools. The commands never say what it contains; they record anything that depends on it as waiting for someone inside the Home Office to confirm. Install with `claude plugin install arckit-uk-homeoffice@arckit-claude`, then `claude plugin enable arckit-uk-homeoffice`. The [overview guide](docs/guides/uk-homeoffice-engineering-overlay.md) says where to start.
 

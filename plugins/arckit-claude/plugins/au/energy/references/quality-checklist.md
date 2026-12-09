@@ -1894,3 +1894,33 @@ All artifacts must pass these 10 checks:
 - No person's name, contact or SRO invented: each comes from a document or the user
 - Every Partial or Missing part names the ArcKit command or the role that fills it
 - The documentation index links resolve: relative links point at files that exist in the project or repository
+
+### HOAPI -- Home Office API Standards Review
+
+- Scope note says the review is not a Home Office outcome, is AI-assisted output needing review and approval, and that each specification was read as a file with no request sent to any API
+- Every API the product exposes has a row in "APIs in scope", with its specification or "None found"; APIs the product only calls are listed as dependencies, not reviewed
+- All 17 requirements (SEGAS-00015.1 to 00015.10 and SEGAS-00016.1 to 00016.7, or the live set if either standard has changed) assessed for each API, with titles quoted exactly
+- Specification findings give counts a reader can check against the specification, not general impressions
+- SEGAS-00016.1 and 00016.5 are Not applicable only where the user or a document confirms the API is not public or has no external consumers; an unanswered question treats the API as public
+- SEGAS-00016.1 is Met only where a document or the user says the API is listed on the UK public sector API Catalogue
+- No credential from a specification or repository appears anywhere in the document
+
+### HOREL -- Home Office Service Reliability Assessment
+
+- All 19 requirements (SEGAS-00011.1 to 00011.6, SEGAS-00014.1 to 00014.9 and SEGAS-00018.1 to 00018.4, or the live set if a standard has changed) assessed, with titles quoted exactly
+- No service level target, expected load or DORA metric value invented: each comes from a document, the arguments or the user, or is `[PENDING: ...]`; a proposed indicator is marked Proposed
+- The stress test profile is at least 200% of the expected peak load, or pending with the peak
+- Every upstream service in the documents or repository has a failure tolerance row
+- A component that scales only on CPU or memory is noted as the fallback the standard describes, with a better metric named
+- Settings held in a monitoring tool or cloud console recorded as Not evidenced in the repository, never as Not met
+- The improvement plan names, for each action, the requirements it closes and an owner role; each standard's position is the weakest status among its applicable requirements and the totals add up
+
+### HOTEST -- Home Office Test Strategy
+
+- All 11 requirements (SEGAS-00013.1 to 00013.6 and SEGAS-00017.1 to 00017.5, or the live set if either standard has changed) assessed, with titles quoted exactly
+- No requirement marked Planned on the strength of this strategy alone while it is still DRAFT
+- The pyramid has a row for each level from unit to end-to-end, each with where it runs and whether a failure stops the pipeline; end-to-end tests are limited to critical journeys and high-risk areas
+- Every measure SEGAS-00017.5 names and every measurement the quality principle's tenth practice names has a row
+- All eleven quality practices have a row, in the principle's order and wording; anything resting on internal Home Office quality material is `[PENDING: ...]`, never summarised
+- No quality target invented: each comes from a requirement, an acceptance criterion or the user, or is marked Proposed with a pending target
+- Test file counts say they count files, not tests, and every requirement not covered by a test is named

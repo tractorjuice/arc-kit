@@ -312,6 +312,9 @@ export const DOC_TYPES = {
   'HOSEGAS':   { name: 'Home Office Engineering Standards (SEGAS) Assessment', category: 'Compliance', regime: 'UK' },
   'HOAIENG':   { name: 'Home Office AI-Assisted Engineering Assessment',  category: 'Compliance', regime: 'UK' },
   'HODOCS':    { name: 'Home Office Minimal Documentation Set Review',    category: 'Governance', regime: 'UK' },
+  'HOAPI':     { name: 'Home Office API Standards Review',                category: 'Compliance', regime: 'UK' },
+  'HOREL':     { name: 'Home Office Service Reliability Assessment',      category: 'Operations', regime: 'UK' },
+  'HOTEST':    { name: 'Home Office Test Strategy',                       category: 'Operations', regime: 'UK' },
   'MMOD':      { name: 'Maturity Model Assessment',       category: 'Governance', severity: 'HIGH' },
 };
 
