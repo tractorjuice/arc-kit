@@ -452,11 +452,23 @@ function dropGitIgnored(repoRoot, projectEntries, scan) {
   });
 
   if (scan.graph) {
+    const removed = [];
     for (const [id, node] of Object.entries(scan.graph.nodes)) {
-      if (dirIgnored(node.project) || ignored.has(node.path)) delete scan.graph.nodes[id];
+      if (dirIgnored(node.project) || ignored.has(node.path)) {
+        removed.push(id);
+        delete scan.graph.nodes[id];
+      }
     }
+    // An edge runs from a node key to a short document ID (ARC-001-REQ), which
+    // names every version of that document and is never itself a node key.
+    // Drop an edge whose source was removed, or whose target names only
+    // removed documents; checking the target against node keys dropped every
+    // edge whenever anything was ignored.
+    const shortOf = (id) => id.split('/').pop().replace(/-v[\d.]+$/, '');
+    const keptTargets = new Set(Object.keys(scan.graph.nodes).map(shortOf));
+    const removedTargets = new Set(removed.map(shortOf));
     scan.graph.edges = scan.graph.edges.filter(
-      (e) => scan.graph.nodes[e.from] && scan.graph.nodes[e.to]
+      (e) => scan.graph.nodes[e.from] && (keptTargets.has(e.to) || !removedTargets.has(e.to))
     );
     // graph.projects feeds projectHealth; reqIndex maps requirement IDs to
     // node IDs. Neither may name what was just removed.

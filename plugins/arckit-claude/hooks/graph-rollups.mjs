@@ -58,8 +58,10 @@ function daysBetween(date, baseline) {
   return Math.floor((baseline.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
 }
 
+// A node key is a document ID, or a path ending in one when two documents
+// share a file name (#1174); either way the ID is the last segment.
 function shortIdOf(fullId) {
-  return fullId.replace(/-v[\d.]+$/, '');
+  return fullId.split('/').pop().replace(/-v[\d.]+$/, '');
 }
 
 function fullIdFromPath(path) {
@@ -140,7 +142,7 @@ export function computeProjectRollup(projectName, graph, baseline = new Date()) 
   const projectFullIds = new Set(projectNodes.map(n => fullIdFromPath(n.path)));
 
   // Edges originating in this project
-  const projectEdges = (graph.edges || []).filter(e => projectFullIds.has(e.from));
+  const projectEdges = (graph.edges || []).filter(e => projectFullIds.has(e.from.split('/').pop()));
   const density = projectNodes.length === 0
     ? 0
     : projectEdges.length / projectNodes.length;

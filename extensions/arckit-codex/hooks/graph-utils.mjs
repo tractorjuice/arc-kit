@@ -184,6 +184,12 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
 
       const shortId = f.replace(/-v[\d.]+\.md$/, '');
       const fullId = f.replace(/\.md$/, '');
+      // Two documents can share a file name: two vendors' reviews of the same
+      // version are both ARC-001-HLDR-v1.0.md (#1174). The first read keeps the
+      // bare ID, so a repository without a clash scans exactly as before; a
+      // later one is keyed by its path under projects/. A reader that needs the
+      // document ID takes the key's last path segment.
+      const key = nodes[fullId] ? `${projectName}/${prefix}${fullId}` : fullId;
 
       const reqIdsSet = extractRequirementIds(content);
 
@@ -217,12 +223,12 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
         node.preview = extractPreview(content);
       }
 
-      nodes[fullId] = node;
+      nodes[key] = node;
 
       for (const reqId of reqIdsSet) {
         if (!reqIndex[reqId]) reqIndex[reqId] = [];
-        if (!reqIndex[reqId].includes(fullId)) {
-          reqIndex[reqId].push(fullId);
+        if (!reqIndex[reqId].includes(key)) {
+          reqIndex[reqId].push(key);
         }
       }
 
@@ -232,10 +238,10 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       for (const m of content.matchAll(ARC_REF_RE)) {
         const refStr = m[0].replace(/\.md$/, '');
         const refShort = refStr.replace(/-v[\d.]+$/, '');
-        const edgeKey = fullId + '>' + refShort;
+        const edgeKey = key + '>' + refShort;
         if (refShort !== shortId && !seenRefs.has(edgeKey)) {
           seenRefs.add(edgeKey);
-          edges.push({ from: fullId, to: refShort, type: 'references' });
+          edges.push({ from: key, to: refShort, type: 'references' });
         }
       }
 

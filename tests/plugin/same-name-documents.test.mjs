@@ -1,0 +1,192 @@
+#!/usr/bin/env node
+/**
+ * #1174: two documents with the same file name are both scanned.
+ *
+ * /arckit:hld-review saves each vendor's review as ARC-001-HLDR-v1.0.md in
+ * vendors/<vendor>/, so two vendors reviewed at v1.0 share a file name. The
+ * scan keyed documents by file name, kept one and dropped the other from
+ * health, search, impact, navigator and the pages manifest. The first now
+ * keeps the bare ID, so a repository without a clash scans as before, and a
+ * later one is keyed by its path under projects/. Readers take the document
+ * ID from a key's last segment.
+ *
+ * Run with: node --test tests/plugin/same-name-documents.test.mjs
+ */
+
+import {
+  mkdtempSync, mkdirSync, writeFileSync, rmSync, readFileSync, readdirSync, copyFileSync, symlinkSync, realpathSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+
+import { scanAllArtifacts } from '../../plugins/arckit-claude/hooks/graph-utils.mjs';
+import { runGraphInject, impactReach } from '../../plugins/arckit-claude/hooks/graph-inject.mjs';
+import { tagNodeHealth, computeProjectRollup } from '../../plugins/arckit-claude/hooks/graph-rollups.mjs';
+
+const REPO = join(dirname(fileURLToPath(import.meta.url)), '../..');
+
+const review = (id, cond) => `# Review ${id}
+
+| Field | Value |
+|---|---|
+| **Document ID** | ${id} |
+| **Status** | DRAFT |
+| **Created Date** | 2026-11-01 |
+| **Last Modified** | 2026-11-01 |
+
+## 1. Executive Summary
+
+### 1.1 Overall Assessment
+
+**Status**: APPROVED WITH CONDITIONS
+
+Reviewed against ARC-001-REQ-v1.0 (FR-001).
+
+### 1.4 Conditions for Approval
+
+| ID | Condition |
+|----|-----------|
+| COND-1 | ${cond} |
+`;
+
+const req = `# Requirements
+
+| Field | Value |
+|---|---|
+| **Document ID** | ARC-001-REQ-v1.0 |
+| **Status** | DRAFT |
+| **Created Date** | 2026-11-01 |
+| **Last Modified** | 2026-11-01 |
+
+### FR-001: Book an appointment
+
+The design is reviewed in ARC-001-HLDR-v1.0.
+`;
+
+function write(root, rel, text) {
+  const fp = join(root, rel);
+  mkdirSync(dirname(fp), { recursive: true });
+  writeFileSync(fp, text);
+}
+
+function fixture() {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-same-name-'));
+  write(root, 'projects/001-portal/ARC-001-REQ-v1.0.md', req);
+  write(root, 'projects/001-portal/vendors/acme/ARC-001-HLDR-v1.0.md', review('ARC-001-HLDR-v1.0', 'Acme: define the DR strategy.'));
+  write(root, 'projects/001-portal/vendors/beta/ARC-001-HLDR-v1.0.md', review('ARC-001-HLDR-v1.0', 'Beta: name the data owner.'));
+  return root;
+}
+
+const ACME = 'projects/001-portal/vendors/acme/ARC-001-HLDR-v1.0.md';
+const BETA = 'projects/001-portal/vendors/beta/ARC-001-HLDR-v1.0.md';
+
+test('both vendors\' reviews are scanned; the first keeps the bare ID, the second is keyed by path', () => {
+  const root = fixture();
+  try {
+    const { nodes, reqIndex, edges } = scanAllArtifacts(join(root, 'projects'), { withNodeMetadata: true });
+    assert.equal(nodes['ARC-001-HLDR-v1.0'].path, ACME);
+    assert.equal(nodes['001-portal/vendors/beta/ARC-001-HLDR-v1.0'].path, BETA);
+    assert.equal(Object.keys(nodes).length, 3);
+    assert.deepEqual(reqIndex['FR-001'].sort(), ['001-portal/vendors/beta/ARC-001-HLDR-v1.0', 'ARC-001-HLDR-v1.0', 'ARC-001-REQ-v1.0']);
+    assert.ok(edges.some(e => e.from === '001-portal/vendors/beta/ARC-001-HLDR-v1.0' && e.to === 'ARC-001-REQ'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('without a clash every key is still the file name', () => {
+  const root = fixture();
+  rmSync(join(root, BETA));
+  try {
+    const { nodes } = scanAllArtifacts(join(root, 'projects'), { withNodeMetadata: true });
+    for (const [key, n] of Object.entries(nodes)) assert.equal(`${key}.md`, n.path.split('/').pop());
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('/arckit:health checks both reviews\' conditions', () => {
+  const root = fixture();
+  try {
+    runGraphInject({ prompt: '/arckit:health', cwd: root });
+    const health = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const found = health.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND');
+    assert.deepEqual(found.map(f => f.file).sort(), ['vendors/acme/ARC-001-HLDR-v1.0.md', 'vendors/beta/ARC-001-HLDR-v1.0.md']);
+    assert.match(found.find(f => f.file.includes('beta')).message, /name the data owner/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('/arckit:search lists the second review under its own folder', () => {
+  const root = fixture();
+  try {
+    const out = runGraphInject({ prompt: '/arckit:search HLDR', cwd: root });
+    const context = out.hookSpecificOutput.additionalContext;
+    assert.match(context, /vendors\/acme\/ARC-001-HLDR-v1\.0\.md/);
+    assert.match(context, /vendors\/beta\/ARC-001-HLDR-v1\.0\.md/);
+    assert.doesNotMatch(context, /vendors\/beta\/(?:001-portal\/)?vendors\/beta/);
+    assert.doesNotMatch(context, /001-portal\/vendors\/beta\/ARC-001-HLDR-v1\.0\.md/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('impact reaches both reviews, and the rollups count the second review\'s edges', () => {
+  const root = fixture();
+  try {
+    const graph = scanAllArtifacts(join(root, 'projects'), { withNodeMetadata: true });
+    const reached = impactReach(graph, 'ARC-001-HLDR');
+    assert.equal(reached.get('ARC-001-HLDR-v1.0')?.depth, 0);
+    assert.equal(reached.get('001-portal/vendors/beta/ARC-001-HLDR-v1.0')?.depth, 0);
+    // The requirements cite ARC-001-HLDR, so they are reached from either review.
+    assert.equal(reached.get('ARC-001-REQ-v1.0')?.depth, 1);
+
+    tagNodeHealth(graph);
+    assert.equal(graph.nodes['001-portal/vendors/beta/ARC-001-HLDR-v1.0'].health.orphan, false);
+    assert.equal(computeProjectRollup('001-portal', graph).edgeCount, 3);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the pages template matches an edge\'s target against a key\'s last segment', () => {
+  for (const rel of ['plugins/arckit-claude/templates/pages-template.html', '.arckit/templates/pages-template.html']) {
+    const src = readFileSync(join(REPO, rel), 'utf8');
+    const uses = src.match(/[\w.()'/]*startsWith\(e\.to\)/g) || [];
+    assert.ok(uses.length > 0, `${rel}: no edge matching found`);
+    for (const u of uses) assert.match(u, /\.split\('\/'\)\.pop\(\)\.startsWith\(e\.to\)$/, `${rel}: ${u}`);
+  }
+});
+
+test('the Codex hooks read the second review too', async () => {
+  // The Codex extension keeps hand-maintained copies of graph-inject and
+  // graph-rollups. Load them from a temporary plugin root that pairs the
+  // tracked hooks with the plugin's config, as the sync-guides parity test does.
+  const codexRoot = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-codex-same-name-')));
+  const root = fixture();
+  try {
+    mkdirSync(join(codexRoot, 'hooks'));
+    const hooks = join(REPO, 'extensions/arckit-codex/hooks');
+    for (const f of readdirSync(hooks)) if (f.endsWith('.mjs')) copyFileSync(join(hooks, f), join(codexRoot, 'hooks', f));
+    symlinkSync(join(REPO, 'plugins/arckit-claude/config'), join(codexRoot, 'config'));
+    const inject = await import(pathToFileURL(join(codexRoot, 'hooks/graph-inject.mjs')).href);
+    const rollups = await import(pathToFileURL(join(codexRoot, 'hooks/graph-rollups.mjs')).href);
+    const utils = await import(pathToFileURL(join(codexRoot, 'hooks/graph-utils.mjs')).href);
+
+    const search = inject.runGraphInjectHook({ prompt: '$arckit-search HLDR', cwd: root }).hookSpecificOutput.additionalContext;
+    assert.match(search, /vendors\/beta\/ARC-001-HLDR-v1\.0\.md/);
+    assert.doesNotMatch(search, /001-portal\/vendors\/beta\/ARC-001-HLDR-v1\.0\.md/);
+
+    const graph = utils.scanAllArtifacts(join(root, 'projects'), { withNodeMetadata: true });
+    rollups.tagNodeHealth(graph);
+    assert.equal(graph.nodes['001-portal/vendors/beta/ARC-001-HLDR-v1.0'].health.orphan, false);
+    assert.equal(rollups.computeProjectRollup('001-portal', graph).edgeCount, 3);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(codexRoot, { recursive: true, force: true });
+  }
+});

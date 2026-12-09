@@ -789,9 +789,9 @@ function formatSearch(graph, prompt) {
   const text = prompt.replace(/^(?:\/arckit[.:]+|\$arckit-)search\s*/i, '').trim();
 
   // search expected an array; flatten nodes into the same record shape it had.
-  const records = Object.entries(graph.nodes).map(([fullId, n]) => ({
-    filename: fullId + '.md',
-    relPath: n.subdir ? `${n.subdir}/${fullId}.md` : `${fullId}.md`,
+  const records = Object.entries(graph.nodes).map(([key, n]) => ({
+    filename: `${key.split('/').pop()}.md`,
+    relPath: n.subdir ? `${n.subdir}/${key.split('/').pop()}.md` : `${key.split('/').pop()}.md`,
     project: n.project,
     docType: n.type,
     version: n.version,
@@ -873,7 +873,7 @@ function formatGraphReport(graph) {
     const projectFullIds = new Set(projectNodes.map(n => n.path.split('/').pop().replace(/\.md$/, '')));
 
     // Edges where source is in this project
-    const projectEdges = graph.edges.filter(e => projectFullIds.has(e.from));
+    const projectEdges = graph.edges.filter(e => projectFullIds.has(e.from.split('/').pop()));
     const density = projectNodes.length === 0 ? 0 : projectEdges.length / projectNodes.length;
 
     // Category coverage — group nodes by DOC_TYPES[].category
@@ -1085,12 +1085,13 @@ function formatNavigatorProject(projectName, graph) {
   const projectFullIds = new Set(projectNodes.map(n => n.path.split('/').pop().replace(/\.md$/, '')));
   const connected = new Set();
   for (const e of graph.edges) {
-    if (projectFullIds.has(e.from)) {
-      connected.add(e.from);
+    const fromId = e.from.split('/').pop();
+    if (projectFullIds.has(fromId)) {
+      connected.add(fromId);
       connected.add(e.to);
     }
     if (projectFullIds.has(e.to.replace(/-v[\d.]+$/, '')) || projectFullIds.has(e.to)) {
-      connected.add(e.from);
+      connected.add(fromId);
     }
   }
   const orphans = projectNodes.filter(n => {
