@@ -1924,3 +1924,31 @@ All artifacts must pass these 10 checks:
 - All eleven quality practices have a row, in the principle's order and wording; anything resting on internal Home Office quality material is `[PENDING: ...]`, never summarised
 - No quality target invented: each comes from a requirement, an acceptance criterion or the user, or is marked Proposed with a pending target
 - Test file counts say they count files, not tests, and every requirement not covered by a test is named
+
+### DEFAITRI -- Defra AI Triage
+
+- Scope note says the note is not AICE's decision, that ArcKit's Defra overlay is not made or endorsed by Defra, and that it is AI-assisted output needing review and approval
+- The five questions are quoted exactly from the reference file, and each answer cites where it came from or is `[PENDING: ...]`
+- All eight criteria scored Green, Amber or Red with a reason against the toolkit's own definition; Business value is Green only with a figure for what AI would save, and Impact on people only with research or first-hand experience behind it
+- Risk is read the other way round (Green means low risk), and a criterion with no evidence is Amber with what would move it, never a guessed Green or Red
+- The five ethics questions are quoted exactly, each answered Yes, No or Not yet, and any answer that is not yes says what would change the approach
+- The options table holds at least the AI option and the simplest non-AI option, ready for an ADR under GR-AI-01
+
+### DEFAIDEL -- Defra AI Delivery Assessment
+
+- Scope note says the document covers AI used to build the service, not AI inside it, that it is not a Defra decision, and that it is AI-assisted output needing review and approval
+- Every AI tool found in configuration, named by the user or used to write the project's ArcKit documents has a row in the tools register, including ArcKit itself, with its radar status taken from the reference file or the live radar
+- No tool, tenancy or plugin recorded as approved, no privacy setting recorded as on and no supplier tool recorded as agreed unless the user or a project document says so; otherwise `[PENDING: ...]`
+- Every MCP server found or named, including those ArcKit's core plugin ships, has a row, and any server outside Defra's approved list is not Met for "Model Context Protocol (MCP): Approved MCP servers"
+- Every rule in the checks table has a status from the allowed set, with the toolkit page and heading quoted exactly
+- Settings outside the repository (branch protection, the pipeline's own secret scanning) recorded as Not evidenced in the repository, never as Not met
+- No secret value or personal data from a repository appears anywhere in the document: paths and kinds only
+
+### DEFAIGR -- Defra AI Guardrails Assessment
+
+- Scope note says Defra marks the AI guardrails draft, that the assessment is not a Defra decision, and that it is AI-assisted output needing review and approval
+- All eleven guardrails (GR-AI-01 to GR-AI-11, or the live set if the guardrails have changed) assessed, with titles, levels and phases quoted exactly from the reference file
+- The phase assessed is stated with where it came from; a guardrail whose phases have not started is Not applicable with the phase it starts in, and one whose phases have passed is assessed against its last phase's evidence, never Not applicable
+- GR-AI-07 and GR-AI-08 to GR-AI-11 are Not applicable only where the user or a document says no supplier uses AI coding assistants or the service has no AI agents; an unanswered characteristic counts as present
+- No guardrail marked Met where its evidence rests on internal Defra material (approved tenancies, TDA outcomes, a supplier's agreed tools) that neither the user nor a project document confirmed
+- Every gap on a Must guardrail names the Technical Design Authority exception route and an ADR; every gap on a Should guardrail names an ADR shared with the solution design authority

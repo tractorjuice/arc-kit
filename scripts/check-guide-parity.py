@@ -75,6 +75,7 @@ ROOT_ONLY_BY_DESIGN = {
     "uae-overlay.md",
     "uk-food-safety-overlay.md",
     "uk-homeoffice-engineering-overlay.md",
+    "uk-defra-overlay.md",
     "uk-fs-payments-overlay.md",
     "uk-nhs-clinical-safety-overlay.md",
     "us-federal-overlay.md",

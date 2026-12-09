@@ -34,6 +34,7 @@ PLUGIN_SOURCES = [
     "plugins/arckit-uk-legacy",
     "plugins/arckit-uk-food",
     "plugins/arckit-uk-homeoffice",
+    "plugins/arckit-uk-defra",
     "plugins/arckit-togaf-adm",
     "plugins/arckit-oaa",
     "plugins/arckit-arc42",

@@ -316,6 +316,14 @@ G-Cloud 15 (RM1557.15). Proprietary, Claude Code only.
 - [Service Reliability Assessment](guides/uk-ho-reliability.md) - `/arckit-uk-homeoffice:uk-ho-reliability`
 - [Test Strategy](guides/uk-ho-test-strategy.md) - `/arckit-uk-homeoffice:uk-ho-test-strategy`
 
+### UK Defra AI Overlay
+
+- [UK Defra AI Overlay Guide](guides/uk-defra-overlay.md) - Overview
+- [AI Triage](guides/uk-defra-ai-triage.md) - `/arckit-uk-defra:uk-defra-ai-triage`
+- [AI Delivery Assessment](guides/uk-defra-ai-delivery.md) - `/arckit-uk-defra:uk-defra-ai-delivery`
+- [AI Guardrails Assessment](guides/uk-defra-ai-guardrails.md) - `/arckit-uk-defra:uk-defra-ai-guardrails`
+- [Architecture Principles](guides/uk-defra-principles.md) - `/arckit-uk-defra:uk-defra-principles`
+
 ### UK Legacy IT Assessment Overlay
 
 - [Legacy IT Assessment](guides/legacy-assessment.md) - `/arckit-uk-legacy:uk-legacy-assessment`
