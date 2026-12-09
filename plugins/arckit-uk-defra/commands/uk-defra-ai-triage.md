@@ -50,7 +50,7 @@ Read:
 
 ### 1. Resolve the project
 
-As `/arckit-uk-defra:uk-defra-ai-guardrails` does: from the Project Context or the arguments; if several match and nothing settles it, list them and ask with no default; create a project with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh --json --name "<idea name>"` only if none exists. An idea with no project yet is normal: the arguments are then the main evidence.
+As `/arckit:uk-defra-ai-guardrails` does: from the Project Context or the arguments; if several match and nothing settles it, list them and ask with no default; create a project with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh --json --name "<idea name>"` only if none exists. An idea with no project yet is normal: the arguments are then the main evidence.
 
 ### 2. Check the sources are current
 

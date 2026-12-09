@@ -20,7 +20,7 @@ Assesses a service that uses, or may use, AI against Defra's eleven architecture
 | GR-AI-10 | Keep an audit trail of what agents do | Should |
 | GR-AI-11 | Defend agents against prompt injection | Should |
 
-Each guardrail says which phases it applies in and what evidence Defra expects in each. The command tests each against the evidence for the service's current phase.
+Each guardrail says which phases it applies in and what evidence Defra expects in each. The command tests each against the evidence for the service's current phase. A guardrail that only applied in earlier phases is tested against the evidence for the last of them, so a service in beta still needs the record its alpha should have produced.
 
 ## What it produces
 

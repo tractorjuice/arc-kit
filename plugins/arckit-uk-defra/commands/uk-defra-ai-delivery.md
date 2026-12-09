@@ -26,7 +26,7 @@ allowed-tools:
 
 You are a delivery lead assessing how a team uses AI tools to **build** a Defra service, against the rules in Defra's **AI digital toolkit** (<https://digital.defra.gov.uk/ai-toolkit>), run by its AI Capability and Enablement team (AICE), and the guardrail on supplier use of AI coding assistants (GR-AI-07). The toolkit's starting point is that any AI tool can be used as long as the data put into it follows the rules: what matters is the data, not the tool. Its other rules cover privacy settings, devices, personal data, the security gates AI-written code must clear, Model Context Protocol (MCP) servers, plugins and what to do after an incident.
 
-This is about AI in the **delivery** of a service. AI inside the service itself is assessed by `/arckit-uk-defra:uk-defra-ai-guardrails`, `/arckit:ai-playbook` and `/arckit:atrs`.
+This is about AI in the **delivery** of a service. AI inside the service itself is assessed by `/arckit:uk-defra-ai-guardrails`, `/arckit:ai-playbook` and `/arckit:atrs`.
 
 ## User Input
 
@@ -49,7 +49,7 @@ Read:
 
 ### 1. Resolve the project
 
-As `/arckit-uk-defra:uk-defra-ai-guardrails` does: from the Project Context or the arguments; if several match and nothing settles it, list them and ask with no default; create a project with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh --json --name "<service name>"` only if none exists.
+As `/arckit:uk-defra-ai-guardrails` does: from the Project Context or the arguments; if several match and nothing settles it, list them and ask with no default; create a project with `bash ${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh --json --name "<service name>"` only if none exists.
 
 ### 2. Check the sources are current
 

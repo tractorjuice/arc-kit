@@ -470,6 +470,26 @@ def test_disclosure_query_counts_commits_not_lines():
     block = read(RULES).split("Useful read-only git queries:", 1)[1].split("```", 2)[1]
     log = next(line for line in block.splitlines() if " log " in line)
     assert "--grep=" in log and "--format='%h %s'" in log and "| grep" not in log
+    # -n on a grepped log limits the matches, not the commits searched: take the window first.
+    assert "rev-list -n 500 HEAD | git -C <path> log --stdin --no-walk" in log
+    assert " log -n 500" not in log
+
+
+def test_a_guardrail_whose_phases_have_passed_is_never_not_applicable():
+    rules = read(RULES)
+    assert "A guardrail whose phases all come **after** the current one is Not applicable for this phase" in rules
+    assert "A guardrail whose phases all came **before** the current one still applies" in rules
+    assert "never Not applicable" in rules
+    command = read(COMMANDS / "uk-defra-ai-guardrails.md")
+    assert "One whose phases have all passed is assessed against the evidence for the last phase it applied in" in command
+    assert "do not include the current one is Not applicable" not in command
+
+
+def test_rule_out_options_name_the_whole_characteristic():
+    """Ticking a narrower option would drop GR-AI-04 for AI that decides public outcomes."""
+    command = read(COMMANDS / "uk-defra-ai-guardrails.md")
+    options = command.split("header `Rule out`", 1)[1].split("\n", 1)[0]
+    assert "AI that the public interacts with, or that significantly influences a decision with a public effect" in options
 
 
 def test_guardrails_questions_default_to_present():
@@ -492,4 +512,6 @@ def test_doctrine_blocks_carry_the_labels_principles_compliance_reads():
 def test_map_only_adopts_nothing():
     text = read(COMMANDS / "uk-defra-principles.md")
     assert "Sections I and II are left out" in text
-    assert "Skip steps 3 and 4 when the organisation chose Map only" in text
+    assert "Skip steps 3 and 4 when the organisation chose Map only, now or in the version being refreshed" in text
+    # A refresh of a Map only document must not adopt Defra's principles.
+    assert "keep it Map only, adopting nothing" in text

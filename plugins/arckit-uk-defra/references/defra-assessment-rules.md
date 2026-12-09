@@ -70,7 +70,9 @@ Where the evidence is not in the project, record the item as `[PENDING: confirm 
 
 Defra's guardrails carry a level (Must, Should or Could) and the phases they apply in (discovery, alpha, beta, live). Keep both visible:
 
-- Assess each guardrail against the evidence Defra lists for the project's **current phase** in its "Evidence by phase" table. A guardrail whose phases do not include the current phase is Not applicable for this phase; say which phase it starts in, so the team can plan for it.
+- Assess each guardrail against the evidence Defra lists for the project's **current phase** in its "Evidence by phase" table.
+- A guardrail whose phases all come **after** the current one is Not applicable for this phase; say which phase it starts in, so the team can plan for it.
+- A guardrail whose phases all came **before** the current one still applies to what was done then. Assess it against the evidence for the last phase it applied in, and name that phase: for a service in beta, GR-AI-01 (discovery, alpha) is assessed against its alpha evidence. Defra's evidence builds phase by phase, so a missing earlier record is a gap like any other, never Not applicable.
 - **Must** not met: Defra's route is an approved exception from the Technical Design Authority, recorded in an exception request and an ADR. **Should** not met: record why in an ADR and share it with the solution design authority. **Could**: no process. Name the route beside each gap, from the "Exceptions to guardrails" section of `defra-ai-guardrails.md`. Never say an exception has been granted.
 - Defra marks the AI guardrails `draft`. Say so in every document that assesses them, and treat a gap as something to discuss with the solution design authority, not as an audit failure.
 
@@ -98,10 +100,10 @@ Useful read-only git queries:
 git -C <path> ls-files
 git -C <path> ls-files | grep -iE '(^|/)(\.mcp\.json|mcp\.json|copilot-instructions\.md|CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.copilotignore|copilot-ignore|\.cursorignore|\.aiexclude|\.claudeignore|sonar-project\.properties|CODEOWNERS|pull_request_template\.md|dependabot\.yml|renovate\.json|\.pre-commit-config\.yaml|\.gitleaks\.toml|\.secrets\.baseline|\.snyk|\.trivyignore|\.gitignore)$'
 git -C <path> ls-files | grep -iE '\.github/workflows/|\.github/instructions/|\.claude/|\.vscode/|\.cursor/|\.gemini/|\.codex/'
-git -C <path> log -n 500 -i -E --grep='AI-assisted|Co-Authored-By: .*(Claude|Copilot|Codex|Gemini|Cursor)' --format='%h %s'
+git -C <path> rev-list -n 500 HEAD | git -C <path> log --stdin --no-walk -i -E --grep='AI-assisted|Co-Authored-By: .*(Claude|Copilot|Codex|Gemini|Cursor)' --format='%h %s'
 ```
 
-The last query prints one line per commit, so its line count is the number of commits with an AI marker. For the count by tool, run it again with one tool name in place of the list.
+The last query takes the 500 most recent commits first and then keeps those with an AI marker, one line per commit, so its line count is the number of marked commits among the last 500. Don't shorten it to `git log -n 500 --grep=...`: there `-n` limits the matches, not the commits searched, so it counts marked commits across the whole history. For the count by tool, run it again with one tool name in place of the list.
 
 ## 9. ArcKit is itself an AI tool on the radar
 
@@ -115,7 +117,7 @@ ArcKit runs inside an AI coding tool, and that tool is itself an AI tool the too
 
 The toolkit's Model Context Protocol page allows only two MCP servers, SonarQube and Playwright, and says "Do not use any other MCP server". The `arckit` core plugin, which this overlay needs, ships seven MCP servers (`aws-knowledge`, `microsoft-learn`, `google-developer-knowledge`, `datacommons-mcp`, `govreposcrape`, `uk-tenders` and `trello`), and ArcKit's versions for Codex CLI, Gemini CLI, OpenCode, Kimi Code and Antigravity configure servers from the same list. This overlay's own commands use none of them.
 
-So every command in this overlay says, in its closing summary, that a Defra team using ArcKit for delivery work should confirm that use with AICE and turn ArcKit's MCP servers off in the tool's MCP settings (in Claude Code, its `/mcp` menu lists them). `/arckit-uk-defra:uk-defra-ai-delivery` records the tool running ArcKit as a tool in use, with the radar entry from the table above, and reports both findings. Never hide them and never soften them.
+So every command in this overlay says, in its closing summary, that a Defra team using ArcKit for delivery work should confirm that use with AICE and turn ArcKit's MCP servers off in the tool's MCP settings (in Claude Code, its `/mcp` menu lists them). `/arckit:uk-defra-ai-delivery` records the tool running ArcKit as a tool in use, with the radar entry from the table above, and reports both findings. Never hide them and never soften them.
 
 ## 10. These documents are AI-assisted output
 
