@@ -50,15 +50,18 @@ List `projects/000-global/ARC-000-PRIN-v*.md`. If there is one, read the latest 
 - **One written another way**: decide how the two combine. Take `merge` or `map` from the arguments if given; otherwise ask, as the interview pattern says, one question with header `Principles`:
   - **Keep both (Recommended)**: Defra's doctrine and principles become sections I and II, the organisation's own principles follow in section III unchanged, and each overlap is noted under both.
   - **Replace**: Defra's doctrine and principles only. The earlier version stays on disk, so nothing is lost.
-  - **Map only**: keep the organisation's principles as they are and add a section mapping each one to the Defra principles it covers, without adopting the rest.
+  - **Map only**: keep the organisation's principles as they are and add a section mapping each one to the Defra doctrine and principles it covers, without adopting the rest. Sections I and II are left out, so `/arckit:principles-compliance` checks a project only against the principles the organisation adopted.
 
   In a headless run, take Keep both and record it in the Assumptions line.
 
 ### 3. Write the doctrine
 
+Skip steps 3 and 4 when the organisation chose Map only: write section III and section IV instead, reading the doctrine and principles from the reference file only to map against them.
+
 Section I holds the seven doctrine points, in Defra's order, each with its `DDTS-nn` number (section 2 of the rules file: the spelling is ArcKit's, from the anchors on Defra's page). Say once that Defra describes the doctrine as the CDIO's initial draft, to be refined with colleagues across DDTS. For each point, following the template:
 
-- **Doctrine**: the point, quoted, with Defra's paragraph under it, quoted.
+- The heading `### DDTS-nn: <the point>`, without the point's final full stop, which a heading cannot end with.
+- **Principle Statement**: the point, quoted. **Rationale**: Defra's paragraph under it, quoted. These are the labels `/arckit:principles-compliance` reads, so the doctrine is checked alongside the principles.
 - **For example**: Defra's example, quoted.
 - **Where this shows up**: the principles and guardrails Defra lists, quoted with their links.
 - **Validation gates** (ArcKit's checks): two to four checks a reviewer can tick, each worded as a check on the project ("The options appraisal shows an existing platform was considered before a new purchase"). Gates are ArcKit's wording, so the heading says so.
@@ -79,7 +82,7 @@ Never add a requirement Defra does not state, and never present a validation gat
 ### 5. Write the document
 
 1. Read the template: `.arckit/templates-custom/uk-defra-principles-template.md`, then `.arckit/templates/uk-defra-principles-template.md`, then `${CLAUDE_PLUGIN_ROOT}/templates/uk-defra-principles-template.md`.
-2. Work out `{VERSION}` with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` for `ARC-000-PRIN-v*.md` in `projects/000-global/`. Replacing or first adopting Defra's principles over principles written another way is a major increment; refreshing to newer Defra text is a minor one. Create `projects/000-global/` if it does not exist.
+2. Work out `{VERSION}` with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` for `ARC-000-PRIN-v*.md` in `projects/000-global/`. Replacing or first adopting Defra's principles over principles written another way is a major increment; refreshing to newer Defra text, or adding the Map only mapping, is a minor one. Create `projects/000-global/` if it does not exist.
 3. The Document ID is `ARC-000-PRIN-v{VERSION}`: `000` marks a document that applies across projects.
 4. Resolve the `<!-- DOC-CONTROL-HEADER -->` marker per `RENDERING.md`.
 5. Fill the External References section per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`: the doctrine page and the principles page.

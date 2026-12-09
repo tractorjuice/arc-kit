@@ -422,3 +422,74 @@ def test_builder_reads_front_matter():
     meta, body = b.split_front_matter("---\ntitle: X\nstatus: draft\n---\n\n# X\n")
     assert meta == {"title": "X", "status": "draft"}
     assert body == "# X\n"
+
+
+# --------------------------------------------------------------------------
+# Review findings on #1209: what a command reads and asks
+# --------------------------------------------------------------------------
+
+
+def subdir_map() -> dict[str, str]:
+    """SUBDIR_MAP from the core registry, read as text."""
+    text = read(ROOT / "plugins" / "arckit-claude" / "config" / "doc-types.mjs")
+    block = text.split("export const SUBDIR_MAP = {", 1)[1].split("};", 1)[0]
+    return dict(re.findall(r"'([A-Z0-9]+)':\s*'([a-z-]+)'", block))
+
+
+def test_commands_name_each_subfolder_document_with_its_folder():
+    """A research or decision record lives in a subfolder; a bare pattern finds nothing."""
+    subdirs = subdir_map()
+    reviews = {"HLDR", "DLDR"}
+    for path in sorted(COMMANDS.glob("*.md")):
+        text = read(path)
+        for m in re.finditer(r"([\w*/-]*/)?ARC-\{PID\}-([A-Z0-9]+)-\*", text):
+            folder, code = m.group(1) or "", m.group(2)
+            if code in subdirs:
+                assert folder == f"{subdirs[code]}/", (path.name, m.group(0))
+            elif code in reviews:
+                assert folder == "vendors/*/", (path.name, m.group(0))
+
+
+def test_rules_file_queries_find_every_file_the_delivery_command_names():
+    """Section 8 says to use only its queries, so they must match what step 4 asks for."""
+    block = read(RULES).split("Useful read-only git queries:", 1)[1].split("```", 2)[1]
+    patterns = [re.compile(p, re.I) for p in re.findall(r"grep -iE '([^']+)'", block)]
+    wanted = [
+        ".mcp.json", ".vscode/mcp.json", ".cursor/mcp.json", ".gemini/settings.json", ".codex/config.toml",
+        ".github/copilot-instructions.md", ".github/instructions/api.instructions.md", "CLAUDE.md", "AGENTS.md",
+        ".copilotignore", ".github/copilot-ignore", ".cursorignore", ".aiexclude", "sonar-project.properties",
+        ".pre-commit-config.yaml", ".gitleaks.toml", ".secrets.baseline", ".snyk", ".trivyignore",
+        ".github/dependabot.yml", "renovate.json", "CODEOWNERS", ".github/pull_request_template.md",
+        ".github/workflows/ci.yml",
+    ]
+    for name in wanted:
+        assert any(p.search(name) for p in patterns), name
+
+
+def test_disclosure_query_counts_commits_not_lines():
+    block = read(RULES).split("Useful read-only git queries:", 1)[1].split("```", 2)[1]
+    log = next(line for line in block.splitlines() if " log " in line)
+    assert "--grep=" in log and "--format='%h %s'" in log and "| grep" not in log
+
+
+def test_guardrails_questions_default_to_present():
+    """A multi-select defaults to nothing ticked, so it must ask what can be ruled out."""
+    text = read(COMMANDS / "uk-defra-ai-guardrails.md")
+    assert "header `Applies`" not in text
+    assert "header `Rule out`" in text and "header `Decisions`" in text
+    assert "can the team rule out" in text
+
+
+def test_doctrine_blocks_carry_the_labels_principles_compliance_reads():
+    template = read(TEMPLATES / "uk-defra-principles-template.md")
+    doctrine = template.split("## I. DDTS Doctrine", 1)[1].split("## II.", 1)[0]
+    assert "### DDTS-[nn]: " in doctrine
+    assert "**Principle Statement**:" in doctrine and "**Rationale**:" in doctrine
+    compliance = read(ROOT / "plugins" / "arckit-claude" / "commands" / "principles-compliance.md")
+    assert "**Principle Statement**:" in compliance and "**Rationale**:" in compliance
+
+
+def test_map_only_adopts_nothing():
+    text = read(COMMANDS / "uk-defra-principles.md")
+    assert "Sections I and II are left out" in text
+    assert "Skip steps 3 and 4 when the organisation chose Map only" in text

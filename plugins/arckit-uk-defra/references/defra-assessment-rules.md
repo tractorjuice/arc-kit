@@ -95,10 +95,13 @@ When the user gives a repository path, read it as text only:
 Useful read-only git queries:
 
 ```bash
-git -C <path> ls-files | grep -iE '(^|/)(\.mcp\.json|mcp\.json|copilot-instructions\.md|CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.copilotignore|copilot-ignore|\.cursorignore|\.aiexclude|\.claudeignore|sonar-project\.properties|CODEOWNERS|pull_request_template\.md|dependabot\.yml|renovate\.json)$'
-git -C <path> ls-files | grep -iE '\.github/workflows/|\.claude/|\.vscode/|\.cursor/|\.gemini/|\.codex/'
-git -C <path> log -n 500 --format='%h %s%n%b' | grep -iE 'AI-assisted|Co-Authored-By: .*(Claude|Copilot|Codex|Gemini|Cursor)'
+git -C <path> ls-files
+git -C <path> ls-files | grep -iE '(^|/)(\.mcp\.json|mcp\.json|copilot-instructions\.md|CLAUDE\.md|AGENTS\.md|GEMINI\.md|\.copilotignore|copilot-ignore|\.cursorignore|\.aiexclude|\.claudeignore|sonar-project\.properties|CODEOWNERS|pull_request_template\.md|dependabot\.yml|renovate\.json|\.pre-commit-config\.yaml|\.gitleaks\.toml|\.secrets\.baseline|\.snyk|\.trivyignore|\.gitignore)$'
+git -C <path> ls-files | grep -iE '\.github/workflows/|\.github/instructions/|\.claude/|\.vscode/|\.cursor/|\.gemini/|\.codex/'
+git -C <path> log -n 500 -i -E --grep='AI-assisted|Co-Authored-By: .*(Claude|Copilot|Codex|Gemini|Cursor)' --format='%h %s'
 ```
+
+The last query prints one line per commit, so its line count is the number of commits with an AI marker. For the count by tool, run it again with one tool name in place of the list.
 
 ## 9. ArcKit is itself an AI tool on the radar
 

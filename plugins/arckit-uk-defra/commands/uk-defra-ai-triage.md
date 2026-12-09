@@ -60,7 +60,7 @@ Follow section 3 of the rules file for the toolkit's pages, and fill the templat
 
 Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or above.
 
-- `ARC-{PID}-STKE-*` (who is affected, and the evidence behind it), `ARC-{PID}-REQ-*`, `ARC-{PID}-DATA-*` (the data the idea needs, its owners and quality), `ARC-{PID}-SOBC-*` (the figures behind the benefit), `ARC-{PID}-RISK-*`, `ARC-{PID}-RSCH-*`, `ARC-{PID}-DSCT-*`, `ARC-{PID}-PLAN-*`
+- `ARC-{PID}-STKE-*` (who is affected, and the evidence behind it), `ARC-{PID}-REQ-*`, `ARC-{PID}-DATA-*` (the data the idea needs, its owners and quality), `ARC-{PID}-SOBC-*` (the figures behind the benefit), `ARC-{PID}-RISK-*`, `research/ARC-{PID}-RSCH-*`, `research/ARC-{PID}-DSCT-*`, `ARC-{PID}-PLAN-*`
 - `decisions/ARC-{PID}-ADR-*`: an existing record of the options considered
 - user research, process maps and figures under the project's `external/` folder, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 

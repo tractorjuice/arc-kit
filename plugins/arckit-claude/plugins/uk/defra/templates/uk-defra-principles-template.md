@@ -36,12 +36,16 @@ These are the architecture principles for [ORGANIZATION_NAME]'s projects. Sectio
 
 ## I. DDTS Doctrine
 
+[Left out, with section II, when the organisation chose Map only.]
+
 [REPEAT THIS BLOCK FOR EACH DOCTRINE POINT, DDTS-01 TO DDTS-07]
 
-### DDTS-[nn]
+### DDTS-[nn]: [The point without its final full stop, e.g. Reuse before buy]
 
-**Doctrine**: [The point, quoted, e.g. "Reuse before buy."]
+**Principle Statement**:
+[The point, quoted, e.g. "Reuse before buy."]
 
+**Rationale**:
 [Defra's paragraph, quoted.]
 
 **For example**: [Defra's example, quoted.]

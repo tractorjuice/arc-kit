@@ -452,7 +452,8 @@ def mkdocs_to_markdown(text: str, page: Path) -> str:
         chunk = re.sub(r"<!--.*?-->\n?", "", chunk, flags=re.S)
         chunk = re.sub(r'<span class="rfc rfc--(\w+)">([^<]+)</span>\s*', r"**\2** ", chunk)
         chunk = re.sub(r'<p class="lead">(.*?)</p>', r"\1", chunk, flags=re.S)
-        chunk = re.sub(r"(?m)^(#{1,6} .+?)\s*\{#[^}]+\}\s*$", r"\1", chunk)
+        # [ \t] rather than \s, so the blank line after a heading survives.
+        chunk = re.sub(r"(?m)^(#{1,6} .+?)[ \t]*\{#[^}]+\}[ \t]*$", r"\1", chunk)
         chunk = re.sub(r"\]\(([^)\s]+)\)", lambda m: f"]({mkdocs_url(page, m.group(1))})", chunk)
 
         def admonition(m: re.Match) -> str:
@@ -461,7 +462,10 @@ def mkdocs_to_markdown(text: str, page: Path) -> str:
             quoted = "\n".join("> " + line if line else ">" for line in body.splitlines())
             return f"> **{title}**\n>\n{quoted}\n\n"
 
-        chunk = re.sub(r'(?m)^!!! (\w+)(?: "([^"]*)")?\n((?:    .*\n|\n)+)', admonition, chunk)
+        # A section's text ends without a newline, so an admonition at its end
+        # would not match; add one for the match.
+        chunk = re.sub(r'(?m)^!!! (\w+)(?: "([^"]*)")?\n((?:    .*\n|\n)+)', admonition,
+                       chunk if chunk.endswith("\n") else chunk + "\n")
         return chunk
 
     return outside_fences(text, convert)

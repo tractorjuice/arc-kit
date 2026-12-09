@@ -62,7 +62,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 - `decisions/ARC-{PID}-ADR-*` for GR-AI-01 (options considered) and GR-AI-06 (the TDA outcome)
 - `ARC-{PID}-ATRS-*` for GR-AI-04, `ARC-{PID}-AIPB-*` (AI Playbook), `ARC-{PID}-DPIA-*`
 - `ARC-{PID}-SECD-*` (Secure by Design) and any threat model for GR-AI-05 and GR-AI-11
-- `ARC-{PID}-REQ-*`, `ARC-{PID}-STKE-*`, `ARC-{PID}-RISK-*`, `ARC-{PID}-DATA-*`, `ARC-{PID}-HLDR-*`, `ARC-{PID}-DLDR-*`, `diagrams/ARC-{PID}-DIAG-*`
+- `ARC-{PID}-REQ-*`, `ARC-{PID}-STKE-*`, `ARC-{PID}-RISK-*`, `ARC-{PID}-DATA-*`, `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews, which `/arckit:hld-review` and `/arckit:dld-review` save under the vendor's folder), `diagrams/ARC-{PID}-DIAG-*`
 - `ARC-{PID}-SVCASS-*` (service assessment preparation): its phase is evidence for step 3
 - documents under the project's `external/` folder or `projects/000-global/policies/`, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 
@@ -80,10 +80,13 @@ Then decide which characteristics the service has. Infer each from the documents
 | A delivery partner uses AI coding assistants on the work | whether GR-AI-07 applies |
 | Generative AI in decision making, or a use of AI new to Defra | how much GR-AI-06 asks |
 
-**Questions.** Ask whatever the arguments and documents leave open in one call of the question tool, as the interview pattern says, at most these two:
+**Questions.** Ask whatever the arguments and documents leave open in one call of the question tool, as the interview pattern says, at most these three:
 
 - header `Phase`: which phase is the service in? Options: **the phase the documents point to (Recommended)**, naming it; discovery; alpha; beta; live. If the documents point to none, the recommended option is alpha and the Assumptions line says so.
-- header `Applies` (multi-select, none marked recommended): which of these the service has, listing only those the documents leave open: AI agents that act through tools; AI informing decisions with legal or significant effects; AI that the public interacts with; a supplier using AI coding assistants; generative AI in decision making. A characteristic not answered is treated as present.
+- header `Rule out` (multi-select, none marked recommended): which of these can the team rule out for this service? Options, listing only those the documents leave open: AI agents that act through tools; AI that the public interacts with; a supplier using AI coding assistants.
+- header `Decisions` (multi-select, none marked recommended): which of these can the team rule out? Options, again only those left open: AI informing decisions with legal or significant effects; generative AI in decision making, or a use of AI new to Defra.
+
+Each question asks what the team can rule out, so its default, an empty selection, leaves every characteristic present, as the rules file requires. A characteristic is absent only when the team ticks it or a document says so. Where only one characteristic in a question is left open, ask it as a single choice instead: **Can't rule it out (Recommended)** or **Rule it out**.
 
 In a headless run, take every default and record each one in the Assumptions line.
 

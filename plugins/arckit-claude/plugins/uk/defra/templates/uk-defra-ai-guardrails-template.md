@@ -122,7 +122,7 @@ This document assesses [SERVICE_NAME] against Defra's architecture guardrails fo
 
 | Question | Answer used | Source |
 |---|---|---|
-| [Phase / Applies] | [Answer] | [User / documents / default, not asked] |
+| [Phase / Rule out / Decisions] | [Answer] | [User / documents / default, not asked] |
 
 ---
 

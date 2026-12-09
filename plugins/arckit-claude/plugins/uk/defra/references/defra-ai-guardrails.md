@@ -141,8 +141,9 @@ AI agents do more than answer questions: they plan steps and take actions throug
 
 **Should** Evaluate models for accuracy, bias and safety before release, monitor them in live, and include AI-specific threats (prompt injection, data leakage, model abuse) in your [threat model](https://defra.github.io/architecture/security/threat-modelling/).
 
-!!! tip "Cross-government AI tools"
-    OCTO's [AI technology enablement](https://architecture.cddo.cabinetoffice.gov.uk/psai-tech/index.html) resources include an AI risk management toolkit, an AI assurance questionnaire, the public sector AI governance operating model and a service assessment questions navigator. Use them to evidence [GR-AI-03](https://defra.github.io/architecture/guardrails/ai/#gr-ai-03), [GR-AI-04](https://defra.github.io/architecture/guardrails/ai/#gr-ai-04) and [GR-AI-05](https://defra.github.io/architecture/guardrails/ai/#gr-ai-05).
+> **Cross-government AI tools**
+>
+> OCTO's [AI technology enablement](https://architecture.cddo.cabinetoffice.gov.uk/psai-tech/index.html) resources include an AI risk management toolkit, an AI assurance questionnaire, the public sector AI governance operating model and a service assessment questions navigator. Use them to evidence [GR-AI-03](https://defra.github.io/architecture/guardrails/ai/#gr-ai-03), [GR-AI-04](https://defra.github.io/architecture/guardrails/ai/#gr-ai-04) and [GR-AI-05](https://defra.github.io/architecture/guardrails/ai/#gr-ai-05).
 
 | Field | Value |
 |---|---|
