@@ -47,8 +47,8 @@ $ARGUMENTS
 
 Scan all `projects/*/` directories for the following artefact types:
 
-- **ADR** files (`ARC-*-ADR-v*.md`, `ARC-*-ADR-*-*-v*.md`) — Architecture Decision Records
-- **DIAG** files (`ARC-*-DIAG-v*.md`) — Architecture diagrams and reference models
+- **ADR** files (`decisions/ARC-*-ADR-*-v*.md`) — Architecture Decision Records
+- **DIAG** files (`diagrams/ARC-*-DIAG-*-v*.md`) — Architecture diagrams and reference models
 - **STORY** files (`ARC-*-STORY-v*.md`) — Project stories and narratives
 - **ANAL** files (`ARC-*-ANAL-v*.md`) — Technical analysis documents
 - **BPCM**, **GAPA**, **TRANS**, **APP**, **BORD**, **ACHG** files — Supplementary sources for cross-domain patterns

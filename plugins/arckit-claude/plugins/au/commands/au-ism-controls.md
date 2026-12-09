@@ -68,8 +68,8 @@ The Australian Signals Directorate (ASD) Information Security Manual (ISM) is th
    - The project's RISK artefact — extract existing security risks
    - The project's E8 posture artefact (`ARC-{P}-AUE8-v*`) if available — provides E8 sub-control evidence
    - The project's DATA artefact — for classification-driven control scoping
-   - The project's DIAG artefacts (`ARC-{P}-DIAG-*`) — boundaries, gateways, deployment, zones, inherited controls
-   - The project's DFD artefacts (`ARC-{P}-DFD-*`) — data transfers, integrations, gateways, cross-domain flows
+   - The project's DIAG artefacts (`diagrams/ARC-{P}-DIAG-*`) — boundaries, gateways, deployment, zones, inherited controls
+   - The project's DFD artefacts (`diagrams/ARC-{P}-DFD-*`) — data transfers, integrations, gateways, cross-domain flows
    - The project's ServiceNow artefact (`ARC-{P}-SNOW-v*`) if available — CMDB CIs, support groups, incident/change workflows
    - The project's TRAC artefact if available — requirement-to-control evidence mapping
    - The project's maturity-model artefact if available — control maturity baseline

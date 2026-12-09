@@ -62,7 +62,7 @@ Australian Government agencies covered by the Privacy Act 1988 must conduct PIAs
    - `projects/000-global/ARC-000-PRIN-*.md` (architecture principles, if present)
    - The project's REQ artefact — extract data requirements (DR-*), NFR-SEC requirements, integration requirements (INT-*)
    - The project's DATA artefact — extract entity model, PII fields, data flows
-   - The project's DFD artefacts (`ARC-{P}-DFD-*`) — collection, use, disclosure, transfer, retention, and disposal flows
+   - The project's DFD artefacts (`diagrams/ARC-{P}-DFD-*`) — collection, use, disclosure, transfer, retention, and disposal flows
    - The project's STKE artefact — extract data subjects, stakeholder privacy expectations
    - The project's RISK artefact if available — existing privacy, security, and compliance risks
    - The project's TRAC artefact if available — requirement-to-APP-to-control mappings

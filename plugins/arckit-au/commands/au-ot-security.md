@@ -65,8 +65,8 @@ ASD operational technology guidance is reusable beyond any one industry sector. 
    - `projects/000-global/ARC-000-PRIN-*.md` if present.
    - The project's REQ artefact - extract OT, availability, safety, remote access, supplier access, resilience, and regulatory requirements.
    - The project's STKE artefact - identify operational owner, safety owner, control-system owner, CISO, managed-service providers, and suppliers.
-   - The project's DIAG artefacts (`ARC-{P}-DIAG-*`) - extract context, container, deployment, trust-boundary, and network-zone evidence.
-   - The project's DFD artefacts (`ARC-{P}-DFD-*`) - extract OT data flows, protocols, stores, ingress/egress paths, and cross-boundary transfers.
+   - The project's DIAG artefacts (`diagrams/ARC-{P}-DIAG-*`) - extract context, container, deployment, trust-boundary, and network-zone evidence.
+   - The project's DFD artefacts (`diagrams/ARC-{P}-DFD-*`) - extract OT data flows, protocols, stores, ingress/egress paths, and cross-boundary transfers.
    - The project's DATA artefact (`ARC-{P}-DATA-v*`) - extract OT asset, telemetry, event, configuration, maintenance, and personal-information entities.
    - The project's E8 posture artefact (`ARC-{P}-AUE8-v*`) if available.
    - The project's ISM applicability artefact (`ARC-{P}-AUISM-v*`) if available.

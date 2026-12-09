@@ -95,7 +95,7 @@ If either is missing, stop and tell the user to run `/arckit:requirements` or `/
 
 **Optional (read if present):**
 
-- `projects/{P}-{NAME}/ARC-*-RSCH-*.md` — Existing research
+- `projects/{P}-{NAME}/research/ARC-*-RSCH-*.md` — Existing research
 - `projects/{P}-{NAME}/external/*` — User-provided external documents
 
 ### Step 2: Detect jurisdiction → choose rubric

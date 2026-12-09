@@ -70,7 +70,7 @@ DTAC version 2.0 has **no AI section**. AI appears only in C1.1.1 (AI as a Medic
 1. **Read prerequisites**:
    - `projects/000-global/ARC-000-PRIN-*.md`
    - `ARC-{PID}-REQ-*.md`, `ARC-{PID}-DATA-*.md`, `ARC-{PID}-STKE-*.md`
-   - `ARC-{PID}-HLDR-*.md` and `ARC-{PID}-DLDR-*.md` if present
+   - `vendors/*/ARC-{PID}-HLDR-*.md` and `vendors/*/ARC-{PID}-DLDR-*.md` if present: the design reviews, which an older project may keep in `reviews/` or the project root. Use the newest version of the review of the product this DTAC assesses
    - `ARC-{PID}-NHSMDR-*.md` if present (C1.1.1)
    - `ARC-{PID}-DPIA-*.md` if present (C2.2.2)
    - `ARC-{PID}-ATRS-*.md` if present (AI supplement)

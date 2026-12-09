@@ -71,7 +71,7 @@ A working NDB playbook is operational — it must be executable under time press
    - The project's E8 posture (`ARC-{P}-AUE8-v*`) — security baseline
    - The project's ISM applicability (`ARC-{P}-AUISM-v*`) — Guidelines for cyber security incidents
    - The project's RISK artefact
-   - The project's DFD artefacts (`ARC-{P}-DFD-*`) — personal-information flows, disclosure paths, external entities, stores
+   - The project's DFD artefacts (`diagrams/ARC-{P}-DFD-*`) — personal-information flows, disclosure paths, external entities, stores
    - The project's DATA artefact (`ARC-{P}-DATA-v*`) — affected personal-information entities, sensitivity, retention, data owners
    - The project's ServiceNow artefact (`ARC-{P}-SNOW-v*`) if available — incident queues, escalation groups, change/problem workflows, knowledge articles
    - The project's TRAC artefact if available — notification decision and evidence mappings

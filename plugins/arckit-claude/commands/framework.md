@@ -49,7 +49,7 @@ If the Task tool is unavailable or the user prefers inline execution, fall back 
 
 1. Check prerequisites:
    - **MANDATORY**: Architecture Principles (`ARC-*-PRIN-*.md`) and Requirements (`ARC-*-REQ-*.md`) must exist
-   - **RECOMMENDED**: Stakeholder analysis (`ARC-*-STKE-*.md`), Strategy (`ARC-*-STRAT-*.md`), Data model (`ARC-*-DATA-*.md`), Research findings (`ARC-*-RSCH-*.md`)
+   - **RECOMMENDED**: Stakeholder analysis (`ARC-*-STKE-*.md`), Strategy (`ARC-*-STRAT-*.md`), Data model (`ARC-*-DATA-*.md`), Research findings (`research/ARC-*-RSCH-*.md`)
 2. **Read the template** (with user override support):
    - **First**, check if `.arckit/templates-custom/framework-overview-template.md` exists in the project root, then `.arckit/templates/framework-overview-template.md`
    - **If found**: Read the user's customized template (user override takes precedence)
@@ -79,7 +79,7 @@ The agent writes the framework documents to file and returns a summary including
 ## Integration with Other Commands
 
 - **Input**: Requires principles (`ARC-*-PRIN-*.md`) and requirements (`ARC-*-REQ-*.md`)
-- **Input**: Uses stakeholder analysis (`ARC-*-STKE-*.md`), strategy (`ARC-*-STRAT-*.md`), data model (`ARC-*-DATA-*.md`), research (`ARC-*-RSCH-*.md`)
+- **Input**: Uses stakeholder analysis (`ARC-*-STKE-*.md`), strategy (`ARC-*-STRAT-*.md`), data model (`ARC-*-DATA-*.md`), research (`research/ARC-*-RSCH-*.md`)
 - **Output**: Feeds into `/arckit:glossary` (framework terminology)
 - **Output**: Feeds into `/arckit:maturity-model` (adoption maturity levels)
 

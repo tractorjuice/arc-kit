@@ -88,7 +88,7 @@ Find the project directory in `projects/` (user may specify name/number, otherwi
 
 **OPTIONAL** (read if available, skip silently if missing):
 
-- `ARC-*-RSCH-*.md` in `projects/{project}/` — Technology research
+- `ARC-*-RSCH-*.md` in `projects/{project}/research/` — Technology research
   - Extract: Already-identified data platforms, integration patterns
 
 **What to extract from each document**:

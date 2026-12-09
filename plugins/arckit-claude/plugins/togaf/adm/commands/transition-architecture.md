@@ -277,7 +277,7 @@ After writing the file, show a concise summary (NOT the full document):
 - ✅ Gap Analysis: ARC-{P}-GAPA-v[N].md
 - [✅/⚠️] Strategic Roadmap: ARC-{P}-ROAD-v[N].md
 - [✅/⚠️] Application Rationalisation: ARC-{P}-APPR-v[N].md
-- [✅/⚠️] Architecture Decisions: ARC-{P}-ADR-*.md
+- [✅/⚠️] Architecture Decisions: decisions/ARC-{P}-ADR-*.md
 
 ### Next Steps
 1. Present transition plan to Architecture Board: `/arckit-togaf-adm:architecture-board`

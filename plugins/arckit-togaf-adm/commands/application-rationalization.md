@@ -288,7 +288,7 @@ After writing the file, show a concise summary (NOT the full document):
 ### Synthesised From
 - ✅ Application Inventory: ARC-{P}-APP-v[N].md
 - [✅/⚠️] Business Capability Model: ARC-{P}-BPCM-v[N].md
-- [✅/⚠️] Architecture Decisions: ARC-{P}-ADR-*.md
+- [✅/⚠️] Architecture Decisions: decisions/ARC-{P}-ADR-*.md
 
 ### Next Steps
 1. Review rationalisation decisions with Application Owners

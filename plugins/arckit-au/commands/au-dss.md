@@ -82,8 +82,8 @@ It replaced the earlier 13-criterion Digital Service Standard ("Understand user 
    - `projects/000-global/ARC-000-PRIN-*.md` (architecture principles, if present)
    - The project's REQ artefact — extract user-facing requirements, accessibility requirements, technology choices
    - The project's STKE artefact — extract user research, stakeholder engagement evidence
-   - The project's DIAG artefacts (`ARC-{P}-DIAG-*`) — service context, channel, integration, and deployment views
-   - The project's DFD artefacts (`ARC-{P}-DFD-*`) — user data, channel, reporting, and integration flows
+   - The project's DIAG artefacts (`diagrams/ARC-{P}-DIAG-*`) — service context, channel, integration, and deployment views
+   - The project's DFD artefacts (`diagrams/ARC-{P}-DFD-*`) — user data, channel, reporting, and integration flows
    - The project's DATA artefact (`ARC-{P}-DATA-v*`) — personal data, analytics, performance, and reporting entities
    - The project's ServiceNow artefact (`ARC-{P}-SNOW-v*`) if available — service ownership, SLAs, support groups, incident and change workflows
    - `${CLAUDE_PLUGIN_ROOT}/templates/_partials/RENDERING.md`

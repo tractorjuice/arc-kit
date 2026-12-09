@@ -86,7 +86,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 #### Rule 1: STALE-RSCH — Stale Research
 
-**Scan**: All `ARC-*-RSCH-*.md` files
+**Scan**: All `ARC-*-RSCH-*.md` files, in each project's `research/` folder
 
 **Logic**:
 
@@ -107,7 +107,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 #### Rule 2: FORGOTTEN-ADR — Forgotten ADR
 
-**Scan**: All `ARC-*-ADR-*-*.md` files
+**Scan**: All `decisions/ARC-*-ADR-*-*.md` files
 
 **Logic**:
 
@@ -160,7 +160,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 #### Rule 4: ORPHAN-REQ — Orphaned Requirements
 
-**Scan**: All `ARC-*-REQ-*.md` files, cross-referenced with `ARC-*-ADR-*-*.md` files in the same project
+**Scan**: All `ARC-*-REQ-*.md` files, cross-referenced with `decisions/ARC-*-ADR-*-*.md` files in the same project
 
 **Logic**:
 
@@ -187,7 +187,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 
 #### Rule 5: MISSING-TRACE — Missing Traceability
 
-**Scan**: All `ARC-*-ADR-*-*.md` files
+**Scan**: All `decisions/ARC-*-ADR-*-*.md` files
 
 **Logic**:
 
@@ -240,7 +240,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 **Logic**:
 
 1. For each project that has an `external/` directory:
-   a. Find the newest `ARC-*` artifact modification time across the project directory and its subdirectories (`decisions/`, `diagrams/`, `wardley-maps/`, `data-contracts/`, `reviews/`)
+   a. Find the newest `ARC-*` artifact modification time across the project directory and every subdirectory except `external/` (`decisions/`, `diagrams/`, `research/`, `vendors/`, `procurement/` and the rest)
    b. For each file in `external/` (excluding `README.md`):
       - Compare the file's modification time against the newest artifact modification time
       - If the external file is newer than the newest artifact (or no artifacts exist): **flag as HIGH severity**

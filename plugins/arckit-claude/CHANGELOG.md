@@ -19,6 +19,7 @@ Releases before 6.16.0 are in the [changelog archive](https://github.com/tractor
 ### Fixed
 
 - **`extractPrinciples` reads prefixed principle IDs.** The principles table that `graph-inject.mjs` adds before `/arckit:principles-compliance` and the design reviews matched only `### N. Title`, so `### ORG-1. Title` and `### DDTS-01: Title` headings were skipped, and a principles document holding only those produced no table. It now also reads an ID such as `ORG-1`, `DDTS-01` or `GR-PRIN-01` followed by a full stop or colon.
+- **Commands name each document with its folder.** `datascout` (command and agent), `framework`, `story`, `gcloud-clarify` and `health` named research, procurement documents and ADRs without `research/`, `procurement/` or `decisions/`; `health`'s STALE-EXT instructions listed five subfolders. TOGAF's `architecture-repository` used unnumbered ADR and DIAG patterns that match nothing, `uk-nhs-dtac` read design reviews from the project root, and eight `au-*` commands named diagrams without `diagrams/`. `tests/plugin/test_subfolder_document_paths.py` checks every plugin's commands, agents and references against `SUBDIR_MAP` and `MULTI_INSTANCE_TYPES`.
 
 ## [6.26.3] — 2026-12-07
 

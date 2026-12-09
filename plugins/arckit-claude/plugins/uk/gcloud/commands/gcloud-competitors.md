@@ -141,7 +141,7 @@ lot slug and category used, and how many listings you analysed: the benchmark re
 
 ### 4. Anchor the benchmark to real award evidence (if available)
 
-If `ARC-*-TNDR-*.md` or `ARC-*-CMPT-*.md` artefacts exist in this repo (produced by `/arckit:tenders`
+If `research/ARC-*-TNDR-*.md` or `research/ARC-*-CMPT-*.md` artefacts exist in any project in this repo (produced by `/arckit:tenders`
 / `/arckit:competitors`), Read them and back the benchmark with their real award counts/values,
 quoting their EXISTING citations and carrying the **awarded value ≠ actual spend** caveat.
 
