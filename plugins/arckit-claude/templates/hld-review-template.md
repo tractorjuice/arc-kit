@@ -23,7 +23,9 @@
 
 ### 1.1 Overall Assessment
 
-**Status**: [APPROVED | APPROVED WITH CONDITIONS | REJECTED]
+**Review Record**: 1
+
+**Review Verdict**: [APPROVED | APPROVED WITH CONDITIONS | REJECTED | PENDING | NEEDS HLD RE-REVIEW]
 
 **Summary**: [2-3 paragraph executive summary of the review outcome. The first sentence states the verdict and what must happen before the design proceeds; the reasons and evidence follow it.]
 
@@ -43,21 +45,27 @@
 
 ### 1.4 Conditions for Approval
 
-**MUST Address Before Detailed Design**:
+<!-- Set Conditions Recorded to LISTED and complete the table, or set it to NONE
+and remove the entire table when no conditions were set. Replace all placeholders.
+Kind is BLOCKING or ADVISORY. Status is exactly OPEN, MET, NOT MET or CONTRADICTED.
+Only MET records completion and needs evidence. Keep qualifications in Evidence;
+if work remains, record an unresolved status. Do not use ticks, strikes, prose
+statuses or another tracking table to close conditions. Escape pipes as \|.
+This section holds only the Conditions Recorded line and the table: /arckit:health
+sends a review with anything else here for a manual check. Put timelines and
+notes in the Recommendation (1.5) or a condition's Evidence cell. -->
 
-1. [BLOCKING-01]: [Critical issue that MUST be resolved]
-2. [BLOCKING-02]: [Critical issue that MUST be resolved]
+**Conditions Recorded**: [LISTED | NONE]
 
-**SHOULD Address During Detailed Design**:
-
-1. [ADVISORY-01]: [Important issue that should be clarified]
-2. [ADVISORY-02]: [Important issue that should be clarified]
+| ID | Kind | Condition | Status | Evidence |
+|----|------|-----------|--------|----------|
+| BLOCKING-01 | BLOCKING | [Complete obligation] | OPEN | - |
+| ADVISORY-01 | ADVISORY | [Advisory improvement, if any] | OPEN | - |
 
 ### 1.5 Recommendation
 
 - [ ] **APPROVED**: Proceed to detailed design with no conditions
 - [ ] **APPROVED WITH CONDITIONS**: Proceed after addressing blocking items listed above
-- [ ] **APPROVED WITH ADVISORIES**: Proceed but address advisory items in DLD
 - [ ] **REJECTED**: Significant rework required; resubmit revised HLD for review
 
 **Target Resubmission Date** (if rejected or conditional): [DATE]
@@ -701,7 +709,7 @@ If the step did not run, replace everything after the first paragraph with: Not 
 
 ### 12.1 Final Decision
 
-**Status**: [ ] APPROVED | [ ] APPROVED WITH CONDITIONS | [ ] REJECTED
+**Decision**: [Copy the exact Review Verdict from section 1.1]
 
 **Effective Date**: [DATE]
 

@@ -561,7 +561,7 @@
 <td>UNRESOLVED-COND</td>
 <td>Unresolved Conditions</td>
 <td>HIGH</td>
-<td>Review with &quot;APPROVED WITH CONDITIONS&quot; where conditions lack resolution evidence</td>
+<td>Open blocking rows in a versioned review record, or a review that needs a manual check: an older one that approved with conditions or has no readable verdict, or an incomplete or conflicting record</td>
 </tr>
 <tr>
 <td>STALE-EXT</td>
@@ -608,6 +608,12 @@
 </tbody>
 </table>
 <p>An artifact is retired when the first word of its Document Control status is <code>SUPERSEDED</code> or <code>ARCHIVED</code>, or, for an ADR only, <code>Rejected</code> or <code>Deprecated</code>. When the newest version of a document is retired, every older version is too. A retired artifact is kept for the record: no rule reports it, and a retired ADR or review doesn't count as covering a requirement. You don't need to re-date it to clear a finding.</p>
+<hr />
+<h2 id="review-condition-records">Review condition records</h2>
+<p>New HLD and DLD reviews use <strong>Review Record</strong>: <code>1</code>, one <strong>Review Verdict</strong>, and a Conditions for Approval table with ID, Kind, Condition, Status and Evidence. Status is exactly OPEN, MET, NOT MET or CONTRADICTED. Only MET records completion and requires evidence; obligation wording, ticks, strikes and separate tracking tables do not close a condition. Advisory rows do not block approval. <strong>Conditions Recorded</strong>: NONE, with no table, explicitly records that no conditions were set.</p>
+<p>A DLD review's HLD Condition Verification table applies only to the exact HLD review/version it names, within the same vendor/folder scope. Its Result values use the same four statuses. A negative verification keeps the HLD condition open even when its original row says MET. Invalid or incomplete verification requires a manual check.</p>
+<p>An older review (one with no <strong>Review Record</strong> line) that approved with conditions or has no readable verdict, an unfilled template, an unknown status, MET with no evidence (a dash, TBD, N/A, None, &quot;Not yet&quot;, &quot;In progress&quot;, pending), a duplicate ID, content after a thematic break in the conditions section, and conflicting verdicts raise a HIGH UNRESOLVED-COND finding requesting a manual check. An older review that is REJECTED, PENDING or NEEDS RE-REVIEW raises none, and nor does one that is APPROVED with no conditions listed (advisory items don't count). The command does not rewrite documents or custom templates. Check the review and obligations by hand, or migrate the recorded outcome to the supported template format. Do not mark a condition MET merely to clear the finding.</p>
+<p>An unfinished newest revision raises a finding naming earlier versions whose obligations still need checking, including earlier versions already marked SUPERSEDED. A completed rejected replacement retains its rejection; health does not fall back to an older approval. ARCHIVED or SUPERSEDED on the newest version explicitly retires the series.</p>
 <hr />
 <h2 id="workflow-position">Workflow Position</h2>
 <p>The health check is a utility command that sits alongside the main workflow, providing ongoing governance monitoring:</p>

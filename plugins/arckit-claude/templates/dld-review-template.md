@@ -23,20 +23,30 @@
 
 ### 1.1 Overall Assessment
 
-**Status**: [APPROVED | APPROVED WITH CONDITIONS | REJECTED]
+**Review Record**: 1
+
+**Review Verdict**: [APPROVED | APPROVED WITH CONDITIONS | REJECTED | PENDING | NEEDS HLD RE-REVIEW]
 
 **Summary**: [Paragraph summarizing the review outcome. The first sentence states the verdict and what must happen before development starts; the reasons and evidence follow it.]
 
 ### 1.2 Conditions for Approval
 
-**MUST Address Before Development**:
+<!-- Set Conditions Recorded to LISTED and complete the table, or set it to NONE
+and remove the entire table when no conditions were set. Replace all placeholders.
+Kind is BLOCKING or ADVISORY. Status is exactly OPEN, MET, NOT MET or CONTRADICTED.
+Only MET records completion and needs evidence. Keep qualifications in Evidence;
+if work remains, record an unresolved status. Do not use ticks, strikes, prose
+statuses or another tracking table to close conditions. Escape pipes as \|.
+This section holds only the Conditions Recorded line and the table: /arckit:health
+sends a review with anything else here for a manual check. Put timelines and
+notes in the Recommendation (1.3) or a condition's Evidence cell. -->
 
-1. [BLOCKING-01]: [Critical issue]
-2. [BLOCKING-02]: [Critical issue]
+**Conditions Recorded**: [LISTED | NONE]
 
-**SHOULD Address During Development**:
-
-1. [ADVISORY-01]: [Important issue]
+| ID | Kind | Condition | Status | Evidence |
+|----|------|-----------|--------|----------|
+| BLOCKING-01 | BLOCKING | [Complete obligation] | OPEN | - |
+| ADVISORY-01 | ADVISORY | [Advisory improvement, if any] | OPEN | - |
 
 ### 1.3 Recommendation
 
@@ -71,13 +81,22 @@ This document captures the review of the Detailed Design (DLD) for [PROJECT_NAME
 
 ### 2.4 HLD Condition Verification
 
-One row for each condition in the HLD review's Conditions for Approval, under the ID the HLD review gives it. Result starts ✅ MET, ❌ NOT MET or ❌ CONTRADICTED. `/arckit:health` reads this table to tell which HLD conditions are still open, but only for the HLD review named below: a re-review numbers its conditions afresh.
+<!-- Name the exact HLD review/version checked and provide one row for every
+BLOCKING condition in that review. Result is exactly OPEN, MET, NOT MET or
+CONTRADICTED; MET needs evidence. Do not prefix values with emoji. These rows
+verify the HLD review's conditions, not the DLD review's own conditions.
+If no HLD review was checked, set HLD review checked to NONE and remove the
+entire table. An HLD review with no blocking conditions also needs no rows.
+This section holds only the HLD review checked line and the table: /arckit:health
+sends a review with anything else here for a manual check. Record HLD advisories
+and any new architecture since HLD approval under HLD Open Issues in section
+2.2, or as findings. -->
 
-**HLD review checked**: [Document ID of the HLD review, e.g. ARC-001-HLDR-v1.0]
+**HLD review checked**: [Exact HLD review document ID | NONE]
 
 | ID | Condition | Result | Evidence |
 |----|-----------|--------|----------|
-| [ID from the HLD review] | [Condition, as the HLD review states it] | [✅ MET / ❌ NOT MET / ❌ CONTRADICTED] | [Where the DLD meets it, or why it doesn't] |
+| [ID from the HLD review] | [Complete HLD condition] | [OPEN / MET / NOT MET / CONTRADICTED] | [Recorded evidence, or - while unresolved] |
 
 ---
 
@@ -408,7 +427,7 @@ If the step did not run, replace everything after the first paragraph with: Not 
 
 ### 11.1 Final Decision
 
-**Status**: [ ] APPROVED | [ ] APPROVED WITH CONDITIONS | [ ] REJECTED
+**Decision**: [Copy the exact Review Verdict from section 1.1]
 
 **Conditions** (if conditional):
 
