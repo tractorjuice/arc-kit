@@ -282,6 +282,14 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
         manual(found,'ARC-001-DLDR-v1.2.md');
       });
     }
+    // Nor can an earlier version reached past one close a condition: its MET is held back.
+    const metV10 = review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.0','| BLOCKING-01 | Define DR | MET | DLD section 7 |')});
+    for (const [name, files] of [['the unfilled template', {'ARC-001-DLDR-v1.1.md':template}], ['a draft with its Final Decision unfilled', {'ARC-001-DLDR-v1.1.md':draft('NONE')}],
+      ['a PENDING draft above the unfilled template', {'ARC-001-DLDR-v1.1.md':template,'ARC-001-DLDR-v1.2.md':pendingNone}]]) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':review(),'ARC-001-DLDR-v1.0.md':metV10,...files},found=>{
+        assert.match(found.find(f=>f.file==='ARC-001-HLDR-v1.0.md')?.message || '',/^Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: 1/,name);
+      });
+    }
     // One that names the HLD review sends it for a check too, still listing its open condition.
     withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldMet,'ARC-001-DLDR-v1.0.md':notMet,'ARC-001-DLDR-v1.1.md':draft('ARC-001-HLDR-v1.0')},found=>{
       assert.match(manual(found,'ARC-001-HLDR-v1.0.md',openDr).message,/The DLD verification of this review is incomplete or invalid/);

@@ -1545,17 +1545,22 @@ function formatHealth(graph, prompt, repoRoot) {
     // earlier version found. A finished review written before Review Record 1,
     // or a version held in two files, ends the step back like any other: its
     // verification can't be read, and an earlier version's doesn't apply. A
-    // draft with nothing before it applies nothing.
+    // version reached past an unfinished one can keep an HLD condition open
+    // but can't close one (metHeld): the unfinished version may yet say
+    // otherwise. A draft with nothing before it applies nothing.
     const unfinished = r => !r.duplicate && !r.record.legacy && !r.record.verdictOk;
     const settledOf = r => {
       if (!unfinished(r) && !isPending(r)) return [r];
       const applies = unfinished(r) ? [r] : [];
+      let held = unfinished(r);
       for (const n of before(r.n)) {
         const earlier = checkDld(toReview(n));
         if (copiesOf(n).length > 1) earlier.duplicate = true;
         if (isPending(earlier)) continue;
+        earlier.metHeld = held;
         applies.push(earlier);
         if (!unfinished(earlier)) break;
+        held = true;
       }
       return applies;
     };
@@ -1613,7 +1618,7 @@ function formatHealth(graph, prompt, repoRoot) {
       const unread = naming.some(o => !readable(o));
       if (unread) manual.push('The DLD verification of this review is incomplete or invalid');
       const rows = naming.filter(readable).flatMap(o =>
-        o.record.checks.filter(row => row.state !== 'met' || (VERIFYING.has(o.record.verdict) && !unread)));
+        o.record.checks.filter(row => row.state !== 'met' || (VERIFYING.has(o.record.verdict) && !unread && !o.metHeld)));
       const unknown = rows.filter(row =>
         !record.conditions.some(c => normaliseConditionId(c.id) === normaliseConditionId(row.id)));
       if (unknown.length) manual.push('The DLD verification names conditions absent from this HLD review');
