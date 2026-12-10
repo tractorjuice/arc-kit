@@ -262,6 +262,23 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
       assert.equal(found.length,1);assert.match(found[0].message,/Unresolved conditions: 1/);
     });
   });
+  test(`${runtime}: a DLD re-review that can't be read doesn't hide the version before it`, () => {
+    const hldMet = review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','HLD v1.0 section 4'))});
+    const notMet = review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.0','| BLOCKING-01 | Define DR | NOT MET | DLD omits DR runbook |')});
+    const template = readFileSync(new URL('../../plugins/arckit-claude/templates/dld-review-template.md', import.meta.url), 'utf8');
+    const draft = target => review({type:'DLDR',verdict:'PENDING',version:'1.1',body:'**Conditions Recorded**: NONE',check:verification(target,'')})
+      .replace('**Decision**: PENDING','**Decision**: [Copy the exact Review Verdict from section 1.1]');
+    for (const [name, v11] of [['the unfilled template', template], ['a draft with its Final Decision unfilled', draft('NONE')]]) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldMet,'ARC-001-DLDR-v1.0.md':notMet,'ARC-001-DLDR-v1.1.md':v11},found=>{
+        assert.match(found.find(f=>f.file==='ARC-001-HLDR-v1.0.md')?.message || '',/^Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: 1/,name);
+        manual(found,'ARC-001-DLDR-v1.1.md');
+      });
+    }
+    // One that names the HLD review sends it for a check too, still listing its open condition.
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldMet,'ARC-001-DLDR-v1.0.md':notMet,'ARC-001-DLDR-v1.1.md':draft('ARC-001-HLDR-v1.0')},found=>{
+      assert.match(manual(found,'ARC-001-HLDR-v1.0.md',openDr).message,/The DLD verification of this review is incomplete or invalid/);
+    });
+  });
   test(`${runtime}: a DLD review's check of the HLD review is kept apart from its own record`, () => {
     // A rejected DLD review needs no check of its verification.
     withHealth(hook,{'ARC-001-HLDR-v1.0.md':'# Review\n\n**Status**: APPROVED\n',
@@ -344,8 +361,10 @@ test('Document Control ends at the next heading once its fields have started',()
 });
 test('a bracketed document ID or citation marker is evidence, a bracketed placeholder is not',()=>{
   const met = evidence => readReviewRecord(review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR',evidence))}),'HLDR').errors;
-  for (const evidence of ['[ARC-001-ADR-005]','[PP-C3]','**[ARC-001-DLD-v1.0]**']) assert.deepEqual(met(evidence),[],evidence);
-  for (const evidence of ['[TBD]','[Evidence reference]','[DATE]','[e.g. ARC-001-ADR-005]']) assert.deepEqual(met(evidence),['Conditions: MET needs recorded evidence for BLOCKING-01'],evidence);
+  for (const evidence of ['[ARC-001-ADR-005]','[PP-C3]','**[ARC-001-DLD-v1.0]**','[ARC-001-ADR-005-v1.1]','[GRSC-Q1-C1]','[WEB-1-C1]'])
+    assert.deepEqual(met(evidence),[],evidence);
+  for (const evidence of ['[TBD]','[Evidence reference]','[DATE]','[e.g. ARC-001-ADR-005]','[TO-DO]','[YYYY-MM-DD]','[REF-NUMBER]','[FINDING-ID]','[TBD-1]','[NOT-MET]','[NO-EVIDENCE]','[ARC-001-ADR-XXX]','[ARC-XXX-ADR-001]'])
+    assert.deepEqual(met(evidence),['Conditions: MET needs recorded evidence for BLOCKING-01'],evidence);
 });
 test('the older condition reader finds blocking conditions after an advice group, not advice',()=>{
   const legacy = c => `# Review\n\n**Status**: APPROVED\n\n### 1.4 Conditions for Approval\n\n${c}\n`;

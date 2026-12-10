@@ -23,9 +23,11 @@ const placeholder = s => !s || /^\[[^\]]*\]$/.test(s) || /^[-\u2013\u2014\u2212]
 // starts with a negative ("No critical findings in pen test v2") is evidence.
 const NO_EVIDENCE = /^(?:no|nil|none|nothing|unknown|n\/?a|n\.a|not applicable)$/i;
 const UNFINISHED = /^(?:no evidence|no proof|none yet|nothing yet|not yet|not provided|not available|not started|not done|not complete(?:d)?|not met|not verified|not confirmed|in progress|work in progress|wip|outstanding|ongoing|awaiting|pending|to follow|to be|tbd|tbc|tba)\b/i;
-// A bracketed document ID or citation marker ("[ARC-001-ADR-005]",
-// "[ARC-001-DLD-v1.0]", "[PP-C3]") is evidence, not an unfilled placeholder.
-const CITATION = /^\[[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+(?:-v\d+(?:\.\d+)*)?\]$/;
+// A bracketed ArcKit document ID ("[ARC-001-ADR-005]", "[ARC-001-DLD-v1.0]")
+// or citation marker ("[PP-C3]", "[GRSC-Q1-C1]") is evidence. Any other
+// bracketed text, such as "[TO-DO]", "[YYYY-MM-DD]" or "[ARC-001-ADR-XXX]",
+// is an unfilled placeholder.
+const CITATION = /^\[(?:ARC-\d+-[A-Z][A-Z0-9]*(?:-\d+)?(?:-v\d+(?:\.\d+)*)?|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-C\d+)\]$/;
 const noEvidence = s => {
   const v = text(s).replace(/^[\s*_(]+|[\s*_).]+$/g, '');
   if (CITATION.test(v)) return false;

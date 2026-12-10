@@ -1263,19 +1263,27 @@ function formatHealth(graph, prompt, repoRoot) {
       .filter(m => documentKey(m) === documentKey(n) && compareVersions(m.version || '0', n.version || '0') < 0)
       .sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
     const isPending = r => !r.duplicate && r.record.verdictOk && r.record.verdict === 'PENDING';
-    // The DLD review version whose verification applies: the newest, or, while
-    // that is a PENDING re-review, the last version before it that isn't, as
-    // for its own conditions. A draft with nothing before it applies nothing.
+    // The DLD review versions whose verification applies. The newest applies
+    // when it can be read and isn't PENDING. A PENDING re-review defers to the
+    // last version before it that isn't, as for its own conditions. So does
+    // one that can't be read, such as an unfilled template, which also stays
+    // in the list, so an HLD review it names is sent for a manual check:
+    // starting a re-review can't drop what the version before it found. A
+    // draft with nothing before it applies nothing.
     const settledOf = r => {
-      if (!isPending(r)) return r;
+      const unreadable = r.duplicate || !r.record.verdictOk;
+      if (!unreadable && !isPending(r)) return [r];
+      const applies = unreadable ? [r] : [];
       for (const n of before(r.n)) {
         const earlier = checkDld(toReview(n));
         if (copiesOf(n).length > 1) earlier.duplicate = true;
-        if (!isPending(earlier)) return earlier;
+        if (isPending(earlier)) continue;
+        applies.push(earlier);
+        break;
       }
-      return null;
+      return applies;
     };
-    const dldReviews = reviews.filter(r => r.n.type === 'DLDR').map(settledOf).filter(Boolean);
+    const dldReviews = reviews.filter(r => r.n.type === 'DLDR').flatMap(settledOf);
     // A verification can be read when its review has one readable verdict, is
     // the only file holding its version, and its check of the HLD review is
     // valid. Only an APPROVED or APPROVED WITH CONDITIONS review's MET closes
