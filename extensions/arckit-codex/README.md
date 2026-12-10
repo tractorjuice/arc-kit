@@ -63,6 +63,12 @@ Restart Codex, open the plugin directory, choose **ArcKit Plugins**, then instal
 and enable **ArcKit**. The plugin manifest points to bundled skills, MCP server
 config, and `hooks/hooks.json`.
 
+The plugin doesn't need `arckit init`. Its skills name ArcKit's files as
+`.arckit/templates/`, `.arckit/references/`, `.arckit/scripts/` and so on, and
+each one tells Codex to use the project's copy when it exists and the plugin's own
+copy when it doesn't. A template you put in `.arckit/templates-custom/` still
+comes first.
+
 ### Option 3: Standalone Extension (manual)
 
 This repo can also be used as a standalone extension installed once and shared across projects.
@@ -286,8 +292,8 @@ Seven Model Context Protocol servers are configured in `config.toml` to provide 
 | **MCP servers** | Supported (plugin config) | Supported (`config.toml`) |
 | **Hooks** | Supported (plugin hooks/) | Supported (`hooks/hooks.json` and `config.toml`) |
 | **Approval modes** | Automatic | `--auto`, `--read-only`, `--network` |
-| **Template paths** | `${CLAUDE_PLUGIN_ROOT}/templates/` defaults, `.arckit/templates-custom/` overrides | `.arckit/templates/` defaults, `.arckit/templates-custom/` overrides |
-| **Installation** | Marketplace plugin | CLI (`arckit init --ai codex`) or manual file copy |
+| **Template paths** | `${CLAUDE_PLUGIN_ROOT}/templates/` defaults, `.arckit/templates-custom/` overrides | `.arckit/templates-custom/` overrides, then `.arckit/templates/` from `arckit init`, then the plugin's `templates/` |
+| **Installation** | Marketplace plugin | CLI (`arckit init --ai codex`), Codex plugin, or manual file copy |
 
 ## File Structure
 
