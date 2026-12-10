@@ -364,7 +364,8 @@ function compareVersions(a, b) {
 
 // A review's conditions are the items under its "Conditions for Approval"
 // heading ("Conditions", "Approval Conditions" and "Blocking Conditions" too),
-// down to the next heading of the same or a higher level or a "---" rule,
+// down to the next heading of the same or a higher level ("### 1.5" or
+// "###1.5") or a thematic break ("---", "***", "___", "* * *"),
 // outside code blocks: a table's rows, or a list's top-level items (a
 // sub-bullet is part of the item above it). A bullet holding only a bold label,
 // or a label ending in ":" over indented items, is a sub-heading. Items under a
@@ -380,6 +381,15 @@ function compareVersions(a, b) {
 // at the DLD review") is a note. state is what the condition's own row or item records:
 // 'met', 'open' or 'empty'.
 const CONDITIONS_HEADING_RE = /^(#{2,4})[ \t]*(?:[\d.]+[ \t]+)?(?:(?:Approval|Blocking)[ \t]+)?Conditions\b/i;
+// A heading: hashes, then whitespace. A heading with no space after the
+// hashes ("###1.5 Recommendation") is #1183's item 15, tracked in #1222.
+const HEADING_RE = /^(#+)\s/;
+// A thematic break: three or more "-", "*" or "_", spaces between allowed, so
+// "***", "___" and "* * *" end the section as "---" does (#1183). It is tested
+// on the trimmed line, so an indented "---" ends it too, as it always has.
+const THEMATIC_BREAK_RE = /^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+// A review's lines, with Windows line endings read as "\n" (#1183).
+const linesOf = content => (content || '').replace(/\r\n?/g, '\n').split('\n');
 const ANY_ID = '[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\\d+';
 const KNOWN_ID = '(?:COND(?:ITION)?|CON|BLOCKING|BLK|ADVISORY|ADV|C)-\\d+';
 const ID_SEP = '\\s*[:.\\u2013\\u2014-]?\\s*';
@@ -560,9 +570,8 @@ function conditionsSection(lines) {
   let end = start + 1;
   for (; end < lines.length; end++) {
     if (fenced[end]) continue;
-    const t = lines[end].trim();
-    const h = t.match(/^(#+)\s/);
-    if ((h && h[1].length <= level) || /^-{3,}$/.test(t)) break;
+    const h = lines[end].trim().match(HEADING_RE);
+    if ((h && h[1].length <= level) || THEMATIC_BREAK_RE.test(lines[end].trim())) break;
   }
   return [start, end];
 }
@@ -612,7 +621,7 @@ function markdownItems(lines, from, to) {
       continue;
     }
     header = null;
-    const h = t.match(/^(#+)\s/);
+    const h = t.match(HEADING_RE);
     if (h) {
       heading = subhead = t;
       level = h[1].length;
@@ -652,7 +661,7 @@ function markdownItems(lines, from, to) {
 }
 
 function extractConditions(content) {
-  const lines = (content || '').split('\n');
+  const lines = linesOf(content);
   const range = conditionsSection(lines);
   if (!range) return [];
   const out = [];
@@ -719,7 +728,7 @@ function namesOtherVersion(heading, docId, type) {
 }
 
 function conditionStatusRows(content, docId, type) {
-  const lines = (content || '').split('\n');
+  const lines = linesOf(content);
   const range = conditionsSection(lines);
   const rows = [];
   for (const item of markdownItems(lines, 0, lines.length)) {
@@ -754,7 +763,7 @@ const HLDR_ID_RE = /ARC-\d+-HLDR(?:-\d+)?-v\d+(?:\.\d+)*/gi;
 // ARC-001-HLDR-v1.0]") names nothing, so the review is read as if the line
 // weren't there.
 function checkedHldReview(content) {
-  let text = content || '';
+  let text = (content || '').replace(/\r\n?/g, '\n');
   const line = text.match(HLD_CHECKED_RE);
   if (line && !/Document ID of the HLD review|\be\.g\./i.test(line[1])) return line[1].match(HLDR_ID_RE)?.[0].toUpperCase() || null;
   if (line) text = text.replace(line[0], '');
@@ -1634,7 +1643,7 @@ function formatHealth(graph, prompt, repoRoot) {
         folder: n.path.replace(/[\\/][^\\/]*$/, '').replace(/[\\/]reviews$/i, ''),
         checked: n.type === 'DLDR' ? checkedHldReview(n.content) : null,
         conditions: extractConditions(n.content),
-        section: conditionsSection((n.content || '').split('\n')) != null,
+        section: conditionsSection(linesOf(n.content)) != null,
         rows: conditionStatusRows(n.content, n.path.replace(/^.*[\\/]/, '').replace(/\.md$/, '').toUpperCase(), n.type),
       }));
     for (const r of reviews) {

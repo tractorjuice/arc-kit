@@ -293,10 +293,16 @@ function scanVendors(projectDir) {
 
     const entry = { name, docs: [], reviews: [] };
 
+    // /arckit:hld-review and /arckit:dld-review save their reviews here, beside
+    // the vendor's documents, so an HLDR or DLDR here is a review too (#1183).
     for (const f of listDir(vendorDir)) {
       if (!f.endsWith('.md')) continue;
       if (!isFile(join(vendorDir, f))) continue;
       entry.docs.push(f);
+      if (/^ARC-\d{3}-(?:HLDR|DLDR)-/i.test(f)) {
+        const content = readText(join(vendorDir, f));
+        entry.reviews.push({ file: f, verdict: content ? extractReviewVerdict(content) : null });
+      }
     }
 
     const reviewsDir = join(vendorDir, 'reviews');
@@ -322,21 +328,25 @@ function scanVendors(projectDir) {
 // Where the line lists the options, the ticked one is the verdict, and a line
 // still listing them all unticked gives none, so the next candidate is read: a
 // later Status line, a plain "Verdict:" line, a Verdict or Decision table row,
-// then the first line of a "Final Decision" section. Document Control's own
-// Status row is the document's state, never the verdict.
+// then the first line of a "Final Decision" section that isn't blank (#1183).
+// Any whitespace but a newline is skipped before it, so a verdict after a
+// non-breaking space, a full-width space or a byte-order mark, as Word and
+// Confluence exports leave, is read as it was before.
+// Document Control's own Status row is the document's state, never the
+// verdict. Struck-through text is dropped.
 const REVIEW_VERDICT_LINES = [
   /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?\*\*(?:(?:(?:Overall|Review|Final)\s+)?(?:Status|Verdict|Decision|Outcome)|Overall\s+Assessment)(?::\*\*|\*\*[ \t]*:)[ \t]*(.+)$/gim,
   /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?Verdict[ \t]*:[ \t]*(.+)$/gim,
   /^\|[ \t]*\*{0,2}(?:Verdict|Decision|Review\s+(?:Outcome|Decision|Verdict)|Overall\s+(?:Status|Verdict|Assessment))\*{0,2}[ \t]*\|[ \t]*([^|\n]+)\|/gim,
-  /^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*\n+[ \t]*(.+)$/gim,
+  /^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*(?:\n[^\S\n]*)+(\S.*)$/gim,
 ];
 // The verdict a line names is the one it leads with: "REJECTED - cannot be
 // approved with conditions" is REJECTED and "APPROVED (v1.0 was REJECTED)" is
 // APPROVED. After a short label ending in a word such as outcome or verdict
 // ("Re-review outcome: APPROVED WITH CONDITIONS") the words after the colon
 // come first; any other colon ("APPROVED WITH CONDITIONS (Rev 1.1: re-review
-// complete)") is part of the line. "Not approved" is REJECTED and "Not yet
-// approved" PENDING. An approval is conditional when the line also says so
+// complete)") is part of the line. "Not approved" is REJECTED, and "Not yet
+// approved" and "Not approved yet" are PENDING (#1183). An approval is conditional when the line also says so
 // ("Approved with 2 conditions", "Approved, subject to the conditions in
 // 1.4", "APPROVED — conditional on BLOCKING-01", "APPROVED — 2 blocking
 // conditions", "Approved, conditions apply", "APPROVED (conditions in 1.4)"),
@@ -349,7 +359,7 @@ const VERDICT_TERMS = [
   ['REJECTED', /\bREJECTED\b|\b(?:not|cannot|can['\u2019]?t|never)\s+(?:be\s+|been\s+)?approved\b/gi],
   ['NEEDS RE-REVIEW', /\bRE-?REVIEW\b/gi],
   ['APPROVED', /\bAPPROVED\b/gi],
-  ['PENDING', /\bnot\s+yet\s+approved\b|\bPENDING\b/gi],
+  ['PENDING', /\bnot\s+(?:yet\s+approved|approved\s+yet)\b|\bPENDING\b/gi],
 ];
 const BARE_VERDICT_RE = /^[\s*_\[\]]*(?:APPROVED(?:\s+WITH\s+CONDITIONS|\s+CONDITIONALLY)?|CONDITIONALLY\s+APPROVED|REJECTED|NEEDS\s+RE-?REVIEW|PENDING)[\s*_\[\]]*$/i;
 const VERDICT_BOX_RE = /\[[ xX]?\]|☐|☑️?|☒|✅/g;
@@ -401,8 +411,10 @@ function verdictIn(text) {
 // the options unfilled ("[APPROVED | REJECTED]", or bare verdicts with nothing
 // else), which gives none, or gives the verdict and then some history
 // ("APPROVED WITH CONDITIONS | Previous verdict (v1.0): REJECTED"), when the
-// first verdict it names is the one.
+// first verdict it names is the one. Struck-through text ("~~REJECTED~~
+// APPROVED WITH CONDITIONS") is dropped (#1183).
 function verdictOf(line) {
+  line = line.replace(/~~.*?~~/g, ' ');
   const boxes = [...line.matchAll(VERDICT_BOX_RE)];
   if (boxes.length > 0) {
     const ticked = boxes
@@ -423,7 +435,7 @@ function verdictOf(line) {
  * NEEDS RE-REVIEW, APPROVED or PENDING, or null when it gives none.
  */
 export function extractReviewVerdict(content) {
-  const text = content || '';
+  const text = (content || '').replace(/\r\n?/g, '\n');
   for (const re of REVIEW_VERDICT_LINES) {
     for (const m of text.matchAll(re)) {
       const verdict = verdictOf(m[1]);

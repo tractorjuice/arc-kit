@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import {
   runGraphInject, extractSourceArtefacts, scanSpecKitFeatures, classifySpecKitOwnership,
 } from '../../plugins/arckit-claude/hooks/graph-inject.mjs';
+import { extractReviewVerdict } from '../../plugins/arckit-claude/hooks/graph-utils.mjs';
 
 // ── Fixture ────────────────────────────────────────────────────────────────
 
@@ -2428,5 +2429,106 @@ test('scanSpecKitFeatures skips a symlinked feature directory', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('graph-inject /arckit:health reads the conditions sections and verdicts #1183 found misread', () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-health-condition-1183-'));
+  const project = join(root, 'projects', '001-fixture');
+  const review = (verdict, body) => `# Review\n\n| Field | Value |\n|---|---|\n| **Status** | DRAFT |\n\n## 1. Executive Summary\n\n**Status**: ${verdict}\n\n${body}\n`;
+  const conditions = items => `### 1.4 Conditions for Approval\n\n${items}\n`;
+  const AWC = 'APPROVED WITH CONDITIONS';
+  const two = conditions('1. [BLOCKING-01]: Define the DR strategy\n2. [BLOCKING-02]: Specify SLOs');
+  const files = {
+    // 3. Any thematic break ends the section, so the checklist after it isn't a condition.
+    'stars/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n* * *\n\n- Reviewer checklist item\n'),
+    'asterisks/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n***\n\n- Reviewer checklist item\n'),
+    'underscores/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n___\n\n- Reviewer checklist item\n'),
+    // ...and an indented one still does, as it did before.
+    'tab-rule/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n\t---\n\n- Reviewer checklist item\n'),
+    'indented-rule/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n    ---\n\n- Reviewer checklist item\n'),
+    // 7. A review saved with Windows line endings is read.
+    'crlf/ARC-001-HLDR-v1.0.md': review(AWC, two).replace(/\n/g, '\r\n'),
+    // 9. A struck-out verdict is dropped, so the conditional approval after it is checked.
+    'struck-verdict/ARC-001-HLDR-v1.0.md': review(`~~REJECTED~~ ${AWC}`, two),
+    // 8. "Not approved yet" is pending, so its conditions aren't checked.
+    'not-approved-yet/ARC-001-HLDR-v1.0.md': review('Not approved yet', two),
+    // A note that starts with hashes and no space doesn't end the section, as before.
+    'todo-note/ARC-001-HLDR-v1.0.md': review(AWC,
+      conditions('1. [BLOCKING-01]: Define DR\n##TODO confirm with vendor\n2. [BLOCKING-02]: Specify SLOs\n##2FA must be enforced for admins\n'
+        + '3. [BLOCKING-03]: Pen test\n##... and the vendor must also\n4. [BLOCKING-04]: Rotate keys\n##2 factor auth for admins\n5. [BLOCKING-05]: Add a WAF')),
+    // A heading with a non-breaking space after the hashes still ends the section, as before.
+    'nbsp-heading/ARC-001-HLDR-v1.0.md': review(AWC,
+      conditions('1. [BLOCKING-01]: Define DR') + '\n###\u00a01.5 Recommendation\n\n- [ ] Reviewer confirms the DR plan\n'),
+  };
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(project, 'vendors', name, '..'), { recursive: true });
+    writeFileSync(join(project, 'vendors', name), text);
+  }
+  try {
+    runHook('/arckit:health', root);
+    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const open = {};
+    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
+      open[f.file.replace(/^vendors\//, '')] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1]);
+    }
+    assert.deepEqual(open, {
+      'stars/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+      'asterisks/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+      'underscores/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+      'tab-rule/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+      'indented-rule/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+      'crlf/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
+      'struck-verdict/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
+      'todo-note/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR', 'BLOCKING-02: Specify SLOs', 'BLOCKING-03: Pen test',
+        'BLOCKING-04: Rotate keys', 'BLOCKING-05: Add a WAF'],
+      'nbsp-heading/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('extractReviewVerdict reads the verdict lines #1183 found misread', () => {
+  const cases = [
+    // 7. Windows line endings, and a blank line holding spaces, before a Final Decision's verdict.
+    ['# Review\r\n\r\n### Final Decision\r\n\r\nAPPROVED WITH CONDITIONS\r\n', 'APPROVED WITH CONDITIONS'],
+    ['# Review\n\n### Final Decision\n   \nREJECTED\n', 'REJECTED'],
+    // A verdict after a non-breaking space, a full-width space or a byte-order mark is read, as before.
+    ['# Review\n\n### Final Decision\n\u00a0REJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\u3000REJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\ufeffREJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\u00a0\nREJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\r\n\r\n**Status**: REJECTED\r\n', 'REJECTED'],
+    // 8. "Not approved yet" is pending, like "Not yet approved"; "Not approved" is rejected.
+    ['**Status**: Not approved yet', 'PENDING'],
+    ['**Status**: Not yet approved', 'PENDING'],
+    ['**Status**: Not approved', 'REJECTED'],
+    // 9. Struck-through text is dropped.
+    ['**Status**: ~~REJECTED~~ APPROVED WITH CONDITIONS', 'APPROVED WITH CONDITIONS'],
+    ['**Status**: ~~APPROVED~~ REJECTED', 'REJECTED'],
+  ];
+  for (const [content, verdict] of cases) {
+    assert.equal(extractReviewVerdict(content), verdict, JSON.stringify(content));
+  }
+});
+
+test('graph-inject /arckit:analyze reads the verdict of a review saved beside the vendor\'s documents (#1183)', () => {
+  // /arckit:hld-review and /arckit:dld-review save to vendors/<vendor>/, not vendors/<vendor>/reviews/.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-analyze-vendor-folder-'));
+  const vendor = join(root, 'projects', '001-fixture', 'vendors', 'acme');
+  mkdirSync(join(vendor, 'reviews'), { recursive: true });
+  writeFileSync(join(vendor, 'ARC-001-HLDR-v1.0.md'), '# HLD review\n\n**Status**: REJECTED\n');
+  writeFileSync(join(vendor, 'ARC-001-DLDR-v1.0.md'), `# DLD review\n\n**Status**: APPROVED WITH CONDITIONS\n`);
+  writeFileSync(join(vendor, 'reviews', 'ARC-001-HLDR-v2.0.md'), '# HLD review\n\n**Status**: APPROVED\n');
+  writeFileSync(join(vendor, 'acme-profile.md'), '# Acme\n');
+  try {
+    const { stdout } = runHook('/arckit:analyze 001', join(root, 'projects'));
+    assert.match(stdout, /Review\W+ARC-001-HLDR-v1\.0\.md\W+Verdict: \W*REJECTED\b/);
+    assert.match(stdout, /Review\W+ARC-001-DLDR-v1\.0\.md\W+Verdict: \W*APPROVED WITH CONDITIONS\b/);
+    assert.match(stdout, /Review\W+ARC-001-HLDR-v2\.0\.md\W+Verdict: \W*APPROVED\b/);
+    assert.doesNotMatch(stdout, /Review\W+acme-profile\.md/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

@@ -34,6 +34,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`/arckit:health` reads more design reviews correctly.** When a design review approves a design with conditions, the health check reports any condition not yet met. It now also reads:
+  - a conditions section that ends at `***` or `___`, so a checklist after it isn't taken for conditions;
+  - a review saved with Windows line endings;
+  - a verdict after a struck-out one ("~~REJECTED~~ APPROVED WITH CONDITIONS"), and "Not approved yet", which is pending.
+
+  Other ways the check misreads reviews are tracked in #1222 (#1183).
+- **`/arckit:analyze` shows the verdict of every design review.** It read verdicts only from a vendor's `reviews/` folder, but `/arckit:hld-review` and `/arckit:dld-review` save reviews beside the vendor's documents. It now reads both (#1183).
+
 - **Principles with prefixed numbers are read.** Before `/arckit:principles-compliance` or a design review runs, ArcKit adds a table of your principles to the conversation. It found only headings such as `### 3. Keep it simple`, so principles numbered `ORG-1` (your own, kept alongside an overlay's) or `DDTS-01` (Defra's) were left out of that table. It now reads those headings too.
 - **The project list comes back after compaction.** ArcKit's hook that re-adds your projects and documents to the conversation after `/compact` or auto-compaction was registered on Claude Code's PostCompact event, which can't add anything to the conversation. So it never worked, and Claude Code 2.1.339 showed a validation error after each compaction. It now runs on SessionStart, which Claude Code runs again after every compaction (#1201).
 - **A project can hold more than one Agent Security Architecture.** `/arckit:agent-security`, in the AI Agent Architecture overlay, now writes one per agent, toolset or AI coding tool, numbered in `agent-security/` (`ARC-001-AASE-001-v1.0.md`). A project that adopts GitHub Copilot, Claude Code and OpenAI Codex gets one for each. Before, AASE allowed one document per project and ArcKit's filename check blocked a second. Running the command again for a scope that already has one writes its next version. An AASE written before this change stays in the project root. Its next version goes to `agent-security/`, and the root copy is marked SUPERSEDED (#1198).
