@@ -34,13 +34,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **`/arckit:health` reads more of the ways a review records its conditions.** When a design review approves a design with conditions, the health check reports any condition not yet met. It misread some reviews, so it missed open conditions or reported ones that weren't open. It now reads:
-  - a struck-through condition, which is met unless a ❌, or words saying it is still open, follow it;
-  - a conditions section that ends at `***`, `___` or a heading written without a space after the hashes;
-  - a status such as "Met, except for the DR test" or "Met — subject to pen test", which is still open;
-  - a verdict after a "Re-review:" label or after a struck-out verdict, and "Not approved yet", which is pending.
+- **`/arckit:health` reads more design reviews correctly.** When a design review approves a design with conditions, the health check reports any condition not yet met. It now also reads:
+  - a conditions section that ends at `***`, `___` or a heading written without a space after the hashes, so a checklist after it isn't taken for conditions;
+  - a review saved with Windows line endings;
+  - a verdict after a struck-out one ("~~REJECTED~~ APPROVED WITH CONDITIONS"), and "Not approved yet", which is pending.
 
-  It no longer takes a bulleted Document Control status as the verdict. A re-review you've only just started from the template no longer hides the open conditions of the version before it, even when you've marked that version superseded (#1183). Conditions written as bold lines or sub-headings of their own aren't read yet; #1222 tracks them.
+  Other ways the check misreads reviews are tracked in #1222 (#1183).
 - **`/arckit:analyze` shows the verdict of every design review.** It read verdicts only from a vendor's `reviews/` folder, but `/arckit:hld-review` and `/arckit:dld-review` save reviews beside the vendor's documents. It now reads both (#1183).
 
 - **Principles with prefixed numbers are read.** Before `/arckit:principles-compliance` or a design review runs, ArcKit adds a table of your principles to the conversation. It found only headings such as `### 3. Keep it simple`, so principles numbered `ORG-1` (your own, kept alongside an overlay's) or `DDTS-01` (Defra's) were left out of that table. It now reads those headings too.

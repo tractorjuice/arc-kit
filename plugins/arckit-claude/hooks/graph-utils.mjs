@@ -328,10 +328,9 @@ function scanVendors(projectDir) {
 // Where the line lists the options, the ticked one is the verdict, and a line
 // still listing them all unticked gives none, so the next candidate is read: a
 // later Status line, a plain "Verdict:" line, a Verdict or Decision table row,
-// then the first line of a "Final Decision" section that isn't blank.
-// Document Control's own Status, as a table row or a bullet ("- **Status**:
-// APPROVED"), is the document's state, never the verdict, so its first block
-// isn't read (#1183). Struck-through text is dropped.
+// then the first line of a "Final Decision" section that isn't blank (#1183).
+// Document Control's own Status row is the document's state, never the
+// verdict. Struck-through text is dropped.
 const REVIEW_VERDICT_LINES = [
   /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?\*\*(?:(?:(?:Overall|Review|Final)\s+)?(?:Status|Verdict|Decision|Outcome)|Overall\s+Assessment)(?::\*\*|\*\*[ \t]*:)[ \t]*(.+)$/gim,
   /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?Verdict[ \t]*:[ \t]*(.+)$/gim,
@@ -343,9 +342,8 @@ const REVIEW_VERDICT_LINES = [
 // APPROVED. After a short label ending in a word such as outcome or verdict
 // ("Re-review outcome: APPROVED WITH CONDITIONS") the words after the colon
 // come first; any other colon ("APPROVED WITH CONDITIONS (Rev 1.1: re-review
-// complete)") is part of the line, and so is a "Re-review:" label
-// ("Re-review: APPROVED WITH CONDITIONS"). "Not approved" is REJECTED, and
-// "Not yet approved" and "Not approved yet" are PENDING. An approval is conditional when the line also says so
+// complete)") is part of the line. "Not approved" is REJECTED, and "Not yet
+// approved" and "Not approved yet" are PENDING (#1183). An approval is conditional when the line also says so
 // ("Approved with 2 conditions", "Approved, subject to the conditions in
 // 1.4", "APPROVED — conditional on BLOCKING-01", "APPROVED — 2 blocking
 // conditions", "Approved, conditions apply", "APPROVED (conditions in 1.4)"),
@@ -396,10 +394,7 @@ function leadingVerdict(text) {
   return best?.verdict || null;
 }
 
-// "Re-review" is a label on its own or after HLD, DLD or Design ("Re-review:
-// APPROVED WITH CONDITIONS"), but not after a word that says one is due
-// ("Needs re-review: v1.0 was APPROVED", which is NEEDS RE-REVIEW).
-const VERDICT_LABEL_RE = /^(?:[\w\s-]{0,40}\b(?:outcome|verdict|decision|status|result|assessment|recommendation)|(?:(?:hld|dld|design)\s+)?re-?review)$/i;
+const VERDICT_LABEL_RE = /^[\w\s-]{0,40}\b(?:outcome|verdict|decision|status|result|assessment|recommendation)$/i;
 
 function verdictIn(text) {
   const colon = text.indexOf(':');
@@ -414,7 +409,7 @@ function verdictIn(text) {
 // else), which gives none, or gives the verdict and then some history
 // ("APPROVED WITH CONDITIONS | Previous verdict (v1.0): REJECTED"), when the
 // first verdict it names is the one. Struck-through text ("~~REJECTED~~
-// APPROVED WITH CONDITIONS") is dropped.
+// APPROVED WITH CONDITIONS") is dropped (#1183).
 function verdictOf(line) {
   line = line.replace(/~~.*?~~/g, ' ');
   const boxes = [...line.matchAll(VERDICT_BOX_RE)];
@@ -432,29 +427,12 @@ function verdictOf(line) {
   return options ? null : parts[0].verdict;
 }
 
-// A review without the first block of its Document Control section (the
-// table or list under the heading, up to a blank line or the next heading),
-// and with Windows line endings read as "\n".
-const SECTION_HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\dA-Za-z]))(.*)$/;
-function verdictText(content) {
-  const out = [];
-  let state = null;
-  for (const line of (content || '').replace(/\r\n?/g, '\n').split('\n')) {
-    const h = line.match(SECTION_HEADING_RE);
-    if (h) state = /^(?:[\d.]+[ \t]+)?Document\s+Control\b/i.test(h[2].trim()) ? 'heading' : null;
-    else if (state === 'heading' && line.trim()) state = 'block';
-    else if (state === 'block' && !line.trim()) state = null;
-    if (!state) out.push(line);
-  }
-  return out.join('\n');
-}
-
 /**
  * A design review's verdict: APPROVED WITH CONDITIONS, REJECTED,
  * NEEDS RE-REVIEW, APPROVED or PENDING, or null when it gives none.
  */
 export function extractReviewVerdict(content) {
-  const text = verdictText(content);
+  const text = (content || '').replace(/\r\n?/g, '\n');
   for (const re of REVIEW_VERDICT_LINES) {
     for (const m of text.matchAll(re)) {
       const verdict = verdictOf(m[1]);
