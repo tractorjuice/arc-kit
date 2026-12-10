@@ -1536,22 +1536,23 @@ function formatHealth(graph, prompt, repoRoot) {
       .sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
     const isPending = r => !r.duplicate && r.record.verdictOk && r.record.verdict === 'PENDING';
     // The DLD review versions whose verification applies. The newest applies
-    // when it can be read and isn't PENDING. A PENDING re-review defers to the
-    // last version before it that isn't, as for its own conditions. So does
-    // one that can't be read, such as an unfilled template, which also stays
-    // in the list, so an HLD review it names is sent for a manual check:
-    // starting a re-review can't drop what the version before it found. A
-    // draft with nothing before it applies nothing.
+    // when it can be read and isn't PENDING. Otherwise the check steps back
+    // through earlier versions, past PENDING ones, to the last one that can be
+    // read, as for its own conditions. A version that can't be read, such as
+    // an unfilled template, stays in the list on the way, so an HLD review it
+    // names is sent for a manual check: starting a re-review, or several,
+    // can't drop what an earlier version found. A draft with nothing before
+    // it applies nothing.
+    const unreadable = r => r.duplicate || !r.record.verdictOk;
     const settledOf = r => {
-      const unreadable = r.duplicate || !r.record.verdictOk;
-      if (!unreadable && !isPending(r)) return [r];
-      const applies = unreadable ? [r] : [];
+      if (!unreadable(r) && !isPending(r)) return [r];
+      const applies = unreadable(r) ? [r] : [];
       for (const n of before(r.n)) {
         const earlier = checkDld(toReview(n));
         if (copiesOf(n).length > 1) earlier.duplicate = true;
         if (isPending(earlier)) continue;
         applies.push(earlier);
-        break;
+        if (!unreadable(earlier)) break;
       }
       return applies;
     };
