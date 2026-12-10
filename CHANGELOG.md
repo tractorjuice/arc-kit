@@ -35,7 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - **`/arckit:health` reads more design reviews correctly.** When a design review approves a design with conditions, the health check reports any condition not yet met. It now also reads:
-  - a conditions section that ends at `***`, `___` or a heading written without a space after the hashes, so a checklist after it isn't taken for conditions;
+  - a conditions section that ends at `***`, `___` or a numbered heading written without a space after the hashes (`###1.5`), so a checklist after it isn't taken for conditions;
   - a review saved with Windows line endings;
   - a verdict after a struck-out one ("~~REJECTED~~ APPROVED WITH CONDITIONS"), and "Not approved yet", which is pending.
 

@@ -364,8 +364,8 @@ function compareVersions(a, b) {
 
 // A review's conditions are the items under its "Conditions for Approval"
 // heading ("Conditions", "Approval Conditions" and "Blocking Conditions" too),
-// down to the next heading of the same or a higher level (with or without a
-// space after the hashes) or a thematic break ("---", "***", "___", "* * *"),
+// down to the next heading of the same or a higher level ("### 1.5" or
+// "###1.5") or a thematic break ("---", "***", "___", "* * *"),
 // outside code blocks: a table's rows, or a list's top-level items (a
 // sub-bullet is part of the item above it). A bullet holding only a bold label,
 // or a label ending in ":" over indented items, is a sub-heading. Items under a
@@ -381,12 +381,14 @@ function compareVersions(a, b) {
 // at the DLD review") is a note. state is what the condition's own row or item records:
 // 'met', 'open' or 'empty'.
 const CONDITIONS_HEADING_RE = /^(#{2,4})[ \t]*(?:[\d.]+[ \t]+)?(?:(?:Approval|Blocking)[ \t]+)?Conditions\b/i;
-// A heading: hashes, then a space, or from "##" on straight into a number or a
-// word ("###1.5 Recommendation"), which the conditions heading allows, so the
-// section must end on one too (#1183).
-const HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\dA-Za-z]))/;
-// A CommonMark thematic break: three or more "-", "*" or "_", spaces between
-// allowed, so "***", "___" and "* * *" end the section as "---" does (#1183).
+// A heading: hashes, then a space, or from "##" on straight into a section
+// number ("###1.5 Recommendation"), which the conditions heading allows, so
+// the section must end on one too (#1183). "##TODO confirm with vendor" isn't
+// one.
+const HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=\d))/;
+// A thematic break: three or more "-", "*" or "_", spaces between allowed, so
+// "***", "___" and "* * *" end the section as "---" does (#1183). It is tested
+// on the trimmed line, so an indented "---" ends it too, as it always has.
 const THEMATIC_BREAK_RE = /^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 // A review's lines, with Windows line endings read as "\n" (#1183).
 const linesOf = content => (content || '').replace(/\r\n?/g, '\n').split('\n');
@@ -571,7 +573,7 @@ function conditionsSection(lines) {
   for (; end < lines.length; end++) {
     if (fenced[end]) continue;
     const h = lines[end].trim().match(HEADING_RE);
-    if ((h && h[1].length <= level) || THEMATIC_BREAK_RE.test(lines[end])) break;
+    if ((h && h[1].length <= level) || THEMATIC_BREAK_RE.test(lines[end].trim())) break;
   }
   return [start, end];
 }

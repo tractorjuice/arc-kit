@@ -2444,6 +2444,9 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
     'stars/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n* * *\n\n- Reviewer checklist item\n'),
     'asterisks/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n***\n\n- Reviewer checklist item\n'),
     'underscores/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n___\n\n- Reviewer checklist item\n'),
+    // ...and an indented one still does, as it did before.
+    'tab-rule/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n\t---\n\n- Reviewer checklist item\n'),
+    'indented-rule/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n    ---\n\n- Reviewer checklist item\n'),
     // 7. A review saved with Windows line endings is read.
     'crlf/ARC-001-HLDR-v1.0.md': review(AWC, two).replace(/\n/g, '\r\n'),
     // 9. A struck-out verdict is dropped, so the conditional approval after it is checked.
@@ -2453,6 +2456,9 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
     // 15. A heading with no space after the hashes ends the section as it starts it.
     'no-space/ARC-001-HLDR-v1.0.md': review(AWC,
       '###1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR\n\n###1.5 Recommendation\n\n- [ ] Reviewer confirms the DR plan\n'),
+    // ...but a note that starts with hashes and no section number doesn't end it.
+    'todo-note/ARC-001-HLDR-v1.0.md': review(AWC,
+      conditions('1. [BLOCKING-01]: Define DR\n##TODO confirm with vendor\n2. [BLOCKING-02]: Specify SLOs')),
   };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(join(project, 'vendors', name, '..'), { recursive: true });
@@ -2469,9 +2475,12 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
       'stars/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
       'asterisks/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
       'underscores/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+      'tab-rule/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+      'indented-rule/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
       'crlf/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
       'struck-verdict/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
       'no-space/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
+      'todo-note/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR', 'BLOCKING-02: Specify SLOs'],
     });
   } finally {
     rmSync(root, { recursive: true, force: true });
