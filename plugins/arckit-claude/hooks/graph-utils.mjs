@@ -371,7 +371,9 @@ const VERDICT_TICK_RE = /\[[xX]\]|☑|☒|✅/;
 const UNQUALIFIED_RE = /\b(?:not|no|never|without|was|were|previous|previously|prior|earlier|former|formerly|lifted|removed|withdrawn)\b|\bv\d+(?:\.\d+)*\b|\b(?:all|now|since|been|were|are)\s+(?:resolved|met|closed|cleared)\b/i;
 // An approval still to come isn't one: "REJECTED — resubmit before it can be
 // APPROVED WITH CONDITIONS", "PENDING — expected to be APPROVED … once the DR
-// plan lands", "NEEDS RE-REVIEW before it is APPROVED".
+// plan lands", "NEEDS RE-REVIEW before it is APPROVED". These words are looked
+// for only between the refusal and the approval, so what the line says about
+// the conditions after it ("(to be met before DLD)") doesn't count.
 const NOT_YET_RE = /\b(?:can|could|will|would|shall|may|might|once|until|unless|if|when|before|expected|resubmit\w*|re-submit\w*|to\s+be)\b/i;
 
 // The text from a point to the end of a match's clause, which runs to the
@@ -387,10 +389,12 @@ function qualifies(text, from, m) {
 }
 
 // The verdict a line leads with, and whether a line that leads with a refusal
-// goes on to approve the review ("Pending sign-off — APPROVED WITH
-// CONDITIONS"). An approval inside a refusal ("cannot be approved with
-// conditions"), in its past ("v0.9 was APPROVED WITH CONDITIONS") or still to
-// come ("before it can be APPROVED") isn't one.
+// goes on to approve the review: an APPROVED that starts a later clause,
+// after a separator ("Pending sign-off — APPROVED WITH CONDITIONS"). A
+// mention of conditions ("REJECTED (conditions outstanding)"), an approval of
+// something else ("the board approved the budget"), and one inside a refusal
+// ("cannot be approved with conditions"), in its past ("v0.9 was APPROVED") or
+// still to come ("before it can be APPROVED") aren't one.
 function leadingVerdict(text) {
   let best = null;
   const conditionals = [];
@@ -412,9 +416,12 @@ function leadingVerdict(text) {
     const conditional = conditionals.some(m => m.index >= from && qualifies(text, from, m));
     return { verdict: conditional ? 'APPROVED WITH CONDITIONS' : 'APPROVED', approvedLater: false };
   }
-  const approvedLater = !best.verdict.startsWith('APPROVED') && approvals.some(m => m.index >= from
-    && !refusals.some(r => m.index >= r.index && m.index < r.index + r.length)
-    && qualifies(text, from, m) && !NOT_YET_RE.test(clauseOf(text, from, m)));
+  const approvedLater = !best.verdict.startsWith('APPROVED') && approvals.some(m => {
+    if (m.index < from || refusals.some(r => m.index >= r.index && m.index < r.index + r.length)) return false;
+    if (!/^(?:APPROVED|CONDITIONALLY\s+APPROVED)\b/i.test(text.slice(m.index))) return false;
+    const between = text.slice(from, m.index);
+    return /[:;,\u2013\u2014-]\s*$/.test(between) && !UNQUALIFIED_RE.test(between) && !NOT_YET_RE.test(between);
+  });
   return { verdict: best.verdict, approvedLater };
 }
 

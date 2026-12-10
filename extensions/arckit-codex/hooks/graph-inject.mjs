@@ -445,16 +445,23 @@ const STRONG_ID_CELL_RE = new RegExp(`^(?:\\[(${ANY_ID})\\]|(${KNOWN_ID}))(?:\\s
 const REQUIREMENT_ID_RE = /^(?:BR|FR|NFR|INT|DR)-/i;
 // An advice group's label: the template's "SHOULD Address ...", or one that
 // starts Advisory, Optional, Nice to have, Recommendation or Informational, or
-// says non-blocking and nothing that says blocking, must or required ("These
-// items are non-blocking:", "Non-blocking (not required before DLD):", but not
-// "The following blocking conditions apply (non-blocking advisories are in
-// 11.2):"). "Should be resolved before detailed
+// says non-blocking and not blocking ("These items are non-blocking:",
+// "Non-blocking (vendor must address these during DLD):", but not "The
+// following blocking conditions apply (non-blocking advisories are in
+// 11.2):"). A label that only mentions non-blocking further on is advice only
+// when it doesn't say must, mandatory or required either ("These conditions
+// are mandatory (non-blocking items are in 11.2):" heads conditions). "Should be resolved before detailed
 // design" isn't one.
 const ADVICE_SUBHEAD_RE = /^(?:#+\s*)?(?:[\d.]+\s+)?(?:[-*+]\s+)?(?:\*\*)?\s*(?:should(?:\s+(?:address|consider|have)\b|-have\b|\s*[:(*]|\s*$)|advisor(?:y|ies)\b|optional\b|nice[\s-]to[\s-]have\b|recommendations?\b|informational\b)/i;
+const NON_BLOCKING_LEAD_RE = /^(?:#+\s*)?(?:[\d.]+\s+)?(?:[-*+]\s+)?(?:\*\*)?\s*non-blocking\b/i;
 const isAdviceLabel = label => ADVICE_SUBHEAD_RE.test(label)
-  || (/\bnon-blocking\b/i.test(label)
-    && !/(?<!non-|\bno\s+|\bnot\s+)\bblocking\b|(?<!\b(?:not|no|never)\s+)\b(?:must|mandatory|required)\b/i.test(label));
+  || (/\bnon-blocking\b/i.test(label) && !/(?<!non-|\bno\s+|\bnot\s+)\bblocking\b/i.test(label)
+    && (NON_BLOCKING_LEAD_RE.test(label) || !/(?<!\b(?:not|no|never)\s+)\b(?:must|mandatory|required)\b/i.test(label)));
 const LEAD_MARK_RE = /^(?:✅|☑️?|✔️?|✓|❌|✗|✘|⚠️?)\s*/;
+// Marks before an ID, or just inside the bold before it ("**❌ BLOCKING-02: …**").
+const LEAD_MARKS_RE = /^(?:(?:✅|☑️?|✔️?|✓|❌|✗|✘|⚠️?)\s*)+/;
+const BOLD_LEAD_MARKS_RE = /^\*\*\s*((?:(?:✅|☑️?|✔️?|✓|❌|✗|✘|⚠️?)\s*)+)/;
+const withoutLeadMarks = s => s.replace(LEAD_MARKS_RE, '').replace(BOLD_LEAD_MARKS_RE, '**');
 const TICK_CHAR_RE = /✅|☑|✔|✓/;
 const CROSS_CHAR_RE = /❌|✗|✘|⚠/;
 // A status column's whole header is one of these: "Required Resolution",
@@ -480,8 +487,10 @@ const NOT_WORDING_HEADER_RE = /\b(?:owners?|date|due|deadline|type|category|prio
 // "Met in part", "Met, except for the DR test", "Resolved; DR test remaining",
 // "Met — subject to pen test", "Resolved, needs re-test"), unless what follows
 // says it was done ("follow-up actions completed", "remaining actions closed",
-// "0 remaining"). Any other wording, such as "Complete a DR runbook", isn't
-// met. "by" is a deadline only before a date, a whole month name or a
+// "0 remaining"), not that it will be ("remaining items will be completed in
+// v2"). "Remaining risks accepted" and a noun after needs ("user needs
+// documented") aren't open. Any other wording, such as "Complete a DR
+// runbook", isn't met. "by" is a deadline only before a date, a whole month name or a
 // placeholder such as "[DATE]": "Fixed by release 2.1", "Addressed by 3
 // controls", "Resolved by separating read and write paths", "Addressed by
 // Martin Smith" and "Resolved by [ARC-001-ADR-005](...)" are met. A cell that
@@ -499,7 +508,7 @@ const STATUS_OPEN_RE = /^(?:❌|✗|✘|⚠)|^(?:not|no|never|\w+n['\u2019]t|un\
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b';
 const STATUS_DEADLINE_RE = new RegExp(`^\\w+\\s+by\\s+(?:\\d{4}-\\d{1,2}(?:-\\d{1,2})?\\b|\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}\\b|\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}|\\[[a-z][a-z _/-]*\\](?!\\()|(?:the\\s+)?(?:end|start|beginning|close|middle)\\s+of\\b|q[1-4]\\b|${MONTH}|(?:mon|tues|wednes|thurs|fri|satur|sun)day\\b|tomorrow\\b|next\\s+(?:week|month|quarter|sprint|release|year)\\b|tbc\\b|tbd\\b)`, 'i');
 const STATUS_NOTHING_OPEN_RE = /\b(?:no|nothing|none)\s+(?:further\s+|more\s+|other\s+)?(?:outstanding|open|remaining|pending)\b(?:\s+(?:actions?|issues?|items?|points?|work|conditions?))?|\b(?:no|nothing)\s+(?:further|more)\s+(?:actions?|work)\b(?:\s+(?:is\s+)?(?:needed|required))?|\b(?:no|nothing)\s+(?:further\s+)?follow[\s-]?up\b(?:\s+(?:actions?|work|items?))?(?:\s+(?:is\s+)?(?:needed|required))?/gi;
-const STATUS_OPEN_LATER_RE = /❌|✗|✘|⚠|\bopen\b(?!-)|\bto\s+be\b|\bincomplete\b|\breopen\w*|\b(?:not|never|unresolved|unmet|unaddressed|outstanding|pending|partial|partially|partly|in\s+part|in\s+progress|overdue|blocked|contradicted|awaiting|deferred|tbc|tbd)\b|\b\w+n['\u2019]t\b|[:?]\s*no\b|\bno\.?$|\bexcept\b|\bapart\s+from\b|\bstill\s+to\b|(?<!\b(?:0|zero)\s+)\bremaining\b(?!\s*(?:\w+\s*)?:\s*(?:none|nil|nothing|0)\b)(?![^;,.]*\b(?:completed?|closed|done|resolved|met|cleared|addressed|fixed|finished)\b)|\bsubject\s+to\b|\bfollow[\s-]?up\s+(?:actions?|work|items?|required|needed)\b(?![^;,.]*\b(?:completed?|closed|done|resolved|met|cleared|addressed|fixed|finished)\b)|(?<!\bnothing(?:\s+else)?\s+)\bneeds?\s+(?!no\b|nothing\b)\w/i;
+const STATUS_OPEN_LATER_RE = /❌|✗|✘|⚠|\bopen\b(?!-)|\bto\s+be\b|\bincomplete\b|\breopen\w*|\b(?:not|never|unresolved|unmet|unaddressed|outstanding|pending|partial|partially|partly|in\s+part|in\s+progress|overdue|blocked|contradicted|awaiting|deferred|tbc|tbd)\b|\b\w+n['\u2019]t\b|[:?]\s*no\b|\bno\.?$|\bexcept\b|\bapart\s+from\b|\bstill\s+to\b|(?<!\b(?:0|zero)\s+)\bremaining\b(?!\s+risks?\b)(?!\s*(?:\w+\s*)?:\s*(?:none|nil|nothing|0)\b)(?!(?:(?!\b(?:will|would|shall|should|must|to\s+be|before|until|once|when|needs?|required)\b)[^;,.])*\b(?:completed?|closed|done|resolved|met|cleared|addressed|fixed|finished)\b)|\bsubject\s+to\b|\bfollow[\s-]?up\s+(?:actions?|work|items?|required|needed)\b(?!(?:(?!\b(?:will|would|shall|should|must|to\s+be|before|until|once|when|needs?|required)\b)[^;,.])*\b(?:completed?|closed|done|resolved|met|cleared|addressed|fixed|finished)\b)|(?<!\bnothing(?:\s+else)?\s+)\bneeds?\s+(?:to\b|re-\w+|re(?:test|view|work|assess|submit|visit|run|check|verif)\w*|further\b|more\b|another\b|additional\b|\w+ing\b)/i;
 
 const stripMarkup = t => t.replace(/\*\*/g, '').replace(/`/g, '').trim();
 
@@ -567,15 +576,20 @@ function rowConditionId(cells, names) {
 // its marks, and a separator left after the ID ("**BLOCKING-01** — Define
 // DR", "[BLOCKING-03] ❌: Add SLOs") isn't part of the wording. A struck-through
 // item ("~~[BLOCKING-01]: Define DR~~ ✅ Resolved in v1.1") is read inside the
-// strike, with any marks after it, and struck is set (#1183); open is set when
-// the words after it say it is open ("~~[BLOCKING-01]: Load test~~ NOT MET").
-// Struck words followed by new ones ("~~Define DR by March~~ Define DR by
-// June", "~~COND-1~~ BLOCKING-04: Define DR") were replaced, so the new words
-// are the item.
+// strike, with any marks or note after it ("~~Encrypt backups~~ Resolved"),
+// and struck is set (#1183). Struck words followed by new wording
+// ("~~[BLOCKING-01]: Define DR by March~~ Define DR by June", "~~COND-1~~
+// BLOCKING-04: Define DR") were replaced, so the new wording is the item, with
+// the struck ID if it has none of its own. open is set when the words after a
+// strike, or after the tick that follows a bold ID and its wording, say the
+// condition is open ("~~[BLOCKING-01]: Load test~~ NOT MET", "**BLOCKING-01:
+// Define DR** ✅ Resolved, except the DR test"). Marks just inside a leading
+// bold ("**❌ BLOCKING-02: Specify SLOs**") are the item's.
 const STRUCK_RE = /^~~(.+?)~~\s*(.*)$/;
 function parseItem(raw) {
   let rest = raw.trim();
   let marks = '';
+  let open = false;
   const takeMarksFrom = s => {
     for (let m = s.match(LEAD_MARK_RE); m; m = s.match(LEAD_MARK_RE)) {
       marks += m[0];
@@ -588,7 +602,9 @@ function parseItem(raw) {
     for (const re of ITEM_ID_RES) {
       const m = rest.match(re);
       if (m) {
+        const before = marks.length;
         const after = takeMarksFrom(rest.slice(m[0].length)).replace(/^[\s:\u2013\u2014-]+/, '');
+        if (m[2] && marks.length > before && saysOpen(after)) open = true;
         rest = [m[2], after].map(x => (x || '').trim()).filter(Boolean).join(': ');
         return m[1];
       }
@@ -596,13 +612,20 @@ function parseItem(raw) {
     return null;
   };
   takeMarks();
+  const boldMarks = rest.match(BOLD_LEAD_MARKS_RE);
+  if (boldMarks) {
+    marks += boldMarks[1];
+    rest = `**${rest.slice(boldMarks[0].length)}`;
+  }
   const struck = rest.match(STRUCK_RE);
   if (struck) {
     const inner = parseItem(struck[1]);
     const after = parseItem(struck[2]);
-    const open = saysOpen(after.text);
-    if (after.id || (!inner.id && after.text && !after.marks && !open)) return { id: after.id, text: after.text, marks: marks + after.marks };
-    return { id: inner.id, text: inner.text, marks: marks + inner.marks + after.marks, struck: true, open };
+    if (after.id) return { id: after.id, text: after.text, marks: marks + after.marks, open: after.open };
+    const said = saysOpen(after.text);
+    const note = stripMarkup(after.text).replace(/^[([]\s*/, '');
+    if (after.text && !after.marks && !said && !STATUS_MET_RE.test(note)) return { id: inner.id, text: after.text, marks };
+    return { id: inner.id, text: inner.text, marks: marks + inner.marks + after.marks, struck: true, open: said };
   }
   let id = takeId();
   if (!id) {
@@ -616,7 +639,7 @@ function parseItem(raw) {
     }
   }
   if (id) takeMarks();
-  return { id, text: rest, marks };
+  return { id, text: rest, marks, open };
 }
 
 // Which lines sit inside a ``` or ~~~ code block, whose "#" comments aren't headings.
@@ -664,18 +687,23 @@ const LIST_ITEM_RE = /^(?:[-*+]|\d+[.)])\s+(.*)$/;
 // A bold line or a sub-heading is a condition when it starts with a condition
 // ID and has wording after it ("**BLOCKING-01: Define DR**", "**SEC-01: Pen
 // test** ✅", "#### COND-2 – SLOs"); the list items right under it are its
-// detail, up to a line at the margin. A bold ID must be followed by its
-// wording inside the bold or by a separator after it, so a sentence that
-// starts with one ("**BLOCKING-01** was raised by …") isn't a condition. One
-// that starts with a label ("**Note:** BLOCKING-01 must …") or an ID with no
-// wording ("**BLOCKING-01:**") heads the items under it, as before, and so does
-// one that starts with a requirement ID ("#### NFR-P-001: Performance") when a
-// list follows it (#1183).
+// detail: bullets, up to a line at the margin; a numbered list after it is
+// more conditions. Marks before the ID are its own ("**❌ BLOCKING-02: …**",
+// "#### ⚠️ COND-1: …"). A bold ID must be followed by its wording inside the
+// bold or by a separator after it, so a sentence that starts with one
+// ("**BLOCKING-01** was raised by …") isn't a condition. One that starts with
+// a label ("**Note:** BLOCKING-01 must …") or an ID with no wording
+// ("**BLOCKING-01:**") heads the items under it, as before; so does a bold line
+// ending in ":" over a list ("**MVP-1: Must close before go-live**:"), any
+// such line or heading over a table ("#### SEC-01: Security"), and one that
+// starts with a requirement ID ("#### NFR-P-001: Performance") over a list or a
+// line ending in ":" (#1183).
 const ID_START_RE = new RegExp(`^(?:\\*\\*)?\\s*\\[?(${ANY_ID})(?![\\w.])`, 'i');
 const BOLD_CONDITION_RE = new RegExp(`^\\*\\*\\s*(?:\\[${ANY_ID}\\]|${ANY_ID}(?![\\w.]))(?:[^*]+\\*\\*|\\s*\\*\\*\\s*(?:[:\\u2013\\u2014]|-\\s))`, 'i');
-function startsCondition(text, listFollows) {
-  const m = text.match(ID_START_RE);
-  if (!m || (REQUIREMENT_ID_RE.test(m[1]) && listFollows)) return false;
+function startsCondition(text, next) {
+  const m = withoutLeadMarks(text).match(ID_START_RE);
+  if (!m || next === 'table') return false;
+  if (REQUIREMENT_ID_RE.test(m[1]) && ['bullet', 'numbered', 'label'].includes(next)) return false;
   const parsed = parseItem(text);
   return Boolean(parsed.id && stripMarkup(parsed.text));
 }
@@ -694,16 +722,25 @@ function markdownItems(lines, from, to) {
   let labelled = false;
   let underId = false;
   const parents = [];
-  const listFollows = i => {
-    let next = i + 1;
-    while (next < to && (fenced[next] || !lines[next].trim())) next++;
-    return next < to && LIST_ITEM_RE.test(lines[next].trim());
+  let lastHeading = null;
+  // What comes after line i: a table, a numbered or bulleted list, a line at
+  // the margin ending in ":", a heading, anything else, or nothing.
+  const nextBlock = i => {
+    let n = i + 1;
+    while (n < to && (fenced[n] || !lines[n].trim())) n++;
+    if (n >= to) return 'none';
+    const s = lines[n].trim();
+    if (s.startsWith('|')) return 'table';
+    if (LIST_ITEM_RE.test(s)) return /^\d/.test(s) ? 'numbered' : 'bullet';
+    if (HEADING_RE.test(s)) return 'heading';
+    return indentOf(lines[n]) === 0 && /:(?:\*\*)?$/.test(s) ? 'label' : 'other';
   };
   for (let i = from; i < to; i++) {
     if (fenced[i]) continue;
     const raw = lines[i];
     const t = raw.trim();
     if (!t) { header = null; continue; }
+    if (lastHeading && !HEADING_RE.test(t)) lastHeading.empty = false;
     const indent = indentOf(raw);
     if (t.startsWith('|')) {
       listIndent = null;
@@ -718,6 +755,7 @@ function markdownItems(lines, from, to) {
     if (THEMATIC_BREAK_RE.test(raw)) { listIndent = null; labelled = false; underId = false; subhead = heading; continue; }
     const h = t.match(HEADING_RE);
     if (h) {
+      const priorLabel = labelled ? subhead : '';
       heading = subhead = t;
       level = h[1].length;
       listIndent = null;
@@ -725,18 +763,26 @@ function markdownItems(lines, from, to) {
       if (level <= checkLevel) inCheck = false;
       while (parents.length > 0 && parents[parents.length - 1].level >= level) parents.pop();
       const parent = parents.length > 0 ? parents[parents.length - 1].text : '';
+      const emptyBefore = lastHeading?.empty && lastHeading.level === level ? lastHeading.text : '';
       parents.push({ level, text: t });
+      lastHeading = { level, text: t, empty: true };
       // A sub-heading that starts with an ID ("#### BLOCKING-01: Define DR") is
-      // a condition, read under the heading above it ("#### SHOULD Address").
+      // a condition. It is advice under an advice heading ("#### SHOULD
+      // Address") or label ("**SHOULD Address During Detailed Design**:"), or
+      // right after an empty advice heading at its own level.
       const title = t.slice(h[0].length).replace(/^[\d.]+[ \t]+/, '');
-      underId = startsCondition(title, listFollows(i));
-      if (underId) items.push({ text: title, ticked: false, nested: false, heading, subhead: parent, line: i });
+      underId = startsCondition(title, nextBlock(i));
+      const context = [parent, priorLabel, emptyBefore].find(s => s && isAdviceLabel(s)) || parent;
+      if (underId) items.push({ text: title, ticked: false, nested: false, heading, subhead: context, line: i });
       continue;
     }
     if (HLD_CHECKED_RE.test(raw)) { inCheck = true; checkLevel = level >= 3 ? level : 6; continue; }
     // A bold line is a label only without an ID: "**BLOCKING-01: Define DR**" and
     // "**BLOCKING-02:** Specify SLOs" on their own are conditions (#1183).
-    if (BOLD_CONDITION_RE.test(t) && startsCondition(t, listFollows(i))) {
+    const bare = withoutLeadMarks(t);
+    const after = nextBlock(i);
+    const boldLabel = /:\s*(?:\*\*)?\s*$/.test(bare) && (after === 'bullet' || after === 'numbered');
+    if (BOLD_CONDITION_RE.test(bare) && !boldLabel && startsCondition(t, after)) {
       items.push({ text: t, ticked: false, nested: false, heading, subhead, line: i });
       listIndent = null; labelled = false; underId = true;
       continue;
@@ -759,9 +805,9 @@ function markdownItems(lines, from, to) {
       || (/:(?:\*\*)?$/.test(body) && !parseItem(body).id && isShortLabel(body) && next < to
         && LIST_ITEM_RE.test(lines[next].trim()) && indentOf(lines[next]) > indent);
     if (label) { subhead = body; listIndent = null; labelled = true; underId = false; continue; }
-    // Under a condition written as a bold line or a sub-heading, a list item
-    // without its own ID is that condition's detail.
-    if (underId && !parseItem(body).id) {
+    // Under a condition written as a bold line or a sub-heading, a bullet, or
+    // an indented item, without its own ID is that condition's detail.
+    if (underId && !parseItem(body).id && (!/^\d/.test(t) || indent > 0)) {
       items.push({ text: body, ticked: false, nested: true, heading, subhead });
       continue;
     }
