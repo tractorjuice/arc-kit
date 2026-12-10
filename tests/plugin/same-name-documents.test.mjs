@@ -41,15 +41,19 @@ const review = (id, cond) => `# Review ${id}
 
 ### 1.1 Overall Assessment
 
-**Status**: APPROVED WITH CONDITIONS
+**Review Record**: 1
+
+**Review Verdict**: APPROVED WITH CONDITIONS
 
 Reviewed against ARC-001-REQ-v1.0 (FR-001).
 
 ### 1.4 Conditions for Approval
 
-| ID | Condition |
-|----|-----------|
-| COND-1 | ${cond} |
+**Conditions Recorded**: LISTED
+
+| ID | Kind | Condition | Status | Evidence |
+|----|------|-----------|--------|----------|
+| COND-1 | BLOCKING | ${cond} | OPEN | - |
 `;
 
 const req = `# Requirements

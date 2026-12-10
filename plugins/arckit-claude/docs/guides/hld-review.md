@@ -27,6 +27,16 @@ Output: `projects/<id>/vendors/<vendor>/ARC-<id>-HLDR-v<N>.md`
 
 ---
 
+## Recording the verdict and conditions
+
+The standard template records one **Review Verdict**, separate from Document Control's document status, and a conditions table with ID, Kind, Condition, Status and Evidence. Kind is BLOCKING or ADVISORY. Status is exactly OPEN, MET, NOT MET or CONTRADICTED; only MET records completion and needs evidence. Qualifications belong in Evidence, with an unresolved status whenever work remains.
+
+Use **Conditions Recorded**: NONE and remove the table when no conditions were set. An empty table or a placeholder is not a no-conditions declaration. A conditional approval must record blocking conditions.
+
+`/arckit:health` lists unresolved blocking rows. Older reviews and unsupported custom layouts receive a manual-check finding until their verdict and obligations are checked by hand or migrated to the supported format. Custom-template precedence is preserved. An unfinished replacement names earlier review versions whose obligations still need checking, even when an earlier version was already marked SUPERSEDED. Do not supersede the previous review until its replacement is complete; ARCHIVED or SUPERSEDED on the newest version explicitly retires the series.
+
+---
+
 ## Review Structure
 
 | Section | Contents |

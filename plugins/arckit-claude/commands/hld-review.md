@@ -206,6 +206,16 @@ $ARGUMENTS
 
 ---
 
+**Record the review outcome and conditions**:
+
+- Preserve custom-template precedence. The standard templates use **Review Record**: `1` and one **Review Verdict** field in section 1.1. Its exact value is APPROVED, APPROVED WITH CONDITIONS, REJECTED, PENDING or NEEDS HLD RE-REVIEW. Document Control's Status is the document lifecycle, not this verdict.
+- Keep the selected Recommendation and the Final Decision's **Decision** field consistent with that verdict. Leave unused recommendation options unticked. Do not add a second authoritative Review Verdict field.
+- In Conditions for Approval, set **Conditions Recorded** to LISTED and give each condition its own row with ID, Kind, Condition, Status and Evidence. Kind is BLOCKING or ADVISORY. Status is exactly OPEN, MET, NOT MET or CONTRADICTED. Do not put a requirement reference, owner or due date in place of the complete Condition wording.
+- Only MET records completion; provide its evidence. Keep qualifications in Evidence, and use an unresolved status whenever work remains. Do not infer completion from a tick, strike, deadline, obligation wording or an old tracking table. IDs must be unique within this review; do not renumber a condition while verifying it.
+- If no conditions were set, use **Conditions Recorded**: NONE and remove the entire table. Delete unused example rows and replace every placeholder. APPROVED WITH CONDITIONS must record at least one BLOCKING condition.
+- When starting a re-review, do not mark the previous review SUPERSEDED until the replacement's verdict and conditions record are complete. Health reports an incomplete replacement for a manual check and names the earlier versions whose obligations still need checking, even if they were already marked SUPERSEDED. ARCHIVED or SUPERSEDED on the newest version explicitly retires that review series.
+- If a custom template retains the legacy layout, preserve the user's template and explain that health will request a manual check until its outcome and conditions are recorded in the supported format. Never mark legacy obligations met just to remove that finding.
+
 **CRITICAL - Auto-Populate Document Control Fields**:
 
 Before completing the document, populate ALL document control fields in the header:
@@ -293,10 +303,17 @@ You should:
   - Scalability: 7/10 (good horizontal scaling, but monolith limits)
   - Security: 9/10 (strong security design)
   - Resilience: 6/10 (needs multi-region DR)
-- **Status**: APPROVED WITH CONDITIONS
-- **Blocking items**:
-  - [BLOCKING-01] Must add multi-AZ deployment for 99.99% uptime
-  - [BLOCKING-02] Consider microservices migration path to avoid future tech debt
+**Review Record**: 1
+
+**Review Verdict**: APPROVED WITH CONDITIONS
+
+**Conditions Recorded**: LISTED
+
+| ID | Kind | Condition | Status | Evidence |
+|----|------|-----------|--------|----------|
+| BLOCKING-01 | BLOCKING | Add multi-AZ deployment for 99.99% uptime | OPEN | - |
+| ADVISORY-01 | ADVISORY | Consider a microservices migration path | OPEN | - |
+
 - Write to `projects/001-payment-gateway/vendors/acme-payment-solutions/ARC-001-HLDR-v1.0.md`
 
 ## Important Notes

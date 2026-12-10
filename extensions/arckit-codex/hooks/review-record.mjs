@@ -1,0 +1,192 @@
+/**
+ * Version 1 design-review records. Values come from named fields and tables;
+ * wording in obligations, evidence and old reviews never proves completion.
+ */
+export const REVIEW_VERDICTS = Object.freeze([
+  'APPROVED', 'APPROVED WITH CONDITIONS', 'REJECTED', 'PENDING', 'NEEDS HLD RE-REVIEW',
+]);
+const STATUSES = new Set(['OPEN', 'MET', 'NOT MET', 'CONTRADICTED']);
+const HEADING = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\d.]+[ \t]))(.*)$/;
+const BREAK = /^(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+$/i;
+const HLD_ID = /^ARC-\d+-HLDR(?:-\d+)?-v\d+(?:\.\d+)*$/i;
+const text = s => s.replace(/\*\*/g, '').replace(/`/g, '').trim();
+const placeholder = s => !s || /^\[[^\]]*\]$/.test(s) || /^[-—]+$/.test(s);
+export const normaliseConditionId = id => id.toUpperCase().replace(/-0*(\d+)$/, '-$1');
+
+// Keep positions, but remove examples in fences and HTML comments. In a
+// Document Control block, Status is metadata; a review outcome/decision is not.
+export function reviewLines(content) {
+  let fence = null, control = false, controlLevel = 0, tableEnded = false, table = false;
+  return (content || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
+    .split('\n').map(line => {
+      const t = line.trim();
+      const f = t.match(/^(`{3,}|~{3,})(.*)$/);
+      if (fence) {
+        if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
+        return '';
+      }
+      if (f) { fence = f[1]; return ''; }
+      const h = t.match(HEADING);
+      if (h) {
+        if (h[1].length <= controlLevel) control = false;
+        if (/^(?:[\d.]+\s+)?Document Control\s*#*$/i.test(h[2])) {
+          control = true; controlLevel = h[1].length; table = false; tableEnded = false;
+        }
+      }
+      if (control) {
+        if (t.startsWith('|')) table = true;
+        else if (table) tableEnded = true;
+        if (/^(?:[-*+]\s+)?\*\*Status(?::\*\*|\*\*\s*:)/i.test(t)
+            && (!tableEnded || /^[-*+]\s/.test(t))) return '';
+      }
+      return line;
+    });
+}
+
+function field(lines, name) {
+  const re = new RegExp(`^\\s*\\*\\*${name}(?::\\*\\*|\\*\\*\\s*:)\\s*(.*)$`, 'i');
+  return lines.flatMap(l => { const m = l.match(re); return m ? [text(m[1])] : []; });
+}
+
+function section(lines, title, errors, required = true) {
+  const starts = lines.flatMap((line, i) => {
+    const h = line.trim().match(HEADING);
+    return h && h[2].replace(/^[\d.]+\s+/, '').replace(/\s+#+$/, '').toLowerCase() === title.toLowerCase()
+      ? [{ i, level: h[1].length }] : [];
+  });
+  if (starts.length !== 1) {
+    if (required || starts.length) errors.push(`Expected one ${title} section`);
+    return [];
+  }
+  const { i, level } = starts[0];
+  let end = i + 1;
+  for (; end < lines.length; end++) {
+    const t = lines[end].trim(), h = t.match(HEADING);
+    if ((h && h[1].length <= level) || BREAK.test(t)) break;
+  }
+  return lines.slice(i + 1, end).map(l => l.trim()).filter(Boolean);
+}
+
+// GFM pipes must be escaped even inside inline code. Preserve escaped pipes
+// in wording rather than shifting a status into another column.
+function cells(line) {
+  const out = []; let cell = '';
+  for (let i = 1; i < line.length - 1; i++) {
+    if (line[i] === '\\' && i + 1 < line.length - 1 && /[\\|]/.test(line[i + 1])) cell += line[++i];
+    else if (line[i] === '|') { out.push(cell.trim()); cell = ''; }
+    else cell += line[i];
+  }
+  out.push(cell.trim());
+  return out;
+}
+
+function table(lines, columns, errors, label) {
+  if (lines.length < 2 || lines.some(l => !/^\|.*\|$/.test(l))) {
+    errors.push(`${label}: expected one table with ${columns.join(', ')} columns`); return [];
+  }
+  const header = cells(lines[0]).map(c => text(c).toLowerCase());
+  if (header.length !== columns.length || new Set(header).size !== header.length || columns.some(c => !header.includes(c.toLowerCase()))) {
+    errors.push(`${label}: unknown, missing or duplicate columns`); return [];
+  }
+  if (cells(lines[1]).length !== header.length || !cells(lines[1]).every(c => /^:?-{3,}:?$/.test(c))) {
+    errors.push(`${label}: invalid table separator`); return [];
+  }
+  return lines.slice(2).flatMap(line => {
+    const values = cells(line);
+    if (values.length !== header.length) { errors.push(`${label}: a row has the wrong number of cells`); return []; }
+    return [Object.fromEntries(header.map((h, i) => [h, values[i]]))];
+  });
+}
+
+function rowsOf(rows, errors, label, verification = false) {
+  const seen = new Set();
+  return rows.map(row => {
+    const id = text(row.id || ''), wording = row.condition?.trim() || '';
+    const status = text(row[verification ? 'result' : 'status'] || '');
+    const kind = verification ? 'BLOCKING' : text(row.kind || '');
+    if (!ID.test(id)) errors.push(`${label}: invalid condition ID`);
+    const key = normaliseConditionId(id);
+    if (seen.has(key)) errors.push(`${label}: duplicate condition ID ${id}`);
+    seen.add(key);
+    if (placeholder(wording)) errors.push(`${label}: missing condition wording`);
+    if (!STATUSES.has(status)) errors.push(`${label}: unknown or unfilled status for ${id}`);
+    if (!['BLOCKING', 'ADVISORY'].includes(kind)) errors.push(`${label}: unknown or unfilled Kind for ${id}`);
+    if (status === 'MET' && placeholder(row.evidence?.trim() || '')) errors.push(`${label}: MET needs recorded evidence for ${id}`);
+    return { id, text: wording, kind, state: status === 'MET' ? 'met' : 'open' };
+  });
+}
+
+function repeatedVerdicts(lines, verdict, errors) {
+  const selected = [];
+  for (let i = 0; i < lines.length; i++) {
+    const t = lines[i].trim();
+    const labelled = t.match(/^(?:>\s*)?(?:[-*+]\s+)?\*\*(?:(?:Overall|Review|Final)\s+)?(?:Status|Verdict|Decision|Outcome)(?::\*\*|\*\*\s*:)\s*(.*)$/i);
+    const tableRow = t.match(/^\|\s*\*{0,2}(?:Review\s+(?:Outcome|Verdict|Decision)|Overall\s+(?:Status|Verdict)|Verdict|Decision)\*{0,2}\s*\|\s*([^|]+)\|/i);
+    const checked = t.match(/^[-*+]\s+\[[xX]\]\s+\*{0,2}([^:*]+)\*{0,2}(?::.*)?$/);
+    const plain = t.match(/^(?:Verdict|Decision|Outcome)\s*:\s*(.*)$/i);
+    const final = t.match(HEADING);
+    if (final && /^(?:[\d.]+\s+)?Final Decision\s*#*$/i.test(final[2])) {
+      const first = lines.slice(i + 1).find(l => l.trim());
+      if (first && /^(?:APPROVED|REJECTED|PENDING|NEEDS)\b/i.test(text(first))) selected.push(text(first));
+    }
+    const option = checked && /^(?:APPROVED|REJECTED|PENDING|NEEDS)\b/i.test(text(checked[1])) ? checked[1] : null;
+    const raw = labelled?.[1] ?? tableRow?.[1] ?? plain?.[1] ?? option;
+    if (raw == null) continue;
+    const value = text(raw);
+    // Empty option lists are not decisions. Filled repeats use exact values,
+    // or one checked option, rather than free-text approval-word detection.
+    if (/^\[[^\]]*\|[^\]]*\]$/.test(value)) continue;
+    const boxes = [...value.matchAll(/\[([ xX])\]/g)];
+    if (boxes.length) {
+      const ticked = boxes.flatMap((m, j) => m[1].toLowerCase() === 'x'
+        ? [text(value.slice(m.index + m[0].length, boxes[j + 1]?.index ?? value.length).split('|')[0])] : []);
+      if (!ticked.length) continue;
+      if (ticked.length !== 1) errors.push('A repeated verdict selects more than one option');
+      selected.push(...ticked);
+    } else if (!(value.includes('|') && value.split('|').every(v => REVIEW_VERDICTS.includes(v.trim())))) selected.push(value);
+  }
+  for (const value of selected) {
+    if (value !== verdict) errors.push('Repeated verdict is conflicting or is not an exact supported value');
+  }
+}
+
+export function readReviewRecord(content, type) {
+  const lines = reviewLines(content);
+  const format = field(lines, 'Review Record'), verdicts = field(lines, 'Review Verdict');
+  const errors = [];
+  const record = { format: format[0] || null, verdict: verdicts[0] || null, conditions: [], checked: null, checks: [], errors };
+  if (format.length !== 1 || format[0] !== '1') errors.push('Missing, duplicate or unsupported Review Record version (expected 1); legacy reviews need a manual check');
+  if (verdicts.length !== 1 || !REVIEW_VERDICTS.includes(verdicts[0])) errors.push('Missing, duplicate or unfilled Review Verdict');
+  if (!format.length && !verdicts.length) return record;
+  repeatedVerdicts(lines, record.verdict, errors);
+
+  const own = section(lines, 'Conditions for Approval', errors);
+  const disposition = field(own, 'Conditions Recorded');
+  const data = own.filter(l => !/^\*\*Conditions Recorded(?::\*\*|\*\*\s*:)/i.test(l));
+  if (field(lines, 'Conditions Recorded').length !== 1 || disposition.length !== 1 || !['LISTED', 'NONE'].includes(disposition[0])) errors.push('Conditions Recorded must be LISTED or NONE in one conditions section');
+  if (disposition[0] === 'NONE') {
+    if (data.length) errors.push('Conditions Recorded is NONE but the section contains other content');
+  } else if (disposition[0] === 'LISTED') {
+    record.conditions = rowsOf(table(data, ['ID', 'Kind', 'Condition', 'Status', 'Evidence'], errors, 'Conditions'), errors, 'Conditions');
+    if (!record.conditions.length) errors.push('LISTED needs at least one condition');
+  }
+  if (record.verdict === 'APPROVED WITH CONDITIONS' && !record.conditions.some(c => c.kind === 'BLOCKING')) {
+    errors.push('APPROVED WITH CONDITIONS needs recorded blocking conditions');
+  }
+
+  if (type === 'DLDR') {
+    const verification = section(lines, 'HLD Condition Verification', errors);
+    const checked = field(verification, 'HLD review checked');
+    const data = verification.filter(l => !/^\*\*HLD review checked(?::\*\*|\*\*\s*:)/i.test(l));
+    if (field(lines, 'HLD review checked').length !== 1 || checked.length !== 1 || (checked[0] !== 'NONE' && !HLD_ID.test(checked[0]))) errors.push('HLD review checked must name one exact HLD review ID or NONE');
+    record.checked = checked.length === 1 && HLD_ID.test(checked[0]) ? checked[0].toUpperCase() : null;
+    if (checked[0] === 'NONE') {
+      if (data.length) errors.push('HLD review checked is NONE but verification rows are present');
+    } else if (record.checked) {
+      record.checks = data.length ? rowsOf(table(data, ['ID', 'Condition', 'Result', 'Evidence'], errors, 'HLD verification'), errors, 'HLD verification', true) : [];
+    }
+  }
+  record.errors = [...new Set(errors)];
+  return record;
+}

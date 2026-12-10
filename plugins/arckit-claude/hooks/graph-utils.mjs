@@ -12,6 +12,7 @@
  */
 
 import { join } from 'node:path';
+import { readReviewRecord, reviewLines } from './review-record.mjs';
 import {
   isDir, isFile, readText, listDir, listFilesRecursive, mtimeMs,
   extractDocType, extractVersion,
@@ -301,7 +302,7 @@ function scanVendors(projectDir) {
       entry.docs.push(f);
       if (/^ARC-\d{3}-(?:HLDR|DLDR)-/i.test(f)) {
         const content = readText(join(vendorDir, f));
-        entry.reviews.push({ file: f, verdict: content ? extractReviewVerdict(content) : null });
+        entry.reviews.push({ file: f, verdict: content ? extractReviewVerdict(content, /-DLDR-/i.test(f) ? 'DLDR' : 'HLDR') : null });
       }
     }
 
@@ -310,7 +311,7 @@ function scanVendors(projectDir) {
       for (const f of listDir(reviewsDir)) {
         if (!f.endsWith('.md') || !isFile(join(reviewsDir, f))) continue;
         const content = readText(join(reviewsDir, f));
-        entry.reviews.push({ file: f, verdict: content ? extractReviewVerdict(content) : null });
+        entry.reviews.push({ file: f, verdict: content ? extractReviewVerdict(content, /-DLDR-/i.test(f) ? 'DLDR' : 'HLDR') : null });
       }
     }
 
@@ -434,8 +435,14 @@ function verdictOf(line) {
  * A design review's verdict: APPROVED WITH CONDITIONS, REJECTED,
  * NEEDS RE-REVIEW, APPROVED or PENDING, or null when it gives none.
  */
-export function extractReviewVerdict(content) {
-  const text = (content || '').replace(/\r\n?/g, '\n');
+export function extractReviewVerdict(content, reviewType) {
+  const lines = reviewLines(content);
+  if (lines.some(line => /^\s*\*\*Review (?:Record|Verdict)(?::\*\*|\*\*\s*:)/i.test(line))) {
+    const type = reviewType || (lines.some(line => /^#{2,4}\s*(?:[\d.]+\s+)?HLD Condition Verification/i.test(line)) ? 'DLDR' : 'HLDR');
+    const record = readReviewRecord(content, type);
+    return record.errors.length ? null : record.verdict;
+  }
+  const text = lines.join('\n');
   for (const re of REVIEW_VERDICT_LINES) {
     for (const m of text.matchAll(re)) {
       const verdict = verdictOf(m[1]);

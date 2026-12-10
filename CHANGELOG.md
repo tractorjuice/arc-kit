@@ -40,6 +40,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - a verdict after a struck-out one ("~~REJECTED~~ APPROVED WITH CONDITIONS"), and "Not approved yet", which is pending.
 
   Other ways the check misreads reviews are tracked in #1222 (#1183).
+
+- **Design reviews record their verdict and conditions in a defined format.** HLD and DLD templates now carry one Review Verdict and a table with ID, Kind, Condition, Status and Evidence. `/arckit:health` reads exact statuses: MET with evidence records completion; OPEN, NOT MET and CONTRADICTED leave a blocking condition unresolved. A DLD review verifies only the named HLD review/version in the same vendor/folder scope. Older reviews, unsupported custom layouts and incomplete or conflicting records request a manual check instead of guessing from prose. An unfinished re-review names earlier versions whose obligations still need checking, including ones already marked SUPERSEDED. Custom templates are preserved; migration requires checking and recording the outcome, not an automatic rewrite (#1222, #1183).
+
 - **`/arckit:analyze` shows the verdict of every design review.** It read verdicts only from a vendor's `reviews/` folder, but `/arckit:hld-review` and `/arckit:dld-review` save reviews beside the vendor's documents. It now reads both (#1183).
 
 - **Principles with prefixed numbers are read.** Before `/arckit:principles-compliance` or a design review runs, ArcKit adds a table of your principles to the conversation. It found only headings such as `### 3. Keep it simple`, so principles numbered `ORG-1` (your own, kept alongside an overlay's) or `DDTS-01` (Defra's) were left out of that table. It now reads those headings too.

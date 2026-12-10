@@ -51,7 +51,7 @@ $ARGUMENTS
 
 3. **Verify HLD approval**:
    - Check that HLD was approved (DLD cannot proceed without HLD approval)
-   - Verify all HLD conditions were addressed, and record each one in section 2.4, HLD Condition Verification, under the HLD review's own ID: a Result of ✅ MET, ❌ NOT MET or ❌ CONTRADICTED, and the evidence. Name the HLD review you checked by its document ID (for example `ARC-001-HLDR-v1.0`) on the section's **HLD review checked** line. `/arckit:health` reads that table to tell which of that review's conditions are still open, and ignores it for any other version
+   - Verify all HLD blocking conditions were addressed, and record each one in section 2.4, HLD Condition Verification, under the HLD review's own ID: a Result of exactly MET, NOT MET, CONTRADICTED or OPEN (without emoji), and the evidence. Name the HLD review you checked by its document ID (for example `ARC-001-HLDR-v1.0`) on the section's **HLD review checked** line. `/arckit:health` reads that table to tell which of that review's conditions are still open, and ignores it for any other version
    - Confirm no new architectural changes were introduced (if yes, needs HLD re-review)
 
 4. **Read external documents and policies**:
@@ -218,6 +218,16 @@ $ARGUMENTS
 
 ---
 
+**Record the review outcome and conditions**:
+
+- Preserve custom-template precedence. The standard templates use **Review Record**: `1` and one **Review Verdict** field in section 1.1. Its exact value is APPROVED, APPROVED WITH CONDITIONS, REJECTED, PENDING or NEEDS HLD RE-REVIEW. Document Control's Status is the document lifecycle, not this verdict.
+- Keep the selected Recommendation and the Final Decision's **Decision** field consistent with that verdict. Leave unused recommendation options unticked. Do not add a second authoritative Review Verdict field.
+- In Conditions for Approval, set **Conditions Recorded** to LISTED and give each condition its own row with ID, Kind, Condition, Status and Evidence. Kind is BLOCKING or ADVISORY. Status is exactly OPEN, MET, NOT MET or CONTRADICTED. Do not put a requirement reference, owner or due date in place of the complete Condition wording.
+- Only MET records completion; provide its evidence. Keep qualifications in Evidence, and use an unresolved status whenever work remains. Do not infer completion from a tick, strike, deadline, obligation wording or an old tracking table. IDs must be unique within this review; do not renumber a condition while verifying it.
+- If no conditions were set, use **Conditions Recorded**: NONE and remove the entire table. Delete unused example rows and replace every placeholder. APPROVED WITH CONDITIONS must record at least one BLOCKING condition.
+- When starting a re-review, do not mark the previous review SUPERSEDED until the replacement's verdict and conditions record are complete. Health reports an incomplete replacement for a manual check and names the earlier versions whose obligations still need checking, even if they were already marked SUPERSEDED. ARCHIVED or SUPERSEDED on the newest version explicitly retires that review series.
+- If a custom template retains the legacy layout, preserve the user's template and explain that health will request a manual check until its outcome and conditions are recorded in the supported format. Never mark legacy obligations met just to remove that finding.
+
 **CRITICAL - Auto-Populate Document Control Fields**:
 
 Before completing the document, populate ALL document control fields in the header:
@@ -312,10 +322,17 @@ You should:
   - ✅ 80% unit test coverage target
   - ✅ Integration test scenarios defined
   - ⚠️  Performance test plan incomplete
-- **Status**: APPROVED WITH CONDITIONS
-- **Blocking items**:
-  - [BLOCKING-01] Specify fraud detection ML model (algorithm, features, thresholds)
-  - [BLOCKING-02] Define data retention policy (7 years for PCI compliance)
+**Review Record**: 1
+
+**Review Verdict**: APPROVED WITH CONDITIONS
+
+**Conditions Recorded**: LISTED
+
+| ID | Kind | Condition | Status | Evidence |
+|----|------|-----------|--------|----------|
+| BLOCKING-01 | BLOCKING | Specify fraud detection ML model (algorithm, features, thresholds) | OPEN | - |
+| BLOCKING-02 | BLOCKING | Define data retention policy (7 years for PCI compliance) | OPEN | - |
+
 - Write to `projects/001-payment-gateway/vendors/acme-payment-solutions/ARC-001-DLDR-v1.0.md`
 
 ## Important Notes

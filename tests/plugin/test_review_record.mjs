@@ -1,0 +1,247 @@
+import test, { after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, readdirSync, copyFileSync, symlinkSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { tmpdir } from 'node:os';
+import { readReviewRecord } from '../../plugins/arckit-claude/hooks/review-record.mjs';
+import { extractReviewVerdict } from '../../plugins/arckit-claude/hooks/graph-utils.mjs';
+import { runGraphInject as claude } from '../../plugins/arckit-claude/hooks/graph-inject.mjs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Match installed Codex: tracked hooks plus the core registry, without
+// requiring a converter run just to execute plugin tests.
+const codexRoot = mkdtempSync(join(tmpdir(), 'arckit-record-codex-'));
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
+mkdirSync(join(codexRoot, 'hooks'));
+for (const name of readdirSync(join(repoRoot, 'extensions/arckit-codex/hooks'))) {
+  if (name.endsWith('.mjs')) copyFileSync(join(repoRoot, 'extensions/arckit-codex/hooks', name), join(codexRoot, 'hooks', name));
+}
+symlinkSync(join(repoRoot, 'plugins/arckit-claude/config'), join(codexRoot, 'config'));
+const { runGraphInjectHook } = await import(pathToFileURL(join(codexRoot, 'hooks/graph-inject.mjs')).href);
+after(() => rmSync(codexRoot, { recursive: true, force: true }));
+
+const codex = data => runGraphInjectHook({ ...data, prompt: data.prompt.replace('/arckit:', '$arckit-') });
+
+const row = (status = 'OPEN', id = 'BLOCKING-01', kind = 'BLOCKING', wording = 'Define DR', evidence = '-') =>
+  `| ${id} | ${kind} | ${wording} | ${status} | ${evidence} |`;
+const conditions = (rows = row()) => `**Conditions Recorded**: LISTED\n\n| ID | Kind | Condition | Status | Evidence |\n|---|---|---|---|---|\n${rows}`;
+const verification = (target = 'ARC-001-HLDR-v1.0', rows = '| BLOCKING-01 | Define DR | MET | DLD section 7 |') =>
+  `### 2.4 HLD Condition Verification\n\n**HLD review checked**: ${target}\n\n${target === 'NONE' ? '' : '| ID | Condition | Result | Evidence |\n|---|---|---|---|\n'+rows}`;
+const review = ({ verdict = 'APPROVED WITH CONDITIONS', body = conditions(), type = 'HLDR', check = verification('NONE'), lifecycle = 'DRAFT', version = '1.0' } = {}) =>
+  `# Design review\n\n## Document Control\n\n| Field | Value |\n|---|---|\n| **Document ID** | ARC-001-${type}-v${version} |\n| **Status** | ${lifecycle} |\n\n## 1. Executive Summary\n\n### 1.1 Overall Assessment\n\n**Review Record**: 1\n\n**Review Verdict**: ${verdict}\n\n### 1.4 Conditions for Approval\n\n${body}\n\n### 1.5 Recommendation\n\n- [ ] **REJECTED**: Significant rework\n\n${type === 'DLDR' ? check : ''}\n\n### 12.1 Final Decision\n\n**Decision**: ${verdict}\n\n- [x] Vendor addresses blocking issues\n`;
+function withHealth(hook, files, fn) {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-review-record-'));
+  try {
+    for (const [name, content] of Object.entries(files)) {
+      const path = join(root, 'projects', '001-fixture', name);
+      mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, content);
+    }
+    hook({ prompt: '/arckit:health', cwd: root });
+    const report = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const found = report.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND');
+    fn(found, root);
+  } finally { rmSync(root, { recursive: true, force: true }); }
+}
+function manual(found, file) {
+  const f = found.find(f => !file || f.file === file);
+  assert.ok(f, `expected manual check for ${file || 'review'}`);
+  assert.match(f.message, /^Review needs a manual check:/);
+  assert.doesNotMatch(f.message, /Unresolved conditions:/);
+  return f;
+}
+
+for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
+  for (const status of ['OPEN', 'NOT MET', 'CONTRADICTED', 'MET']) {
+    test(`${runtime}: ${status} records the blocking condition state`, () => {
+      const body = conditions(row(status, 'BLOCKING-01', 'BLOCKING', 'Define DR', status === 'MET' ? 'Section 7' : '-'));
+      withHealth(hook, {'ARC-001-HLDR-v1.0.md': review({body})}, found => {
+        assert.equal(found.length, status === 'MET' ? 0 : 1);
+        if (found.length) assert.match(found[0].message, /Unresolved conditions: 1\n[\s\S]*BLOCKING-01: Define DR/);
+      });
+    });
+  }
+  test(`${runtime}: advice and obligation/evidence wording do not set completion`, () => {
+    const body = conditions(row('OPEN', 'BLOCKING-01', 'BLOCKING', 'Show that targets are met', 'Resolved by Friday')+'\n'+row('OPEN','ADVISORY-01','ADVISORY','Update diagrams'));
+    withHealth(hook, {'ARC-001-HLDR-v1.0.md':review({body})}, found => {
+      assert.equal(found.length,1); assert.match(found[0].message,/BLOCKING-01: Show that targets are met/);
+      assert.doesNotMatch(found[0].message,/ADVISORY-01|Resolved by Friday/);
+    });
+  });
+  test(`${runtime}: explicit NONE differs from absent and unfilled records`, () => {
+    for(const verdict of ['APPROVED','REJECTED','PENDING','NEEDS HLD RE-REVIEW']) {
+      withHealth(hook, {'ARC-001-HLDR-v1.0.md':review({verdict,body:'**Conditions Recorded**: NONE'})}, found => assert.deepEqual(found,[]));
+    }
+    for(const body of ['', '**Conditions Recorded**: LISTED\n\n| ID | Kind | Condition | Status | Evidence |\n|---|---|---|---|---|','**Conditions Recorded**: NONE\n\n'+row()]) {
+      withHealth(hook, {'ARC-001-HLDR-v1.0.md':review({verdict:'APPROVED',body})}, found=>manual(found));
+    }
+    withHealth(hook, {'ARC-001-HLDR-v1.0.md':review({body:'**Conditions Recorded**: NONE'})}, found=>manual(found));
+  });
+  test(`${runtime}: an unfinished successor names earlier obligations, even if SUPERSEDED`, () => {
+    for(const lifecycle of ['APPROVED','SUPERSEDED']) {
+      withHealth(hook, {
+        'vendors/acme/ARC-001-HLDR-v1.0.md':review({lifecycle}),
+        'vendors/acme/reviews/ARC-001-HLDR-v1.1.md':readFileSync(new URL('../../plugins/arckit-claude/templates/hld-review-template.md',import.meta.url),'utf8'),
+      }, found => {
+        assert.equal(found.length,1);
+        assert.match(manual(found,'vendors/acme/reviews/ARC-001-HLDR-v1.1.md').message,/Earlier review versions[\s\S]*vendors\/acme\/ARC-001-HLDR-v1\.0\.md/);
+      });
+    }
+  });
+  test(`${runtime}: completed replacements and explicit retirement do not revive older approvals`, () => {
+    for(const verdict of ['APPROVED','REJECTED','PENDING','NEEDS HLD RE-REVIEW']) {
+      withHealth(hook, {
+        'ARC-001-HLDR-v1.0.md':review(),
+        'ARC-001-HLDR-v1.1.md':review({version:'1.1',verdict,body:'**Conditions Recorded**: NONE'}),
+      },found=>assert.deepEqual(found,[]));
+    }
+    for(const lifecycle of ['ARCHIVED','SUPERSEDED']) {
+      withHealth(hook, {'ARC-001-HLDR-v1.0.md':review(),'ARC-001-HLDR-v1.1.md':review({version:'1.1',lifecycle})},found=>assert.deepEqual(found,[]));
+    }
+  });
+  test(`${runtime}: HLD verification is scoped by vendor, ID and version; DLD conditions stay separate`, () => {
+    withHealth(hook, {
+      'vendors/acme/ARC-001-HLDR-v1.0.md':review(),
+      'vendors/beta/ARC-001-HLDR-v1.0.md':review(),
+      'vendors/acme/reviews/ARC-001-DLDR-v1.0.md':review({type:'DLDR',check:verification()}),
+    },found => {
+      assert.deepEqual(found.map(f=>f.file).sort(), ['vendors/acme/reviews/ARC-001-DLDR-v1.0.md','vendors/beta/ARC-001-HLDR-v1.0.md']);
+      for(const f of found) assert.match(f.message,/Unresolved conditions: 1/);
+    });
+    withHealth(hook, {
+      'ARC-001-HLDR-v1.0.md':review(), 'ARC-001-HLDR-v1.1.md':review({version:'1.1'}),
+      'ARC-001-DLDR-v1.0.md':review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification()}),
+    },found => {assert.equal(found.length,1);assert.equal(found[0].file,'ARC-001-HLDR-v1.1.md');assert.match(found[0].message,/Unresolved conditions: 1/);});
+  });
+  test(`${runtime}: negative and conflicting verification overrides the HLD MET record`, () => {
+    withHealth(hook, {
+      'ARC-001-HLDR-v1.0.md':review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','Original sign-off'))}),
+      'ARC-001-DLDR-v1.0.md':review({type:'DLDR',verdict:'NEEDS HLD RE-REVIEW',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.0','| BLOCKING-01 | Define DR | CONTRADICTED | DLD contradicts the design |')}),
+      'ARC-001-DLDR-002-v1.0.md':review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification()}),
+    },found => {assert.equal(found.length,1);assert.match(found[0].message,/Unresolved conditions: 1/);});
+  });
+  test(`${runtime}: malformed, duplicate and incomplete verification cannot close HLD conditions`, () => {
+    for(const rows of [
+      '| BLOCKING-01 | Define DR | MET except for pen test | Section 7 |',
+      '| BLOCKING-01 | Define DR | MET | Section 7 |\n| BLOCKING-01 | Define DR | OPEN | - |',
+      '| OTHER-01 | Other obligation | MET | Section 7 |',
+      '',
+    ]) withHealth(hook, {
+      'ARC-001-HLDR-v1.0.md':review(),
+      'ARC-001-DLDR-v1.0.md':review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.0',rows)}),
+    },found => {manual(found,'ARC-001-HLDR-v1.0.md'); manual(found,'ARC-001-DLDR-v1.0.md');});
+  });
+  test(`${runtime}: no blocking HLD conditions needs no verification rows`, () => {
+    withHealth(hook,{
+      'ARC-001-HLDR-v1.0.md':review({verdict:'APPROVED',body:'**Conditions Recorded**: NONE'}),
+      'ARC-001-DLDR-v1.0.md':review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:'### 2.4 HLD Condition Verification\n\n**HLD review checked**: ARC-001-HLDR-v1.0'}),
+    },found=>assert.deepEqual(found,[]));
+  });
+}
+
+for(const [name,change] of [
+  ['unsupported version', s=>s.replace('**Review Record**: 1','**Review Record**: 2')],
+  ['duplicate version',s=>s+'\n**Review Record**: 1'],
+  ['duplicate verdict',s=>s+'\n**Review Verdict**: APPROVED WITH CONDITIONS'],
+  ['unfilled verdict',s=>s.replaceAll('APPROVED WITH CONDITIONS','[APPROVED | REJECTED]')],
+  ['unknown status',s=>s.replace('| OPEN |','| Resolved, but DR test still to do |')],
+  ['unknown Kind',s=>s.replace('| BLOCKING |','| Mandatory |')],
+  ['duplicate ID',s=>s.replace(row(),row()+'\n'+row('MET','blocking-001','BLOCKING','Define DR','Section 7'))],
+  ['placeholder wording',s=>s.replace('Define DR','[Complete obligation]')],
+  ['missing column',s=>s.replace('| Evidence |','| Owner |')],
+  ['extra status column',s=>s.replace('| Status | Evidence |','| Status | Outcome | Evidence |')],
+  ['truncated row',s=>s.replace(row(),'| BLOCKING-01 | BLOCKING | Define DR | OPEN |')],
+  ['no MET evidence',s=>s.replace('| OPEN |','| MET |')],
+  ['duplicate disposition',s=>s+'\n**Conditions Recorded**: NONE'],
+  ['unparsed bold obligation',s=>s.replace(row(),row()+'\n\n**BLOCKING-02: Specify SLOs**')],
+  ['repeated conflicting verdict',s=>s.replace('**Decision**: APPROVED WITH CONDITIONS','**Decision**: REJECTED')],
+  ['plain conflicting verdict',s=>s+'\nVerdict: REJECTED'],
+  ['checked field after unticked option',s=>s+'\n**Status**: [ ] APPROVED [x] REJECTED'],
+  ['checked field before unticked option',s=>s+'\n**Status**: [x] REJECTED | [ ] APPROVED'],
+  ['multiple checked options',s=>s+'\n**Status**: [x] APPROVED WITH CONDITIONS | [x] APPROVED WITH CONDITIONS'],
+  ['plain final refusal',s=>s.replace('**Decision**: APPROVED WITH CONDITIONS','REJECTED — resubmit')],
+  ['empty decision field',s=>s.replace('**Decision**: APPROVED WITH CONDITIONS','**Decision**:')],
+  ['checked lowercase refusal',s=>s+'\n- [x] **Rejected**: Significant rework'],
+  ['checked conflicting option',s=>s.replace('- [ ] **REJECTED**','- [x] **REJECTED**')],
+]) test(`invalid ${name} requires a manual check`,()=>{
+  const content=change(review());assert.ok(readReviewRecord(content,'HLDR').errors.length);
+  withHealth(claude,{'ARC-001-HLDR-v1.0.md':content},found=>manual(found));
+});
+
+test('structured verdict ignores Document Control status and accepts one consistent checked option',()=>{
+  const content=review().replace('| **Status** | DRAFT |','- **Status**: APPROVED').replace('- [ ] **REJECTED**: Significant rework','- [x] **APPROVED WITH CONDITIONS**: Resolve blocking issues');
+  assert.deepEqual(readReviewRecord(content,'HLDR').errors,[]);
+  assert.equal(extractReviewVerdict(content),'APPROVED WITH CONDITIONS');
+});
+test('legacy verdict reader skips bulleted Document Control but retains a verdict immediately after its table',()=>{
+  assert.equal(extractReviewVerdict('## Document Control\n\n- **Status**: APPROVED\n\n## 1. Summary\n\n**Status**: REJECTED'),'REJECTED');
+  assert.equal(extractReviewVerdict('## Document Control\n\n| Field | Value |\n|---|---|\n| Status | DRAFT |\n\n**Status**: REJECTED'),'REJECTED');
+  assert.equal(extractReviewVerdict('## Document Control\n\n| Field | Value |\n|---|---|\n| Review Outcome | REJECTED |'),'REJECTED');
+});
+test('record tables support reordered columns, escaped pipes, numeric IDs, CRLF and no-space section headings',()=>{
+  const body='**Conditions Recorded**: LISTED\n\n| Status | Condition | Evidence | Kind | ID |\n|---|---|---|---|---|\n| OPEN | Define DR \\| failover | - | BLOCKING | NFR-P-001 |';
+  for(const separator of ['---','***','___','* * *','- - -']) {
+    const content=review({body}).replace('### 1.4','###1.4').replace('### 1.5',separator+'\n\n###1.5').replaceAll('\n','\r\n');
+    const parsed=readReviewRecord(content,'HLDR');assert.deepEqual(parsed.errors,[]);assert.equal(parsed.conditions[0].text,'Define DR | failover');
+  }
+});
+test('fenced and commented examples cannot supply or conflict with record fields',()=>{
+  const content=review()+'\n````markdown\n**Review Verdict**: REJECTED\n```\n**Review Record**: 2\n````\n<!-- **Review Verdict**: PENDING -->';
+  assert.deepEqual(readReviewRecord(content,'HLDR').errors,[]);
+  const onlyCode='```markdown\n'+review()+'\n```';
+  assert.ok(readReviewRecord(onlyCode,'HLDR').errors.length);
+});
+
+// Every case from #1222 remains visible until explicitly migrated. No regex
+// decides that a prose qualification, strike or bold heading proves completion.
+const legacyCases=[
+  '**DR-01: Define DR** ✅\n\n- RTO 4h\n- RPO 15m',
+  '#### BLOCKING-01: Define DR ✅',
+  '1. ~~[BLOCKING-01]: Define DR~~ ✅ Resolved in v1.1',
+  '1. ~~❌ [BLOCKING-01]: Define DR~~',
+  '1. ~~[BLOCKING-01]~~: ~~Define DR~~',
+  '1. ~~[BLOCKING-01]: Define DR by March~~ Complete DR runbook by June',
+  '| Requirement | Condition | Status |\n|---|---|---|\n| NFR-P-001 | Define DR | OPEN |',
+  '1. **BLOCKING-01** — Define DR',
+  '- **NFR-SEC-001: Security**:\n  - Encrypt the backups',
+  'The following blocking conditions apply (non-blocking advisories are in 11.2):\n\n1. [BLOCKING-01]: Define DR',
+  '1. [BLOCKING-01]: Define DR\n\n### Condition Tracking (last updated 2026-12-01)\n\n| ID | Status |\n|---|---|\n| BLOCKING-01 | Resolved |',
+  ...['Met, except for the DR test','Resolved, but DR test still to do','Resolved; DR test remaining','Addressed — follow-up action required','Met — subject to pen test','Resolved, needs re-test',
+    'Met (subject to annual review)','Resolved — no items still to do','Resolved — user needs including accessibility','Resolved — follow-up action: none','Resolved — remaining risks accepted','Resolved — remaining actions closed','Resolved — remaining items will be completed in v2']
+    .map(status=>`| ID | Condition | Status |\n|---|---|---|\n| BLOCKING-01 | Define DR | ${status} |`),
+];
+for(const [i,body] of legacyCases.entries()) test(`legacy #1222 case ${i+1} is explicitly reported for manual checking`,()=>{
+  const content='# Review\n\n**Status**: APPROVED WITH CONDITIONS\n\n### 1.4 Conditions for Approval\n\n'+body;
+  withHealth(claude,{'ARC-001-HLDR-v1.0.md':content},found=>manual(found));
+});
+for(const verdict of ['Re-review: APPROVED WITH CONDITIONS','Re-review: required (v1.0 was APPROVED WITH CONDITIONS)','Needs re-review:','Pending sign-off — APPROVED WITH CONDITIONS','REJECTED — APPROVED WITH CONDITIONS was considered but declined','REJECTED — APPROVED WITH CONDITIONS lapsed after 90 days','REJECTED — the board approved the budget','REJECTED (conditions outstanding)']) test(`legacy verdict ${verdict} does not silently suppress checking`,()=>{
+  withHealth(claude,{'ARC-001-HLDR-v1.0.md':'**Status**: '+verdict+'\n\n### 1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR'},found=>manual(found));
+});
+
+for(const kind of ['hld','dld']) test(`the filled ${kind.toUpperCase()} template is a readable record and retains override precedence`,()=>{
+  const template=readFileSync(new URL(`../../plugins/arckit-claude/templates/${kind}-review-template.md`,import.meta.url),'utf8');
+  let content=template.replace(/\*\*Review Verdict\*\*: .*$/m,'**Review Verdict**: APPROVED WITH CONDITIONS')
+    .replace('**Conditions Recorded**: [LISTED | NONE]','**Conditions Recorded**: LISTED')
+    .replace('[Complete obligation]','Define DR').replace('[Advisory improvement, if any]','Update diagrams')
+    .replace('**Decision**: [Copy the exact Review Verdict from section 1.1]','**Decision**: APPROVED WITH CONDITIONS');
+  if(kind==='dld') content=content.replace(/\*\*HLD review checked\*\*: [\s\S]*?(?=\n---)/,'**HLD review checked**: NONE\n');
+  assert.deepEqual(readReviewRecord(content,kind==='hld'?'HLDR':'DLDR').errors,[]);
+  const command=readFileSync(new URL(`../../plugins/arckit-claude/commands/${kind}-review.md`,import.meta.url),'utf8');
+  const custom=command.indexOf(`.arckit/templates-custom/${kind}-review-template.md`);
+  const local=command.indexOf(`.arckit/templates/${kind}-review-template.md`);
+  const bundled=command.indexOf(`\u0024{CLAUDE_PLUGIN_ROOT}/templates/${kind}-review-template.md`);
+  assert.ok(custom>=0 && custom<local && local<bundled);
+  assert.match(command,/preserve the user's template/);
+});
+test('two copies of the newest version cannot silently choose the MET copy',()=>{
+  withHealth(claude,{
+    'vendors/acme/ARC-001-HLDR-v1.0.md':review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','Section 7'))}),
+    'vendors/acme/reviews/ARC-001-HLDR-v1.0.md':review(),
+  },found=>assert.match(manual(found).message,/More than one file holds the newest review version/));
+});
+test('version ordering is numeric and zero-padded condition IDs match verification',()=>{
+  withHealth(claude,{
+    'ARC-001-HLDR-v1.9.md':review(),
+    'ARC-001-HLDR-v1.10.md':review({version:'1.10'}),
+    'ARC-001-DLDR-v1.0.md':review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.10','| blocking-001 | Define DR | MET | Section 7 |')}),
+  },found=>assert.deepEqual(found,[]));
+});
