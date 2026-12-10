@@ -310,7 +310,7 @@ Before saving, verify:
 Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **OPS** per-type checks pass. Fix any failures before proceeding.
 
 **CRITICAL - Use Write Tool**:
-Operational readiness packs are large documents (400+ lines). Use the Write tool to save the document to avoid token limits.
+Operational readiness packs are large documents (400+ lines). Use the Write tool to save the document, and reply with a summary rather than the document.
 
 1. **Save the file** to `projects/{project-name}/ARC-{PROJECT_ID}-OPS-v{VERSION}.md`. Work out `{VERSION}` first with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: a re-run writes the next version beside the earlier pack, never over it
 

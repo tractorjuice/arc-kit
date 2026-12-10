@@ -1434,7 +1434,6 @@ def test_codex_skill_rewrite_is_stable():
         "Please use the **AskUserQuestion** tool to gather the project name.\n"
         "- Use ArcKit Project Context from the SessionStart hook if available\n"
         "Templates live in ${CLAUDE_PLUGIN_ROOT}/templates/.\n"
-        "Beware Claude Code's 32K token output limit.\n"
     )
     # Sentence-final full stops after a command reference stay as literal
     # punctuation (`$arckit-stakeholders.`, `$arckit-adr.`), not swallowed into
@@ -1444,7 +1443,6 @@ def test_codex_skill_rewrite_is_stable():
         "Also $arckit-wardley-climate and $arckit-adr.\n"
         "Please ask the user for the project name.\n"
         "Templates live in .arckit/templates/.\n"
-        "Beware Codex output limits.\n"
     )
     result = converter._rewrite_skill_content(
         sample,

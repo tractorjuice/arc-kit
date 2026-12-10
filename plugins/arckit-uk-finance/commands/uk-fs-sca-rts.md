@@ -202,7 +202,7 @@ Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and
 Use the **Write tool** to save the completed document to:
 `projects/<NNN>-<slug>/payments-compliance/ARC-<NNN>-FSSCA-v1.0.md`
 
-Do **not** echo the full document to the console — the Write tool avoids the 32K output limit.
+Do **not** echo the full document to the console as well: it is in the file.
 
 Append the standard ArcKit Document Control footer at the end of the document:
 

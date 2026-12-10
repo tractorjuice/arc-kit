@@ -243,8 +243,8 @@ Populate the template read in Step 3b:
 - **Referenced Documents** and **External References** — every requirement artefact and supplier service page the assessment drew on. Follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`: inline citation markers next to claims taken from a supplier's page, and each source registered in the External References tables.
 
 **CRITICAL**: Use the **Write tool** to save the completed document to
-`projects/[project]/procurement/ARC-{PROJECT_ID}-GCLC-v{VERSION}.md`. Writing it inline
-risks the 32K output-token limit; the Write tool also creates parent directories.
+`projects/[project]/procurement/ARC-{PROJECT_ID}-GCLC-v{VERSION}.md`. Don't print it in
+the reply as well; the Write tool also creates parent directories.
 
 Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **GCLC** per-type checks pass. Fix any failures before proceeding.
 

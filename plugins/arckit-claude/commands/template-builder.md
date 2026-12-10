@@ -354,5 +354,5 @@ After writing all files, show ONLY this summary:
 - Community commands use the `community.` prefix (e.g., `.claude/commands/arckit.community.security-assessment.md`)
 - Templates follow the same Document Control standard as official ArcKit templates
 - The type code MUST be registered in `.arckit/doc-types.json` (Step 4a). Without it, ArcKit's filename check blocks every document built from the template
-- The Write tool MUST be used for all file creation (avoids token limit issues)
+- The Write tool MUST be used for all file creation, and the reply summarises what was written
 - Never output the full template content in the response — show summary only

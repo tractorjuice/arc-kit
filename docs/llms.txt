@@ -4,7 +4,7 @@
 
 ArcKit is distributed as a Claude Code plugin, a Gemini CLI extension, a GitHub Copilot prompt pack, a Codex CLI extension, an OpenCode CLI extension, a Mistral Vibe extension, a Paperclip extension, a Kimi Code CLI extension, an experimental Google Antigravity plugin (`agy plugin install https://github.com/tractorjuice/arckit-antigravity`), and a Python CLI (`arckit init`). Source code and issue tracker: https://github.com/tractorjuice/arc-kit.
 
-Every command reads a template from `.arckit/templates/`, creates or reuses a numbered project directory (`projects/NNN-name/`), writes a versioned artifact (`ARC-NNN-<TYPE>-vX.Y.md`) using the Write tool to avoid token limits, and maintains traceability: Stakeholders → Goals → Requirements (BR/FR/NFR/INT/DR) → Data Model → Components → User Stories.
+Every command reads a template from `.arckit/templates/`, creates or reuses a numbered project directory (`projects/NNN-name/`), writes a versioned artifact (`ARC-NNN-<TYPE>-vX.Y.md`) with the Write tool, and maintains traceability: Stakeholders → Goals → Requirements (BR/FR/NFR/INT/DR) → Data Model → Components → User Stories.
 
 ## Start here
 

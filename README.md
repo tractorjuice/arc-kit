@@ -1490,36 +1490,26 @@ This runs `/arckit:health` every 30 minutes, surfacing stale research, forgotten
 
 ### Token Limit Error
 
-If you see: `API Error: Claude's response exceeded the 32000 output token maximum`
+If you see `API Error: Claude's response exceeded the … output token maximum`, with a number in place of the dots:
 
-**The Problem**: ArcKit generates large documents that can exceed Claude's 32K token output limit.
-
-Your Claude plan sets the maximum:
-
-- Free and Pro plans: **32K maximum**, which cannot be increased
-- Team and Enterprise plans: can be raised to 64K with an environment variable
+**The problem**: one reply from the model ran past its output limit. A tool call is part of the reply, so the limit applies to the document inside a Write call too: saving to a file doesn't lift it. ArcKit commands save each document once, with the Write tool, and reply with a short summary, which keeps the reply as small as it can be. A very long document can still reach the limit in a single Write.
 
 **Solutions**:
 
-1. **For Team/Enterprise plans** - Increase token limit:
+1. If the reply stopped part-way, type `continue`.
+2. Ask for the document in parts, so no single call has to carry all of it:
+
+   ```text
+   User: /arckit:requirements, but write the document in parts, a few sections per Write or Edit call, and show me only a summary
+   ```
+
+3. Raise the limit with the `CLAUDE_CODE_MAX_OUTPUT_TOKENS` environment variable. Its default and its highest value depend on the model, and Claude Code lowers any value above the model's maximum to that maximum. See [Claude Code's environment variables](https://code.claude.com/docs/en/env-vars) and [its error reference](https://code.claude.com/docs/en/errors).
 
    ```bash
    export CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000
    ```
 
-2. **For ALL plans** (including Free/Pro) - Use **Write tool strategy**:
-
-   ```text
-   User: /arckit:requirements but write directly to file using Write tool, show me only a summary
-   ```
-
-   This tells Claude to use the Write tool to create the file (doesn't count toward output tokens) and only show you a summary.
-
-**Which commands are affected?**
-
-- High risk: `/arckit:sobc`, `/arckit:requirements`, `/arckit:data-model`, `/arckit:sow`
-- Mitigated by an agent: `/arckit:research`, `/arckit:datascout`, `/arckit:tenders`, `/arckit:competitors`, `/arckit:aws-research`, `/arckit:azure-research`, `/arckit:gcp-research`, `/arckit:gov-reuse`, `/arckit:gov-code-search`, `/arckit:gov-landscape`, `/arckit:grants` — run as autonomous agents in separate context windows
-- Medium risk: `/arckit:risk`, `/arckit:evaluate`, `/arckit:principles`
+**Which commands are affected?** The ones that write the longest documents, such as `/arckit:sobc`, `/arckit:requirements`, `/arckit:data-model`, `/arckit:sow`, `/arckit:backlog`, `/arckit:story`, `/arckit:platform-design` and `/arckit:data-mesh-contract`.
 
 ### Common Issues
 

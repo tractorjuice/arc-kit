@@ -578,7 +578,7 @@ Use the **Write tool** to save the completed report to:
 
 `{path}/{filename}` — e.g. `projects/004-secure-case-mgmt/ARC-004-GCRV-v1.0.md`
 
-(The Write tool creates parent directories automatically and avoids the 32K output-token limit.) Do
+(The Write tool creates parent directories automatically.) Do
 **not** echo the full report into your response — print only the summary below.
 
 ### 7. Output summary

@@ -303,7 +303,7 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
 ### 9. **Use Write tool to create the ADR file**
 
 - **CRITICAL**: Because ADRs are very large documents (500+ lines), you MUST use the Write tool to create the file
-- Do NOT output the full ADR content in your response (this will exceed token limits)
+- Do NOT output the full ADR content in your response (it is in the file; printing it as well doubles the output)
 - Use Write tool with the full ADR content
 - Path: `projects/{PROJECT_ID}-{project-name}/decisions/ARC-{PROJECT_ID}-ADR-{NUM}-v${VERSION}.md`
 

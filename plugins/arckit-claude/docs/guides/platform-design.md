@@ -307,7 +307,7 @@ Focus on:
 4. **Generates all 8 canvases**: Complete PDT methodology with depth
 5. **Adds UK Government context**: GaaP, TCoP, Service Standard, Digital Marketplace
 6. **Creates traceability**: Links to stakeholders, requirements, principles, Wardley maps
-7. **Writes file**: Uses Write tool to create markdown document (avoids token limit)
+7. **Writes file**: Uses Write tool to create markdown document, then shows only a summary
 8. **Shows summary**: Displays key metrics, entity counts, transaction types (not full document)
 
 ---

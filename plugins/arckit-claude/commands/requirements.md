@@ -149,7 +149,7 @@ $ARGUMENTS
    Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **REQ** per-type checks pass. Fix any failures before proceeding.
 
    - **CRITICAL - Token Efficiency**: Use the **Write tool** to create `projects/{project-dir}/ARC-{PROJECT_ID}-REQ-v${VERSION}.md`
-   - **DO NOT** output the full document in your response (this exceeds 32K token limit!)
+   - **DO NOT** output the full document in your response (it is in the file; printing it as well doubles the output)
    - Use the exact template structure
    - Include all sections even if some are TBD
    - MUST include "Requirement Conflicts & Resolutions" section if any conflicts exist
