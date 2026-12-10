@@ -256,11 +256,15 @@ If scoring a specific vendor:
    - Recommendation (Recommend/Consider/Not Recommended)
    - Moderation: whether the independent scorer and the moderator ran, how many criteria agreed within a fifth of their points, and each moderated criterion with both scores, the moderator's final score and its reason
 
-10. **Dispatch the writer** using the `Agent` tool with `subagent_type: "arckit:arckit-evaluate-writer"`, `run_in_background: false` and this JSON as the prompt. It writes `claims.json`, `evaluation.md` and `notes.md` to `projects/{project-dir}/vendors/_evaluations/{vendor-name}/`, and updates the comparative table in the EVAL.
+10. **Dispatch the writer** using the `Agent` tool with `subagent_type: "arckit:arckit-evaluate-writer"`, `run_in_background: false` and this JSON as the prompt. It writes `claims.json`, `evaluation.md` and `notes.md` to `projects/{project-dir}/vendors/_evaluations/{vendor-name}/`, and updates the comparative table in the EVAL. Pass `organisation_name`, `governance_framework` and `classification_scheme` too, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none, and `classification` from `default_classification` the same way, else `OFFICIAL`. Leave out a key that has no value.
 
    ```json
    {
      "mode": "evaluate",
+     "organisation_name": "[resolved option, or leave out]",
+     "governance_framework": "[resolved option, or leave out]",
+     "classification_scheme": "[resolved option, or leave out]",
+     "classification": "[resolved default_classification, else OFFICIAL]",
      "project_dir": "projects/{project-dir}",
      "vendor": "{vendor-name}",
      "eval_path": "projects/{project-dir}/ARC-{PROJECT_ID}-EVAL-v{VERSION}.md",

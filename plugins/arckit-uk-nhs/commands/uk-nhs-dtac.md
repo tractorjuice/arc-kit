@@ -55,7 +55,7 @@ NHS England asks buyers to accept the standard DTAC form and not to make amended
 
 | Section | Title | Assessed? | ArcKit cross-references |
 |---|---|---|---|
-| A | Company information (A1–A12) | Not assessed — context | Project metadata, `${user_config.organisation_name}` |
+| A | Company information (A1–A12) | Not assessed — context | Project metadata, `organisation_name` from the Resolved ArcKit options, else `${user_config.organisation_name}` |
 | B | Value proposition (B1–B4) | Not assessed — context | `/arckit:requirements`, `/arckit:stakeholders`, `/arckit:data-model` |
 | C1 | Clinical safety (C1.1.1–C1.2.5): SaMD / AIaMD status and PAQ, DCB0129 scope, clinical risk management system, Clinical Safety Case Report and Hazard Log, CSO | Assessed — must pass | `/arckit:uk-mdr-classification`, `/arckit:uk-nhs-dcb0129` |
 | C2 | Data protection (C2.1–C2.2.6): DSPT, ICO registration, DPIA, transparency information, terms of use, data location and transfers | Assessed — must pass | `/arckit:dpia`, `/arckit:data-model` |

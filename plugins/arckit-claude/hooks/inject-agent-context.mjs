@@ -44,9 +44,9 @@
 
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { findRepoRoot, isMainModule, parseHookInput } from './hook-utils.mjs';
-import { buildProjectContext } from './project-context-builder.mjs';
-import { findConfigRoot } from './repo-config.mjs';
+import { isMainModule, parseHookInput } from './hook-utils.mjs';
+import { buildHookContext } from './project-context-builder.mjs';
+import { omittedOptionsFor } from './repo-config.mjs';
 
 // Independent reviewers are useful because they start with only what their
 // prompt gives them. Project context would hand them the session's view of the
@@ -66,13 +66,11 @@ export function wantsContext(agentType) {
 }
 
 /** Decide the hook output for one input. Returns an object to print, or null. */
-export function decide(data, build = buildProjectContext) {
+export function decide(data, build = buildHookContext) {
   if (data.hook_event_name && data.hook_event_name !== 'SubagentStart') return null;
   if (!wantsContext(data.agent_type)) return null;
   const cwd = data.cwd || process.cwd();
-  const repoRoot = findRepoRoot(cwd) || findConfigRoot(cwd);
-  if (!repoRoot) return null;
-  const contextText = build(repoRoot);
+  const contextText = build(cwd, { omit: omittedOptionsFor(data.agent_type) });
   if (!contextText) return null;
   return {
     hookSpecificOutput: {

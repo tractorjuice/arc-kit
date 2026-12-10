@@ -156,7 +156,7 @@ Score a specific vendor against the project's evaluation criteria.
    - `totalRaw = sum(scores)`
    - `maxPossible = 3 * number_of_criteria`
 
-8. **Dispatch the writer** using the `Agent` tool with `subagent_type: "arckit:arckit-evaluate-writer"`, `run_in_background: false` and a JSON prompt with `mode: "score"`, `project_dir`, `vendor`, `projectId`, `lastUpdated`, `criteria`, the validated reader payload as `handoff`, and this vendor's object as `scores_entry`. It saves the claims to `projects/{id}/vendors/_evaluations/{vendor-name}/claims.json` and merges the entry into `projects/{id}/vendors/scores.json`, whose shape is:
+8. **Dispatch the writer** using the `Agent` tool with `subagent_type: "arckit:arckit-evaluate-writer"`, `run_in_background: false` and a JSON prompt with `mode: "score"`, `project_dir`, `vendor`, `projectId`, `lastUpdated`, `criteria`, the validated reader payload as `handoff`, and this vendor's object as `scores_entry`. Pass `organisation_name`, `governance_framework` and `classification_scheme` too, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none, and `classification` from `default_classification` the same way, else `OFFICIAL`. Leave out a key that has no value. It saves the claims to `projects/{id}/vendors/_evaluations/{vendor-name}/claims.json` and merges the entry into `projects/{id}/vendors/scores.json`, whose shape is:
 
    ```json
    {

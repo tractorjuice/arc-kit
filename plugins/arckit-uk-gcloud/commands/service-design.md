@@ -312,8 +312,8 @@ Read the template (user override takes precedence):
 - **Fallback**, `${CLAUDE_PLUGIN_ROOT}/templates/service-design-template.md`
 - **Then read** `${CLAUDE_PLUGIN_ROOT}/templates/_partials/RENDERING.md` and resolve the `<!-- DOC-CONTROL-HEADER -->` marker in the template before writing. Do not hand-write the Document Control table: the partial `RENDERING.md` selects is the only source of the 14 standard fields and of the classification ladder.
 
-Default the Classification field to `${user_config.default_classification}` (fall back to `OFFICIAL`
-for UK Gov context if unavailable).
+Default the Classification field to `default_classification` from the Resolved ArcKit options, else `${user_config.default_classification}`
+(fall back to `OFFICIAL` for UK Gov context if unavailable).
 
 ### 7. Determine the output filename
 

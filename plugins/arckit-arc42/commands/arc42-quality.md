@@ -81,7 +81,7 @@ Read `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md` and prefill from th
 - **First**, check if `.arckit/templates-custom/arc42-quality-template.md` exists in the project root, then `.arckit/templates/arc42-quality-template.md`
 - **If found**: Read the user's customised template (user override takes precedence)
 - **If not found**: Read `${CLAUDE_PLUGIN_ROOT}/templates/arc42-quality-template.md` (default)
-- **Then**, read `${CLAUDE_PLUGIN_ROOT}/templates/_partials/RENDERING.md` and resolve the template's `<!-- DOC-CONTROL-HEADER -->` marker to the Document Control partial it selects, applying the `${user_config.organisation_name}` and `${user_config.default_classification}` substitutions. Remove the marker and its comment from the output — a rendered artefact must never contain either.
+- **Then**, read `${CLAUDE_PLUGIN_ROOT}/templates/_partials/RENDERING.md` and resolve the template's `<!-- DOC-CONTROL-HEADER -->` marker to the Document Control partial it selects, applying `organisation_name` and `default_classification` from the Resolved ArcKit options, else `${user_config.organisation_name}` and `${user_config.default_classification}`. Remove the marker and its comment from the output — a rendered artefact must never contain either.
 - Start the output at the template's first heading (`# Quality Scenarios: ...`). Do not copy the template's YAML frontmatter or its `SPDX-License-Identifier` comment into the output; they label the template file, which is CC BY-SA 4.0, not the project's quality document. Keep the template's written Q42 attribution in the "About this document" line, including when using a customised template.
 
 > **Tip**: Users can customise templates with `/arckit:customize arc42-quality`

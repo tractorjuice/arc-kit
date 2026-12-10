@@ -14,16 +14,17 @@
 
 import { findRepoRoot, isMainModule, parseHookInput } from './hook-utils.mjs';
 import { buildOptionsContext } from './project-context-builder.mjs';
-import { findConfigRoot } from './repo-config.mjs';
+import { findConfigRoot, omittedOptionsFor } from './repo-config.mjs';
 
 /** Decide the hook output for one input. Returns an object to print, or null. */
 export function decide(data, env = process.env) {
   if (data.tool_name !== 'Skill') return null;
-  if (!/^arckit(-[a-z0-9-]+)?:/.test(String(data.tool_input?.skill || ''))) return null;
+  const skill = String(data.tool_input?.skill || '');
+  if (!/^arckit(-[a-z0-9-]+)?:/.test(skill)) return null;
   const cwd = data.cwd || process.cwd();
   const root = findRepoRoot(cwd) || findConfigRoot(cwd);
   if (!root) return null;
-  const additionalContext = buildOptionsContext(root, env);
+  const additionalContext = buildOptionsContext(root, env, { omit: omittedOptionsFor(skill) });
   if (!additionalContext) return null;
   return { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } };
 }

@@ -135,8 +135,8 @@ what changed. Don't silently overwrite it.
 - **Fallback**, `${CLAUDE_PLUGIN_ROOT}/templates/pricing-template.md`
 - **Then read** `${CLAUDE_PLUGIN_ROOT}/templates/_partials/RENDERING.md` and resolve the `<!-- DOC-CONTROL-HEADER -->` marker in the template before writing. Do not hand-write the Document Control table: the partial `RENDERING.md` selects is the only source of the 14 standard fields and of the classification ladder.
 
-Default the Classification field to `${user_config.default_classification}` (fall back to
-`OFFICIAL` for UK Gov context if unavailable).
+Default the Classification field to `default_classification` from the Resolved ArcKit options, else `${user_config.default_classification}`
+(fall back to `OFFICIAL` for UK Gov context if unavailable).
 
 **Lot 3:** use the **Read tool** on
 `${CLAUDE_PLUGIN_ROOT}/skills/ddat-rate-card/references/lot-3-rate-card.md` — the 9 job families,

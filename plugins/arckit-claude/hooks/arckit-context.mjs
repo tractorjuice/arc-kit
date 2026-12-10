@@ -19,9 +19,9 @@
  * (SubagentStart) and skill-options.mjs (PostToolUse on the Skill tool).
  */
 
-import { findRepoRoot, parseHookInput } from './hook-utils.mjs';
-import { buildProjectContext } from './project-context-builder.mjs';
-import { findConfigRoot } from './repo-config.mjs';
+import { parseHookInput } from './hook-utils.mjs';
+import { buildHookContext } from './project-context-builder.mjs';
+import { omittedOptionsFor } from './repo-config.mjs';
 
 const data = parseHookInput();
 
@@ -40,10 +40,7 @@ if (cmdMatch) {
 }
 
 const cwd = data.cwd || process.cwd();
-const repoRoot = findRepoRoot(cwd) || findConfigRoot(cwd);
-if (!repoRoot) process.exit(0);
-
-const contextText = buildProjectContext(repoRoot);
+const contextText = buildHookContext(cwd, { omit: omittedOptionsFor(userPrompt) });
 if (!contextText) process.exit(0);
 
 const output = {

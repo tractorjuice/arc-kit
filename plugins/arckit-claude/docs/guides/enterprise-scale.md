@@ -206,7 +206,8 @@ plugin option values (`pluginConfigs`) are read only from user settings,
 from the same Document Control defaults.
 
 **Override those four options per repository** in `.arckit/config.json`, next
-to `projects/`. A valid value there takes precedence over the plugin option,
+to `projects/`. ArcKit looks for the file no higher than the repository root.
+A valid value there takes precedence over the plugin option,
 including one set in managed settings. The Project Context hook reports the
 resolved values to each ArcKit command, and Document Control rendering uses
 them. This is how one machine serves more than one organisation.
@@ -224,14 +225,16 @@ Leave out any key the repository should inherit. `okfFrontmatter` may sit in
 the same file. Do not put `GOOGLE_API_KEY`, `DATA_COMMONS_API_KEY`, or
 `desktop_notifications` here: API keys stay in the user's plugin
 configuration, and desktop notifications are per user. A missing file, or a
-file that is not a JSON object, leaves the plugin options in place.
+file that is not a JSON object, leaves the plugin options in place, and the
+options block says the file wasn't used.
 
 A repository can override these four options and nothing else, and only with
-these values. Any other value is ignored:
+these values. The plugin options are checked the same way. Any other value is
+left out, and the options block names the key:
 
 | Key | Accepted values |
 |---|---|
-| `organisation_name` | Up to 100 letters, digits, spaces and `. , & ' ( ) / + -` |
+| `organisation_name` | Up to 100 letters, digits, spaces, dashes and `. , & ' ( ) / +` |
 | `governance_framework` | `UK Gov`, `UAE Federal`, `AT Gov`, `Generic` |
 | `classification_scheme` | `UK`, `UAE Smart Data`, `AT InfoSiG` |
 | `default_classification` | A level of the resolved scheme, for example `OFFICIAL` under `UK` |
@@ -247,8 +250,9 @@ stop repositories overriding anything**, set this in managed settings:
 }
 ```
 
-ArcKit's file protection hook also stops Claude from writing
-`.arckit/config.json`; edit it yourself.
+ArcKit's file protection hook also blocks Claude's Edit and Write tools on
+`.arckit/config.json`; edit it yourself. It doesn't block a shell command that
+writes the file.
 
 ### 5. Set the security and network baseline
 

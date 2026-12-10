@@ -664,7 +664,8 @@ plugin option values (<code>pluginConfigs</code>) are read only from user settin
 <code>classification_scheme</code> in user or managed settings so every repository starts
 from the same Document Control defaults.</p>
 <p><strong>Override those four options per repository</strong> in <code>.arckit/config.json</code>, next
-to <code>projects/</code>. A valid value there takes precedence over the plugin option,
+to <code>projects/</code>. ArcKit looks for the file no higher than the repository root.
+A valid value there takes precedence over the plugin option,
 including one set in managed settings. The Project Context hook reports the
 resolved values to each ArcKit command, and Document Control rendering uses
 them. This is how one machine serves more than one organisation.</p>
@@ -679,9 +680,11 @@ them. This is how one machine serves more than one organisation.</p>
 the same file. Do not put <code>GOOGLE_API_KEY</code>, <code>DATA_COMMONS_API_KEY</code>, or
 <code>desktop_notifications</code> here: API keys stay in the user's plugin
 configuration, and desktop notifications are per user. A missing file, or a
-file that is not a JSON object, leaves the plugin options in place.</p>
+file that is not a JSON object, leaves the plugin options in place, and the
+options block says the file wasn't used.</p>
 <p>A repository can override these four options and nothing else, and only with
-these values. Any other value is ignored:</p>
+these values. The plugin options are checked the same way. Any other value is
+left out, and the options block names the key:</p>
 <table>
 <thead>
 <tr>
@@ -692,7 +695,7 @@ these values. Any other value is ignored:</p>
 <tbody>
 <tr>
 <td><code>organisation_name</code></td>
-<td>Up to 100 letters, digits, spaces and <code>. , &amp; ' ( ) / + -</code></td>
+<td>Up to 100 letters, digits, spaces, dashes and <code>. , &amp; ' ( ) / +</code></td>
 </tr>
 <tr>
 <td><code>governance_framework</code></td>
@@ -716,8 +719,9 @@ stop repositories overriding anything</strong>, set this in managed settings:</p
   }
 }
 </code></pre>
-<p>ArcKit's file protection hook also stops Claude from writing
-<code>.arckit/config.json</code>; edit it yourself.</p>
+<p>ArcKit's file protection hook also blocks Claude's Edit and Write tools on
+<code>.arckit/config.json</code>; edit it yourself. It doesn't block a shell command that
+writes the file.</p>
 <h3 id="5-set-the-security-and-network-baseline">5. Set the security and network baseline</h3>
 <p>Minimum enterprise controls for ArcKit:</p>
 <ul>
