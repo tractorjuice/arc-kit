@@ -1231,7 +1231,11 @@ function formatHealth(graph, prompt, repoRoot) {
         r.record.errors.push(`More than one file holds the newest review version: ${duplicates.map(rel).join(', ')}`);
       }
     }
-    for (const r of reviews.filter(o => o.n.type === 'DLDR' && o.record.checked && !o.record.errors.length)) {
+    // A DLD review's verification is checked against the HLD review it names.
+    // This runs on the newest versions here, and on any earlier version a
+    // PENDING re-review falls back to below, so starting one can't clear it.
+    const checkDld = r => {
+      if (r.n.type !== 'DLDR' || !r.record.checked || r.record.errors.length) return r;
       const target = reviewNodes.find(n => n.type === 'HLDR'
         && n.path.replace(/^.*[\\/]/, '').replace(/\.md$/, '').toUpperCase() === r.record.checked
         && n.path.replace(/[\\/][^\\/]*$/, '').replace(/[\\/]reviews$/i, '') === r.folder);
@@ -1249,7 +1253,9 @@ function formatHealth(graph, prompt, repoRoot) {
           r.record.errors.push('HLD verification names a condition absent from the named review');
         }
       }
-    }
+      return r;
+    };
+    reviews.forEach(checkDld);
     const manualCheck = (r, reasons) => {
       const previous = reviewNodes.filter(n => documentKey(n) === documentKey(r.n) && n !== r.n);
       findings.push({
@@ -1316,7 +1322,7 @@ function formatHealth(graph, prompt, repoRoot) {
             result = { manual: [`More than one file holds that version: ${copies.map(rel).join(', ')}`] };
             break;
           }
-          result = assess(toReview(n));
+          result = assess(checkDld(toReview(n)));
           if (result.manual || result.verdict !== 'PENDING') break;
         }
       }

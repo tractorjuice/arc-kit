@@ -148,6 +148,14 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
       manual(found,'vendors/acme/ARC-001-HLDR-v1.0.md');
     });
   });
+  test(`${runtime}: a PENDING DLD re-review keeps the previous version's verification checks`, () => {
+    // v1.0 names an HLD review that doesn't exist, which needs a manual check;
+    // starting a PENDING re-review must not clear that.
+    const v10 = review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v9.0')});
+    withHealth(hook,{'ARC-001-DLDR-v1.0.md':v10},found=>assert.match(manual(found,'ARC-001-DLDR-v1.0.md').message,/named HLD review/));
+    withHealth(hook,{'ARC-001-DLDR-v1.0.md':v10,'ARC-001-DLDR-v1.1.md':review({type:'DLDR',version:'1.1',verdict:'PENDING',body:'**Conditions Recorded**: NONE'})},found=>
+      assert.match(manual(found,'ARC-001-DLDR-v1.1.md').message,/This version is PENDING, so ARC-001-DLDR-v1\.0\.md still applies[\s\S]*named HLD review/));
+  });
   test(`${runtime}: a retired copy of the newest version can't hide a live copy`, () => {
     for(const [beside,inReviews] of [['SUPERSEDED','DRAFT'],['DRAFT','SUPERSEDED'],['ARCHIVED','DRAFT']]) {
       withHealth(hook, {
@@ -167,10 +175,10 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
       'There are no conditions.','(None)',
       '**MUST Address Before Detailed Design**:\n\nNone\n\n**SHOULD Address During Detailed Design**:\n\n1. [ADVISORY-01]: Consider caching',
       '1. [ADVISORY-01]: Name a runbook owner\n2. ADV-02: Add a dashboard','| ID | Condition |\n|---|---|\n| ADVISORY-01 | Consider caching |',
-      '#### Advisory\n\n- Consider caching\n\n#### Optional\n\n- Add a dashboard','**MUST Address Before Detailed Design**:\n\n- None identified.\n- No blocking conditions.\n- Nil','#### Blocking\n\nNone']) {
+      '#### Advisory\n\n- Consider caching\n\n#### Optional\n\n- Add a dashboard','- **SHOULD Address During Detailed Design**:\n  1. [ADVISORY-01]: Consider caching','**MUST Address Before Detailed Design**:\n\n- None identified.\n- No blocking conditions.\n- Nil','#### Blocking\n\nNone']) {
       withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED',conditions)},found=>assert.deepEqual(found,[],conditions));
     }
-    for(const conditions of ['**Should be resolved before detailed design starts**:\n\n1. Define DR','**SHOULD Address During Detailed Design**:\n\n1. [ADVISORY-01]: Consider caching\n\n**Blocking**:\n\n2. Define DR','- None of the services may store PII outside the UK','No conditions may be waived without the board','N/A for now: define DR before go-live']) {
+    for(const conditions of ['- **BLOCKING-01: Define DR**','- **Define the DR strategy**','- **SEC-01**: Pen test before go-live','**Should be resolved before detailed design starts**:\n\n1. Define DR','**SHOULD Address During Detailed Design**:\n\n1. [ADVISORY-01]: Consider caching\n\n**Blocking**:\n\n2. Define DR','- None of the services may store PII outside the UK','No conditions may be waived without the board','N/A for now: define DR before go-live']) {
       withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED',conditions)},found=>
         assert.match(manual(found).message,/whose conditions section still lists conditions/,conditions));
     }

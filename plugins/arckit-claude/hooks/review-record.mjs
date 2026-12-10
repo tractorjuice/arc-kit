@@ -205,7 +205,15 @@ const LEGACY_CONDITIONS = /^(?:[\d.]+\s+)?(?:(?:Approval|Blocking)\s+)?Condition
 // so "None of the services may store PII outside the UK" is still a condition.
 const NO_PHRASE = String.raw`(?:there\s+(?:are|were)\s+)?no\s+(?:(?:blocking|outstanding|open)\s+)?(?:conditions?|issues?)(?:\s+(?:were|are|have\s+been))?(?:\s+(?:set|recorded|identified|raised|required|attached))?`;
 const NO_CONDITIONS = new RegExp(String.raw`^(?:(?:none|nil|n\/?a|not applicable)(?:\s+(?:identified|set|recorded|required|raised))?(?:\s*[\u2013\u2014:(-]+\s*${NO_PHRASE}\)?)?|${NO_PHRASE})$`, 'i');
-const LABEL = /^(?:[-*+]\s+)?\*\*[^*]+(?::\*\*|\*\*\s*:?)\s*$/;
+// A group label is bold text ending in a colon, with no condition ID in it:
+// "**MUST Address Before Detailed Design**:", or, as a bullet, only when it
+// starts with a group word ("- **Blocking**:"). "- **BLOCKING-01: Define DR**"
+// and "- **Define the DR strategy**" are conditions.
+const LABEL = /^\*\*[^*]+(?::\*\*|\*\*\s*:)\s*$/;
+const BULLET_LABEL = /^[-*+]\s+\*\*([^*]+)(?::\*\*|\*\*\s*:)\s*$/;
+const GROUP_WORD = /^\s*(?:(?:must|should)(?:[\s-]+(?:address|be|have|haves|consider)\b|\s*$)|(?:blocking|advisory|advisories|optional|mandatory|required|recommendations?|non-blocking|conditions?|nice[\s-]to[\s-]have|informational)\b)/i;
+const HAS_ID = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+\b/i;
+const isLabel = t => !HAS_ID.test(t) && (LABEL.test(t) || GROUP_WORD.test(t.match(BULLET_LABEL)?.[1] || '!'));
 // A group of advice, as the older reader had it: a label or sub-heading that
 // starts "SHOULD Address", Advisory, Optional, Nice to have, Recommendation or
 // Informational, or says non-blocking. "Should be resolved before detailed
@@ -226,7 +234,7 @@ export function legacyConditionsListed(content) {
       // sub-heading or a bold label ("**MUST Address Before Detailed Design**:")
       // lists nothing either, and starts a new group, which may be advice.
       if (!t || separator(t) || (t.startsWith('|') && separator(lines[k + 1]))) continue;
-      if (g || LABEL.test(t)) { advice = ADVICE_GROUP.test(t); continue; }
+      if (g || isLabel(t)) { advice = ADVICE_GROUP.test(t); continue; }
       if (advice) continue;
       const item = t.startsWith('|') ? text(cells(t)[0] || '')
         : t.replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/[*_`]/g, '').replace(/[\s.!;]+$/, '').trim().replace(/^\((.*)\)$/, '$1');
