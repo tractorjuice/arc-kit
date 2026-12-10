@@ -329,13 +329,16 @@ function scanVendors(projectDir) {
 // still listing them all unticked gives none, so the next candidate is read: a
 // later Status line, a plain "Verdict:" line, a Verdict or Decision table row,
 // then the first line of a "Final Decision" section that isn't blank (#1183).
+// Any whitespace but a newline is skipped before it, so a verdict after a
+// non-breaking space, a full-width space or a byte-order mark, as Word and
+// Confluence exports leave, is read as it was before.
 // Document Control's own Status row is the document's state, never the
 // verdict. Struck-through text is dropped.
 const REVIEW_VERDICT_LINES = [
   /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?\*\*(?:(?:(?:Overall|Review|Final)\s+)?(?:Status|Verdict|Decision|Outcome)|Overall\s+Assessment)(?::\*\*|\*\*[ \t]*:)[ \t]*(.+)$/gim,
   /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?Verdict[ \t]*:[ \t]*(.+)$/gim,
   /^\|[ \t]*\*{0,2}(?:Verdict|Decision|Review\s+(?:Outcome|Decision|Verdict)|Overall\s+(?:Status|Verdict|Assessment))\*{0,2}[ \t]*\|[ \t]*([^|\n]+)\|/gim,
-  /^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*(?:\n[ \t]*)+(\S.*)$/gim,
+  /^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*(?:\n[^\S\n]*)+(\S.*)$/gim,
 ];
 // The verdict a line names is the one it leads with: "REJECTED - cannot be
 // approved with conditions" is REJECTED and "APPROVED (v1.0 was REJECTED)" is

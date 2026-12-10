@@ -2494,6 +2494,11 @@ test('extractReviewVerdict reads the verdict lines #1183 found misread', () => {
     // 7. Windows line endings, and a blank line holding spaces, before a Final Decision's verdict.
     ['# Review\r\n\r\n### Final Decision\r\n\r\nAPPROVED WITH CONDITIONS\r\n', 'APPROVED WITH CONDITIONS'],
     ['# Review\n\n### Final Decision\n   \nREJECTED\n', 'REJECTED'],
+    // A verdict after a non-breaking space, a full-width space or a byte-order mark is read, as before.
+    ['# Review\n\n### Final Decision\n\u00a0REJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\u3000REJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\ufeffREJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\u00a0\nREJECTED - resubmit\n', 'REJECTED'],
     ['# Review\r\n\r\n**Status**: REJECTED\r\n', 'REJECTED'],
     // 8. "Not approved yet" is pending, like "Not yet approved"; "Not approved" is rejected.
     ['**Status**: Not approved yet', 'PENDING'],
