@@ -412,12 +412,13 @@ function retiredDocuments(nodes) {
 // at the DLD review") is a note. state is what the condition's own row or item records:
 // 'met', 'open' or 'empty'.
 const CONDITIONS_HEADING_RE = /^(#{2,4})[ \t]*(?:[\d.]+[ \t]+)?(?:(?:Approval|Blocking)[ \t]+)?Conditions\b/i;
-// A heading: hashes, then a space, or from "##" on straight into a section
-// number ("###1.5 Recommendation"), which the conditions heading allows, so
-// the section must end on one too (#1183). A section number is followed by a
-// space, as in the conditions heading, so "##TODO confirm with vendor" and
-// "##2FA must be enforced" aren't headings.
-const HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\d.]+[ \t]))/;
+// A heading: hashes, then any whitespace (a non-breaking space too, as
+// before), or from "##" on straight into a section number with a dot and a
+// space after it ("###1.5 Recommendation", "##5. Summary"), which the
+// conditions heading allows, so the section must end on one too (#1183).
+// "##TODO confirm with vendor", "##2FA must be enforced", "##2 factor auth"
+// and "##... and the vendor must also" aren't headings.
+const HEADING_RE = /^(#+)(?:\s|(?<=##)(?=\d+(?:\.\d+)+\.?[ \t]|\d+\.[ \t]))/;
 // A thematic break: three or more "-", "*" or "_", spaces between allowed, so
 // "***", "___" and "* * *" end the section as "---" does (#1183). It is tested
 // on the trimmed line, so an indented "---" ends it too, as it always has.

@@ -2458,7 +2458,11 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
       '###1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR\n\n###1.5 Recommendation\n\n- [ ] Reviewer confirms the DR plan\n'),
     // ...but a note that starts with hashes and no section number doesn't end it.
     'todo-note/ARC-001-HLDR-v1.0.md': review(AWC,
-      conditions('1. [BLOCKING-01]: Define DR\n##TODO confirm with vendor\n2. [BLOCKING-02]: Specify SLOs\n##2FA must be enforced for admins\n3. [BLOCKING-03]: Pen test')),
+      conditions('1. [BLOCKING-01]: Define DR\n##TODO confirm with vendor\n2. [BLOCKING-02]: Specify SLOs\n##2FA must be enforced for admins\n'
+        + '3. [BLOCKING-03]: Pen test\n##... and the vendor must also\n4. [BLOCKING-04]: Rotate keys\n##2 factor auth for admins\n5. [BLOCKING-05]: Add a WAF')),
+    // A heading with a non-breaking space after the hashes still ends the section, as before.
+    'nbsp-heading/ARC-001-HLDR-v1.0.md': review(AWC,
+      conditions('1. [BLOCKING-01]: Define DR') + '\n###\u00a01.5 Recommendation\n\n- [ ] Reviewer confirms the DR plan\n'),
   };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(join(project, 'vendors', name, '..'), { recursive: true });
@@ -2480,7 +2484,9 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
       'crlf/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
       'struck-verdict/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
       'no-space/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
-      'todo-note/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR', 'BLOCKING-02: Specify SLOs', 'BLOCKING-03: Pen test'],
+      'todo-note/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR', 'BLOCKING-02: Specify SLOs', 'BLOCKING-03: Pen test',
+        'BLOCKING-04: Rotate keys', 'BLOCKING-05: Add a WAF'],
+      'nbsp-heading/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
     });
   } finally {
     rmSync(root, { recursive: true, force: true });
