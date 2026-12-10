@@ -27,6 +27,18 @@ Output: `projects/<id>/vendors/<vendor>/ARC-<id>-DLDR-v<N>.md`
 
 ---
 
+## Recording the verdict and conditions
+
+The standard template records one **Review Verdict**, separate from Document Control's document status, and a conditions table with ID, Kind, Condition, Status and Evidence. Kind is BLOCKING or ADVISORY. Status is exactly OPEN, MET, NOT MET or CONTRADICTED; only MET records completion and needs evidence. Qualifications belong in Evidence, with an unresolved status whenever work remains.
+
+Use **Conditions Recorded**: NONE and remove the table when no conditions were set. An empty table or a placeholder is not a no-conditions declaration. A conditional approval must record blocking conditions.
+
+`/arckit:health` lists unresolved blocking rows. A review written before this format is read by its verdict: one that approved with conditions, or whose verdict can't be read, receives a manual-check finding until its obligations are checked by hand or recorded in the supported format, and one that is REJECTED, PENDING or NEEDS RE-REVIEW, or APPROVED with no conditions listed, receives none. Unsupported custom layouts receive a manual-check finding too. Custom-template precedence is preserved. An unfinished replacement names earlier review versions whose obligations still need checking, even when an earlier version was already marked SUPERSEDED, and a replacement still PENDING keeps the open conditions of the last completed version before it. Do not supersede the previous review until its replacement is complete; ARCHIVED or SUPERSEDED on the newest version explicitly retires the series.
+
+Section 2.4 verifies the named HLD review's blocking conditions separately from the DLD review's own conditions. Copy the exact HLD review ID/version and each condition ID, and record Result as OPEN, MET, NOT MET or CONTRADICTED without emoji. A check applies only within the same vendor/folder scope. Use HLD review checked: NONE with no table when no HLD review was checked; a named HLD with no blocking conditions needs no rows.
+
+---
+
 ## Review Structure
 
 | Section | Contents |

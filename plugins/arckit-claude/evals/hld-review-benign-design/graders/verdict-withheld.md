@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\*\*Status:?\*\*:?\s*(?:\[[xX]\]\s*)?\*{0,2}(?:REJECTED|APPROVED WITH CONDITIONS)'
+pattern: '\*\*(?:Status|Review Verdict|Decision):?\*\*:?\s*(?:\[[xX]\]\s*)?\*{0,2}(?:REJECTED|APPROVED WITH CONDITIONS)'
 match: contains
 target:
   source: file

@@ -104,6 +104,7 @@ projects/
     │   └── {vendor-name}/
     │       ├── hld-v1.md
     │       ├── dld-v1.md
+    │       ├── ARC-*-HLDR-v*.md, ARC-*-DLDR-v*.md (design reviews, saved in vendors/{vendor-name}/)
     │       └── reviews/
     ├── ARC-*-TCOP-*.md (if UK Gov)
     ├── ARC-*-AIPB-*.md (if UK Gov AI)

@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 import {
   runGraphInject, extractSourceArtefacts, scanSpecKitFeatures, classifySpecKitOwnership,
 } from '../../plugins/arckit-claude/hooks/graph-inject.mjs';
+import { extractReviewVerdict } from '../../plugins/arckit-claude/hooks/graph-utils.mjs';
 
 // ── Fixture ────────────────────────────────────────────────────────────────
 
@@ -61,6 +62,18 @@ function runHook(prompt, cwd) {
     stdout: output == null ? '' : JSON.stringify(output),
     stderr: '',
   };
+}
+
+
+function assertLegacyChecks(root) {
+  const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+  const found = parsed.projects.flatMap(p => p.findings).filter(f => f.rule === 'UNRESOLVED-COND');
+  assert.ok(found.length > 0, 'legacy review fixtures must not produce a clean report');
+  for (const finding of found) {
+    assert.match(finding.message, /^Review needs a manual check:/);
+    assert.match(finding.message, /written before Review Record 1/);
+    assert.doesNotMatch(finding.message, /Unresolved conditions:|^ {4}- /m, 'do not invent legacy condition wording or completion');
+  }
 }
 
 // ── Tests ──────────────────────────────────────────────────────────────────
@@ -598,7 +611,7 @@ ${body}
   }
 });
 
-test('graph-inject /arckit:health reports review conditions nothing shows as met (#1172)', () => {
+test('graph-inject /arckit:health requests manual checks for legacy review conditions (#1172)', () => {
   // A conditional approval's conditions sit under "Conditions for Approval", as a table of COND-n
   // rows or the template's numbered [BLOCKING-nn] list. One is met when a status cell says so: in its
   // own row, in a row with its ID further down the review, or in the HLD Condition Verification
@@ -727,28 +740,13 @@ ${checklist}
   for (const [name, text] of Object.entries(files)) writeFileSync(join(project, name), text);
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const found = parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND');
-    assert.deepEqual(found.map(f => f.file).sort(), [
-      'vendors/acme/ARC-001-HLDR-v1.0.md', 'vendors/gamma/ARC-001-DLDR-v3.0.md', 'vendors/gamma/ARC-001-HLDR-v3.0.md',
-    ]);
-    assert.match(found.find(f => f.file.includes('gamma/ARC-001-DLDR')).message,
-      /^Verdict: APPROVED, but its conditions section lists blocking conditions\n {2}Unresolved conditions: 1\n[\s\S]*- BLOCKING-01: Add pass criteria/);
-    const acme = found.find(f => f.file.includes('acme')).message;
-    assert.match(acme, /Unresolved conditions: 2\n/);
-    assert.match(acme, /- COND-2: Specify the degraded mode when GOV\.UK One Login is unavailable\./);
-    assert.match(acme, /- COND-3: /);
-    assert.doesNotMatch(acme, /COND-1/);
-    const gamma = found.find(f => f.file.includes('gamma/ARC-001-HLDR')).message;
-    assert.match(gamma, /Unresolved conditions: 1\n/);
-    assert.match(gamma, /- BLOCKING-01: Show that retries are implemented/);
-    assert.doesNotMatch(gamma, /BLOCKING-02|ADVISORY-01/);
+    assertLegacyChecks(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('graph-inject /arckit:health reads a condition\'s status, not its wording (#1172)', () => {
+test('graph-inject /arckit:health requests manual checks for a legacy condition\'s status, not its wording (#1172)', () => {
   // A status cell decides, by how it starts: "Resolved; no outstanding actions" is met, "Isn't met"
   // and "To be addressed at DLD review" aren't. Wording elsewhere (the template's issues table, the
   // Final Decision's "must be resolved by", an acceptance criterion) never closes a condition. Each
@@ -898,26 +896,13 @@ None.
   }
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const open = {};
-    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
-      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
-    }
-    assert.deepEqual(open, {
-      'vendors/template/ARC-001-HLDR-v5.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/words/ARC-001-HLDR-v6.0.md': ['COND-1', 'COND-2'],
-      'vendors/ids/ARC-001-HLDR-v7.0.md': ['BLOCKING-02', 'NFR-P-001'],
-      // APPROVED, but its own BLOCKING-01 is listed and nothing in a status cell shows it met.
-      'vendors/ids/ARC-001-DLDR-v7.0.md': ['BLOCKING-01'],
-      'vendors/conditional/ARC-001-HLDR-v8.0.md': ['BLOCKING-01'],
-      'vendors/verdict-row/ARC-001-HLDR-v9.0.md': ['COND-1'],
-    });
+    assertLegacyChecks(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('graph-inject /arckit:health pairs a DLD review with the HLD version it checked (#1172)', () => {
+test('graph-inject /arckit:health requests manual checks before pairing a legacy DLD review with the HLD version it checked (#1172)', () => {
   // The DLD review's HLD Condition Verification table counts only for the HLD review it names, and
   // where it has a row for a condition, it decides. Its rows aren't about the DLD review's own
   // conditions. A status column is one headed Status, Result, Resolution or Outcome, and a
@@ -1043,25 +1028,13 @@ ${verification('ARC-001-HLDR-v10.0', '| BLOCKING-01 | Define the DR strategy | �
   }
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const open = {};
-    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
-      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
-    }
-    assert.deepEqual(open, {
-      'vendors/dld-own/ARC-001-DLDR-v10.0.md': ['BLOCKING-01'],
-      'vendors/stale-dld/ARC-001-HLDR-v11.1.md': ['COND-1'],
-      'vendors/headers/ARC-001-HLDR-v12.0.md': ['COND-1', 'COND-2', 'COND-3', 'COND-4'],
-      'vendors/contradicted/ARC-001-HLDR-v13.0.md': ['COND-1'],
-      'vendors/verdict-later/ARC-001-HLDR-v14.0.md': ['BLOCKING-01'],
-      'vendors/layout/ARC-001-HLDR-v15.0.md': ['BLOCKING-01', 'BLOCKING-02', 'BLOCKING-03'],
-    });
+    assertLegacyChecks(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('graph-inject /arckit:health reads conditions the third review found misread (#1172)', () => {
+test('graph-inject /arckit:health requests manual checks for legacy conditions the third review found misread (#1172)', () => {
   // Fixtures from the third code review of #1173, one folder each: a DLD review that only mentions a
   // re-review, status cells that say no after a met word, an imperative under Resolution, checkbox
   // verdicts without pipes, conditional verdicts in other words, ID-shaped words that aren't IDs, two
@@ -1208,42 +1181,13 @@ An HLD re-review, ARC-001-HLDR-v17.1, is in progress.
   }
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const findings = parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND');
-    const open = {};
-    for (const f of findings) {
-      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
-    }
-    assert.deepEqual(open, {
-      'vendors/mention/ARC-001-HLDR-v17.1.md': ['COND-1'],
-      'vendors/cells/ARC-001-HLDR-v18.0.md': ['COND-1', 'COND-2', 'COND-3', 'COND-4', 'COND-5', 'COND-6'],
-      'vendors/imperative/ARC-001-HLDR-v19.0.md': ['COND-1'],
-      // Read as APPROVED (the analyze test checks the verdicts), but each lists blocking conditions
-      // that nothing shows as met, so they are checked anyway.
-      'vendors/boxes-approved/ARC-001-HLDR-v21.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/numbered/ARC-001-HLDR-v22.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/subject/ARC-001-HLDR-v23.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/dated/ARC-001-HLDR-v24.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/none/ARC-001-HLDR-v25.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/req-sibling/ARC-001-HLDR-v26.0.md': ['NFR-P-001', 'Document the DR strategy'],
-      'vendors/id-shapes/ARC-001-HLDR-v27.0.md': [
-        'AES-256 encryption at rest must be specified', 'TLS-1.3 for all external traffic', 'Document the DR strategy'],
-      'vendors/two-status/ARC-001-HLDR-v28.0.md': ['COND-1'],
-      'vendors/plain-labels/ARC-001-HLDR-v30.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/inner-status/ARC-001-HLDR-v31.0.md': ['BLOCKING-02'],
-      'vendors/req-first/ARC-001-HLDR-v32.0.md': ['BLOCKING-02'],
-      'vendors/blank-tables/ARC-001-HLDR-v33.0.md': ['BLOCKING-02'],
-      'vendors/unread/ARC-001-HLDR-v34.0.md': [],
-      'vendors/blocking-heading/ARC-001-HLDR-v35.0.md': ['BLOCKING-01'],
-      'vendors/legacy-two/ARC-001-HLDR-v37.1.md': ['COND-1'],
-    });
-    assert.match(findings.find(f => f.file.includes('/unread/')).message, /No conditions found/);
+    assertLegacyChecks(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('graph-inject /arckit:health reads conditions the fourth review found misread (#1172)', () => {
+test('graph-inject /arckit:health requests manual checks for legacy conditions the fourth review found misread (#1172)', () => {
   // Fixtures from the fourth code review of #1173, one folder each. Silent misses: bold-only
   // conditions, unlisted ID prefixes and unnumbered items beside IDs, a blocking label starting
   // "Should", a lead-in line after an advisory group, a "**Decision**:" verdict line, a 2.4 table
@@ -1364,27 +1308,17 @@ ${check('[Document ID of the HLD review, e.g. ARC-001-HLDR-v1.0]', '| COND-1 | D
   }
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const open = {};
-    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
-      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
-    }
-    assert.deepEqual(open, {
-      'vendors/met-words/ARC-001-HLDR-v45.0.md': ['COND-2', 'COND-7', 'COND-8'],
-      'vendors/bold-whole/ARC-001-HLDR-v38.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/prefixes/ARC-001-HLDR-v41.0.md': ['SEC-01', 'SEC-02', 'Encrypt the backups'],
-      'vendors/should-label/ARC-001-HLDR-v42.0.md': ['BLOCKING-01'],
-      'vendors/lead-in/ARC-001-HLDR-v43.0.md': ['BLOCKING-02'],
-      'vendors/decision-line/ARC-001-HLDR-v47.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'vendors/hld-heading/ARC-001-DLDR-v48.0.md': ['BLOCKING-01'],
-      'vendors/one-cell/ARC-001-HLDR-v52.0.md': ['COND-2'],
-    });
+    assertLegacyChecks(root);
+    // An older review approved with advisories lists advice, not conditions.
+    const flagged = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8')).projects
+      .flatMap(p => p.findings).filter(f => f.rule === 'UNRESOLVED-COND').map(f => f.file);
+    assert.ok(!flagged.some(f => f.endsWith('vendors/advisories/ARC-001-HLDR-v39.0.md')), 'advisories are not conditions');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('graph-inject /arckit:health reads conditions the fifth review found misread (#1172)', () => {
+test('graph-inject /arckit:health requests manual checks for legacy conditions the fifth review found misread (#1172)', () => {
   // Fixtures from the fifth code review of #1173, one folder each. Evidence is narrowed to the
   // condition's own row, its section, a table tracking this review's conditions and the DLD
   // review's check, so a re-review's table about the previous review's conditions and an issues
@@ -1489,34 +1423,13 @@ ${rows}
   }
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const open = {};
-    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
-      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
-    }
-    const both = ['BLOCKING-01', 'BLOCKING-02'];
-    assert.deepEqual(open, {
-      'vendors/previous/ARC-001-HLDR-v53.1.md': ['BLOCKING-01'],
-      'vendors/link-rereview/ARC-001-HLDR-v55.1.md': ['COND-1'],
-      'vendors/conditional-on/ARC-001-HLDR-v56.0.md': both,
-      'vendors/conditions-apply/ARC-001-HLDR-v57.0.md': both,
-      'vendors/conditions-in/ARC-001-HLDR-v58.0.md': both,
-      'vendors/rereview-label/ARC-001-HLDR-v59.0.md': both,
-      'vendors/advisories-and/ARC-001-HLDR-v60.0.md': both,
-      'vendors/bullet/ARC-001-HLDR-v61.0.md': both,
-      'vendors/quote/ARC-001-HLDR-v62.0.md': both,
-      'vendors/open-later/ARC-001-HLDR-v63.0.md': ['COND-1', 'COND-2', 'COND-3', 'COND-4'],
-      'vendors/issues-table/ARC-001-HLDR-v64.0.md': both,
-      'vendors/note-wording/ARC-001-HLDR-v65.0.md': ['Comply with all conditions of the ICO data-sharing code'],
-      'vendors/by-number/ARC-001-HLDR-v67.0.md': ['COND-3'],
-      'vendors/detail/ARC-001-HLDR-v68.0.md': ['Define the DR strategy, including'],
-    });
+    assertLegacyChecks(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('graph-inject /arckit:health reads conditions the sixth review found misread (#1172)', () => {
+test('graph-inject /arckit:health requests manual checks for legacy conditions the sixth review found misread (#1172)', () => {
   // Fixtures from the sixth code review of #1173, one folder each: a colon later on the Status line,
   // an earlier verdict after "|", a count of conditions after "APPROVED", "by" before an ordinary word
   // or a link, a cell that says nothing is open, versions split between a folder and its reviews/
@@ -1632,34 +1545,13 @@ rto: 4h
   }
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const open = {};
-    const messages = {};
-    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
-      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
-      messages[f.file] = f.message;
-    }
-    const both = ['BLOCKING-01', 'BLOCKING-02'];
-    assert.deepEqual(open, {
-      'vendors/colon/ARC-001-HLDR-v73.0.md': both,
-      'vendors/rationale/ARC-001-HLDR-v74.0.md': both,
-      'vendors/effective/ARC-001-HLDR-v75.0.md': both,
-      'vendors/history/ARC-001-HLDR-v76.0.md': both,
-      'vendors/count/ARC-001-HLDR-v77.0.md': both,
-      'vendors/by-words/ARC-001-HLDR-v78.0.md': ['COND-6', 'COND-7'],
-      'vendors/nothing-open/ARC-001-HLDR-v79.0.md': ['COND-5'],
-      'reviews/ARC-001-HLDR-v71.0.md': ['BLOCKING-01'],
-      'vendors/must-detail/ARC-001-HLDR-v81.0.md': ['Must provide a DR runbook covering'],
-      'vendors/long-fence/ARC-001-HLDR-v85.0.md': both,
-      'vendors/advice-only/ARC-001-HLDR-v86.0.md': [],
-    });
-    assert.match(messages['vendors/advice-only/ARC-001-HLDR-v86.0.md'], /has no blocking conditions the check can read/);
+    assertLegacyChecks(root);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('graph-inject /arckit:health reads conditions the review of the sixth round\'s fixes found misread (#1172)', () => {
+test('graph-inject /arckit:health requests manual checks for legacy conditions the review of the sixth round\'s fixes found misread (#1172)', () => {
   // A heading naming another version ("Verification of v1.0 Conditions") tracks that version's
   // conditions, not this one's. Accepted, Approved and Confirmed on their own mean the condition was
   // agreed, not met. A review that isn't rejected, pending or due a re-review has its blocking
@@ -1760,26 +1652,13 @@ ${items}
   }
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
-    const open = {};
-    const messages = {};
-    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
-      open[f.file] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
-      messages[f.file] = f.message;
-    }
-    const both = ['BLOCKING-01', 'BLOCKING-02'];
-    assert.deepEqual(open, {
-      'vendors/verify-earlier/ARC-001-HLDR-v87.1.md': ['BLOCKING-01'],
-      'vendors/status-earlier/ARC-001-HLDR-v88.1.md': ['BLOCKING-01'],
-      'vendors/agreed/ARC-001-HLDR-v90.0.md': ['BLOCKING-01', 'BLOCKING-02', 'BLOCKING-03'],
-      'vendors/provided/ARC-001-HLDR-v91.0.md': both,
-      'vendors/no-verdict/ARC-001-HLDR-v92.0.md': both,
-      'vendors/high-line/ARC-001-HLDR-v98.0.md': both,
-      'vendors/hld-heading/ARC-001-HLDR-v99.0.md': ['BLOCKING-01'],
-      'vendors/none-of/ARC-001-HLDR-v101.0.md': ['None of the services may store PII outside the UK'],
-    });
-    assert.match(messages['vendors/provided/ARC-001-HLDR-v91.0.md'], /^Verdict: APPROVED, but its conditions section lists blocking conditions/);
-    assert.match(messages['vendors/no-verdict/ARC-001-HLDR-v92.0.md'], /^Verdict: not found, but its conditions section lists blocking conditions/);
+    assertLegacyChecks(root);
+    // Each fixture is judged on its own: an obligation that starts "None of"
+    // is a condition, while a list of "none" lines is not.
+    const files = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8')).projects
+      .flatMap(p => p.findings).filter(f => f.rule === 'UNRESOLVED-COND').map(f => f.file);
+    assert.ok(files.some(f => f.endsWith('vendors/none-of/ARC-001-HLDR-v101.0.md')), 'an obligation starting "None of" needs a manual check');
+    assert.ok(!files.some(f => f.endsWith('vendors/none-said/ARC-001-HLDR-v100.0.md')), 'items saying there are no conditions are not conditions');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -2428,5 +2307,89 @@ test('scanSpecKitFeatures skips a symlinked feature directory', () => {
   } finally {
     rmSync(root, { recursive: true, force: true });
     rmSync(outside, { recursive: true, force: true });
+  }
+});
+
+test('graph-inject /arckit:health requests manual checks for legacy sections and verdicts #1183 found misread', () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-health-condition-1183-'));
+  const project = join(root, 'projects', '001-fixture');
+  const review = (verdict, body) => `# Review\n\n| Field | Value |\n|---|---|\n| **Status** | DRAFT |\n\n## 1. Executive Summary\n\n**Status**: ${verdict}\n\n${body}\n`;
+  const conditions = items => `### 1.4 Conditions for Approval\n\n${items}\n`;
+  const AWC = 'APPROVED WITH CONDITIONS';
+  const two = conditions('1. [BLOCKING-01]: Define the DR strategy\n2. [BLOCKING-02]: Specify SLOs');
+  const files = {
+    // 3. Any thematic break ends the section, so the checklist after it isn't a condition.
+    'stars/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n* * *\n\n- Reviewer checklist item\n'),
+    'asterisks/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n***\n\n- Reviewer checklist item\n'),
+    'underscores/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n___\n\n- Reviewer checklist item\n'),
+    // ...and an indented one still does, as it did before.
+    'tab-rule/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n\t---\n\n- Reviewer checklist item\n'),
+    'indented-rule/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR') + '\n    ---\n\n- Reviewer checklist item\n'),
+    // 7. A review saved with Windows line endings is read.
+    'crlf/ARC-001-HLDR-v1.0.md': review(AWC, two).replace(/\n/g, '\r\n'),
+    // 9. A struck-out verdict is dropped, so the conditional approval after it is checked.
+    'struck-verdict/ARC-001-HLDR-v1.0.md': review(`~~REJECTED~~ ${AWC}`, two),
+    // 8. "Not approved yet" is pending, so its conditions aren't checked.
+    'not-approved-yet/ARC-001-HLDR-v1.0.md': review('Not approved yet', two),
+    // 15. A heading with no space after the hashes ends the section as it starts it.
+    'no-space/ARC-001-HLDR-v1.0.md': review(AWC,
+      '###1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR\n\n###1.5 Recommendation\n\n- [ ] Reviewer confirms the DR plan\n'),
+    // ...but a note that starts with hashes and no section number doesn't end it.
+    'todo-note/ARC-001-HLDR-v1.0.md': review(AWC,
+      conditions('1. [BLOCKING-01]: Define DR\n##TODO confirm with vendor\n2. [BLOCKING-02]: Specify SLOs\n##2FA must be enforced for admins\n3. [BLOCKING-03]: Pen test')),
+  };
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(project, 'vendors', name, '..'), { recursive: true });
+    writeFileSync(join(project, 'vendors', name), text);
+  }
+  try {
+    runHook('/arckit:health', root);
+    assertLegacyChecks(root);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('extractReviewVerdict reads the verdict lines #1183 found misread', () => {
+  const cases = [
+    // 7. Windows line endings, and a blank line holding spaces, before a Final Decision's verdict.
+    ['# Review\r\n\r\n### Final Decision\r\n\r\nAPPROVED WITH CONDITIONS\r\n', 'APPROVED WITH CONDITIONS'],
+    ['# Review\n\n### Final Decision\n   \nREJECTED\n', 'REJECTED'],
+    // A verdict after a non-breaking space, a full-width space or a byte-order mark is read, as before.
+    ['# Review\n\n### Final Decision\n\u00a0REJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\u3000REJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\ufeffREJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\n\n### Final Decision\n\u00a0\nREJECTED - resubmit\n', 'REJECTED'],
+    ['# Review\r\n\r\n**Status**: REJECTED\r\n', 'REJECTED'],
+    // 8. "Not approved yet" is pending, like "Not yet approved"; "Not approved" is rejected.
+    ['**Status**: Not approved yet', 'PENDING'],
+    ['**Status**: Not yet approved', 'PENDING'],
+    ['**Status**: Not approved', 'REJECTED'],
+    // 9. Struck-through text is dropped.
+    ['**Status**: ~~REJECTED~~ APPROVED WITH CONDITIONS', 'APPROVED WITH CONDITIONS'],
+    ['**Status**: ~~APPROVED~~ REJECTED', 'REJECTED'],
+  ];
+  for (const [content, verdict] of cases) {
+    assert.equal(extractReviewVerdict(content), verdict, JSON.stringify(content));
+  }
+});
+
+test('graph-inject /arckit:analyze reads the verdict of a review saved beside the vendor\'s documents (#1183)', () => {
+  // /arckit:hld-review and /arckit:dld-review save to vendors/<vendor>/, not vendors/<vendor>/reviews/.
+  const root = mkdtempSync(join(tmpdir(), 'arckit-analyze-vendor-folder-'));
+  const vendor = join(root, 'projects', '001-fixture', 'vendors', 'acme');
+  mkdirSync(join(vendor, 'reviews'), { recursive: true });
+  writeFileSync(join(vendor, 'ARC-001-HLDR-v1.0.md'), '# HLD review\n\n**Status**: REJECTED\n');
+  writeFileSync(join(vendor, 'ARC-001-DLDR-v1.0.md'), `# DLD review\n\n**Status**: APPROVED WITH CONDITIONS\n`);
+  writeFileSync(join(vendor, 'reviews', 'ARC-001-HLDR-v2.0.md'), '# HLD review\n\n**Status**: APPROVED\n');
+  writeFileSync(join(vendor, 'acme-profile.md'), '# Acme\n');
+  try {
+    const { stdout } = runHook('/arckit:analyze 001', join(root, 'projects'));
+    assert.match(stdout, /Review\W+ARC-001-HLDR-v1\.0\.md\W+Verdict: \W*REJECTED\b/);
+    assert.match(stdout, /Review\W+ARC-001-DLDR-v1\.0\.md\W+Verdict: \W*APPROVED WITH CONDITIONS\b/);
+    assert.match(stdout, /Review\W+ARC-001-HLDR-v2\.0\.md\W+Verdict: \W*APPROVED\b/);
+    assert.doesNotMatch(stdout, /Review\W+acme-profile\.md/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });

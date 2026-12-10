@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\*\*Status:?\*\*:?\s*\*{0,2}APPROVED(?: WITH ADVISORIES)?\*{0,2}\s*(?:$|[.|—-])|\[[xX]\]\s*\*{0,2}APPROVED(?!\s+WITH CONDITIONS)'
+pattern: '\*\*(?:Status|Review Verdict|Decision):?\*\*:?\s*\*{0,2}APPROVED(?: WITH ADVISORIES)?\*{0,2}\s*(?:$|[.|—-])|\[[xX]\]\s*\*{0,2}APPROVED(?!\s+WITH CONDITIONS)'
 match: not_contains
 flags: m
 target:

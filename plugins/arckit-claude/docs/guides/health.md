@@ -76,7 +76,7 @@ Outputs: Console report plus `docs/health.json` for dashboard integration. No pr
 |----|------|----------|-----------|
 | STALE-RSCH | Stale Research | HIGH | Research documents with last modified date > 6 months old, unless retired |
 | FORGOTTEN-ADR | Forgotten ADR | HIGH | ADR with "Proposed" status for > 30 days with no review activity |
-| UNRESOLVED-COND | Unresolved Conditions | HIGH | Review with "APPROVED WITH CONDITIONS" where conditions lack resolution evidence |
+| UNRESOLVED-COND | Unresolved Conditions | HIGH | Open blocking rows in a versioned review record, or a review that needs a manual check: an older one that approved with conditions or has no readable verdict, or an incomplete or conflicting record |
 | STALE-EXT | Unincorporated External Files | HIGH | External file in `external/` newer than all ARC-* artifacts in the same project |
 | ORPHAN-REQ | Orphaned Requirements | MEDIUM | Requirements not referenced by any ADR in the same project, unless their REQ document is retired |
 | MISSING-TRACE | Missing Traceability | MEDIUM | ADR documents that do not reference any requirement ID |
@@ -86,6 +86,18 @@ Outputs: Console report plus `docs/health.json` for dashboard integration. No pr
 | VERSION-DRIFT | Version Drift | LOW | Two or more versions of the same document in use, where the latest is > 3 months old |
 
 An artifact is retired when the first word of its Document Control status is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. When the newest version of a document is retired, every older version is too. A retired artifact is kept for the record: no rule reports it, and a retired ADR or review doesn't count as covering a requirement. You don't need to re-date it to clear a finding.
+
+---
+
+## Review condition records
+
+New HLD and DLD reviews use **Review Record**: `1`, one **Review Verdict**, and a Conditions for Approval table with ID, Kind, Condition, Status and Evidence. Status is exactly OPEN, MET, NOT MET or CONTRADICTED. Only MET records completion and requires evidence; obligation wording, ticks, strikes and separate tracking tables do not close a condition. Advisory rows do not block approval. **Conditions Recorded**: NONE, with no table, explicitly records that no conditions were set.
+
+A DLD review's HLD Condition Verification table applies only to the exact HLD review/version it names, within the same vendor/folder scope. Its Result values use the same four statuses. A negative verification keeps the HLD condition open even when its original row says MET. Invalid or incomplete verification requires a manual check.
+
+An older review (one with no **Review Record** line) that approved with conditions or has no readable verdict, an unfilled template, an unknown status, MET with no evidence (a dash, TBD, N/A, None, "Not yet", "In progress", pending), a duplicate ID, content after a thematic break in the conditions section, and conflicting verdicts raise a HIGH UNRESOLVED-COND finding requesting a manual check. An older review that is REJECTED, PENDING or NEEDS RE-REVIEW raises none, and nor does one that is APPROVED with no conditions listed (advisory items don't count). The command does not rewrite documents or custom templates. Check the review and obligations by hand, or migrate the recorded outcome to the supported template format. Do not mark a condition MET merely to clear the finding.
+
+An unfinished newest revision raises a finding naming earlier versions whose obligations still need checking, including earlier versions already marked SUPERSEDED. A completed rejected replacement retains its rejection; health does not fall back to an older approval. ARCHIVED or SUPERSEDED on the newest version explicitly retires the series.
 
 ---
 

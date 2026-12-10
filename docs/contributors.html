@@ -533,10 +533,13 @@
                             <span class="app-contributor-card__role app-contributor-card__role--code">Code Contributor</span>
                         </div>
                     </div>
-                    <p class="govuk-body-s">First code merged in October 2026: two fixes for behaviour the documentation promised and ArcKit didn't deliver, each with a test that keeps it fixed.</p>
+                    <p class="govuk-body-s">First code merged in October 2026: two fixes for behaviour the documentation promised and ArcKit didn't deliver, a converter change that lets an overlay ship its own scripts, and the Dutch overlay's NORA and GEMMA commands, each with tests that keep them working.</p>
                     <ul class="app-contributor-card__highlights">
                         <li>Templates saved by <code>/arckit:customize</code> are used: 72 commands and three writer agents had looked only in <code>.arckit/templates/</code> (<a href="https://github.com/tractorjuice/arc-kit/pull/930" class="govuk-link">#930</a>)</li>
                         <li>Overlay-only reference files ship to all seven non-Claude extensions, so the UK NHS, Open Agile Architecture and AI Agent Architecture commands get their reference material (<a href="https://github.com/tractorjuice/arc-kit/pull/931" class="govuk-link">#931</a>)</li>
+                        <li>Scripts that only an overlay carries ship to the non-Claude extensions too, so an overlay command can run its own script there (<a href="https://github.com/tractorjuice/arc-kit/pull/951" class="govuk-link">#951</a>)</li>
+                        <li><code>/arckit-nl:nl-nora</code> assesses a design against the NORA architecture principles (NAP01&ndash;NAP17), with the GEMMA principles for gemeenten, and <code>/arckit-nl:nl-gemma</code> maps a gemeente's application landscape onto the GEMMA reference components. Both fetch their reference material when they run, because NORA's licence doesn't allow ArcKit to ship an extract of it (<a href="https://github.com/tractorjuice/arc-kit/pull/952" class="govuk-link">#952</a>)</li>
+                        <li>The follow-ups from the review of those commands: clearer errors from the fetch script, tests for guards nothing had tested, and fixes to the commands, template and checklists (<a href="https://github.com/tractorjuice/arc-kit/pull/1111" class="govuk-link">#1111</a>)</li>
                     </ul>
                 </div>
             </div>
