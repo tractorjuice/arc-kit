@@ -58,9 +58,9 @@ Architecture governance artifacts have a shelf life. Research data goes stale, d
 
 **What it means**: An HLD or DLD review approved the design with conditions, and one or more of its blocking conditions isn't recorded as met. The conditions were requirements for the approval to be valid. The check reads the review's record: the **Review Verdict** line in section 1.1 and the conditions table under Conditions for Approval. It also reports a review it can't read for certain, so that someone checks it by hand:
 
-- a review written before the current template (it has no **Review Record** line) whose verdict is APPROVED WITH CONDITIONS, or has no verdict it can read. An older review that is APPROVED, REJECTED, PENDING or NEEDS RE-REVIEW isn't reported;
+- a review written before the current template (it has no **Review Record** line) whose verdict is APPROVED WITH CONDITIONS, or has no verdict it can read. An older review that is REJECTED, PENDING or NEEDS RE-REVIEW isn't reported, and nor is one that is APPROVED with no conditions listed;
 - a record left unfilled, or with a table it can't read, a status it doesn't know, MET with no evidence, or two verdicts that disagree;
-- a re-review still PENDING, while the version before it has open conditions, which still apply.
+- a re-review still PENDING (or several in a row), while the last completed version before it has open conditions, which still apply.
 
 **Why it matters**: "Approved with conditions" is a conditional pass — it means the architecture can proceed but specific changes are mandatory. If conditions are never addressed, the design ships with known gaps that the review board explicitly flagged.
 
@@ -68,7 +68,7 @@ Architecture governance artifacts have a shelf life. Research data goes stale, d
 
 1. Read the specific conditions listed in the review document
 2. For each condition:
-   - If it has been met, set its Status cell to exactly `MET` and say what shows it in the Evidence cell ("DR runbook v2, section 4"). Nothing else closes a condition: not a tick, a strike-through, "Resolved" or "Done" in the Status cell, or a separate tracking table. Evidence of "TBD", "N/A", "None" or "pending" isn't evidence, so the review is sent for a manual check. Any qualification goes in the Evidence cell; if work remains, the Status stays OPEN (or NOT MET, or CONTRADICTED)
+   - If it has been met, set its Status cell to exactly `MET` and say what shows it in the Evidence cell ("DR runbook v2, section 4"). Nothing else closes a condition: not a tick, a strike-through, "Resolved" or "Done" in the Status cell, or a separate tracking table. Evidence of a dash, "TBD", "N/A", "None" or "pending" isn't evidence, so the review is sent for a manual check. Any qualification goes in the Evidence cell; if work remains, the Status stays OPEN (or NOT MET, or CONTRADICTED)
    - For an HLD review's conditions, `/arckit:dld-review` names the HLD review it checked on its **HLD review checked** line and records a Result (MET, NOT MET, OPEN or CONTRADICTED, with no tick or cross) for each blocking condition in its HLD Condition Verification table (section 2.4). Where it has a row for a condition, that row decides. The check reads it only for the exact version it names, and only from a DLD review in the same folder as the HLD review (or its `reviews/` subfolder): two vendors' HLD reviews can share a document ID, so move reviews kept elsewhere into one folder
    - If addressed in implementation but not documented: record it the same way, with the evidence ("DLD v2.0, section 4.3")
    - If the check asks for a manual check: read the reason it gives. For an older review, check its conditions by hand, then either record them in the current template (re-run `/arckit:hld-review` or `/arckit:dld-review`, or fill in a copy of the template) or mark the review SUPERSEDED once a newer one replaces it

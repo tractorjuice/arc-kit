@@ -36,7 +36,10 @@ and remove the entire table when no conditions were set. Replace all placeholder
 Kind is BLOCKING or ADVISORY. Status is exactly OPEN, MET, NOT MET or CONTRADICTED.
 Only MET records completion and needs evidence. Keep qualifications in Evidence;
 if work remains, record an unresolved status. Do not use ticks, strikes, prose
-statuses or another tracking table to close conditions. Escape pipes as \|. -->
+statuses or another tracking table to close conditions. Escape pipes as \|.
+This section holds only the Conditions Recorded line and the table: /arckit:health
+sends a review with anything else here for a manual check. Put timelines and
+notes in the Recommendation (1.3) or a condition's Evidence cell. -->
 
 **Conditions Recorded**: [LISTED | NONE]
 
@@ -83,7 +86,11 @@ BLOCKING condition in that review. Result is exactly OPEN, MET, NOT MET or
 CONTRADICTED; MET needs evidence. Do not prefix values with emoji. These rows
 verify the HLD review's conditions, not the DLD review's own conditions.
 If no HLD review was checked, set HLD review checked to NONE and remove the
-entire table. An HLD review with no blocking conditions also needs no rows. -->
+entire table. An HLD review with no blocking conditions also needs no rows.
+This section holds only the HLD review checked line and the table: /arckit:health
+sends a review with anything else here for a manual check. Record HLD advisories
+and any new architecture since HLD approval under HLD Open Issues in section
+2.2, or as findings. -->
 
 **HLD review checked**: [Exact HLD review document ID | NONE]
 

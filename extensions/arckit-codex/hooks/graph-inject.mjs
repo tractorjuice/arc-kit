@@ -41,7 +41,7 @@ import {
   extractRequirementIds, REQUIREMENT_PRIORITIES,
 } from './hook-utils.mjs';
 import { scanAllArtifacts, extractReviewVerdict } from './graph-utils.mjs';
-import { readReviewRecord, normaliseConditionId } from './review-record.mjs';
+import { readReviewRecord, normaliseConditionId, legacyConditionsListed } from './review-record.mjs';
 import {
   DOC_TYPES,
   HIGH_SEVERITY_TYPES,
@@ -1269,6 +1269,11 @@ function formatHealth(graph, prompt, repoRoot) {
       const { record } = r;
       if (record.legacy && !r.duplicate) {
         const verdict = extractReviewVerdict(r.n.content, r.n.type);
+        // An APPROVED that still lists conditions ("APPROVED provided the
+        // conditions in 1.4 are met") isn't a plain approval.
+        if (verdict === 'APPROVED' && legacyConditionsListed(r.n.content)) {
+          return { manual: ['APPROVED in a review written before Review Record 1 whose conditions section still lists conditions, which can\'t be read safely'] };
+        }
         if (LEGACY_SETTLED.has(verdict)) return { verdict, unresolved: [] };
         return { manual: [verdict
           ? `${verdict} in a review written before Review Record 1, whose conditions can't be read safely`
@@ -1295,13 +1300,25 @@ function formatHealth(graph, prompt, repoRoot) {
     for (const r of reviews) {
       let result = assess(r);
       // A newest version still PENDING is a re-review in progress: it doesn't
-      // clear the version before it, whose open conditions still apply.
+      // clear what came before. Step back through any PENDING versions to the
+      // last that isn't, whose open conditions still apply. Two files holding
+      // that version need a manual check, as for the newest.
       let earlier = null;
       if (result.verdict === 'PENDING') {
-        earlier = reviewNodes
+        const before = reviewNodes
           .filter(n => documentKey(n) === documentKey(r.n) && compareVersions(n.version || '0', r.n.version || '0') < 0)
-          .sort((a, b) => compareVersions(b.version || '0', a.version || '0'))[0] || null;
-        if (earlier) result = assess(toReview(earlier));
+          .sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
+        for (const n of before) {
+          if (earlier && compareVersions(n.version || '0', earlier.version || '0') === 0) continue;
+          earlier = n;
+          const copies = copiesOf(n);
+          if (copies.length > 1) {
+            result = { manual: [`More than one file holds that version: ${copies.map(rel).join(', ')}`] };
+            break;
+          }
+          result = assess(toReview(n));
+          if (result.manual || result.verdict !== 'PENDING') break;
+        }
       }
       if (result.manual) {
         manualCheck(r, earlier

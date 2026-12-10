@@ -114,6 +114,40 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
       'ARC-001-HLDR-v1.1.md':review({version:'1.1',verdict:'PENDING',body:'**Conditions Recorded**: NONE'}),
     },found=>assert.match(manual(found).message,/This version is PENDING, so ARC-001-HLDR-v1\.0\.md still applies/));
   });
+  test(`${runtime}: a run of PENDING re-reviews keeps the last completed version's open conditions`, () => {
+    withHealth(hook, {
+      'ARC-001-HLDR-v1.0.md':review(),
+      'ARC-001-HLDR-v1.1.md':review({version:'1.1',verdict:'PENDING',body:'**Conditions Recorded**: NONE'}),
+      'ARC-001-HLDR-v1.2.md':review({version:'1.2',verdict:'PENDING',body:'**Conditions Recorded**: NONE'}),
+    },found=>{
+      assert.equal(found.length,1);
+      assert.equal(found[0].file,'ARC-001-HLDR-v1.2.md');
+      assert.match(found[0].message,/^Verdict: PENDING, so ARC-001-HLDR-v1\.0\.md \(APPROVED WITH CONDITIONS\) still applies\n[\s\S]*BLOCKING-01: Define DR/);
+    });
+    withHealth(hook, {
+      'ARC-001-HLDR-v1.0.md':review(),
+      'ARC-001-HLDR-v1.1.md':review({version:'1.1',verdict:'REJECTED',body:'**Conditions Recorded**: NONE'}),
+      'ARC-001-HLDR-v1.2.md':review({version:'1.2',verdict:'PENDING',body:'**Conditions Recorded**: NONE'}),
+    },found=>assert.deepEqual(found,[]));
+  });
+  test(`${runtime}: two files holding the version before a PENDING one need a manual check`, () => {
+    for(const [beside,inReviews] of [['MET','OPEN'],['OPEN','MET']]) {
+      withHealth(hook, {
+        'vendors/a/ARC-001-HLDR-v1.0.md':review({body:conditions(row(beside,'BLOCKING-01','BLOCKING','Define DR',beside==='MET'?'Section 7':'-'))}),
+        'vendors/a/reviews/ARC-001-HLDR-v1.0.md':review({body:conditions(row(inReviews,'BLOCKING-01','BLOCKING','Define DR',inReviews==='MET'?'Section 7':'-'))}),
+        'vendors/a/reviews/ARC-001-HLDR-v1.1.md':review({version:'1.1',verdict:'PENDING',body:'**Conditions Recorded**: NONE'}),
+      },found=>assert.match(manual(found).message,/This version is PENDING, so [\s\S]*More than one file holds that version/));
+    }
+  });
+  test(`${runtime}: a DLD verification row MET with a dash for evidence needs a manual check`, () => {
+    withHealth(hook, {
+      'vendors/acme/ARC-001-HLDR-v1.0.md':review(),
+      'vendors/acme/reviews/ARC-001-DLDR-v1.0.md':review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.0','| BLOCKING-01 | Define DR | MET | \u2013 |')}),
+    },found=>{
+      assert.match(manual(found,'vendors/acme/reviews/ARC-001-DLDR-v1.0.md').message,/MET needs recorded evidence/);
+      manual(found,'vendors/acme/ARC-001-HLDR-v1.0.md');
+    });
+  });
   test(`${runtime}: a retired copy of the newest version can't hide a live copy`, () => {
     for(const [beside,inReviews] of [['SUPERSEDED','DRAFT'],['DRAFT','SUPERSEDED'],['ARCHIVED','DRAFT']]) {
       withHealth(hook, {
@@ -123,9 +157,18 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
     }
   });
   test(`${runtime}: an older review is read with the older verdict reader`, () => {
-    const legacy=verdict=>`# Review\n\n**Status**: ${verdict}\n\n### 1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR\n`;
-    for(const verdict of ['APPROVED','REJECTED','PENDING','NEEDS RE-REVIEW']) {
+    const legacy=(verdict,conditions='1. [BLOCKING-01]: Define DR')=>`# Review\n\n**Status**: ${verdict}\n\n### 1.4 Conditions for Approval\n\n${conditions}\n`;
+    for(const verdict of ['REJECTED','PENDING','NEEDS RE-REVIEW']) {
       withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy(verdict)},found=>assert.deepEqual(found,[],verdict));
+    }
+    for(const conditions of ['None.','No blocking conditions.','| ID | Condition |\n|---|---|']) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED',conditions)},found=>assert.deepEqual(found,[],conditions));
+    }
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':'# Review\n\n**Status**: APPROVED\n'},found=>assert.deepEqual(found,[]));
+    // An APPROVED that still lists conditions isn't a plain approval.
+    for(const verdict of ['APPROVED','APPROVED provided the conditions in 1.4 are met']) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy(verdict)},found=>
+        assert.match(manual(found).message,/APPROVED in a review written before Review Record 1 whose conditions section still lists conditions/));
     }
     withHealth(hook,{'ARC-001-HLDR-v1.0.md':'# Review\n\n**Review Verdict**: REJECTED\n'},found=>assert.deepEqual(found,[]));
     withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED WITH CONDITIONS')},found=>
@@ -316,7 +359,7 @@ test('a thematic break between condition rows needs a manual check',()=>{
   }
 });
 test('MET with no real evidence needs a manual check',()=>{
-  for(const evidence of ['TBD','TBC','N/A','None','pending','To be confirmed','?','**TBD**']) {
+  for(const evidence of ['TBD','TBC','N/A','None','pending','To be confirmed','?','**TBD**','\u2013','\u2212','*TBD*','_TBD_','Not applicable','n.a.','(none)','...','\u2026','Awaiting sign-off']) {
     const content=review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR',evidence))});
     assert.match(readReviewRecord(content,'HLDR').errors.join(),/MET needs recorded evidence/,evidence);
   }

@@ -50,7 +50,10 @@ and remove the entire table when no conditions were set. Replace all placeholder
 Kind is BLOCKING or ADVISORY. Status is exactly OPEN, MET, NOT MET or CONTRADICTED.
 Only MET records completion and needs evidence. Keep qualifications in Evidence;
 if work remains, record an unresolved status. Do not use ticks, strikes, prose
-statuses or another tracking table to close conditions. Escape pipes as \|. -->
+statuses or another tracking table to close conditions. Escape pipes as \|.
+This section holds only the Conditions Recorded line and the table: /arckit:health
+sends a review with anything else here for a manual check. Put timelines and
+notes in the Recommendation (1.5) or a condition's Evidence cell. -->
 
 **Conditions Recorded**: [LISTED | NONE]
 

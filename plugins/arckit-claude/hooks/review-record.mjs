@@ -15,11 +15,14 @@ const BREAK = /^(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+$/i;
 const HLD_ID = /^ARC-\d+-HLDR(?:-\d+)?-v\d+(?:\.\d+)*$/i;
 const text = s => s.replace(/\*\*/g, '').replace(/`/g, '').trim();
-const placeholder = s => !s || /^\[[^\]]*\]$/.test(s) || /^[-—]+$/.test(s);
-// MET needs evidence someone could check; these say there is none yet.
-const noEvidence = s => placeholder(s)
-  || /^(?:tbd|tbc|tba|n\/?a|none|nil|pending|unknown|to be (?:confirmed|determined|provided|added|agreed))\.?$/i.test(s)
-  || /^\?+$/.test(s);
+const placeholder = s => !s || /^\[[^\]]*\]$/.test(s) || /^[-\u2013\u2014\u2212]+$/.test(s);
+// MET needs evidence someone could check; these say there is none yet, once
+// emphasis, brackets and trailing dots are set aside ("*TBD*", "(none)", "n.a.").
+const noEvidence = s => {
+  const v = text(s).replace(/^[\s*_(]+|[\s*_).]+$/g, '');
+  return placeholder(v) || /^[.\u2026]+$/.test(v) || /^\?+$/.test(v)
+    || /^(?:tbd|tbc|tba|n\/?a|n\.a|not applicable|none|nil|pending|unknown|awaiting\b.*|to be (?:confirmed|determined|provided|added|agreed))$/i.test(v);
+};
 export const normaliseConditionId = id => id.toUpperCase().replace(/-0*(\d+)$/, '-$1');
 
 // Keep positions, but remove examples in fences and HTML comments. In a
@@ -130,7 +133,7 @@ function rowsOf(rows, errors, label, verification = false) {
     if (placeholder(wording)) errors.push(`${label}: missing condition wording`);
     if (!STATUSES.has(status)) errors.push(`${label}: unknown or unfilled status for ${id}`);
     if (!['BLOCKING', 'ADVISORY'].includes(kind)) errors.push(`${label}: unknown or unfilled Kind for ${id}`);
-    if (status === 'MET' && noEvidence(text(row.evidence || ''))) errors.push(`${label}: MET needs recorded evidence for ${id}`);
+    if (status === 'MET' && noEvidence(row.evidence || '')) errors.push(`${label}: MET needs recorded evidence for ${id}`);
     return { id, text: wording, kind, state: status === 'MET' ? 'met' : 'open' };
   });
 }
@@ -186,6 +189,29 @@ function repeatedVerdicts(lines, verdict, errors) {
   for (const value of selected) {
     if (value !== verdict) errors.push('Repeated verdict is conflicting or is not an exact supported value');
   }
+}
+
+// Whether a review written before Review Record 1 lists anything in its
+// conditions section ("Conditions for Approval", "Conditions", "Approval
+// Conditions", "Blocking Conditions") other than a note that there are none.
+// An older APPROVED review that does is checked by hand (#1222).
+const LEGACY_CONDITIONS = /^(?:[\d.]+\s+)?(?:(?:Approval|Blocking)\s+)?Conditions\b/i;
+const NO_CONDITIONS = /^\W*(?:none|nil|n\/?a)\b|\bno\s+(?:blocking\s+)?conditions?\b/i;
+export function legacyConditionsListed(content) {
+  const lines = reviewLines(content);
+  for (let i = 0; i < lines.length; i++) {
+    const h = lines[i].trim().match(HEADING);
+    if (!h || !LEGACY_CONDITIONS.test(h[2].trim())) continue;
+    for (let k = i + 1; k < lines.length; k++) {
+      const t = lines[k].trim(), g = t.match(HEADING);
+      if ((g && g[1].length <= h[1].length) || BREAK.test(t)) break;
+      const separator = l => /^\|?[\s:|-]+\|?$/.test((l || '').trim()) && (l || '').includes('-');
+      // A table's header row and separator list nothing; its rows do.
+      if (t.startsWith('|') && separator(lines[k + 1])) continue;
+      if (t && !NO_CONDITIONS.test(t) && !separator(t)) return true;
+    }
+  }
+  return false;
 }
 
 export function readReviewRecord(content, type) {
