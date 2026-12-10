@@ -23,16 +23,23 @@ const placeholder = s => !s || /^\[[^\]]*\]$/.test(s) || /^[-\u2013\u2014\u2212]
 // starts with a negative ("No critical findings in pen test v2") is evidence.
 const NO_EVIDENCE = /^(?:no|nil|none|nothing|unknown|n\/?a|n\.a|not applicable)$/i;
 const UNFINISHED = /^(?:no evidence|no proof|none yet|nothing yet|not yet|not provided|not available|not started|not done|not complete(?:d)?|not met|not verified|not confirmed|in progress|work in progress|wip|outstanding|ongoing|awaiting|pending|to follow|to be|tbd|tbc|tba)\b/i;
+// A bracketed document ID or citation marker ("[ARC-001-ADR-005]",
+// "[ARC-001-DLD-v1.0]", "[PP-C3]") is evidence, not an unfilled placeholder.
+const CITATION = /^\[[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)+(?:-v\d+(?:\.\d+)*)?\]$/;
 const noEvidence = s => {
   const v = text(s).replace(/^[\s*_(]+|[\s*_).]+$/g, '');
+  if (CITATION.test(v)) return false;
   return placeholder(v) || /^[.\u2026]+$/.test(v) || /^\?+$/.test(v) || NO_EVIDENCE.test(v) || UNFINISHED.test(v);
 };
 export const normaliseConditionId = id => id.toUpperCase().replace(/-0*(\d+)$/, '-$1');
 
 // Keep positions, but remove examples in fences and HTML comments. In a
 // Document Control block, Status is metadata; a review outcome/decision is not.
+// The block ends at a heading of its own level or higher, or at any heading
+// once its fields have started, so "### 1.1 Overall Assessment" after a
+// "## Document Control" table isn't read as part of it.
 export function reviewLines(content) {
-  let fence = null, control = false, controlLevel = 0, tableEnded = false, table = false;
+  let fence = null, control = false, controlLevel = 0, tableEnded = false, table = false, started = false;
   return (content || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
     .split('\n').map(line => {
       const t = line.trim();
@@ -44,11 +51,11 @@ export function reviewLines(content) {
       if (f) { fence = f[1]; return ''; }
       const h = t.match(HEADING);
       if (h) {
-        if (h[1].length <= controlLevel) control = false;
+        if (h[1].length <= controlLevel || started) control = false;
         if (/^(?:[\d.]+\s+)?Document Control\s*#*$/i.test(h[2])) {
-          control = true; controlLevel = h[1].length; table = false; tableEnded = false;
+          control = true; controlLevel = h[1].length; table = false; tableEnded = false; started = false;
         }
-      }
+      } else if (control && t) started = true;
       if (control) {
         if (t.startsWith('|')) table = true;
         else if (table) tableEnded = true;
@@ -195,67 +202,24 @@ function repeatedVerdicts(lines, verdict, errors) {
   }
 }
 
-// Whether a review written before Review Record 1 lists anything in its
-// conditions section ("Conditions for Approval", "Conditions", "Approval
-// Conditions", "Blocking Conditions") other than a note that there are none.
-// An older APPROVED review that does is checked by hand (#1222).
-const LEGACY_CONDITIONS = /^(?:[\d.]+\s+)?(?:(?:Approval|Blocking)\s+)?Conditions\b/i;
-// A line says there are no conditions only when the whole line says so
-// ("None identified.", "No blocking conditions.", "N/A - no blocking issues"),
-// so "None of the services may store PII outside the UK" is still a condition.
-const NO_PHRASE = String.raw`(?:there\s+(?:are|were)\s+)?no\s+(?:(?:blocking|outstanding|open)\s+)?(?:conditions?|issues?)(?:\s+(?:were|are|have\s+been))?(?:\s+(?:set|recorded|identified|raised|required|attached))?`;
-const NO_CONDITIONS = new RegExp(String.raw`^(?:(?:none|nil|n\/?a|not applicable)(?:\s+(?:identified|set|recorded|required|raised))?(?:\s*[\u2013\u2014:(-]+\s*${NO_PHRASE}\)?)?|${NO_PHRASE})$`, 'i');
-// A group label is bold text ending in a colon, with no condition ID in it:
-// "**MUST Address Before Detailed Design**:", or, as a bullet, only when it
-// starts with a group word ("- **Blocking**:"). "- **BLOCKING-01: Define DR**"
-// and "- **Define the DR strategy**" are conditions.
-const LABEL = /^\*\*[^*]+(?::\*\*|\*\*\s*:)\s*$/;
-const BULLET_LABEL = /^[-*+]\s+\*\*([^*]+)(?::\*\*|\*\*\s*:)\s*$/;
-const GROUP_WORD = /^\s*(?:(?:must|should)(?:[\s-]+(?:address|be|have|haves|consider)\b|\s*$)|(?:blocking|advisory|advisories|optional|mandatory|required|recommendations?|non-blocking|conditions?|nice[\s-]to[\s-]have|informational)\b)/i;
-const HAS_ID = /\b[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+\b/i;
-const isLabel = t => !HAS_ID.test(t) && (LABEL.test(t) || GROUP_WORD.test(t.match(BULLET_LABEL)?.[1] || '!'));
-// A group of advice, as the older reader had it: a label or sub-heading that
-// starts "SHOULD Address", Advisory, Optional, Nice to have, Recommendation or
-// Informational, or says non-blocking. "Should be resolved before detailed
-// design" isn't one. Its items, and ADVISORY-nn items anywhere, aren't conditions.
-const ADVICE_GROUP = /^(?:#+\s*)?(?:[\d.]+\s+)?(?:[-*+]\s+)?(?:\*\*)?\s*(?:should(?:\s+(?:address|consider|have)\b|-have\b|\s*[:(*]|\s*$)|advisor(?:y|ies)\b|optional\b|nice[\s-]to[\s-]have\b|recommendations?\b|informational\b)|non-blocking/i;
-const ADVICE_ID = /^\[?ADV(?:ISORY)?-\d+\b/i;
-export function legacyConditionsListed(content) {
-  const lines = reviewLines(content);
-  const separator = l => /^\|?[\s:|-]+\|?$/.test((l || '').trim()) && (l || '').includes('-');
-  for (let i = 0; i < lines.length; i++) {
-    const h = lines[i].trim().match(HEADING);
-    if (!h || !LEGACY_CONDITIONS.test(h[2].trim())) continue;
-    let advice = false;
-    for (let k = i + 1; k < lines.length; k++) {
-      const t = lines[k].trim(), g = t.match(HEADING);
-      if ((g && g[1].length <= h[1].length) || BREAK.test(t)) break;
-      // A table's header row and separator list nothing; their rows do. A
-      // sub-heading or a bold label ("**MUST Address Before Detailed Design**:")
-      // lists nothing either, and starts a new group, which may be advice.
-      if (!t || separator(t) || (t.startsWith('|') && separator(lines[k + 1]))) continue;
-      if (g || isLabel(t)) { advice = ADVICE_GROUP.test(t); continue; }
-      if (advice) continue;
-      const item = t.startsWith('|') ? text(cells(t)[0] || '')
-        : t.replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/[*_`]/g, '').replace(/[\s.!;]+$/, '').trim().replace(/^\((.*)\)$/, '$1');
-      if (ADVICE_ID.test(item)) continue;
-      if (t.startsWith('|') || !NO_CONDITIONS.test(item)) return true;
-    }
-  }
-  return false;
-}
-
 export function readReviewRecord(content, type) {
   const lines = reviewLines(content);
   const format = field(lines, 'Review Record'), verdicts = field(lines, 'Review Verdict');
   const errors = [];
   // A review with no Review Record line was written before this format; the
   // health check reads its verdict with the older reader (#1222).
-  const record = { format: format[0] || null, verdict: verdicts[0] || null, legacy: format.length === 0, conditions: [], checked: null, checks: [], errors };
+  // A DLD review's problems with its HLD verification (section 2.4) are kept
+  // apart from its own, so they neither hide its own conditions nor send a
+  // rejected DLD review for a manual check (#1222).
+  const verificationErrors = [];
+  const record = { format: format[0] || null, verdict: verdicts[0] || null, legacy: format.length === 0, conditions: [], checked: null, checks: [], errors, verificationErrors, verdictOk: false };
   if (format.length !== 1 || format[0] !== '1') errors.push('Missing, duplicate or unsupported Review Record version (expected 1); legacy reviews need a manual check');
   if (verdicts.length !== 1 || !REVIEW_VERDICTS.includes(verdicts[0])) errors.push('Missing, duplicate or unfilled Review Verdict');
   if (!format.length && !verdicts.length) return record;
-  repeatedVerdicts(lines, record.verdict, errors);
+  const conflicts = [];
+  repeatedVerdicts(lines, record.verdict, conflicts);
+  errors.push(...conflicts);
+  record.verdictOk = format.length === 1 && format[0] === '1' && verdicts.length === 1 && REVIEW_VERDICTS.includes(verdicts[0]) && !conflicts.length;
 
   const own = section(lines, 'Conditions for Approval', errors);
   const disposition = field(own, 'Conditions Recorded');
@@ -272,17 +236,18 @@ export function readReviewRecord(content, type) {
   }
 
   if (type === 'DLDR') {
-    const verification = section(lines, 'HLD Condition Verification', errors);
+    const verification = section(lines, 'HLD Condition Verification', verificationErrors);
     const checked = field(verification, 'HLD review checked');
     const data = verification.filter(l => !/^\*\*HLD review checked(?::\*\*|\*\*\s*:)/i.test(l));
-    if (field(lines, 'HLD review checked').length !== 1 || checked.length !== 1 || (checked[0] !== 'NONE' && !HLD_ID.test(checked[0]))) errors.push('HLD review checked must name one exact HLD review ID or NONE');
+    if (field(lines, 'HLD review checked').length !== 1 || checked.length !== 1 || (checked[0] !== 'NONE' && !HLD_ID.test(checked[0]))) verificationErrors.push('HLD review checked must name one exact HLD review ID or NONE');
     record.checked = checked.length === 1 && HLD_ID.test(checked[0]) ? checked[0].toUpperCase() : null;
     if (checked[0] === 'NONE') {
-      if (data.length) errors.push('HLD review checked is NONE but verification rows are present');
+      if (data.length) verificationErrors.push('HLD review checked is NONE but verification rows are present');
     } else if (record.checked) {
-      record.checks = data.length ? rowsOf(table(data, ['ID', 'Condition', 'Result', 'Evidence'], errors, 'HLD verification'), errors, 'HLD verification', true) : [];
+      record.checks = data.length ? rowsOf(table(data, ['ID', 'Condition', 'Result', 'Evidence'], verificationErrors, 'HLD verification'), verificationErrors, 'HLD verification', true) : [];
     }
   }
   record.errors = [...new Set(errors)];
+  record.verificationErrors = [...new Set(verificationErrors)];
   return record;
 }

@@ -41,7 +41,8 @@ import {
   extractRequirementIds, REQUIREMENT_PRIORITIES,
 } from './hook-utils.mjs';
 import { scanAllArtifacts, extractReviewVerdict } from './graph-utils.mjs';
-import { readReviewRecord, normaliseConditionId, legacyConditionsListed } from './review-record.mjs';
+import { readReviewRecord, normaliseConditionId } from './review-record.mjs';
+import { legacyBlockingConditions } from './legacy-review.mjs';
 import {
   DOC_TYPES,
   HIGH_SEVERITY_TYPES,
@@ -1234,42 +1235,71 @@ function formatHealth(graph, prompt, repoRoot) {
     // A DLD review's verification is checked against the HLD review it names.
     // This runs on the newest versions here, and on any earlier version a
     // PENDING re-review falls back to below, so starting one can't clear it.
+    // Its problems go in verificationErrors, apart from the review's own.
     const checkDld = r => {
-      if (r.n.type !== 'DLDR' || !r.record.checked || r.record.errors.length) return r;
+      if (r.n.type !== 'DLDR' || !r.record.checked) return r;
       const target = reviewNodes.find(n => n.type === 'HLDR'
         && n.path.replace(/^.*[\\/]/, '').replace(/\.md$/, '').toUpperCase() === r.record.checked
         && n.path.replace(/[\\/][^\\/]*$/, '').replace(/[\\/]reviews$/i, '') === r.folder);
       const hld = target && readReviewRecord(target.content, 'HLDR');
+      const problems = r.record.verificationErrors;
       if (hld && hld.legacy) {
-        r.record.errors.push(`The named HLD review ${rel(target)} was written before Review Record 1, so this verification can't be checked against it: record that review's conditions in the current template, or check them by hand`);
-      } else if (!hld || hld.errors.length) r.record.errors.push('The named HLD review cannot be verified from a valid record in this folder');
+        problems.push(`The named HLD review ${rel(target)} was written before Review Record 1, so this verification can't be checked against it: record that review's conditions in the current template, or check them by hand`);
+      } else if (!hld || hld.errors.length) problems.push('The named HLD review cannot be verified from a valid record in this folder');
       else {
         const checked = new Set(r.record.checks.map(c => normaliseConditionId(c.id)));
         const ids = new Set(hld.conditions.map(c => normaliseConditionId(c.id)));
         if (hld.conditions.some(c => c.kind === 'BLOCKING' && !checked.has(normaliseConditionId(c.id)))) {
-          r.record.errors.push('HLD verification omits a blocking condition from the named review');
+          problems.push('HLD verification omits a blocking condition from the named review');
         }
         if (r.record.checks.some(c => !ids.has(normaliseConditionId(c.id)))) {
-          r.record.errors.push('HLD verification names a condition absent from the named review');
+          problems.push('HLD verification names a condition absent from the named review');
         }
       }
       return r;
     };
     reviews.forEach(checkDld);
-    const manualCheck = (r, reasons) => {
+    const before = n => reviewNodes
+      .filter(m => documentKey(m) === documentKey(n) && compareVersions(m.version || '0', n.version || '0') < 0)
+      .sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
+    const isPending = r => !r.duplicate && r.record.verdictOk && r.record.verdict === 'PENDING';
+    // The DLD review version whose verification applies: the newest, or, while
+    // that is a PENDING re-review, the last version before it that isn't, as
+    // for its own conditions. A draft with nothing before it applies nothing.
+    const settledOf = r => {
+      if (!isPending(r)) return r;
+      for (const n of before(r.n)) {
+        const earlier = checkDld(toReview(n));
+        if (copiesOf(n).length > 1) earlier.duplicate = true;
+        if (!isPending(earlier)) return earlier;
+      }
+      return null;
+    };
+    const dldReviews = reviews.filter(r => r.n.type === 'DLDR').map(settledOf).filter(Boolean);
+    // A verification can be read when its review has one readable verdict, is
+    // the only file holding its version, and its check of the HLD review is
+    // valid. Only an APPROVED or APPROVED WITH CONDITIONS review's MET closes
+    // an HLD condition; any review's OPEN, NOT MET or CONTRADICTED keeps one
+    // open, so a rejected DLD review can't clear a condition but can reopen it.
+    const VERIFYING = new Set(['APPROVED', 'APPROVED WITH CONDITIONS']);
+    const readable = o => !o.duplicate && o.record.verdictOk && !o.record.verificationErrors.length;
+    const conditionList = list => list.map(c => `    - ${c.id}: ${c.text}`).join('\n');
+    const manualCheck = (r, reasons, open) => {
       const previous = reviewNodes.filter(n => documentKey(n) === documentKey(r.n) && n !== r.n);
       findings.push({
         severity: 'HIGH', rule: 'UNRESOLVED-COND', file: rel(r.n),
         message: `Review needs a manual check: ${reasons.join('; ')}${previous.length
-          ? `\n  Earlier review versions whose obligations must be checked: ${previous.map(rel).join(', ')}` : ''}`,
+          ? `\n  Earlier review versions whose obligations must be checked: ${previous.map(rel).join(', ')}` : ''}${open?.length
+          ? `\n  Unresolved conditions: ${open.length}\n  Conditions:\n${conditionList(open)}` : ''}`,
         action: 'Check the verdict and every outstanding obligation by hand, or record them using Review Record 1 in the review template',
       });
     };
-    // What a review leaves open: { manual } reasons for a check by hand, or its
-    // verdict and the blocking conditions not yet met. A review with no Review
-    // Record line was written before this format: its verdict comes from the
-    // older reader, and only a conditional or unreadable one needs a manual
-    // check, because its conditions can't be read safely (#1222).
+    // What a review leaves open: its verdict, the blocking conditions not yet
+    // met, and any reasons for a check by hand. A review with no Review Record
+    // line was written before this format: its verdict comes from the older
+    // reader, and a conditional or unreadable verdict, or an APPROVED one whose
+    // conditions section the older condition reader (legacy-review.mjs) finds
+    // blocking conditions in, needs a manual check (#1222).
     const LEGACY_SETTLED = new Set(['APPROVED', 'REJECTED', 'PENDING', 'NEEDS RE-REVIEW']);
     const assess = r => {
       const { record } = r;
@@ -1277,7 +1307,7 @@ function formatHealth(graph, prompt, repoRoot) {
         const verdict = extractReviewVerdict(r.n.content, r.n.type);
         // An APPROVED that still lists conditions ("APPROVED provided the
         // conditions in 1.4 are met") isn't a plain approval.
-        if (verdict === 'APPROVED' && legacyConditionsListed(r.n.content)) {
+        if (verdict === 'APPROVED' && legacyBlockingConditions(r.n.content).length) {
           return { manual: ['APPROVED in a review written before Review Record 1 whose conditions section still lists conditions, which can\'t be read safely'] };
         }
         if (LEGACY_SETTLED.has(verdict)) return { verdict, unresolved: [] };
@@ -1285,23 +1315,29 @@ function formatHealth(graph, prompt, repoRoot) {
           ? `${verdict} in a review written before Review Record 1, whose conditions can't be read safely`
           : 'No readable verdict in a review written before Review Record 1'] };
       }
-      if (record.errors.length) return { manual: record.errors };
+      if (record.errors.length) return { manual: [...record.errors, ...record.verificationErrors] };
       if (['REJECTED', 'PENDING', 'NEEDS HLD RE-REVIEW'].includes(record.verdict)) return { verdict: record.verdict, unresolved: [] };
+      // A DLD review's own conditions are listed even when its check of the
+      // HLD review needs a manual check, and an HLD review's own open
+      // conditions are listed even when a DLD review's check of them does.
+      const manual = [...record.verificationErrors];
       const blocking = record.conditions.filter(c => c.kind === 'BLOCKING');
-      const checks = r.n.type !== 'HLDR' ? [] : reviews.filter(o =>
-        o.n.type === 'DLDR' && o.folder === r.folder && o.record.checked === r.docId);
-      if (checks.some(o => o.record.errors.length)) return { manual: ['The DLD verification of this review is incomplete or invalid'] };
-      const unknown = checks.flatMap(o => o.record.checks).filter(row =>
+      const naming = r.n.type !== 'HLDR' ? [] : dldReviews.filter(o =>
+        o.folder === r.folder && o.record.checked === r.docId);
+      if (naming.some(o => !readable(o))) manual.push('The DLD verification of this review is incomplete or invalid');
+      const rows = naming.filter(readable).flatMap(o =>
+        o.record.checks.filter(row => row.state !== 'met' || VERIFYING.has(o.record.verdict)));
+      const unknown = rows.filter(row =>
         !record.conditions.some(c => normaliseConditionId(c.id) === normaliseConditionId(row.id)));
-      if (unknown.length) return { manual: ['The DLD verification names conditions absent from this HLD review'] };
+      if (unknown.length) manual.push('The DLD verification names conditions absent from this HLD review');
       const unresolved = blocking.filter(c => {
-        const verified = checks.flatMap(o => o.record.checks).filter(row =>
+        const verified = rows.filter(row =>
           normaliseConditionId(row.id) === normaliseConditionId(c.id));
         // A DLD verification decides for the exact review/version it names.
         // Disagreeing checks leave the condition open.
         return verified.length ? verified.some(row => row.state !== 'met') : c.state !== 'met';
       });
-      return { verdict: record.verdict, unresolved };
+      return { verdict: record.verdict, unresolved, ...(manual.length ? { manual } : {}) };
     };
     for (const r of reviews) {
       let result = assess(r);
@@ -1311,10 +1347,7 @@ function formatHealth(graph, prompt, repoRoot) {
       // that version need a manual check, as for the newest.
       let earlier = null;
       if (result.verdict === 'PENDING') {
-        const before = reviewNodes
-          .filter(n => documentKey(n) === documentKey(r.n) && compareVersions(n.version || '0', r.n.version || '0') < 0)
-          .sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
-        for (const n of before) {
+        for (const n of before(r.n)) {
           if (earlier && compareVersions(n.version || '0', earlier.version || '0') === 0) continue;
           earlier = n;
           const copies = copiesOf(n);
@@ -1329,13 +1362,13 @@ function formatHealth(graph, prompt, repoRoot) {
       if (result.manual) {
         manualCheck(r, earlier
           ? [`This version is PENDING, so ${rel(earlier)} still applies, and it needs a manual check: ${result.manual.join('; ')}`]
-          : result.manual);
+          : result.manual, result.unresolved);
         continue;
       }
       if (!result.unresolved.length) continue;
       findings.push({
         severity: 'HIGH', rule: 'UNRESOLVED-COND', file: rel(r.n),
-        message: `Verdict: ${earlier ? `PENDING, so ${rel(earlier)} (${result.verdict}) still applies` : result.verdict}\n  Unresolved conditions: ${result.unresolved.length}\n  Conditions:\n${result.unresolved.map(c => `    - ${c.id}: ${c.text}`).join('\n')}`,
+        message: `Verdict: ${earlier ? `PENDING, so ${rel(earlier)} (${result.verdict}) still applies` : result.verdict}\n  Unresolved conditions: ${result.unresolved.length}\n  Conditions:\n${conditionList(result.unresolved)}`,
         action: 'Address the blocking conditions and record their exact statuses and evidence in the review',
       });
     }
