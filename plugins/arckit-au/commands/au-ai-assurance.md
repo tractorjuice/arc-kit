@@ -66,7 +66,7 @@ Australia's AI assurance landscape combines several frameworks that together gov
 1. Read prerequisites:
    - Project's PIA artefact (`ARC-{P}-AUPIA-v*`) — APP 6 + APP 11 cross-reference
    - Project's DATA artefact — for training/inference data classification
-   - Project's DFD artefacts (`ARC-{P}-DFD-*`) — for AI data, prompt, inference, output, and feedback flows
+   - Project's DFD artefacts (`diagrams/ARC-{P}-DFD-*`) — for AI data, prompt, inference, output, and feedback flows
    - Project's REQ artefact — extract AI-specific requirements
    - Project's RISK artefact — existing AI risks
    - Project's TRAC artefact — existing requirement-to-control-to-risk mappings
