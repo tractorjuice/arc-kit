@@ -287,6 +287,31 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
       assert.match(manual(found,'ARC-001-HLDR-v1.0.md',openDr).message,/The DLD verification of this review is incomplete or invalid/);
     });
   });
+  test(`${runtime}: a finished DLD review, or a version in two files, ends the step back`, () => {
+    const hldOpen = review(), hldMet = review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','HLD v1.0 section 4'))});
+    const dld = (version, verdict, result) => review({type:'DLDR',verdict,version,body:'**Conditions Recorded**: NONE',
+      check:verification('ARC-001-HLDR-v1.0',`| BLOCKING-01 | Define DR | ${result} | DLD section 7 |`)});
+    const pending = version => review({type:'DLDR',verdict:'PENDING',version,body:'**Conditions Recorded**: NONE',check:verification('NONE')});
+    // A review written before Review Record 1 is finished: its verification can't be read, and an earlier version's doesn't apply.
+    const older = (version, status, result) => `# DLD review\n\n## Document Control\n\n| Field | Value |\n|---|---|\n| **Document ID** | ARC-001-DLDR-v${version} |\n| **Status** | DRAFT |\n\n## 1. Executive Summary\n\n### 1.1 Overall Assessment\n\n**Status**: ${status}\n\n### 2.4 HLD Condition Verification\n\n**HLD review checked**: ARC-001-HLDR-v1.0\n\n| ID | Condition | Result | Evidence |\n|---|---|---|---|\n| BLOCKING-01 | Define DR | ${result} | DR runbook |\n`;
+    for (const extra of [{}, {'ARC-001-DLDR-v1.2.md':pending('1.2')}]) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldOpen,'ARC-001-DLDR-v1.0.md':dld('1.0','APPROVED','MET'),'ARC-001-DLDR-v1.1.md':older('1.1','REJECTED','\u274c NOT MET'),...extra},found=>{
+        assert.match(found.find(f=>f.file==='ARC-001-HLDR-v1.0.md')?.message || '',/^Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: 1/);
+      });
+    }
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldMet,'ARC-001-DLDR-v1.0.md':dld('1.0','APPROVED','NOT MET'),'ARC-001-DLDR-v1.1.md':older('1.1','APPROVED','\u2705 MET'),
+      'ARC-001-DLDR-v1.2.md':pending('1.2')},found=>assert.deepEqual(found.filter(f=>f.file==='ARC-001-HLDR-v1.0.md'),[]));
+    // Two files holding a version: the HLD review gets a manual check that lists its own open condition.
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldOpen,'ARC-001-DLDR-v1.0.md':dld('1.0','APPROVED','MET'),
+      'ARC-001-DLDR-v1.1.md':dld('1.1','APPROVED','NOT MET'),'reviews/ARC-001-DLDR-v1.1.md':dld('1.1','APPROVED','NOT MET'),'ARC-001-DLDR-v1.2.md':pending('1.2')},
+    found=>manual(found,'ARC-001-HLDR-v1.0.md',openDr));
+    // While a check of the HLD review can't be read, no DLD review's MET closes its conditions.
+    const draft = review({type:'DLDR',verdict:'PENDING',version:'1.1',body:'**Conditions Recorded**: NONE',
+      check:verification('ARC-001-HLDR-v1.0','| BLOCKING-01 | Define DR | NOT MET | DLD section 7 |')})
+      .replace('**Decision**: PENDING','**Decision**: [Copy the exact Review Verdict from section 1.1]');
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldOpen,'ARC-001-DLDR-v1.0.md':dld('1.0','APPROVED','MET'),'ARC-001-DLDR-v1.1.md':draft},
+      found=>manual(found,'ARC-001-HLDR-v1.0.md',openDr));
+  });
   test(`${runtime}: a DLD review's check of the HLD review is kept apart from its own record`, () => {
     // A rejected DLD review needs no check of its verification.
     withHealth(hook,{'ARC-001-HLDR-v1.0.md':'# Review\n\n**Status**: APPROVED\n',
