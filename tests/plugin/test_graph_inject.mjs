@@ -1309,6 +1309,10 @@ ${check('[Document ID of the HLD review, e.g. ARC-001-HLDR-v1.0]', '| COND-1 | D
   try {
     runHook('/arckit:health', root);
     assertLegacyChecks(root);
+    // An older review approved with advisories lists advice, not conditions.
+    const flagged = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8')).projects
+      .flatMap(p => p.findings).filter(f => f.rule === 'UNRESOLVED-COND').map(f => f.file);
+    assert.ok(!flagged.some(f => f.endsWith('vendors/advisories/ARC-001-HLDR-v39.0.md')), 'advisories are not conditions');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -164,10 +164,13 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
     // A line counts as "no conditions" only when the whole line says so; a
     // label or a sub-heading above such lines lists nothing either.
     for(const conditions of ['None.','No blocking conditions.','| ID | Condition |\n|---|---|','- *None identified*','N/A \u2014 no blocking issues',
-      'There are no conditions.','(None)','**MUST Address Before Detailed Design**:\n\n- None identified.\n- No blocking conditions.\n- Nil','#### Blocking\n\nNone']) {
+      'There are no conditions.','(None)',
+      '**MUST Address Before Detailed Design**:\n\nNone\n\n**SHOULD Address During Detailed Design**:\n\n1. [ADVISORY-01]: Consider caching',
+      '1. [ADVISORY-01]: Name a runbook owner\n2. ADV-02: Add a dashboard','| ID | Condition |\n|---|---|\n| ADVISORY-01 | Consider caching |',
+      '#### Advisory\n\n- Consider caching\n\n#### Optional\n\n- Add a dashboard','**MUST Address Before Detailed Design**:\n\n- None identified.\n- No blocking conditions.\n- Nil','#### Blocking\n\nNone']) {
       withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED',conditions)},found=>assert.deepEqual(found,[],conditions));
     }
-    for(const conditions of ['- None of the services may store PII outside the UK','No conditions may be waived without the board','N/A for now: define DR before go-live']) {
+    for(const conditions of ['**Should be resolved before detailed design starts**:\n\n1. Define DR','**SHOULD Address During Detailed Design**:\n\n1. [ADVISORY-01]: Consider caching\n\n**Blocking**:\n\n2. Define DR','- None of the services may store PII outside the UK','No conditions may be waived without the board','N/A for now: define DR before go-live']) {
       withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED',conditions)},found=>
         assert.match(manual(found).message,/whose conditions section still lists conditions/,conditions));
     }
@@ -366,11 +369,13 @@ test('a thematic break between condition rows needs a manual check',()=>{
   }
 });
 test('MET with no real evidence needs a manual check',()=>{
-  for(const evidence of ['TBD','TBC','N/A','None','pending','To be confirmed','?','**TBD**','\u2013','\u2212','*TBD*','_TBD_','Not applicable','n.a.','(none)','...','\u2026','Awaiting sign-off']) {
+  for(const evidence of ['TBD','TBC','N/A','None','pending','To be confirmed','?','**TBD**','No','No evidence','Not yet','None yet','Not provided','In progress','Outstanding','Pending sign-off','Not yet \u2013 due Q1','\u2013','\u2212','*TBD*','_TBD_','Not applicable','n.a.','(none)','...','\u2026','Awaiting sign-off']) {
     const content=review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR',evidence))});
     assert.match(readReviewRecord(content,'HLDR').errors.join(),/MET needs recorded evidence/,evidence);
   }
-  assert.deepEqual(readReviewRecord(review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','DR plan v2, section 4'))}),'HLDR').errors,[]);
+  for(const evidence of ['DR plan v2, section 4','No critical findings in pen test report v2, section 4','Nothing stored outside the UK: data map v3','Pen test closed 3 Dec']) {
+    assert.deepEqual(readReviewRecord(review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR',evidence))}),'HLDR').errors,[],evidence);
+  }
 });
 test('/arckit:analyze reads an older review that has a Review Verdict line, and falls back when a record is invalid',()=>{
   assert.equal(extractReviewVerdict('# Review\n\n**Review Verdict**: APPROVED WITH CONDITIONS\n'),'APPROVED WITH CONDITIONS');

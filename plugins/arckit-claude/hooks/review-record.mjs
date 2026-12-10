@@ -16,12 +16,16 @@ const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+$/i;
 const HLD_ID = /^ARC-\d+-HLDR(?:-\d+)?-v\d+(?:\.\d+)*$/i;
 const text = s => s.replace(/\*\*/g, '').replace(/`/g, '').trim();
 const placeholder = s => !s || /^\[[^\]]*\]$/.test(s) || /^[-\u2013\u2014\u2212]+$/.test(s);
-// MET needs evidence someone could check; these say there is none yet, once
-// emphasis, brackets and trailing dots are set aside ("*TBD*", "(none)", "n.a.").
+// MET needs evidence someone could check. Once emphasis, brackets and trailing
+// dots are set aside ("*TBD*", "(none)", "n.a."), these say there is none: a
+// whole value such as "None" or "No", or one that starts by saying the work is
+// unfinished ("Not yet", "In progress", "Pending sign-off"). Evidence that only
+// starts with a negative ("No critical findings in pen test v2") is evidence.
+const NO_EVIDENCE = /^(?:no|nil|none|nothing|unknown|n\/?a|n\.a|not applicable)$/i;
+const UNFINISHED = /^(?:no evidence|no proof|none yet|nothing yet|not yet|not provided|not available|not started|not done|not complete(?:d)?|not met|not verified|not confirmed|in progress|work in progress|wip|outstanding|ongoing|awaiting|pending|to follow|to be|tbd|tbc|tba)\b/i;
 const noEvidence = s => {
   const v = text(s).replace(/^[\s*_(]+|[\s*_).]+$/g, '');
-  return placeholder(v) || /^[.\u2026]+$/.test(v) || /^\?+$/.test(v)
-    || /^(?:tbd|tbc|tba|n\/?a|n\.a|not applicable|none|nil|pending|unknown|awaiting\b.*|to be (?:confirmed|determined|provided|added|agreed))$/i.test(v);
+  return placeholder(v) || /^[.\u2026]+$/.test(v) || /^\?+$/.test(v) || NO_EVIDENCE.test(v) || UNFINISHED.test(v);
 };
 export const normaliseConditionId = id => id.toUpperCase().replace(/-0*(\d+)$/, '-$1');
 
@@ -201,21 +205,33 @@ const LEGACY_CONDITIONS = /^(?:[\d.]+\s+)?(?:(?:Approval|Blocking)\s+)?Condition
 // so "None of the services may store PII outside the UK" is still a condition.
 const NO_PHRASE = String.raw`(?:there\s+(?:are|were)\s+)?no\s+(?:(?:blocking|outstanding|open)\s+)?(?:conditions?|issues?)(?:\s+(?:were|are|have\s+been))?(?:\s+(?:set|recorded|identified|raised|required|attached))?`;
 const NO_CONDITIONS = new RegExp(String.raw`^(?:(?:none|nil|n\/?a|not applicable)(?:\s+(?:identified|set|recorded|required|raised))?(?:\s*[\u2013\u2014:(-]+\s*${NO_PHRASE}\)?)?|${NO_PHRASE})$`, 'i');
-const LABEL = /^\*\*[^*]+(?::\*\*|\*\*\s*:)\s*$/;
+const LABEL = /^(?:[-*+]\s+)?\*\*[^*]+(?::\*\*|\*\*\s*:?)\s*$/;
+// A group of advice, as the older reader had it: a label or sub-heading that
+// starts "SHOULD Address", Advisory, Optional, Nice to have, Recommendation or
+// Informational, or says non-blocking. "Should be resolved before detailed
+// design" isn't one. Its items, and ADVISORY-nn items anywhere, aren't conditions.
+const ADVICE_GROUP = /^(?:#+\s*)?(?:[\d.]+\s+)?(?:[-*+]\s+)?(?:\*\*)?\s*(?:should(?:\s+(?:address|consider|have)\b|-have\b|\s*[:(*]|\s*$)|advisor(?:y|ies)\b|optional\b|nice[\s-]to[\s-]have\b|recommendations?\b|informational\b)|non-blocking/i;
+const ADVICE_ID = /^\[?ADV(?:ISORY)?-\d+\b/i;
 export function legacyConditionsListed(content) {
   const lines = reviewLines(content);
   const separator = l => /^\|?[\s:|-]+\|?$/.test((l || '').trim()) && (l || '').includes('-');
   for (let i = 0; i < lines.length; i++) {
     const h = lines[i].trim().match(HEADING);
     if (!h || !LEGACY_CONDITIONS.test(h[2].trim())) continue;
+    let advice = false;
     for (let k = i + 1; k < lines.length; k++) {
       const t = lines[k].trim(), g = t.match(HEADING);
       if ((g && g[1].length <= h[1].length) || BREAK.test(t)) break;
-      // A table's header row and separator, a sub-heading and a bold label
-      // ("**MUST Address Before Detailed Design**:") list nothing; their items do.
-      if (!t || g || LABEL.test(t) || separator(t) || (t.startsWith('|') && separator(lines[k + 1]))) continue;
-      const item = t.replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/[*_`]/g, '').replace(/[\s.!;]+$/, '').trim().replace(/^\((.*)\)$/, '$1');
-      if (!NO_CONDITIONS.test(item)) return true;
+      // A table's header row and separator list nothing; their rows do. A
+      // sub-heading or a bold label ("**MUST Address Before Detailed Design**:")
+      // lists nothing either, and starts a new group, which may be advice.
+      if (!t || separator(t) || (t.startsWith('|') && separator(lines[k + 1]))) continue;
+      if (g || LABEL.test(t)) { advice = ADVICE_GROUP.test(t); continue; }
+      if (advice) continue;
+      const item = t.startsWith('|') ? text(cells(t)[0] || '')
+        : t.replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/[*_`]/g, '').replace(/[\s.!;]+$/, '').trim().replace(/^\((.*)\)$/, '$1');
+      if (ADVICE_ID.test(item)) continue;
+      if (t.startsWith('|') || !NO_CONDITIONS.test(item)) return true;
     }
   }
   return false;
