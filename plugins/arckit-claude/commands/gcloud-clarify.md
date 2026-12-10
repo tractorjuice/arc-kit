@@ -244,7 +244,7 @@ Populate the template read in Step 3b:
 
 **CRITICAL**: Use the **Write tool** to save the completed document to
 `projects/[project]/procurement/ARC-{PROJECT_ID}-GCLC-v{VERSION}.md`. Don't print it in
-the reply as well; the Write tool also creates parent directories.
+the reply as well. The Write tool creates parent directories.
 
 Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **GCLC** per-type checks pass. Fix any failures before proceeding.
 

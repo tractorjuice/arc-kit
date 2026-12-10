@@ -1503,11 +1503,7 @@ If you see `API Error: Claude's response exceeded the … output token maximum`,
    User: /arckit:requirements, but write the document in parts, a few sections per Write or Edit call, and show me only a summary
    ```
 
-3. Raise the limit with the `CLAUDE_CODE_MAX_OUTPUT_TOKENS` environment variable. Its default and its highest value depend on the model, and Claude Code lowers any value above the model's maximum to that maximum. See [Claude Code's environment variables](https://code.claude.com/docs/en/env-vars) and [its error reference](https://code.claude.com/docs/en/errors).
-
-   ```bash
-   export CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000
-   ```
+3. If the message tells you to set `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, set it above the number in the message. Its default and its highest value depend on the model, and Claude Code lowers any value above the model's maximum to that maximum. If the message says the request was sent without streaming, the variable can't raise that limit: use step 2 instead. See [Claude Code's environment variables](https://code.claude.com/docs/en/env-vars) and [its error reference](https://code.claude.com/docs/en/errors).
 
 **Which commands are affected?** The ones that write the longest documents, such as `/arckit:sobc`, `/arckit:requirements`, `/arckit:data-model`, `/arckit:sow`, `/arckit:backlog`, `/arckit:story`, `/arckit:platform-design` and `/arckit:data-mesh-contract`.
 
