@@ -71,7 +71,7 @@ function assertLegacyChecks(root) {
   assert.ok(found.length > 0, 'legacy review fixtures must not produce a clean report');
   for (const finding of found) {
     assert.match(finding.message, /^Review needs a manual check:/);
-    assert.match(finding.message, /legacy reviews need a manual check/);
+    assert.match(finding.message, /written before Review Record 1/);
     assert.doesNotMatch(finding.message, /Unresolved conditions:|^ {4}- /m, 'do not invent legacy condition wording or completion');
   }
 }

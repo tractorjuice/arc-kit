@@ -186,7 +186,7 @@ $ARGUMENTS
 9. **Generate Review Report**:
 
    **Executive Summary** (section 1, verdict first, as `${CLAUDE_PLUGIN_ROOT}/references/executive-summary-pattern.md` sets out):
-   - Status: APPROVED / APPROVED WITH CONDITIONS / REJECTED / NEEDS HLD RE-REVIEW, stated in the summary's first sentence
+   - The verdict, on the **Review Verdict** line in section 1.1, exactly one of APPROVED, APPROVED WITH CONDITIONS, REJECTED, PENDING or NEEDS HLD RE-REVIEW, and stated in the summary's first sentence. Section 1.2 (Conditions for Approval) holds only the **Conditions Recorded** line and its table, as recorded below
    - Implementation readiness score (0-100)
    - Top risks or gaps
 
@@ -226,7 +226,7 @@ $ARGUMENTS
 - Only MET records completion; provide its evidence. Keep qualifications in Evidence, and use an unresolved status whenever work remains. Do not infer completion from a tick, strike, deadline, obligation wording or an old tracking table. IDs must be unique within this review; do not renumber a condition while verifying it.
 - If no conditions were set, use **Conditions Recorded**: NONE and remove the entire table. Delete unused example rows and replace every placeholder. APPROVED WITH CONDITIONS must record at least one BLOCKING condition.
 - When starting a re-review, do not mark the previous review SUPERSEDED until the replacement's verdict and conditions record are complete. Health reports an incomplete replacement for a manual check and names the earlier versions whose obligations still need checking, even if they were already marked SUPERSEDED. ARCHIVED or SUPERSEDED on the newest version explicitly retires that review series.
-- If a custom template retains the legacy layout, preserve the user's template and explain that health will request a manual check until its outcome and conditions are recorded in the supported format. Never mark legacy obligations met just to remove that finding.
+- If a custom template retains the legacy layout, preserve the user's template and explain that health will request a manual check for a conditional or unreadable verdict until its outcome and conditions are recorded in the supported format. Never mark legacy obligations met just to remove that finding.
 
 **CRITICAL - Auto-Populate Document Control Fields**:
 

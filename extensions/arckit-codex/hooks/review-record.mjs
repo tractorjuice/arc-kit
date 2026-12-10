@@ -16,6 +16,10 @@ const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+$/i;
 const HLD_ID = /^ARC-\d+-HLDR(?:-\d+)?-v\d+(?:\.\d+)*$/i;
 const text = s => s.replace(/\*\*/g, '').replace(/`/g, '').trim();
 const placeholder = s => !s || /^\[[^\]]*\]$/.test(s) || /^[-—]+$/.test(s);
+// MET needs evidence someone could check; these say there is none yet.
+const noEvidence = s => placeholder(s)
+  || /^(?:tbd|tbc|tba|n\/?a|none|nil|pending|unknown|to be (?:confirmed|determined|provided|added|agreed))\.?$/i.test(s)
+  || /^\?+$/.test(s);
 export const normaliseConditionId = id => id.toUpperCase().replace(/-0*(\d+)$/, '-$1');
 
 // Keep positions, but remove examples in fences and HTML comments. In a
@@ -69,6 +73,16 @@ function section(lines, title, errors, required = true) {
     const t = lines[end].trim(), h = t.match(HEADING);
     if ((h && h[1].length <= level) || BREAK.test(t)) break;
   }
+  // A thematic break ends the section, but anything after it before the next
+  // heading at this level or higher would be dropped unseen ("---" between two
+  // table rows), so that is an error rather than the end of the record.
+  if (end < lines.length && BREAK.test(lines[end].trim())) {
+    for (let k = end + 1; k < lines.length; k++) {
+      const t = lines[k].trim(), h = t.match(HEADING);
+      if (h && h[1].length <= level) break;
+      if (t && !BREAK.test(t)) { errors.push(`${title}: content after a thematic break inside the section`); break; }
+    }
+  }
   return lines.slice(i + 1, end).map(l => l.trim()).filter(Boolean);
 }
 
@@ -116,14 +130,33 @@ function rowsOf(rows, errors, label, verification = false) {
     if (placeholder(wording)) errors.push(`${label}: missing condition wording`);
     if (!STATUSES.has(status)) errors.push(`${label}: unknown or unfilled status for ${id}`);
     if (!['BLOCKING', 'ADVISORY'].includes(kind)) errors.push(`${label}: unknown or unfilled Kind for ${id}`);
-    if (status === 'MET' && placeholder(row.evidence?.trim() || '')) errors.push(`${label}: MET needs recorded evidence for ${id}`);
+    if (status === 'MET' && noEvidence(text(row.evidence || ''))) errors.push(`${label}: MET needs recorded evidence for ${id}`);
     return { id, text: wording, kind, state: status === 'MET' ? 'met' : 'open' };
+  });
+}
+
+// A repeated verdict is read only where the template repeats it: section 1.1
+// (Overall Assessment), the Recommendation and the Final Decision. Elsewhere a
+// principle's "**Status**: Compliant", "Outcome: the vendor agreed" or a
+// ticked "Approved by CAB" is not a verdict.
+const VERDICT_SECTION = /^(?:[\d.]+\s+)?(?:Overall Assessment|Recommendation|Final Decision)\s*#*$/i;
+function verdictScope(lines) {
+  let level = 0;
+  return lines.map(line => {
+    const h = line.trim().match(HEADING);
+    if (h) {
+      if (level && h[1].length <= level) level = 0;
+      if (!level && VERDICT_SECTION.test(h[2].trim())) level = h[1].length;
+    }
+    return level > 0;
   });
 }
 
 function repeatedVerdicts(lines, verdict, errors) {
   const selected = [];
+  const scope = verdictScope(lines);
   for (let i = 0; i < lines.length; i++) {
+    if (!scope[i]) continue;
     const t = lines[i].trim();
     const labelled = t.match(/^(?:>\s*)?(?:[-*+]\s+)?\*\*(?:(?:Overall|Review|Final)\s+)?(?:Status|Verdict|Decision|Outcome)(?::\*\*|\*\*\s*:)\s*(.*)$/i);
     const tableRow = t.match(/^\|\s*\*{0,2}(?:Review\s+(?:Outcome|Verdict|Decision)|Overall\s+(?:Status|Verdict)|Verdict|Decision)\*{0,2}\s*\|\s*([^|]+)\|/i);
@@ -159,7 +192,9 @@ export function readReviewRecord(content, type) {
   const lines = reviewLines(content);
   const format = field(lines, 'Review Record'), verdicts = field(lines, 'Review Verdict');
   const errors = [];
-  const record = { format: format[0] || null, verdict: verdicts[0] || null, conditions: [], checked: null, checks: [], errors };
+  // A review with no Review Record line was written before this format; the
+  // health check reads its verdict with the older reader (#1222).
+  const record = { format: format[0] || null, verdict: verdicts[0] || null, legacy: format.length === 0, conditions: [], checked: null, checks: [], errors };
   if (format.length !== 1 || format[0] !== '1') errors.push('Missing, duplicate or unsupported Review Record version (expected 1); legacy reviews need a manual check');
   if (verdicts.length !== 1 || !REVIEW_VERDICTS.includes(verdicts[0])) errors.push('Missing, duplicate or unfilled Review Verdict');
   if (!format.length && !verdicts.length) return record;

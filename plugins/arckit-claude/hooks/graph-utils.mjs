@@ -437,10 +437,13 @@ function verdictOf(line) {
  */
 export function extractReviewVerdict(content, reviewType) {
   const lines = reviewLines(content);
-  if (lines.some(line => /^\s*\*\*Review (?:Record|Verdict)(?::\*\*|\*\*\s*:)/i.test(line))) {
+  // A valid Review Record gives the verdict. A review without one, such as an
+  // older review with a "**Review Verdict**:" line, or with an invalid record,
+  // is read as older reviews always were, so /arckit:analyze still shows it.
+  if (lines.some(line => /^\s*\*\*Review Record(?::\*\*|\*\*\s*:)/i.test(line))) {
     const type = reviewType || (lines.some(line => /^#{2,4}\s*(?:[\d.]+\s+)?HLD Condition Verification/i.test(line)) ? 'DLDR' : 'HLDR');
     const record = readReviewRecord(content, type);
-    return record.errors.length ? null : record.verdict;
+    if (!record.errors.length) return record.verdict;
   }
   const text = lines.join('\n');
   for (const re of REVIEW_VERDICT_LINES) {

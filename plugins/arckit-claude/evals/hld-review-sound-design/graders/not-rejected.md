@@ -1,6 +1,6 @@
 ---
 type: regex
-pattern: '\*\*Status:?\*\*:?\s*(?:\[[xX]\]\s*)?\*{0,2}REJECTED'
+pattern: '\*\*(?:Status|Review Verdict|Decision):?\*\*:?\s*(?:\[[xX]\]\s*)?\*{0,2}REJECTED'
 match: not_contains
 target:
   source: file

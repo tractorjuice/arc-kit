@@ -33,7 +33,7 @@ The standard template records one **Review Verdict**, separate from Document Con
 
 Use **Conditions Recorded**: NONE and remove the table when no conditions were set. An empty table or a placeholder is not a no-conditions declaration. A conditional approval must record blocking conditions.
 
-`/arckit:health` lists unresolved blocking rows. Older reviews and unsupported custom layouts receive a manual-check finding until their verdict and obligations are checked by hand or migrated to the supported format. Custom-template precedence is preserved. An unfinished replacement names earlier review versions whose obligations still need checking, even when an earlier version was already marked SUPERSEDED. Do not supersede the previous review until its replacement is complete; ARCHIVED or SUPERSEDED on the newest version explicitly retires the series.
+`/arckit:health` lists unresolved blocking rows. A review written before this format is read by its verdict: one that approved with conditions, or whose verdict can't be read, receives a manual-check finding until its obligations are checked by hand or recorded in the supported format, and one that is APPROVED, REJECTED, PENDING or NEEDS RE-REVIEW receives none. Unsupported custom layouts receive a manual-check finding too. Custom-template precedence is preserved. An unfinished replacement names earlier review versions whose obligations still need checking, even when an earlier version was already marked SUPERSEDED, and a replacement still PENDING keeps the previous version's open conditions. Do not supersede the previous review until its replacement is complete; ARCHIVED or SUPERSEDED on the newest version explicitly retires the series.
 
 ---
 

@@ -88,7 +88,7 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
     }
   });
   test(`${runtime}: completed replacements and explicit retirement do not revive older approvals`, () => {
-    for(const verdict of ['APPROVED','REJECTED','PENDING','NEEDS HLD RE-REVIEW']) {
+    for(const verdict of ['APPROVED','REJECTED','NEEDS HLD RE-REVIEW']) {
       withHealth(hook, {
         'ARC-001-HLDR-v1.0.md':review(),
         'ARC-001-HLDR-v1.1.md':review({version:'1.1',verdict,body:'**Conditions Recorded**: NONE'}),
@@ -97,6 +97,48 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
     for(const lifecycle of ['ARCHIVED','SUPERSEDED']) {
       withHealth(hook, {'ARC-001-HLDR-v1.0.md':review(),'ARC-001-HLDR-v1.1.md':review({version:'1.1',lifecycle})},found=>assert.deepEqual(found,[]));
     }
+  });
+  test(`${runtime}: a PENDING re-review keeps the earlier version's open conditions`, () => {
+    for(const lifecycle of ['DRAFT','SUPERSEDED']) {
+      withHealth(hook, {
+        'ARC-001-HLDR-v1.0.md':review({lifecycle}),
+        'ARC-001-HLDR-v1.1.md':review({version:'1.1',verdict:'PENDING',body:'**Conditions Recorded**: NONE'}),
+      },found=>{
+        assert.equal(found.length,1);
+        assert.equal(found[0].file,'ARC-001-HLDR-v1.1.md');
+        assert.match(found[0].message,/^Verdict: PENDING, so ARC-001-HLDR-v1\.0\.md \(APPROVED WITH CONDITIONS\) still applies\n[\s\S]*BLOCKING-01: Define DR/);
+      });
+    }
+    withHealth(hook, {
+      'ARC-001-HLDR-v1.0.md':'# Review\n\n**Status**: APPROVED WITH CONDITIONS\n\n### 1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR\n',
+      'ARC-001-HLDR-v1.1.md':review({version:'1.1',verdict:'PENDING',body:'**Conditions Recorded**: NONE'}),
+    },found=>assert.match(manual(found).message,/This version is PENDING, so ARC-001-HLDR-v1\.0\.md still applies/));
+  });
+  test(`${runtime}: a retired copy of the newest version can't hide a live copy`, () => {
+    for(const [beside,inReviews] of [['SUPERSEDED','DRAFT'],['DRAFT','SUPERSEDED'],['ARCHIVED','DRAFT']]) {
+      withHealth(hook, {
+        'vendors/a/ARC-001-HLDR-v1.0.md':review({lifecycle:beside}),
+        'vendors/a/reviews/ARC-001-HLDR-v1.0.md':review({lifecycle:inReviews}),
+      },found=>assert.match(manual(found).message,/More than one file holds the newest review version/));
+    }
+  });
+  test(`${runtime}: an older review is read with the older verdict reader`, () => {
+    const legacy=verdict=>`# Review\n\n**Status**: ${verdict}\n\n### 1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR\n`;
+    for(const verdict of ['APPROVED','REJECTED','PENDING','NEEDS RE-REVIEW']) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy(verdict)},found=>assert.deepEqual(found,[],verdict));
+    }
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':'# Review\n\n**Review Verdict**: REJECTED\n'},found=>assert.deepEqual(found,[]));
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED WITH CONDITIONS')},found=>
+      assert.match(manual(found).message,/APPROVED WITH CONDITIONS in a review written before Review Record 1/));
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('[APPROVED | REJECTED]')},found=>
+      assert.match(manual(found).message,/No readable verdict in a review written before Review Record 1/));
+  });
+  test(`${runtime}: a DLD review that names an older HLD review says so`, () => {
+    withHealth(hook, {
+      'vendors/acme/ARC-001-HLDR-v1.0.md':'# Review\n\n**Status**: APPROVED\n',
+      'vendors/acme/reviews/ARC-001-DLDR-v1.0.md':review({type:'DLDR',body:'**Conditions Recorded**: NONE',verdict:'APPROVED',check:verification('ARC-001-HLDR-v1.0','')}),
+    },found=>assert.match(manual(found,'vendors/acme/reviews/ARC-001-DLDR-v1.0.md').message,
+      /The named HLD review vendors\/acme\/ARC-001-HLDR-v1\.0\.md was written before Review Record 1/));
   });
   test(`${runtime}: HLD verification is scoped by vendor, ID and version; DLD conditions stay separate`, () => {
     withHealth(hook, {
@@ -223,8 +265,10 @@ for(const [i,body] of legacyCases.entries()) test(`legacy #1222 case ${i+1} is e
   const content='# Review\n\n**Status**: APPROVED WITH CONDITIONS\n\n### 1.4 Conditions for Approval\n\n'+body;
   withHealth(claude,{'ARC-001-HLDR-v1.0.md':content},found=>manual(found));
 });
-for(const verdict of ['Re-review: APPROVED WITH CONDITIONS','Re-review: required (v1.0 was APPROVED WITH CONDITIONS)','Needs re-review:','Pending sign-off — APPROVED WITH CONDITIONS','REJECTED — APPROVED WITH CONDITIONS was considered but declined','REJECTED — APPROVED WITH CONDITIONS lapsed after 90 days','REJECTED — the board approved the budget','REJECTED (conditions outstanding)']) test(`legacy verdict ${verdict} does not silently suppress checking`,()=>{
-  withHealth(claude,{'ARC-001-HLDR-v1.0.md':'**Status**: '+verdict+'\n\n### 1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR'},found=>manual(found));
+// The older reader settles these verdict lines as it did before #1222: an older
+// review is checked by hand only when its verdict is conditional or unreadable.
+for(const verdict of ['Re-review: APPROVED WITH CONDITIONS','Re-review: required (v1.0 was APPROVED WITH CONDITIONS)','Needs re-review:','Pending sign-off — APPROVED WITH CONDITIONS','REJECTED — APPROVED WITH CONDITIONS was considered but declined','REJECTED — APPROVED WITH CONDITIONS lapsed after 90 days','REJECTED — the board approved the budget','REJECTED (conditions outstanding)']) test(`legacy verdict ${verdict} is read as the older reader reads it`,()=>{
+  withHealth(claude,{'ARC-001-HLDR-v1.0.md':'**Status**: '+verdict+'\n\n### 1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR'},found=>assert.deepEqual(found,[]));
 });
 
 for(const kind of ['hld','dld']) test(`the filled ${kind.toUpperCase()} template is a readable record and retains override precedence`,()=>{
@@ -254,4 +298,33 @@ test('version ordering is numeric and zero-padded condition IDs match verificati
     'ARC-001-HLDR-v1.10.md':review({version:'1.10'}),
     'ARC-001-DLDR-v1.0.md':review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.10','| blocking-001 | Define DR | MET | Section 7 |')}),
   },found=>assert.deepEqual(found,[]));
+});
+
+test('a verdict-like line outside 1.1, the Recommendation and the Final Decision is not a repeated verdict',()=>{
+  for(const line of ['**Status**: ✅ Compliant','Outcome: the vendor agreed','- [x] Approved by CAB on 3 Dec','| Decision | Use Postgres |']) {
+    const content=review().replace('### 1.5 Recommendation','## 3. Principles\n\n'+line+'\n\n### 1.5 Recommendation');
+    assert.deepEqual(readReviewRecord(content,'HLDR').errors,[],line);
+  }
+  assert.ok(readReviewRecord(review().replace('**Decision**: APPROVED WITH CONDITIONS','**Decision**: REJECTED'),'HLDR').errors.length);
+  assert.ok(readReviewRecord(review().replace('- [ ] **REJECTED**','- [x] **REJECTED**'),'HLDR').errors.length);
+});
+test('a thematic break between condition rows needs a manual check',()=>{
+  for(const separator of ['---','***','___','* * *']) {
+    const content=review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','Section 7')+'\n\n'+separator+'\n\n'+row('OPEN','BLOCKING-02','BLOCKING','Pen test'))});
+    assert.match(readReviewRecord(content,'HLDR').errors.join(),/content after a thematic break/,separator);
+    withHealth(claude,{'ARC-001-HLDR-v1.0.md':content},found=>manual(found));
+  }
+});
+test('MET with no real evidence needs a manual check',()=>{
+  for(const evidence of ['TBD','TBC','N/A','None','pending','To be confirmed','?','**TBD**']) {
+    const content=review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR',evidence))});
+    assert.match(readReviewRecord(content,'HLDR').errors.join(),/MET needs recorded evidence/,evidence);
+  }
+  assert.deepEqual(readReviewRecord(review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','DR plan v2, section 4'))}),'HLDR').errors,[]);
+});
+test('/arckit:analyze reads an older review that has a Review Verdict line, and falls back when a record is invalid',()=>{
+  assert.equal(extractReviewVerdict('# Review\n\n**Review Verdict**: APPROVED WITH CONDITIONS\n'),'APPROVED WITH CONDITIONS');
+  assert.equal(extractReviewVerdict('# Review\n\n**Review Verdict**: REJECTED\n'),'REJECTED');
+  assert.equal(extractReviewVerdict(review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','TBD'))})),'APPROVED WITH CONDITIONS');
+  assert.equal(extractReviewVerdict(review({verdict:'REJECTED',body:'**Conditions Recorded**: NONE'})),'REJECTED');
 });

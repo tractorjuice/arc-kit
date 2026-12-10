@@ -140,8 +140,8 @@
     "text_sha256": "b3cfcca30698d98698c2317a6231dcf9f31110289ba74357eec045a58bf39fc8"
   },
   "guide/artifact-health.html": {
-    "lastmod": "2026-12-04",
-    "text_sha256": "b4bee336893248f0b60c1581280cefc15fcf64f86e976c2bb7f83cc8ac76305b"
+    "lastmod": "2026-12-10",
+    "text_sha256": "36a7bd4bb13bb95df03e21649df27ce3063a779b530398de84b479e0b8125224"
   },
   "guide/at-barrierefreiheit.html": {
     "lastmod": "2026-10-27",
@@ -369,7 +369,7 @@
   },
   "guide/dld-review.html": {
     "lastmod": "2026-12-10",
-    "text_sha256": "eddd94ecc3eb458674d7e67628a235389ba8bf239b2d8bc3ebd78bc6e6204482"
+    "text_sha256": "bb955d550132782c05e36a3c603de3572a7b50f0de05126bb07f0f09a2107e89"
   },
   "guide/dos.html": {
     "lastmod": "2026-10-26",
@@ -529,11 +529,11 @@
   },
   "guide/health.html": {
     "lastmod": "2026-12-10",
-    "text_sha256": "78e7ab6f4747bd35d6a31200d11ac59bc3faa2a59cffccf7f62652b9e59d3fbb"
+    "text_sha256": "d50c494181460cda7103635200058e1230711bd66cb5f78521a4cf31f2e3ffd3"
   },
   "guide/hld-review.html": {
     "lastmod": "2026-12-10",
-    "text_sha256": "0e48d179a66e43219b7593529eb10cffeefe2440ce9010dcf8891ca698279f9e"
+    "text_sha256": "6c470682aafa11c7da87c40503a517ffe11e96a16ebd25c9dcc1c226ff29840b"
   },
   "guide/hooks.html": {
     "lastmod": "2026-12-09",

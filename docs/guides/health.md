@@ -76,7 +76,7 @@ Outputs: Console report plus `docs/health.json` for dashboard integration. No pr
 |----|------|----------|-----------|
 | STALE-RSCH | Stale Research | HIGH | Research documents with last modified date > 6 months old, unless retired |
 | FORGOTTEN-ADR | Forgotten ADR | HIGH | ADR with "Proposed" status for > 30 days with no review activity |
-| UNRESOLVED-COND | Unresolved Conditions | HIGH | Open blocking rows in a versioned review record, or a legacy, incomplete or conflicting review that needs a manual check |
+| UNRESOLVED-COND | Unresolved Conditions | HIGH | Open blocking rows in a versioned review record, or a review that needs a manual check: an older one that approved with conditions or has no readable verdict, or an incomplete or conflicting record |
 | STALE-EXT | Unincorporated External Files | HIGH | External file in `external/` newer than all ARC-* artifacts in the same project |
 | ORPHAN-REQ | Orphaned Requirements | MEDIUM | Requirements not referenced by any ADR in the same project, unless their REQ document is retired |
 | MISSING-TRACE | Missing Traceability | MEDIUM | ADR documents that do not reference any requirement ID |
@@ -95,7 +95,7 @@ New HLD and DLD reviews use **Review Record**: `1`, one **Review Verdict**, and 
 
 A DLD review's HLD Condition Verification table applies only to the exact HLD review/version it names, within the same vendor/folder scope. Its Result values use the same four statuses. A negative verification keeps the HLD condition open even when its original row says MET. Invalid or incomplete verification requires a manual check.
 
-Older reviews, unfilled templates, unknown statuses, duplicate IDs and conflicting verdicts raise a HIGH UNRESOLVED-COND finding requesting a manual check. The command does not rewrite documents or custom templates. Check the review and obligations by hand, or migrate the recorded outcome to the supported template format. Do not mark a condition MET merely to clear the finding.
+An older review (one with no **Review Record** line) that approved with conditions or has no readable verdict, an unfilled template, an unknown status, MET with no evidence (TBD, N/A, None, pending), a duplicate ID, content after a thematic break in the conditions section, and conflicting verdicts raise a HIGH UNRESOLVED-COND finding requesting a manual check. An older review that is APPROVED, REJECTED, PENDING or NEEDS RE-REVIEW raises none. The command does not rewrite documents or custom templates. Check the review and obligations by hand, or migrate the recorded outcome to the supported template format. Do not mark a condition MET merely to clear the finding.
 
 An unfinished newest revision raises a finding naming earlier versions whose obligations still need checking, including earlier versions already marked SUPERSEDED. A completed rejected replacement retains its rejection; health does not fall back to an older approval. ARCHIVED or SUPERSEDED on the newest version explicitly retires the series.
 

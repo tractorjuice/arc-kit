@@ -177,7 +177,7 @@ $ARGUMENTS
    Create a comprehensive review document with:
 
    **Executive Summary** (section 1, verdict first, as `${CLAUDE_PLUGIN_ROOT}/references/executive-summary-pattern.md` sets out):
-   - Overall status: APPROVED / APPROVED WITH CONDITIONS / REJECTED, stated in the summary's first sentence
+   - The verdict, on the **Review Verdict** line in section 1.1, exactly one of APPROVED, APPROVED WITH CONDITIONS, REJECTED, PENDING or NEEDS HLD RE-REVIEW, and stated in the summary's first sentence
    - Key findings, most decisive first, as many as the review found
    - Recommendation
 
@@ -199,10 +199,9 @@ $ARGUMENTS
    **Fresh-Eyes Review** (section 11.5):
    - The counts, each lens's status, the comprehension paraphrase, a row for each finding added, not accepted or rated lower than the reviewer rated it, and the Already raised line for the rest, or "Not run" and the reason
 
-   **Approval Conditions** (if APPROVED WITH CONDITIONS):
-   - List specific items vendor must address
-   - Timeline for remediation
-   - Re-review requirements
+   **Conditions for Approval** (section 1.4):
+   - Each item the vendor must address is a row of the conditions table, recorded as the next section sets out, or **Conditions Recorded**: NONE
+   - Section 1.4 holds only the **Conditions Recorded** line and the table: put the timeline for remediation and any re-review requirement in the Recommendation (section 1.5, with its Target Resubmission Date) or in a condition's Evidence cell, never as extra lines in 1.4, which `/arckit:health` would send for a manual check
 
 ---
 
@@ -214,7 +213,7 @@ $ARGUMENTS
 - Only MET records completion; provide its evidence. Keep qualifications in Evidence, and use an unresolved status whenever work remains. Do not infer completion from a tick, strike, deadline, obligation wording or an old tracking table. IDs must be unique within this review; do not renumber a condition while verifying it.
 - If no conditions were set, use **Conditions Recorded**: NONE and remove the entire table. Delete unused example rows and replace every placeholder. APPROVED WITH CONDITIONS must record at least one BLOCKING condition.
 - When starting a re-review, do not mark the previous review SUPERSEDED until the replacement's verdict and conditions record are complete. Health reports an incomplete replacement for a manual check and names the earlier versions whose obligations still need checking, even if they were already marked SUPERSEDED. ARCHIVED or SUPERSEDED on the newest version explicitly retires that review series.
-- If a custom template retains the legacy layout, preserve the user's template and explain that health will request a manual check until its outcome and conditions are recorded in the supported format. Never mark legacy obligations met just to remove that finding.
+- If a custom template retains the legacy layout, preserve the user's template and explain that health will request a manual check for a conditional or unreadable verdict until its outcome and conditions are recorded in the supported format. Never mark legacy obligations met just to remove that finding.
 
 **CRITICAL - Auto-Populate Document Control Fields**:
 
