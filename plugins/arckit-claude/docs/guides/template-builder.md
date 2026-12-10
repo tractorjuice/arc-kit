@@ -46,8 +46,23 @@ For a shareable bundle, add `--share` to the arguments, for example `/arckit:tem
 |------|----------|---------|
 | Document template | `.arckit/templates-custom/{name}-template.md` | Yes |
 | Usage guide | `.arckit/guides-custom/{name}.md` | Yes |
+| Type code entry | `.arckit/doc-types.json` | Yes |
 | Slash command | `.claude/commands/arckit.community.{name}.md` | If selected |
 | Shareable bundle | `.arckit/community/{name}/` | With `--share` |
+
+### The type code
+
+Each template gets a short type code, such as `SECAS` for a security assessment, and documents built from it are named with it: `projects/001-payments/ARC-001-SECAS-v1.0.md`. ArcKit's filename check blocks any `ARC-` document whose code it doesn't know, so the command records the code in `.arckit/doc-types.json`:
+
+```json
+{
+  "types": {
+    "SECAS": { "name": "Security Assessment", "category": "Governance" }
+  }
+}
+```
+
+The filename check, the Pages dashboard and the project context read this file, so the document is allowed and listed under its own name. A code registered here is single-instance: one document per project, versioned in its filename. An entry that names one of ArcKit's own codes is ignored, so a repository can add codes but can't change ArcKit's.
 
 ---
 
@@ -79,7 +94,7 @@ If you selected "Shareable Bundle", find the export at:
   arckit.community.{name}.md  # Slash command (if generated)
 ```
 
-Share this folder via Git, email, or any file transfer method.
+Share this folder via Git, email, or any file transfer method. Whoever installs it also adds the template's type code to their own `.arckit/doc-types.json`; the bundle's README gives the line.
 
 ### Promotion to Official
 

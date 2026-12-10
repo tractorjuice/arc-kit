@@ -18,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { isDir, isFile, listFilesRecursive, mtimeMs, readText, parseHookInput, findRepoRoot } from './hook-utils.mjs';
 import { collectExternalWatchPaths } from './external-context-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
+import { projectArtifactDirs } from './graph-utils.mjs';
 
 // ── Untrusted repository data ──────────────────────────────────────────────
 //
@@ -108,28 +109,17 @@ if (isDir(projectsDir)) {
 
     const projectName = entry;
 
-    // Find newest ARC-* artifact mtime across main dir and subdirs
+    // Find the newest ARC-* artifact mtime in every folder the project scan
+    // reads, so a document in research/, procurement/ or a vendor's folder
+    // counts as having taken the external file in.
     let newestArtifact = 0;
-
-    // Main dir
-    for (const f of readdirSync(projectDir)) {
-      const fp = join(projectDir, f);
-      if (isFile(fp) && f.startsWith('ARC-') && f.endsWith('.md')) {
-        const mt = mtimeMs(fp);
-        if (mt > newestArtifact) newestArtifact = mt;
-      }
-    }
-
-    // Subdirectories
-    for (const subdir of ['decisions', 'diagrams', 'wardley-maps', 'data-contracts', 'reviews']) {
-      const subPath = join(projectDir, subdir);
-      if (isDir(subPath)) {
-        for (const f of readdirSync(subPath)) {
-          const fp = join(subPath, f);
-          if (isFile(fp) && f.startsWith('ARC-') && f.endsWith('.md')) {
-            const mt = mtimeMs(fp);
-            if (mt > newestArtifact) newestArtifact = mt;
-          }
+    for (const { dir } of projectArtifactDirs(projectDir)) {
+      if (!isDir(dir)) continue;
+      for (const f of readdirSync(dir)) {
+        const fp = join(dir, f);
+        if (isFile(fp) && f.startsWith('ARC-') && f.endsWith('.md')) {
+          const mt = mtimeMs(fp);
+          if (mt > newestArtifact) newestArtifact = mt;
         }
       }
     }

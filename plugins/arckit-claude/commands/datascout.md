@@ -95,7 +95,7 @@ If either is missing, stop and tell the user to run `/arckit:requirements` or `/
 
 **Optional (read if present):**
 
-- `projects/{P}-{NAME}/ARC-*-RSCH-*.md` — Existing research
+- `projects/{P}-{NAME}/research/ARC-*-RSCH-*.md` — Existing research
 - `projects/{P}-{NAME}/external/*` — User-provided external documents
 
 ### Step 2: Detect jurisdiction → choose rubric
@@ -200,6 +200,8 @@ Ensure the destination directories exist (the writer subagent has only `Read`/`W
 ```bash
 mkdir -p "{project_path}/research" "{project_path}/data-sources"
 ```
+
+**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. Leave out a key that has no value. Set `classification` from `default_classification` the same way, else `OFFICIAL`.
 
 Build the writer's input. Each entry in `scored_sources` carries the full `source_record` (provider, name, fetched_from_url, citation_id, evidence sub-object, confidence), the per-criterion `score_breakdown`, the rolled-up `total_score`, and `requirements_matched` — the array of requirement IDs that pointed to this source via the trigger-keyword map:
 

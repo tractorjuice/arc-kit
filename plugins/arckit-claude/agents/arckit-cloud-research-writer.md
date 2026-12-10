@@ -31,6 +31,8 @@ single writer is what keeps the three artefacts comparable. You do
 
 ## Input
 
+The input may also carry `organisation_name`, `governance_framework` and `classification_scheme`. When you resolve `_partials/RENDERING.md`, treat these (and `classification` as `default_classification`) as the Resolved ArcKit options: they override the plugin userConfig.
+
 The orchestrator passes you a JSON object in its Agent prompt:
 
 ```json

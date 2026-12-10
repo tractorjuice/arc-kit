@@ -199,7 +199,7 @@ test('a /arckit:pages run indexes, counts and lists a file in every bucket', () 
     const unlisted = Object.values(expected).filter((path) => !llms.includes(path));
     assert.deepEqual(unlisted, [], 'llms.txt leaves out files in some buckets');
 
-    for (const label of ['Change Requests', 'Audits', 'Framework', 'Procurement']) {
+    for (const label of ['Change Requests', 'Audits', 'Framework', 'Procurement', 'Agent Security']) {
       assert.match(context, new RegExp(`\\| ${label} \\| 1 \\|`), `DOCUMENT STATS row for ${label}`);
     }
   } finally {

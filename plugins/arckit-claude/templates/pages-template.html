@@ -2405,6 +2405,28 @@
                         });
                     }
 
+                    if (project.agentSecurity) {
+                        project.agentSecurity.forEach(doc => {
+                            allDocuments.push({
+                                ...doc,
+                                project: projectName,
+                                category: 'Agent Security',
+                                searchText: `${doc.title} agent security ai coding tool ${projectName}`.toLowerCase()
+                            });
+                        });
+                    }
+
+                    if (project.exceptions) {
+                        project.exceptions.forEach(doc => {
+                            allDocuments.push({
+                                ...doc,
+                                project: projectName,
+                                category: 'Exceptions',
+                                searchText: `${doc.title} exception request guardrail ${projectName}`.toLowerCase()
+                            });
+                        });
+                    }
+
                     if (project.vendors) {
                         project.vendors.forEach(vendor => {
                             if (vendor.documents) {
@@ -2722,10 +2744,12 @@
                 const audits = project.audits || [];
                 const framework = project.framework || [];
                 const procurement = project.procurement || [];
+                const agentSecurity = project.agentSecurity || [];
+                const exceptions = project.exceptions || [];
                 const vendorProfiles = project.vendorProfiles || [];
                 const techNotes = project.techNotes || [];
                 const allDocs = [...docs, ...diagrams, ...decisions, ...wardleyMaps, ...dataContracts, ...research, ...reviews,
-                    ...changes, ...audits, ...framework, ...procurement, ...vendorProfiles, ...techNotes];
+                    ...changes, ...audits, ...framework, ...procurement, ...agentSecurity, ...exceptions, ...vendorProfiles, ...techNotes];
                 vendors.forEach(v => { if (v.documents) allDocs.push(...v.documents); });
 
                 const projectDocCount = allDocs.length;
@@ -2750,7 +2774,7 @@
 
                 // First document path for linking
                 const firstDoc = docs[0] || diagrams[0] || decisions[0] || wardleyMaps[0] || dataContracts[0] || research[0] || reviews[0]
-                    || changes[0] || audits[0] || framework[0] || procurement[0];
+                    || changes[0] || audits[0] || framework[0] || procurement[0] || agentSecurity[0] || exceptions[0];
 
                 projectMetrics.push({
                     name: project.name || project.id,
@@ -2803,6 +2827,7 @@
                     ...(project.reviews || []),
                     ...(project.changes || []), ...(project.audits || []),
                     ...(project.framework || []), ...(project.procurement || []),
+                    ...(project.agentSecurity || []), ...(project.exceptions || []),
                     ...(project.vendorProfiles || []), ...(project.techNotes || [])];
                 allDocs.forEach(doc => {
                     const tc = extractTypeCode(doc.path || '');
@@ -3422,7 +3447,7 @@
             for (const e of edges) {
                 connectedIds.add(e.from);
                 for (const nid of nodeIds) {
-                    if (nid.startsWith(e.to)) connectedIds.add(nid);
+                    if (nid.split('/').pop().startsWith(e.to)) connectedIds.add(nid);
                 }
             }
 
@@ -3864,7 +3889,7 @@
                 const filteredSet = new Set(filteredIds);
                 const visibleEdges = edges.filter(e => {
                     if (!filteredSet.has(e.from)) return false;
-                    return filteredIds.some(id => id.startsWith(e.to));
+                    return filteredIds.some(id => id.split('/').pop().startsWith(e.to));
                 });
 
                 if (currentLayout === 'timeline') {
@@ -3950,7 +3975,7 @@
                 for (const e of visibleEdges) {
                     const fromPos = positions[e.from];
                     if (!fromPos) continue;
-                    const toId = filteredIds.find(id => id.startsWith(e.to));
+                    const toId = filteredIds.find(id => id.split('/').pop().startsWith(e.to));
                     if (!toId) continue;
                     const toPos = positions[toId];
                     if (!toPos) continue;
@@ -4143,7 +4168,7 @@
                 for (const e of visibleEdges) {
                     const fromPos = positions[e.from];
                     if (!fromPos) continue;
-                    const toId = filteredIds.find(id => id.startsWith(e.to));
+                    const toId = filteredIds.find(id => id.split('/').pop().startsWith(e.to));
                     if (!toId) continue;
                     const toPos = positions[toId];
                     if (!toPos) continue;
@@ -4503,6 +4528,18 @@
             if (project.procurement && project.procurement.length > 0) {
                 listHtml += `<li class="app-nav-category">Procurement</li>`;
                 listHtml += renderVersionedDocList(project.procurement);
+            }
+
+            // Agent Security (agent-security/, one per agent, toolset or AI coding tool)
+            if (project.agentSecurity && project.agentSecurity.length > 0) {
+                listHtml += `<li class="app-nav-category">Agent Security</li>`;
+                listHtml += renderVersionedDocList(project.agentSecurity);
+            }
+
+            // Exceptions (exceptions/, one request per guardrail)
+            if (project.exceptions && project.exceptions.length > 0) {
+                listHtml += `<li class="app-nav-category">Exceptions</li>`;
+                listHtml += renderVersionedDocList(project.exceptions);
             }
 
             // Vendors

@@ -718,9 +718,9 @@ def test_the_rule_is_triggered_by_artefacts_not_always_on():
 def test_the_readme_says_the_new_parts_are_unproven_in_a_live_session():
     readme = (EXT / "README.md").read_text(encoding="utf-8")
     assert "None has been run live in the Antigravity IDE." in readme
-    assert "Live runs in the Antigravity CLI (agy 1.5.14) on 30 November 2026 showed this:" in readme
+    assert "Live runs in the Antigravity CLI on 30 November (agy 1.5.14) and 8 December 2026 (agy 1.5.20) showed this:" in readme
     assert "**The write checks work.**" in readme and "**The handover works.**" in readme
-    assert "**A subagent writing a whole report hasn't been seen yet.**" in readme
+    assert "**A subagent writes a whole report.**" in readme
     assert "**The rule** hasn't been run live." in readme
     assert "Twelve subagents." in readme and "`/arckit-evaluate` and `/arckit-score` stay in your conversation." in readme
 
@@ -728,7 +728,7 @@ def test_the_readme_says_the_new_parts_are_unproven_in_a_live_session():
 def test_the_readme_says_how_far_it_has_been_tried():
     readme = (EXT / "README.md").read_text(encoding="utf-8")
     assert "> **Experimental.**" in readme
-    assert "The other 186 have not been run there yet." in readme
+    assert "The other 185 have not been run there yet." in readme
     assert "arckit init my-project --ai antigravity" in readme
     assert "agy plugin install https://github.com/tractorjuice/arckit-antigravity" in readme
 

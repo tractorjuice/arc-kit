@@ -73,7 +73,7 @@ test('project context keeps hostile filesystem names inside the data block', () 
     const hookDir = fileURLToPath(new URL('../../plugins/arckit-claude/hooks/', import.meta.url));
     for (const [hook, input] of [
       ['arckit-context.mjs', { cwd: root, prompt: '/arckit:requirements' }],
-      ['postcompact-rehydrate.mjs', { cwd: root }],
+      ['postcompact-rehydrate.mjs', { cwd: root, hook_event_name: 'SessionStart', source: 'compact' }],
       ['inject-agent-context.mjs', {
         cwd: root,
         hook_event_name: 'SubagentStart',

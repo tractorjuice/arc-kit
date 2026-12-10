@@ -2,25 +2,25 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
         <loc>https://arckit.org/</loc>
-        <lastmod>2026-12-05</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
     </url>
     <url>
         <loc>https://arckit.org/commands.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.9</priority>
     </url>
     <url>
         <loc>https://arckit.org/getting-started.html</loc>
-        <lastmod>2026-12-07</lastmod>
+        <lastmod>2026-12-08</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.9</priority>
     </url>
     <url>
         <loc>https://arckit.org/guides.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -32,7 +32,7 @@
     </url>
     <url>
         <loc>https://arckit.org/claude-code-plugin.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -80,7 +80,7 @@
     </url>
     <url>
         <loc>https://arckit.org/on-github.html</loc>
-        <lastmod>2026-11-30</lastmod>
+        <lastmod>2026-12-07</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.5</priority>
     </url>
@@ -92,7 +92,7 @@
     </url>
     <url>
         <loc>https://arckit.org/llms.txt</loc>
-        <lastmod>2026-12-07</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.5</priority>
     </url>
@@ -141,25 +141,25 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-integration.html</loc>
-        <lastmod>2026-10-27</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-inventory.html</loc>
-        <lastmod>2026-10-18</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-maturity.html</loc>
-        <lastmod>2026-10-28</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-security.html</loc>
-        <lastmod>2026-10-27</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -621,7 +621,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/enterprise-scale.html</loc>
-        <lastmod>2026-12-04</lastmod>
+        <lastmod>2026-12-10</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -855,7 +855,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/hooks.html</loc>
-        <lastmod>2026-12-04</lastmod>
+        <lastmod>2026-12-10</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -1389,7 +1389,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/template-builder.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -1508,6 +1508,60 @@
         <priority>0.6</priority>
     </url>
     <url>
+        <loc>https://arckit.org/guide/uk-defra-ai-agents.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-ai-delivery.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-ai-guardrails.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-ai-triage.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-exception.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-guardrails.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-overlay.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-principles.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-defra-tda.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
         <loc>https://arckit.org/guide/uk-food-allergens.html</loc>
         <lastmod>2026-11-23</lastmod>
         <changefreq>monthly</changefreq>
@@ -1612,6 +1666,54 @@
     <url>
         <loc>https://arckit.org/guide/uk-government/standards-map.html</loc>
         <lastmod>2026-10-19</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-ho-ai-engineering.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-ho-api.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-ho-principles.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-ho-product-docs.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-ho-reliability.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-ho-segas.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-ho-test-strategy.html</loc>
+        <lastmod>2026-12-09</lastmod>
+        <changefreq>monthly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/guide/uk-homeoffice-engineering-overlay.html</loc>
+        <lastmod>2026-12-09</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>

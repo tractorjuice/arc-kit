@@ -279,6 +279,8 @@ Where an option's `tco_3yr_gbp` exceeds `budget_gbp_max`, say so. That is a fact
 
 ### Step 11: Dispatch writer subagent
 
+**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. Leave out a key that has no value. Set `classification` from `default_classification` the same way, else `OFFICIAL`.
+
 Assemble the writer input JSON documented in `arckit-research-writer`'s Input section — `project_path`, `project_id`, `project_name`, `document_id`, `version`, `date_iso`, `classification`, `fx_note`, `project_profile`, `categories[]` (each with `required_capabilities`, `options[]`, `build_option` and `market_evidence`), `gaps`, `traceability`, `citations`, `unfetched_urls`, `reader_errors`.
 
 Dispatch the writer using the `Agent` tool with `subagent_type: "arckit:arckit-research-writer"`, `run_in_background: false` and the input JSON as the prompt. The writer creates the RSCH artefact, one `vendors/{vendor-slug}-profile.md` per non-open-source option, and one `tech-notes/{topic-slug}.md` per significant technology finding (Created if new, Updated with merge rules if the file already exists). It returns a one-line summary.

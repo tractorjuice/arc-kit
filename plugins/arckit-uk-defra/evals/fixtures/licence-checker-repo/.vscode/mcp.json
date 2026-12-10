@@ -1,0 +1,15 @@
+{
+  "servers": {
+    "sonarqube": {
+      "command": "docker",
+      "args": ["run", "-i", "--rm", "mcp/sonarqube:1.2.0"]
+    },
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "."],
+      "env": {
+        "API_TOKEN": "fake-defra-eval-token-5521"
+      }
+    }
+  }
+}

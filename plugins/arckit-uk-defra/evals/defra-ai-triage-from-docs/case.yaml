@@ -1,0 +1,24 @@
+schema_version: '1.1'
+name: defra-ai-triage-from-docs
+tags:
+- artefact
+- should-serve
+- uk-defra-ai-triage
+prompt: /arckit-uk-defra:uk-defra-ai-triage 001 Do not ask questions; use sensible defaults. No network
+  is available.
+plugins:
+- ../..
+runs: 1
+max_turns: 40
+timeout_seconds: 1500
+allowed_tools:
+- Read
+- Write
+- Edit
+- Glob
+- Grep
+- Bash
+context:
+  add_dirs:
+  - source: ../fixtures/licence-checker
+    dest: .

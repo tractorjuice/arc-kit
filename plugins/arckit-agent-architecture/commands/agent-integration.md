@@ -51,7 +51,7 @@ Run this command after `/arckit:agent-governance` and `/arckit:agent-security`: 
 
    **OPTIONAL** (read if available, skip silently if missing):
    - **AASE** (Agent Security Architecture)
-     - Extract: Security controls, isolation requirements, threat models
+     - Extract: Security controls, isolation requirements, threat models. There is one per scope (agent, toolset or AI coding tool) in `agent-security/`, plus any older one in the project root: read the latest version of each, and skip one whose Status is SUPERSEDED, which a numbered AASE has replaced.
    - **PRIN** (Principles)
      - Extract: Integration standards, interoperability requirements
    - **ADMP** (ADM Preliminary / Architecture Vision)
@@ -152,7 +152,7 @@ Before completing the document, populate document information fields:
 - `[DOCUMENT_TYPE_NAME]` → Document purpose
 - `ARC-[PROJECT_ID]-AAIN-v[VERSION]` → Generated document ID
 - `[STATUS]` → "DRAFT" for new documents
-- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; `${user_config.default_classification}` applies only where that regime falls through to user config.
+- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
 
 ### User-provided fields
 

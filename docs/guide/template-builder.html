@@ -515,6 +515,11 @@
 <td>Yes</td>
 </tr>
 <tr>
+<td>Type code entry</td>
+<td><code>.arckit/doc-types.json</code></td>
+<td>Yes</td>
+</tr>
+<tr>
 <td>Slash command</td>
 <td><code>.claude/commands/arckit.community.{name}.md</code></td>
 <td>If selected</td>
@@ -526,6 +531,15 @@
 </tr>
 </tbody>
 </table>
+<h3 id="the-type-code">The type code</h3>
+<p>Each template gets a short type code, such as <code>SECAS</code> for a security assessment, and documents built from it are named with it: <code>projects/001-payments/ARC-001-SECAS-v1.0.md</code>. ArcKit's filename check blocks any <code>ARC-</code> document whose code it doesn't know, so the command records the code in <code>.arckit/doc-types.json</code>:</p>
+<pre><code class="language-json">{
+  &quot;types&quot;: {
+    &quot;SECAS&quot;: { &quot;name&quot;: &quot;Security Assessment&quot;, &quot;category&quot;: &quot;Governance&quot; }
+  }
+}
+</code></pre>
+<p>The filename check, the Pages dashboard and the project context read this file, so the document is allowed and listed under its own name. A code registered here is single-instance: one document per project, versioned in its filename. An entry that names one of ArcKit's own codes is ignored, so a repository can add codes but can't change ArcKit's.</p>
 <hr />
 <h2 id="three-tier-origin-model">Three-Tier Origin Model</h2>
 <p>Every template and guide in ArcKit carries an origin banner:</p>
@@ -566,7 +580,7 @@
   {name}.md                  # Usage guide
   arckit.community.{name}.md  # Slash command (if generated)
 </code></pre>
-<p>Share this folder via Git, email, or any file transfer method.</p>
+<p>Share this folder via Git, email, or any file transfer method. Whoever installs it also adds the template's type code to their own <code>.arckit/doc-types.json</code>; the bundle's README gives the line.</p>
 <h3 id="promotion-to-official">Promotion to Official</h3>
 <p>To submit a community template for official ArcKit inclusion:</p>
 <ol>

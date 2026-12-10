@@ -23,10 +23,14 @@
 ## Command
 
 ```bash
-/arckit:agent-security <agent or project ID>
+/arckit:agent-security <agent, toolset or project ID>
 ```
 
-Output: `projects/<id>/ARC-<id>-AASE-v1.0.md`
+Output: `projects/<id>/agent-security/ARC-<id>-AASE-001-v1.0.md`
+
+A project holds one Agent Security Architecture per scope: an agent, a toolset, an AI coding tool, a multi-agent system or the whole programme. A project that adopts GitHub Copilot, Claude Code and OpenAI Codex gets three, numbered `AASE-001` to `AASE-003`. Running the command again for a scope that already has one writes that document's next version, not a new number.
+
+An AASE written before they were numbered stays in the project root as `ARC-<id>-AASE-v1.0.md`. Its next version goes to `agent-security/` under the next free number, and the root copy's status is set to SUPERSEDED so the other agent commands and `/arckit:health` stop treating it as current.
 
 ---
 

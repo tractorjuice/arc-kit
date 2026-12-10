@@ -1,5 +1,5 @@
 {
-  "generated": "2026-11-25T07:04:01.305Z",
+  "generated": "2026-12-09T13:22:30.463Z",
   "repository": {
     "name": "arc-kit"
   },
@@ -1487,6 +1487,70 @@
       "pack": "UAE Federal Overlay"
     },
     {
+      "path": "docs/guides/uk-defra-ai-agents.md",
+      "title": "Defra AI Agent Design Assessment Guide",
+      "category": "UK Defra Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-ai-delivery.md",
+      "title": "Defra AI Delivery Assessment Guide",
+      "category": "UK Defra Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-ai-guardrails.md",
+      "title": "Defra AI Guardrails Assessment Guide",
+      "category": "UK Defra Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-ai-triage.md",
+      "title": "Defra AI Triage Guide",
+      "category": "UK Defra Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-exception.md",
+      "title": "Defra Guardrail Exception Request Guide",
+      "category": "UK Defra Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-guardrails.md",
+      "title": "Defra Architecture Guardrails Assessment Guide",
+      "category": "UK Defra Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-principles.md",
+      "title": "Defra Architecture Principles Guide",
+      "category": "UK Defra Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra Overlay"
+    },
+    {
+      "path": "docs/guides/uk-defra-tda.md",
+      "title": "Defra TDA Submission Guide",
+      "category": "UK Defra Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Defra Overlay"
+    },
+    {
       "path": "docs/guides/uk-fs-consumer-duty.md",
       "title": "Consumer Duty Annual Board Report (`/arckit-uk-finance:uk-fs-consumer-duty`)",
       "category": "UK Finance Payments Overlay",
@@ -1709,6 +1773,62 @@
       "status": "community",
       "section": "Overlay Packs",
       "pack": "UK G-Cloud Supplier Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-ai-engineering.md",
+      "title": "Home Office AI-Assisted Engineering Assessment Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-api.md",
+      "title": "Home Office API Standards Review Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-principles.md",
+      "title": "Home Office Engineering Principles Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-product-docs.md",
+      "title": "Home Office Minimal Documentation Set Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-reliability.md",
+      "title": "Home Office Service Reliability Assessment Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-segas.md",
+      "title": "Home Office Engineering Standards (SEGAS) Assessment Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
+    },
+    {
+      "path": "docs/guides/uk-ho-test-strategy.md",
+      "title": "Home Office Test Strategy Guide",
+      "category": "UK Home Office Engineering Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Home Office Engineering Overlay"
     },
     {
       "path": "docs/guides/legacy-assessment.md",
@@ -1976,8 +2096,10 @@
     "Community overlays - Netherlands",
     "UAE Federal Overlay",
     "UK G-Cloud Supplier Overlay",
+    "UK Defra Overlay",
     "UK Finance Payments Overlay",
     "UK Food Safety Overlay",
+    "UK Home Office Engineering Overlay",
     "UK Legacy IT Assessment Overlay",
     "UK NHS Clinical Safety Overlay",
     "USA Federal Civilian Overlay",
@@ -2180,6 +2302,19 @@
     "FOODCS": "Compliance",
     "FOODSUP": "Compliance",
     "FOODREC": "Compliance",
+    "HOSEGAS": "Compliance",
+    "HOAIENG": "Compliance",
+    "HODOCS": "Governance",
+    "HOAPI": "Compliance",
+    "HOREL": "Operations",
+    "HOTEST": "Operations",
+    "DEFAITRI": "Discovery",
+    "DEFAIDEL": "Compliance",
+    "DEFAIGR": "Compliance",
+    "DEFAIAG": "Compliance",
+    "DEFGR": "Compliance",
+    "DEFEXC": "Governance",
+    "DEFTDA": "Governance",
     "MMOD": "Governance"
   },
   "projects": []

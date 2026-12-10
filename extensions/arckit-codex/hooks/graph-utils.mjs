@@ -18,7 +18,7 @@ import {
   extractDocControlFields, extractRequirementIds,
   extractRequirementDetails, extractPrinciples, extractRiskEntries,
 } from './hook-utils.mjs';
-import { DOC_TYPES } from '../config/doc-types.mjs';
+import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
 
 const DEFAULT_OPTS = Object.freeze({
   withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields, reqIds
@@ -107,6 +107,52 @@ function locationFromPrefix(prefix) {
 }
 
 /**
+ * The project subfolders ArcKit writes documents to: the six the scan has
+ * always read, in their old order so a project without the others scans as
+ * before, then every other folder in SUBDIR_MAP. A hand-written list missed
+ * procurement/, agent-security/, exceptions/ and the rest (#1208); taken from
+ * SUBDIR_MAP, a new output folder is scanned the day its type is registered.
+ */
+export const ARTIFACT_SUBDIRS = Object.freeze([...new Set([
+  'decisions', 'diagrams', 'wardley-maps', 'data-contracts', 'reviews', 'research',
+  ...Object.values(SUBDIR_MAP).sort(),
+])]);
+
+/**
+ * Document types that index the rest of their project rather than cite it:
+ * a framework overview (/arckit:framework) lists every document in its
+ * Document Map. Their nodes are scanned; their references aren't edges.
+ */
+export const INDEX_TYPES = Object.freeze(new Set(['FWRK']));
+
+/**
+ * Every folder of a project that can hold an ARC document, as `{ dir, prefix }`:
+ * the project folder, ARTIFACT_SUBDIRS, and each vendor's folder and its
+ * reviews/ folder (where /arckit:hld-review and /arckit:dld-review write).
+ */
+export function projectArtifactDirs(projectDir) {
+  const dirs = [
+    { dir: projectDir, prefix: '' },
+    ...ARTIFACT_SUBDIRS.map(sub => ({ dir: join(projectDir, sub), prefix: `${sub}/` })),
+  ];
+
+  const vendorsDir = join(projectDir, 'vendors');
+  if (isDir(vendorsDir)) {
+    for (const vendor of listDir(vendorsDir)) {
+      const vd = join(vendorsDir, vendor);
+      if (isDir(vd)) {
+        dirs.push({ dir: vd, prefix: `vendors/${vendor}/` });
+        const vrd = join(vd, 'reviews');
+        if (isDir(vrd)) {
+          dirs.push({ dir: vrd, prefix: `vendors/${vendor}/reviews/` });
+        }
+      }
+    }
+  }
+  return dirs;
+}
+
+/**
  * Scan a single project directory for ARC documents and build graph data.
  * Mutates nodes, edges, reqIndex in-place (legacy contract preserved).
  *
@@ -115,29 +161,7 @@ function locationFromPrefix(prefix) {
  */
 export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, opts, aggregations) {
   const o = resolveOpts(opts);
-  const dirsToScan = [
-    { dir: projectDir, prefix: '' },
-    { dir: join(projectDir, 'decisions'), prefix: 'decisions/' },
-    { dir: join(projectDir, 'diagrams'), prefix: 'diagrams/' },
-    { dir: join(projectDir, 'wardley-maps'), prefix: 'wardley-maps/' },
-    { dir: join(projectDir, 'data-contracts'), prefix: 'data-contracts/' },
-    { dir: join(projectDir, 'reviews'), prefix: 'reviews/' },
-    { dir: join(projectDir, 'research'), prefix: 'research/' },
-  ];
-
-  const vendorsDir = join(projectDir, 'vendors');
-  if (isDir(vendorsDir)) {
-    for (const vendor of listDir(vendorsDir)) {
-      const vd = join(vendorsDir, vendor);
-      if (isDir(vd)) {
-        dirsToScan.push({ dir: vd, prefix: `vendors/${vendor}/` });
-        const vrd = join(vd, 'reviews');
-        if (isDir(vrd)) {
-          dirsToScan.push({ dir: vrd, prefix: `vendors/${vendor}/reviews/` });
-        }
-      }
-    }
-  }
+  const dirsToScan = projectArtifactDirs(projectDir);
 
   // Aggregations only populated when caller passes the bucket
   const reqAccum = aggregations?.requirements;
@@ -167,6 +191,12 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
 
       const shortId = f.replace(/-v[\d.]+\.md$/, '');
       const fullId = f.replace(/\.md$/, '');
+      // Two documents can share a file name: two vendors' reviews of the same
+      // version are both ARC-001-HLDR-v1.0.md (#1174). The first read keeps the
+      // bare ID, so a repository without a clash scans exactly as before; a
+      // later one is keyed by its path under projects/. A reader that needs the
+      // document ID takes the key's last path segment.
+      const key = nodes[fullId] ? `${projectName}/${prefix}${fullId}` : fullId;
 
       const reqIdsSet = extractRequirementIds(content);
 
@@ -200,25 +230,28 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
         node.preview = extractPreview(content);
       }
 
-      nodes[fullId] = node;
+      nodes[key] = node;
 
       for (const reqId of reqIdsSet) {
         if (!reqIndex[reqId]) reqIndex[reqId] = [];
-        if (!reqIndex[reqId].includes(fullId)) {
-          reqIndex[reqId].push(fullId);
+        if (!reqIndex[reqId].includes(key)) {
+          reqIndex[reqId].push(key);
         }
       }
 
-      // Extract cross-references to other ARC documents (deduplicated per source)
+      // Extract cross-references to other ARC documents (deduplicated per source).
+      // An index document lists nearly every document in its project by ID, so
+      // its references are not recorded: as links they would connect every
+      // document and hide the orphans the navigator, graph report and pages show.
       const ARC_REF_RE = /\bARC-(\d{3})-([A-Z][\w-]*?)(?:-(\d{3}))?(?:-v[\d.]+)?(?:\.md)?\b/g;
       const seenRefs = new Set();
-      for (const m of content.matchAll(ARC_REF_RE)) {
+      for (const m of INDEX_TYPES.has(docType) ? [] : content.matchAll(ARC_REF_RE)) {
         const refStr = m[0].replace(/\.md$/, '');
         const refShort = refStr.replace(/-v[\d.]+$/, '');
-        const edgeKey = fullId + '>' + refShort;
+        const edgeKey = key + '>' + refShort;
         if (refShort !== shortId && !seenRefs.has(edgeKey)) {
           seenRefs.add(edgeKey);
-          edges.push({ from: fullId, to: refShort, type: 'references' });
+          edges.push({ from: key, to: refShort, type: 'references' });
         }
       }
 
@@ -439,9 +472,13 @@ export function scanAllArtifacts(projectsDir, opts) {
     projectDirs = projectDirs.filter(e => e !== '000-global');
   }
 
+  // A project filter keeps 000-global unless the caller excluded it: the
+  // navigator scans one project and needs to know whether the global
+  // principles exist (#1207).
   if (o.projectFilter) {
     projectDirs = projectDirs.filter(d =>
-      d === o.projectFilter || d.startsWith(o.projectFilter)
+      d === o.projectFilter || d.startsWith(o.projectFilter) ||
+      (!o.excludeGlobal && d === '000-global')
     );
   }
 

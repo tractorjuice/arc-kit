@@ -73,8 +73,8 @@ The CIRMP Rules set two tiers. The baseline requirements (Part 2, ss 6–11) app
    - `projects/000-global/ARC-000-PRIN-*.md` if present.
    - The project's REQ artefact - extract service criticality, asset class, sector, data, cyber, personnel, supply-chain, physical, and continuity obligations.
    - The project's STKE artefact - identify responsible entity, accountable officer, board/council/governing body, regulator, operational owner, cyber owner, suppliers, and asset operators.
-   - The project's DIAG artefacts (`ARC-{P}-DIAG-*`) - extract deployment zones, critical components, interfaces, third parties, trust boundaries, and support dependencies.
-   - The project's DFD artefacts (`ARC-{P}-DFD-*`) - extract protected information flows, operational data flows, external entities, data stores, and reporting pathways.
+   - The project's DIAG artefacts (`diagrams/ARC-{P}-DIAG-*`) - extract deployment zones, critical components, interfaces, third parties, trust boundaries, and support dependencies.
+   - The project's DFD artefacts (`diagrams/ARC-{P}-DFD-*`) - extract protected information flows, operational data flows, external entities, data stores, and reporting pathways.
    - The project's DATA artefact (`ARC-{P}-DATA-v*`) - extract protected information, personal information, critical operational data, entity owners, retention, and classification.
    - The project's E8 posture artefact (`ARC-{P}-AUE8-v*`) if available.
    - The project's ISM applicability artefact (`ARC-{P}-AUISM-v*`) if available.

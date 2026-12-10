@@ -449,6 +449,35 @@ The overlay reads no ArcKit core document. Its commands read each other's worksh
 | `/arckit-uk-food:uk-food-check` | — | uk-food-profile, uk-food-safe-methods, uk-food-own-methods, uk-food-allergens, uk-food-cleaning-schedule, uk-food-suppliers, uk-food-record-sheets | uk-food-sign-off |
 | `/arckit-uk-food:uk-food-sign-off` | the document being signed: uk-food-profile, uk-food-safe-methods, uk-food-own-methods, uk-food-allergens, uk-food-cleaning-schedule or uk-food-suppliers | — | — |
 
+### ArcKit UK Home Office Engineering Overlay (`arckit-uk-homeoffice`)
+
+`uk-ho-segas` reads each document it lists if it exists and notes the gap if it doesn't. `uk-ho-product-docs` records a part of the minimal documentation set as missing when no document holds it; each part can be held by more than one document, so the main holder is listed as recommended and the others as optional. `uk-ho-api`, `uk-ho-reliability` and `uk-ho-test-strategy` each note a gap when their main inputs are missing, so those are recommended, and read the overlay's other documents if present. `uk-ho-principles` writes the global `PRIN` document, so the commands that read principles read the Home Office ones once it has run.
+
+| Command | Needs (M) | Recommended (R) | Optional (O) |
+|---------|-----------|-----------------|--------------|
+| `/arckit-uk-homeoffice:uk-ho-principles` | — | — | principles |
+| `/arckit-uk-homeoffice:uk-ho-segas` | — | adr, data-model, devops, diagram, dld-review, hld-review, operationalize, principles or uk-ho-principles, requirements, risk, secure, stakeholders | repo-audit, uk-ho-ai-engineering, uk-ho-api, uk-ho-product-docs, uk-ho-reliability, uk-ho-test-strategy |
+| `/arckit-uk-homeoffice:uk-ho-ai-engineering` | — | — | adr, devops, requirements, risk, secure, uk-ho-segas |
+| `/arckit-uk-homeoffice:uk-ho-product-docs` | — | adr, devops, diagram, operationalize, requirements, roadmap, stakeholders | backlog, data-model, dfd, dpia, secure, service-assessment, sobc, strategy, tcop |
+| `/arckit-uk-homeoffice:uk-ho-api` | — | requirements | adr, data-model, diagram, dld-review, hld-review, operationalize, secure, uk-ho-reliability, uk-ho-segas, uk-ho-test-strategy |
+| `/arckit-uk-homeoffice:uk-ho-reliability` | — | devops, operationalize, requirements | adr, diagram, dld-review, finops, hld-review, risk, uk-ho-api, uk-ho-segas, uk-ho-test-strategy |
+| `/arckit-uk-homeoffice:uk-ho-test-strategy` | — | devops, requirements | adr, backlog, data-model, diagram, dld-review, hld-review, risk, secure, stakeholders, uk-ho-api, uk-ho-reliability, uk-ho-segas |
+
+### ArcKit UK Defra Overlay (`arckit-uk-defra`)
+
+No command needs another document: each reads the documents it lists if they exist and records a missing one as a gap. `uk-defra-ai-triage` works from the user's description of an idea when the project has nothing yet. `uk-defra-ai-guardrails` reuses the triage note for GR-AI-01 and the delivery assessment for GR-AI-02 and GR-AI-07. `uk-defra-guardrails` reuses the AI guardrails assessment for the AI area. `uk-defra-exception` takes its guardrail from the arguments or from a guardrails assessment's Must guardrails not met, and `uk-defra-tda` builds its guardrails table from those assessments.
+
+| Command | Needs (M) | Recommended (R) | Optional (O) |
+|---------|-----------|-----------------|--------------|
+| `/arckit-uk-defra:uk-defra-principles` | — | — | principles |
+| `/arckit-uk-defra:uk-defra-ai-triage` | — | data-model, requirements, stakeholders | adr, datascout, plan, research, risk, sobc |
+| `/arckit-uk-defra:uk-defra-ai-delivery` | — | — | adr, devops, dpia, requirements, risk, secure, sow, stakeholders, uk-defra-ai-guardrails |
+| `/arckit-uk-defra:uk-defra-ai-guardrails` | — | adr, ai-playbook, atrs, dpia, secure, uk-defra-ai-triage | data-model, diagram, dld-review, hld-review, requirements, risk, service-assessment, stakeholders, uk-defra-ai-delivery |
+| `/arckit-uk-defra:uk-defra-ai-agents` | — | diagram, requirements, secure, uk-defra-ai-guardrails | adr, data-model, dld-review, dpia, hld-review, risk, uk-defra-ai-delivery |
+| `/arckit-uk-defra:uk-defra-guardrails` | — | adr, dpia, requirements, secure, uk-defra-ai-guardrails | data-model, devops, diagram, dld-review, finops, hld-review, operationalize, plan, research, risk, service-assessment, sobc, stakeholders, uk-defra-ai-agents, uk-defra-ai-delivery, uk-defra-exception |
+| `/arckit-uk-defra:uk-defra-exception` | — | adr, uk-defra-guardrails | dpia, finops, plan, requirements, research, risk, secure, sobc, stakeholders, uk-defra-ai-guardrails |
+| `/arckit-uk-defra:uk-defra-tda` | — | diagram, requirements, uk-defra-guardrails | adr, dld-review, dpia, hld-review, plan, research, risk, secure, sobc, stakeholders, uk-defra-ai-agents, uk-defra-ai-guardrails, uk-defra-ai-triage, uk-defra-exception, wardley |
+
 ### ArcKit UK Legacy IT Assessment Overlay (`arckit-uk-legacy`)
 
 | Command | Needs (M) | Recommended (R) | Optional (O) |
@@ -680,9 +709,9 @@ principles-compliance → conformance → analyze → service-assessment → sto
 
 ## Version
 
-- **ArcKit Version**: 6.18.2
-- **Matrix Date**: 2026-10-17
-- **Commands Documented**: 76 core commands in the matrix; 137 community overlay and tooling commands in Community Overlay Dependencies
+- **ArcKit Version**: 6.26.3
+- **Matrix Date**: 2026-12-09
+- **Commands Documented**: 76 core commands in the matrix; 152 community overlay and tooling commands in Community Overlay Dependencies
 - **Matrix Rows**: 65 (63 commands + 2 external documents)
 - **Note**: `/arckit:build`, `/arckit:customize`, `/arckit:export-okf`, `/arckit:graph-report`, `/arckit:health`, `/arckit:impact`, `/arckit:import-okf`, `/arckit:init`, `/arckit:navigator`, `/arckit:pages`, `/arckit:search`, `/arckit:start`, `/arckit:template-builder` are not in the matrix. They need no earlier documents, or they work across whatever the project already holds rather than on particular documents, and no other command reads their output
 

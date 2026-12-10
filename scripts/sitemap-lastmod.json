@@ -16,12 +16,12 @@
     "text_sha256": "66823de899ed8f9b2fb1c0e50c6cbcdda44fd131d646ac925d02ecf23fc51572"
   },
   "claude-code-plugin.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "5b0cc424423b65e3786effc9965bca4c4634ccf16b92736d7235ad4cf612c0f4"
+    "lastmod": "2026-12-09",
+    "text_sha256": "64fd8e054a7088a6eb401418cf41a3209988523f7456fdb75ff9ee81f282a37b"
   },
   "commands.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "5f42e3779ea0dbbcc171a7b4a777714d731d5906e100cab737a5794972240b99"
+    "lastmod": "2026-12-09",
+    "text_sha256": "84dc9c85059aeb9cf31f159ebcf75b9e6a6a8892e42dbddb710b202313cd89fd"
   },
   "contributors.html": {
     "lastmod": "2026-10-28",
@@ -40,8 +40,8 @@
     "text_sha256": "00a39ac1aac6c32fbbf6ef7ae53116933583b0649e92aa2d208b06372f15b813"
   },
   "getting-started.html": {
-    "lastmod": "2026-12-07",
-    "text_sha256": "7e777419e714bc73756910b7ea2c449cd47e242173d2635ee51fb1b8cf850fe9"
+    "lastmod": "2026-12-08",
+    "text_sha256": "a5a0f4e19e5340703e481b9b7c4342a4f5ffbc4bba044107585bc1ab1afa5658"
   },
   "guide/adm-preliminary.html": {
     "lastmod": "2026-07-01",
@@ -60,20 +60,20 @@
     "text_sha256": "0869a4abc0b5e1fca6b211b593fdf846c780d94c6a715596b484b90b59facdd0"
   },
   "guide/agent-integration.html": {
-    "lastmod": "2026-10-27",
-    "text_sha256": "32573a91c992cf2e56f01da220e3e7f93892d6fa924010362a699c04cba3221e"
+    "lastmod": "2026-12-09",
+    "text_sha256": "e9155a7c359b90fec93094816dcab4f4cae2a5ed6cb70563bfc86560c2d8b214"
   },
   "guide/agent-inventory.html": {
-    "lastmod": "2026-10-18",
-    "text_sha256": "dce264e0ee7ac7a406834f068289c5dd76978f218795ea74e5984c685dd3f314"
+    "lastmod": "2026-12-09",
+    "text_sha256": "85b42e681c388882c2220367bebbae9dbbb00fb0dd6c614e5f197435b4b5819f"
   },
   "guide/agent-maturity.html": {
-    "lastmod": "2026-10-28",
-    "text_sha256": "0944a309c888089c1a996c2d11e7657cf74da0d8d887bf44fa4001f7e1dd498a"
+    "lastmod": "2026-12-09",
+    "text_sha256": "d9036d8795a08046c6b354375b7dcd2cea7c35c90575063cf201384ea0b7f90b"
   },
   "guide/agent-security.html": {
-    "lastmod": "2026-10-27",
-    "text_sha256": "4fc9c1686658115c08c54fad226228cec295c7097c13ba0428777e400eebfa74"
+    "lastmod": "2026-12-09",
+    "text_sha256": "31eb87d5cea416ba335ec3241ff4c7ea8262e3cc2644b8cf9e11ff1c71a3f5d2"
   },
   "guide/agile-governance.html": {
     "lastmod": "2026-10-27",
@@ -380,8 +380,8 @@
     "text_sha256": "e9ff55967e7f19fee68cd0529262d3ab50c9844e280932a43c283c8120481711"
   },
   "guide/enterprise-scale.html": {
-    "lastmod": "2026-12-04",
-    "text_sha256": "eaf9016a016fdcb09b79b1bbd43d7ab0f58338afe1dfbd30162070493c6eb8dd"
+    "lastmod": "2026-12-10",
+    "text_sha256": "cd2577b913c88caa6bfa4065eec6f71fe1da2399164b0f8f4a420c559865c723"
   },
   "guide/eu-ai-act.html": {
     "lastmod": "2026-11-25",
@@ -536,8 +536,8 @@
     "text_sha256": "5ad3fe7b834b959c2344fba57cbd7d0cba4d050f3c98fa94482c0d30d8dbb39b"
   },
   "guide/hooks.html": {
-    "lastmod": "2026-12-04",
-    "text_sha256": "4063f246e6f47d27f0ab221e8917461f80006062a9fa3ba52dc275c8629dea90"
+    "lastmod": "2026-12-10",
+    "text_sha256": "d72088b409748d736c69e89b8a5e59a126ac2e35f56e91c4fdac5c1c62aca84e"
   },
   "guide/impact.html": {
     "lastmod": "2026-03-09",
@@ -892,8 +892,8 @@
     "text_sha256": "e96e246aa7398bfaeb77b8b23ac4e257f3f6ba36bde4f81578cadbecbe7675fb"
   },
   "guide/template-builder.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "688bb4c46ecf42915f65d4b1585b5dcd5cacaa241a5a7ec2df16f02f655d89d9"
+    "lastmod": "2026-12-09",
+    "text_sha256": "079353f87fd16879efeb071fc8688f112d665447af219b9d1da5e00c88af9047"
   },
   "guide/tenders.html": {
     "lastmod": "2026-11-13",
@@ -971,6 +971,42 @@
     "lastmod": "2026-10-28",
     "text_sha256": "2210533774b3945f8ace46fee73494ff815e94dabe82f85692000a2211c157a0"
   },
+  "guide/uk-defra-ai-agents.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "16a5cda849597c319a79345ae27e7faf163e4d32c20463fd8ce648ebaa233b8f"
+  },
+  "guide/uk-defra-ai-delivery.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "d29f882e89de4b18f813ed3dd233875b55b5a1e813318c5afc8e620cac180f3c"
+  },
+  "guide/uk-defra-ai-guardrails.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "e5cc9ff5e8600756df51962be5aacc7a23e03b572ae0ca211450bd5a5a9d6f6b"
+  },
+  "guide/uk-defra-ai-triage.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "57889cc812e35e3ebd11ee563a7882f602b84ccf6b16a01245bcc4625f864b2a"
+  },
+  "guide/uk-defra-exception.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "49d8254243067da6a5d1e1a48d84cdac71d3374f6acf2fb8920e65dd88696a6b"
+  },
+  "guide/uk-defra-guardrails.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "b97eeeceff2a5378e50381af6c09eb392c0359bcabdada977aad5600b97c657d"
+  },
+  "guide/uk-defra-overlay.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "4b9c1b0181aaaa8b1ae388ca9a147fa3b4832cfaa7a985cffeecfc484a918b32"
+  },
+  "guide/uk-defra-principles.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "9625480bc87df8f5f7bef5d6cb2bfbfd6ba004a10d0b7b0f516221319107bde5"
+  },
+  "guide/uk-defra-tda.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "986dc9a0000ceb4836def8c3912f50be7a9b8c56fc18dedfd112a52cd6501bfa"
+  },
   "guide/uk-food-allergens.html": {
     "lastmod": "2026-11-23",
     "text_sha256": "3540ba4e324181eaafe840c9a04d00ed85b8f225a6404f1e8d117bf3a81ab464"
@@ -1042,6 +1078,38 @@
   "guide/uk-government/standards-map.html": {
     "lastmod": "2026-10-19",
     "text_sha256": "5b214130d9bc0511e5989f741cbfb48e55b3dd5cddfcc352a8ef51d635d849a0"
+  },
+  "guide/uk-ho-ai-engineering.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "ca9badf95a0af74c5a756845ee9e1e06ae7873d1be58fc21030eb8f73cacffea"
+  },
+  "guide/uk-ho-api.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "0d34a05dc3e34dd82cc48936329ab4a85c4dad13b8ef266f84a70231e52f8d7e"
+  },
+  "guide/uk-ho-principles.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "396b320a65f3a98c8669fb8c6b82eb0e72858f72fae8d4482e47a7106a5017c0"
+  },
+  "guide/uk-ho-product-docs.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "e676978fcce6dabceb760004d65b9273f7c9386a5ba64699311ec054a2a171e8"
+  },
+  "guide/uk-ho-reliability.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "e913359b534e73fd9070a2038867061c0d39d202e04766239cb2b9eba6c74f73"
+  },
+  "guide/uk-ho-segas.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "fd67670184dd3dea7f4d9ea1b633843ce3b4268db1f80fbd0d128f17e6a3b730"
+  },
+  "guide/uk-ho-test-strategy.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "411556251ce069d9a70371e192e92098be8aeac51b40b044f7b67ec63585b03e"
+  },
+  "guide/uk-homeoffice-engineering-overlay.html": {
+    "lastmod": "2026-12-09",
+    "text_sha256": "82bc06955902319ba6ea0e5ced4eeeb79be1860d2df64235bdd0273260bc6109"
   },
   "guide/uk-mdr-classification.html": {
     "lastmod": "2026-10-27",
@@ -1136,20 +1204,20 @@
     "text_sha256": "be6b6290becf0a78637c292145655bc8bc9ec5fa61253f32b2cd0939330a008e"
   },
   "guides.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "dbcb8242e2e022b868154c511e94bec1e7cd4c823006c36b23bfefe70370a62d"
+    "lastmod": "2026-12-09",
+    "text_sha256": "b48e3767402b1a6de3d8a93f4d4a62d9e9283a45a848d79e9fa5ab9a4e379ba0"
   },
   "index.html": {
-    "lastmod": "2026-12-05",
-    "text_sha256": "88e7572da4dc6b4797953939dfe6dfc7a0d8bcee309923f7960e4cb834491e95"
+    "lastmod": "2026-12-09",
+    "text_sha256": "5048956ed7eaed29cb8b49fe9039f604aa2082d67f632e30e16cc6f63f95c832"
   },
   "llms.txt": {
-    "lastmod": "2026-12-07",
-    "text_sha256": "59672d77b31af3cb9b6eaf5ad6d25ebccd7edb1784949de4650dbfa0a74ccc00"
+    "lastmod": "2026-12-09",
+    "text_sha256": "7559a4f7d9d941c2aae0b90e725b0f2f39eee4f994b5d6050c58543a2e9b4ed3"
   },
   "on-github.html": {
-    "lastmod": "2026-11-30",
-    "text_sha256": "541d545949a28de855e45f22daf49d5112375ce6000ab2e241a421a2ec8cf1f7"
+    "lastmod": "2026-12-07",
+    "text_sha256": "07c884d6ec093a20c3114aff26c9b99a05434e84df6ce4610c02ccfed110bde6"
   },
   "privacy.html": {
     "lastmod": "2026-11-25",

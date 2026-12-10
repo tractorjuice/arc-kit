@@ -13,7 +13,7 @@
 | Agent inventory (`ARC-<id>-AAGI-v1.0.md`) | Agent baseline, ownership, lifecycle, capability context |
 | Agent design (`ARC-<id>-AAGR-v1.0.md`) | Design patterns, tool contracts, guardrails, orchestration |
 | Agent governance (`ARC-<id>-AAOV-v1.0.md`) | Oversight, audit, monitoring, approval process |
-| Agent security (`ARC-<id>-AASE-v1.0.md`) | Security controls, threat model, validation pipeline |
+| Agent security (`agent-security/ARC-<id>-AASE-<NNN>-v1.0.md`, one per scope) | Security controls, threat model, validation pipeline |
 | Agent integration (`ARC-<id>-AAIN-v1.0.md`) | Integration patterns and interoperability evidence |
 | Risk register (`ARC-<id>-RISK-v1.0.md`) | Operational, compliance, and AI risk context |
 | Enterprise maturity model | Wider maturity baseline and benchmark context |

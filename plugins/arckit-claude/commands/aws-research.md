@@ -170,6 +170,8 @@ From `published_unit_prices` only. Pick the on-demand option unless the requirem
 
 Rank within each category by `total_score`, breaking ties by lower estimated cost then higher security pillar. `AWRS` is a multi-instance type, so each run writes a new document with the next sequence number at `v1.0`: allocate the ID with `node "${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs" {P} AWRS --next-num "projects/{P}-{NAME}/research"`.
 
+**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. Leave out a key that has no value. Set `classification` from `default_classification` the same way, else `OFFICIAL`.
+
 Assemble the writer input documented in `arckit-cloud-research-writer`'s Input section, setting:
 
 - `provider`: `"aws"`

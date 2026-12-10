@@ -36,7 +36,7 @@ $ARGUMENTS
   - If missing: Note that enterprise maturity context is limited
 - **PRIN** (Architecture Principles, in 000-global) — Extract: AI/agent principles, governance principles, technology standards
 - **AAOV** (Agent Governance Framework) — Extract: oversight tiers, compliance status, audit program, governance maturity
-- **AASE** (Agent Security Architecture) — Extract: security controls, threat model, security maturity
+- **AASE** (Agent Security Architecture) — Extract: security controls, threat model, security maturity. There is one per scope (agent, toolset or AI coding tool) in `agent-security/`, plus any older one in the project root: read the latest version of each, and skip one whose Status is SUPERSEDED, which a numbered AASE has replaced.
 - **AAIN** (Agent Integration Architecture) — Extract: integration patterns, API maturity, interoperability
 - **RISK** (Risk Register) — Extract: AI-specific risks, governance gaps, operational risks
 
@@ -299,7 +299,7 @@ Before completing the document, populate ALL document control fields in the head
 
 - `[PROJECT_NAME]` → Full project name from project metadata or user input
 - `[OWNER_NAME_AND_ROLE]` → Document owner (prompt user if not in metadata)
-- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; `${user_config.default_classification}` applies only where that regime falls through to user config.
+- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
 
 *Calculated fields*:
 

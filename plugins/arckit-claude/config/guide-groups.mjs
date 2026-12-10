@@ -52,8 +52,10 @@ export const GUIDE_CATEGORY_ORDER = [
   'Community overlays - Netherlands',
   'UAE Federal Overlay',
   'UK G-Cloud Supplier Overlay',
+  'UK Defra Overlay',
   'UK Finance Payments Overlay',
   'UK Food Safety Overlay',
+  'UK Home Office Engineering Overlay',
   'UK Legacy IT Assessment Overlay',
   'UK NHS Clinical Safety Overlay',
   'USA Federal Civilian Overlay',
@@ -397,6 +399,29 @@ add(GUIDE_SECTIONS.OVERLAY, 'UK Food Safety Overlay', 'community', [
   'uk-food-check',
   'uk-food-sign-off',
 ], 'UK Food Safety Overlay');
+
+add(GUIDE_SECTIONS.OVERLAY, 'UK Defra Overlay', 'community', [
+  'uk-defra-overlay',
+  'uk-defra-ai-triage',
+  'uk-defra-ai-delivery',
+  'uk-defra-ai-guardrails',
+  'uk-defra-ai-agents',
+  'uk-defra-guardrails',
+  'uk-defra-exception',
+  'uk-defra-tda',
+  'uk-defra-principles',
+], 'UK Defra Overlay');
+
+add(GUIDE_SECTIONS.OVERLAY, 'UK Home Office Engineering Overlay', 'community', [
+  'uk-homeoffice-engineering-overlay',
+  'uk-ho-segas',
+  'uk-ho-principles',
+  'uk-ho-ai-engineering',
+  'uk-ho-product-docs',
+  'uk-ho-api',
+  'uk-ho-reliability',
+  'uk-ho-test-strategy',
+], 'UK Home Office Engineering Overlay');
 
 add(GUIDE_SECTIONS.OVERLAY, 'UK Legacy IT Assessment Overlay', 'community', [
   'legacy-assessment',

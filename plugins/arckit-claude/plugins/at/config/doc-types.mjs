@@ -304,6 +304,29 @@ export const DOC_TYPES = {
   'FOODCS':    { name: 'Cleaning Schedule',                               category: 'Compliance', regime: 'UK', statusSetBy: '/arckit-uk-food:uk-food-sign-off' },
   'FOODSUP':   { name: 'Suppliers and Contacts',                          category: 'Compliance', regime: 'UK', statusSetBy: '/arckit-uk-food:uk-food-sign-off' },
   'FOODREC':   { name: 'Diary and Record Sheets',                         category: 'Compliance', regime: 'UK', statusSetBy: '/arckit-uk-food:uk-food-record-sheets' },
+  // UK Home Office Engineering Overlay (arckit-uk-homeoffice) — community-contributed, EXPERIMENTAL.
+  // Built from the Home Office's public Engineering Guidance and Standards (SEGAS), MIT licence;
+  // not an official Home Office product. /arckit-uk-homeoffice:uk-ho-principles writes the core
+  // PRIN type, so it has no code of its own. No severity: a UK project outside the Home Office
+  // must not be scored down for lacking these.
+  'HOSEGAS':   { name: 'Home Office Engineering Standards (SEGAS) Assessment', category: 'Compliance', regime: 'UK' },
+  'HOAIENG':   { name: 'Home Office AI-Assisted Engineering Assessment',  category: 'Compliance', regime: 'UK' },
+  'HODOCS':    { name: 'Home Office Minimal Documentation Set Review',    category: 'Governance', regime: 'UK' },
+  'HOAPI':     { name: 'Home Office API Standards Review',                category: 'Compliance', regime: 'UK' },
+  'HOREL':     { name: 'Home Office Service Reliability Assessment',      category: 'Operations', regime: 'UK' },
+  'HOTEST':    { name: 'Home Office Test Strategy',                       category: 'Operations', regime: 'UK' },
+  // UK Defra Overlay (arckit-uk-defra) — community-contributed, EXPERIMENTAL.
+  // Built from Defra's public AI digital toolkit and architecture guardrails (Open Government
+  // Licence v3.0); not an official Defra product. /arckit-uk-defra:uk-defra-principles writes the
+  // core PRIN type, so it has no code of its own. No severity: a UK project outside Defra must
+  // not be scored down for lacking these. DEFEXC is numbered, one per guardrail, in exceptions/.
+  'DEFAITRI':  { name: 'Defra AI Triage',                                 category: 'Discovery',  regime: 'UK' },
+  'DEFAIDEL':  { name: 'Defra AI Delivery Assessment',                    category: 'Compliance', regime: 'UK' },
+  'DEFAIGR':   { name: 'Defra AI Guardrails Assessment',                  category: 'Compliance', regime: 'UK' },
+  'DEFAIAG':   { name: 'Defra AI Agent Design Assessment',                category: 'Compliance', regime: 'UK' },
+  'DEFGR':     { name: 'Defra Architecture Guardrails Assessment',        category: 'Compliance', regime: 'UK' },
+  'DEFEXC':    { name: 'Defra Guardrail Exception Request',               category: 'Governance', regime: 'UK' },
+  'DEFTDA':    { name: 'Defra TDA Submission',                            category: 'Governance', regime: 'UK' },
   'MMOD':      { name: 'Maturity Model Assessment',       category: 'Governance', severity: 'HIGH' },
 };
 
@@ -407,11 +430,19 @@ export const MULTI_INSTANCE_TYPES = new Set([
   // change request (ARC-001-ACHG-001-v1.0.md in changes/). Missing from both
   // lists, the hook read ACHG-001 as the doc-type and blocked every write (#949).
   'ACHG',
+  // arckit-agent-architecture: /arckit:agent-security writes one security
+  // architecture per agent, toolset or AI coding tool (ARC-001-AASE-001-v1.0.md
+  // in agent-security/). As a single-instance type a project could hold only
+  // one, and the hook denied ARC-001-AASE-002 as an unknown code (#1198).
+  'AASE',
+  // arckit-uk-defra: /arckit-uk-defra:uk-defra-exception drafts one exception
+  // request per guardrail (ARC-001-DEFEXC-001-v1.0.md in exceptions/).
+  'DEFEXC',
 ]);
 
 // Type code -> required subdirectory
 // Multi-instance types use sequence numbers (ADR-001, DIAG-002, etc.)
-// Single-instance types in subdirs (RSCH) do not get sequence numbers
+// Single-instance types in subdirs (FWRK, GCLD) do not get sequence numbers
 export const SUBDIR_MAP = {
   'ADR':  'decisions',
   'DIAG': 'diagrams',
@@ -436,6 +467,8 @@ export const SUBDIR_MAP = {
   'CDAU': 'audits',
   'FWRK': 'framework',
   'ACHG': 'changes',
+  'AASE': 'agent-security',
+  'DEFEXC': 'exceptions',
   // /arckit:gcloud-search writes procurement/ARC-001-GCLD-v1.0.md, and
   // /arckit:evaluate and /arckit:gcloud-clarify look for it there. Unmapped,
   // the context hook and the manifest never scanned procurement/.

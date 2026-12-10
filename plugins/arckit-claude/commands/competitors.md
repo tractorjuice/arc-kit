@@ -314,6 +314,8 @@ Ensure the destination directory exists (the writer has only
 mkdir -p "{project_path}/research"
 ```
 
+**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. Leave out a key that has no value. Set `classification` from `default_classification` the same way, else `OFFICIAL`.
+
 Assemble the **complete** writer input, which must match
 `arckit-competitors-writer`'s documented `## Input` field-for-field. It
 carries three groups:
@@ -328,8 +330,7 @@ carries three groups:
    `key_findings`, `citations`, `focal` (supplier-focus only),
    `head_to_head`, `rival_detail_narrative`.
 
-`classification` = `${user_config.default_classification}` if set, else
-`OFFICIAL`. `date_iso` = today (ISO `YYYY-MM-DD`).
+`classification` as above. `date_iso` = today (ISO `YYYY-MM-DD`).
 
 ```json
 {

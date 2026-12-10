@@ -15,7 +15,7 @@
 | Global principles (`ARC-000-PRIN-v1.0.md`) | Agent governance, AI, technology, and risk guardrails |
 | Existing agent designs (`ARC-<id>-AAGR-v1.0.md`) | Agent capabilities and architecture details |
 | Agent governance (`ARC-<id>-AAOV-v1.0.md`) | Oversight tiers and approval model |
-| Agent security (`ARC-<id>-AASE-v1.0.md`) | Security posture and controls |
+| Agent security (`agent-security/ARC-<id>-AASE-<NNN>-v1.0.md`, one per scope) | Security posture and controls |
 
 ---
 

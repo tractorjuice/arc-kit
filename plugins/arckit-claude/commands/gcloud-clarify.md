@@ -198,7 +198,7 @@ Before completing the document, populate ALL document control fields in the head
 
 - `[PROJECT_NAME]` → Full project name from project metadata or user input
 - `[OWNER_NAME_AND_ROLE]` → Document owner (prompt user if not in metadata)
-- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; `${user_config.default_classification}` applies only where that regime falls through to user config.
+- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
 
 *Calculated fields*:
 
@@ -330,7 +330,7 @@ Important: Do not award contracts to services with CRITICAL gaps until gaps are 
 ## Error Handling
 
 - **No ARC-*-REQ-*.md**: ERROR "Requirements not found - run /arckit:requirements first"
-- **No ARC-*-GCLD-*.md**: ERROR "G-Cloud search results not found - run /arckit:gcloud-search first"
+- **No procurement/ARC-*-GCLD-*.md**: ERROR "G-Cloud search results not found - run /arckit:gcloud-search first"
 - **No services shortlisted**: ERROR "No services to clarify - gcloud-search found no results"
 - **All MUST requirements confirmed**: INFO "All MUST requirements confirmed with evidence - minimal clarification needed. Proceed to /arckit:evaluate"
 

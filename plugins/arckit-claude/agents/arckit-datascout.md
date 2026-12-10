@@ -88,7 +88,7 @@ Find the project directory in `projects/` (user may specify name/number, otherwi
 
 **OPTIONAL** (read if available, skip silently if missing):
 
-- `ARC-*-RSCH-*.md` in `projects/{project}/` — Technology research
+- `ARC-*-RSCH-*.md` in `projects/{project}/research/` — Technology research
   - Extract: Already-identified data platforms, integration patterns
 
 **What to extract from each document**:
@@ -405,7 +405,7 @@ Auto-populate fields:
 - `[VERSION]` = determined version from Step 14
 - `[DATE]` = current date (YYYY-MM-DD)
 - `[STATUS]` = "DRAFT"
-- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; `${user_config.default_classification}` applies only where that regime falls through to user config.
+- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
 
 Include the generation metadata footer:
 

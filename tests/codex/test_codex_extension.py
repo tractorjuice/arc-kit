@@ -47,6 +47,8 @@ PLUGIN_COMMAND_DIRS = [
     REPO_ROOT / "plugins" / "arckit-uk-nhs" / "commands",
     REPO_ROOT / "plugins" / "arckit-uk-legacy" / "commands",
     REPO_ROOT / "plugins" / "arckit-uk-food" / "commands",
+    REPO_ROOT / "plugins" / "arckit-uk-homeoffice" / "commands",
+    REPO_ROOT / "plugins" / "arckit-uk-defra" / "commands",
     REPO_ROOT / "plugins" / "arckit-togaf-adm" / "commands",
     REPO_ROOT / "plugins" / "arckit-oaa" / "commands",
     REPO_ROOT / "plugins" / "arckit-arc42" / "commands",
@@ -179,6 +181,79 @@ def test_codex_skill_names_are_valid_hyphen_case():
             f"invalid skill name: {frontmatter_name}"
         )
         assert frontmatter_name == skill_dir.name
+
+
+# A Codex skill names ArcKit's own files as `.arckit/<folder>/...`, the layout
+# `arckit init --ai codex` scaffolds. The Codex plugin ships the same folders
+# at its root, two levels above each skill's SKILL.md, and a plugin-only
+# workspace has no `.arckit/` scaffold (#1090).
+ARCKIT_FILE_DIRS = ("templates", "references", "scripts", "schemas", "config", "data", "skills", "hooks")
+# `.arckit/` paths that belong to the project, so no plugin copy exists.
+PROJECT_ARCKIT_PATHS = {
+    "templates-custom", "guides-custom", "community", "memory", "tmp",
+    "doc-types.json", "conformance-rules.md", "health-config.yaml",
+    # Template lookups through the Claude plugin's sibling plugins and nested
+    # overlay mirror (`/arckit:template-builder`); the Codex plugin has neither,
+    # so the lookup finds nothing either way.
+    "..", "plugins",
+}
+ARCKIT_FILE_PATH_RE = re.compile(
+    r"\.arckit/((?:" + "|".join(ARCKIT_FILE_DIRS) + r")/[A-Za-z0-9_./-]*[A-Za-z0-9_-])"
+)
+
+
+def _codex_skill_texts():
+    for skill in sorted(CODEX_SKILLS.glob("*/SKILL.md")):
+        yield skill.parent.name, skill.read_text(encoding="utf-8")
+
+
+def test_codex_skills_say_where_a_plugin_install_keeps_arckit_files():
+    """#1090: a skill naming ArcKit's files must say to use the plugin's copy.
+
+    Without that, a workspace with the plugin but no `arckit init` scaffold
+    can't read a template or a reference file, or run create-project.sh.
+    """
+    converter = _load_converter()
+    note = converter.CODEX_PLUGIN_FILES_NOTE
+    for folder in ARCKIT_FILE_DIRS:
+        assert f"`.arckit/{folder}/`" in note, f"the note doesn't name .arckit/{folder}/"
+    assert "two levels above this `SKILL.md`" in note
+    assert "`.arckit/templates-custom/`" in note, "the note must keep project overrides first"
+
+    names = [name for name, text in _codex_skill_texts() if ARCKIT_FILE_PATH_RE.search(text)]
+    assert len(names) > 150, "expected most Codex skills to name ArcKit's files"
+    missing = [name for name, text in _codex_skill_texts()
+               if ARCKIT_FILE_PATH_RE.search(text) and note not in text]
+    assert not missing, f"skills that don't say where the plugin keeps ArcKit's files: {missing[:10]}"
+
+
+def test_codex_skill_arckit_files_exist_at_the_plugin_root():
+    """Every ArcKit file a skill names must be in the plugin, where the note sends Codex."""
+    missing = sorted({
+        f"{name}: {match.group(1)}"
+        for name, text in _codex_skill_texts()
+        for match in ARCKIT_FILE_PATH_RE.finditer(text)
+        if not any(c in match.group(1) for c in "{}*")
+        and not (CODEX_ROOT / match.group(1)).exists()
+        # A wildcard pattern such as `uk-nhs-dcb0129-*-template.md` stops at the `*`.
+        and not text[match.end():match.end() + 1] == "*"
+    })
+    assert not missing, f"ArcKit files the Codex plugin doesn't ship: {missing}"
+
+
+def test_codex_skill_arckit_paths_are_either_arckit_files_or_the_projects():
+    """A new `.arckit/` folder must be sorted: ArcKit's (plugin fallback) or the project's."""
+    seen = {
+        match.group(1)
+        for _, text in _codex_skill_texts()
+        for match in re.finditer(r"\.arckit/([A-Za-z0-9_.-]+)", text)
+    }
+    unsorted = sorted(seen - set(ARCKIT_FILE_DIRS) - PROJECT_ARCKIT_PATHS)
+    assert not unsorted, (
+        f".arckit/ paths in Codex skills that are neither ArcKit's files nor the project's: {unsorted}. "
+        "Add an ArcKit folder to converter.CODEX_PLUGIN_FILE_DIRS and ARCKIT_FILE_DIRS, "
+        "or a project path to PROJECT_ARCKIT_PATHS."
+    )
 
 
 def test_codex_prompt_and_command_files_match_skills():

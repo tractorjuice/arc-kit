@@ -84,6 +84,10 @@ NOT_A_CODE_IN_PROSE = {
     # custom-commands.md's worked example: the reader's own /arckit:sla writes
     # ARC-<id>-SLA-v*, and step 2 of that guide registers SLA.
     "SLA",
+    # template-builder.md and its guide illustrate a code a repository registers
+    # for its own template in .arckit/doc-types.json, which the filename hook
+    # reads too (#1198). It belongs to the user's repository, not to ArcKit.
+    "SECAS",
 }
 
 # ARC-<pid-or-placeholder>-<CODE>[-<SEQ>]-v...

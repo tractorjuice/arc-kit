@@ -186,6 +186,62 @@ export function overlayGuideDirs(pluginRoot, repoRoot, env = process.env) {
     .filter((dir) => isDir(dir));
 }
 
+// ── Repository-registered doc types ──
+
+// /arckit:template-builder makes up a type code for each template it builds
+// (SECAS, VSCR) and records it in .arckit/doc-types.json, so a document built
+// from that template can be written under its ARC- name. Before #1198 nothing
+// read the file, and validate-arc-filename.mjs denied every such code.
+//
+// The file is the repository's own, so it can only add codes:
+//   - a code that ArcKit registers in config/doc-types.mjs is ignored;
+//   - a registered code is single-instance and has no required subdirectory;
+//   - a code is 3 to 10 capitals or digits, starting with a capital, so it
+//     can't be read as a compound type (SECD-MOD) or a sequence (ADR-001);
+//   - a name keeps only letters, digits, spaces and plain punctuation, since
+//     it reaches the Pages dashboard and Claude's project context.
+// A blocking gate reads this file, so anything missing, too large or malformed
+// gives no extra codes and never an error.
+//
+// Shape: { "types": { "SECAS": { "name": "Security Assessment", "category": "Governance" } } }
+export const REPO_DOC_TYPES_PATH = '.arckit/doc-types.json';
+const REPO_DOC_TYPE_CODE = /^[A-Z][A-Z0-9]{2,9}$/;
+const REPO_DOC_TYPES_MAX_BYTES = 64 * 1024;
+const REPO_DOC_TYPES_MAX_ENTRIES = 200;
+const REPO_DOC_TYPE_NAME_MAX = 80;
+const REPO_DOC_TYPE_CATEGORIES = new Set(Object.values(DOC_TYPES).map((t) => t.category));
+
+function plainObject(v) {
+  return v !== null && typeof v === 'object' && !Array.isArray(v);
+}
+
+export function loadRepoDocTypes(repoRoot) {
+  const registered = {};
+  if (!repoRoot) return registered;
+  let parsed;
+  try {
+    const file = join(repoRoot, REPO_DOC_TYPES_PATH);
+    const st = statSync(file);
+    if (!st.isFile() || st.size > REPO_DOC_TYPES_MAX_BYTES) return registered;
+    parsed = JSON.parse(readFileSync(file, 'utf8'));
+  } catch {
+    return registered;
+  }
+  if (!plainObject(parsed) || !plainObject(parsed.types)) return registered;
+  for (const [code, info] of Object.entries(parsed.types).slice(0, REPO_DOC_TYPES_MAX_ENTRIES)) {
+    if (!REPO_DOC_TYPE_CODE.test(code) || Object.hasOwn(DOC_TYPES, code)) continue;
+    const entry = plainObject(info) ? info : {};
+    const name = typeof entry.name === 'string'
+      ? entry.name.replace(/\s+/g, ' ').replace(/[^\p{L}\p{N} .,&()/'-]/gu, '').replace(/ {2,}/g, ' ').trim().slice(0, REPO_DOC_TYPE_NAME_MAX).trim()
+      : '';
+    registered[code] = {
+      name: name || code,
+      category: REPO_DOC_TYPE_CATEGORIES.has(entry.category) ? entry.category : 'Other',
+    };
+  }
+  return registered;
+}
+
 // ── Doc Type Extraction ──
 
 // Derive compound types from DOC_TYPES config instead of hardcoding
@@ -368,8 +424,9 @@ export function extractPrinciples(content) {
       continue;
     }
 
-    // Principle headings: ### N. Title
-    const prinMatch = lines[i].match(/^###\s+(\d+)\.\s+(.+)/);
+    // Principle headings: ### N. Title, or a prefixed ID as the overlays write
+    // them: ### ORG-1. Title (an organisation's own), ### DDTS-01: Title (Defra)
+    const prinMatch = lines[i].match(/^###\s+(\d+|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+)[.:]\s+(.+)/);
     if (!prinMatch) continue;
 
     const id = prinMatch[1];

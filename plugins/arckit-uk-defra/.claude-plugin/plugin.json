@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
+  "name": "arckit-uk-defra",
+  "displayName": "ArcKit UK Defra Overlay",
+  "version": "6.26.3",
+  "defaultEnabled": false,
+  "description": "UK Defra Overlay for ArcKit — 8 commands built from Defra's public AI digital toolkit and architecture guardrails: check whether AI is right for an idea against the five questions and eight criteria Defra's AI Capability and Enablement team (AICE) uses, assess how a delivery team and its suppliers use AI tools against the toolkit's rules, assess a service against the eleven AI guardrails and the design of its AI agents, assess it against all of Defra's architecture guardrails with the ten-point self-assurance checklist, draft an exception request for a Must guardrail and a Technical Design Authority submission in Defra's own templates, and adopt the DDTS doctrine and Defra's eight Strategic Architecture Principles as the project's principles. Unofficial: not made or endorsed by Defra. Experimental. Requires arckit core plugin.",
+  "author": {
+    "name": "TractorJuice",
+    "url": "https://github.com/tractorjuice"
+  },
+  "homepage": "https://arckit.org",
+  "repository": "https://github.com/tractorjuice/arckit-claude",
+  "license": "MIT",
+  "icon": "./assets/icon.svg",
+  "privacyPolicyUrl": "https://arckit.org/privacy.html",
+  "supportUrl": "https://github.com/tractorjuice/arc-kit/issues",
+  "documentationUrl": "https://github.com/tractorjuice/arckit-claude/tree/main/plugins/uk/defra#readme",
+  "termsOfServiceUrl": "https://github.com/tractorjuice/arckit-claude/blob/main/LICENSE",
+  "keywords": [
+    "architecture",
+    "governance",
+    "uk",
+    "defra",
+    "ai-guardrails",
+    "ai-triage",
+    "ai-assisted-development",
+    "architecture-principles",
+    "mcp",
+    "ai-agents",
+    "architecture-guardrails",
+    "design-authority",
+    "exceptions"
+  ],
+  "dependencies": [
+    {
+      "name": "arckit",
+      "version": "=6.26.3"
+    }
+  ]
+}

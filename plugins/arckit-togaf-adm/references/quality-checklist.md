@@ -1864,3 +1864,127 @@ All artifacts must pass these 10 checks:
 - EU MDR 2017/745 classification determined separately with Rule 11 reasoning shown for software
 - Divergence between the UK and EU classifications flagged explicitly, on the basis that EU MDR is typically the more conservative reading
 - Marking pathway recommended across UKCA, UKNI and CE with Notified Body involvement and registration obligations stated per market
+
+### HOSEGAS -- Home Office Engineering Standards (SEGAS) Assessment
+
+- Scope note says the document is not a Home Office outcome, is AI-assisted output needing review and approval by a named person, and that requirement numbers such as `SEGAS-00009.2` are ArcKit's
+- SEGAS-00001 and SEGAS-00002 listed as not assessed, with no requirement rows
+- Every requirement of every standard in scope has a row, with its title quoted exactly from the reference file or, for a standard changed since the snapshot, from the live `standards.json`
+- Every status is one of Met, Partly met, Planned, Not met, Not evidenced or Not applicable; every Met, Partly met and Planned cites its evidence; every Not applicable gives a reason drawn from the product
+- No requirement marked Met where its evidence rests on internal Home Office material (the Password Policy, the Technology Register, approved secret stores) that neither the user nor a project document confirmed; such items listed under "Items needing confirmation"
+- Settings outside the repository (branch protection, host secret scanning, dashboards) recorded as Not evidenced in the repository, never as Not met
+- The Source currency table records the snapshot commit and whether the live list was checked, and names any standard that changed
+- Each standard's position is the weakest status among its applicable requirements, with Planned counted as Partly meets, and the totals in the position table add up
+- No secret value from a repository appears anywhere in the document
+
+### HOAIENG -- Home Office AI-Assisted Engineering Assessment
+
+- Scope note says the document covers AI used to build the product, not AI inside it, that it is not a Home Office outcome, and that it is AI-assisted output needing review and approval
+- All ten SEGAS-00020 requirements (or the live set, if the standard has changed) assessed with a status, evidence, gap and owner
+- No AI tool recorded as approved on the Technology Register unless the user or a project document says so; otherwise `[PENDING: confirm on the Technology Register]`
+- What the tools can see and how far AI acts on its own are each recorded as confirmed or pending, never assumed
+- Traceability counts state the window of history they cover, or say no repository was given
+- An agent that can merge or deploy without a person's approval is recorded as Not met for SEGAS-00020.1
+- Risks are specific to AI-assisted engineering and each has a mitigation and an owner role
+
+### HODOCS -- Home Office Minimal Documentation Set Review
+
+- All six SEGAS-00003 requirements reviewed, and every part the standard names under the product description (team, stakeholders and incident contacts, SRO, user research, roadmap, business analysis, governance and assurance, service design package) has a row
+- Every part has a location, or is marked Missing; a link that could not be opened is marked Linked, not checked
+- No person's name, contact or SRO invented: each comes from a document or the user
+- Every Partial or Missing part names the ArcKit command or the role that fills it
+- The documentation index links resolve: relative links point at files that exist in the project or repository
+
+### HOAPI -- Home Office API Standards Review
+
+- Scope note says the review is not a Home Office outcome, is AI-assisted output needing review and approval, and that each specification was read as a file with no request sent to any API
+- Every API the product exposes has a row in "APIs in scope", with its specification or "None found"; APIs the product only calls are listed as dependencies, not reviewed
+- All 17 requirements (SEGAS-00015.1 to 00015.10 and SEGAS-00016.1 to 00016.7, or the live set if either standard has changed) assessed for each API, with titles quoted exactly
+- Specification findings give counts a reader can check against the specification, not general impressions
+- SEGAS-00016.1 and 00016.5 are Not applicable only where the user or a document confirms the API is not public or has no external consumers; an unanswered question treats the API as public
+- SEGAS-00016.1 is Met only where a document or the user says the API is listed on the UK public sector API Catalogue
+- No credential from a specification or repository appears anywhere in the document
+
+### HOREL -- Home Office Service Reliability Assessment
+
+- All 19 requirements (SEGAS-00011.1 to 00011.6, SEGAS-00014.1 to 00014.9 and SEGAS-00018.1 to 00018.4, or the live set if a standard has changed) assessed, with titles quoted exactly
+- No service level target, expected load or DORA metric value invented: each comes from a document, the arguments or the user, or is `[PENDING: ...]`; a proposed indicator is marked Proposed
+- The stress test profile is at least 200% of the expected peak load, or pending with the peak
+- Every upstream service in the documents or repository has a failure tolerance row
+- A component that scales only on CPU or memory is noted as the fallback the standard describes, with a better metric named
+- Settings held in a monitoring tool or cloud console recorded as Not evidenced in the repository, never as Not met
+- The improvement plan names, for each action, the requirements it closes and an owner role; each standard's position is the weakest status among its applicable requirements and the totals add up
+
+### HOTEST -- Home Office Test Strategy
+
+- All 11 requirements (SEGAS-00013.1 to 00013.6 and SEGAS-00017.1 to 00017.5, or the live set if either standard has changed) assessed, with titles quoted exactly
+- No requirement marked Planned on the strength of this strategy alone while it is still DRAFT
+- The pyramid has a row for each level from unit to end-to-end, each with where it runs and whether a failure stops the pipeline; end-to-end tests are limited to critical journeys and high-risk areas
+- Every measure SEGAS-00017.5 names and every measurement the quality principle's tenth practice names has a row
+- All eleven quality practices have a row, in the principle's order and wording; anything resting on internal Home Office quality material is `[PENDING: ...]`, never summarised
+- No quality target invented: each comes from a requirement, an acceptance criterion or the user, or is marked Proposed with a pending target
+- Test file counts say they count files, not tests, and every requirement not covered by a test is named
+
+### DEFAITRI -- Defra AI Triage
+
+- Scope note says the note is not AICE's decision, that ArcKit's Defra overlay is not made or endorsed by Defra, and that it is AI-assisted output needing review and approval
+- The five questions are quoted exactly from the reference file, and each answer cites where it came from or is `[PENDING: ...]`
+- All eight criteria scored Green, Amber or Red with a reason against the toolkit's own definition; Business value is Green only with a figure for what AI would save, and Impact on people only with research or first-hand experience behind it
+- Risk is read the other way round (Green means low risk), and a criterion with no evidence is Amber with what would move it, never a guessed Green or Red
+- The five ethics questions are quoted exactly, each answered Yes, No or Not yet, and any answer that is not yes says what would change the approach
+- The options table holds at least the AI option and the simplest non-AI option, ready for an ADR under GR-AI-01
+
+### DEFAIDEL -- Defra AI Delivery Assessment
+
+- Scope note says the document covers AI used to build the service, not AI inside it, that it is not a Defra decision, and that it is AI-assisted output needing review and approval
+- Every AI tool found in configuration, named by the user or used to write the project's ArcKit documents has a row in the tools register, including ArcKit itself, with its radar status taken from the reference file or the live radar
+- No tool, tenancy or plugin recorded as approved, no privacy setting recorded as on and no supplier tool recorded as agreed unless the user or a project document says so; otherwise `[PENDING: ...]`
+- Every MCP server found or named, including those ArcKit's core plugin ships, has a row, and any server outside Defra's approved list is not Met for "Model Context Protocol (MCP): Approved MCP servers"
+- Every rule in the checks table has a status from the allowed set, with the toolkit page and heading quoted exactly
+- Settings outside the repository (branch protection, the pipeline's own secret scanning) recorded as Not evidenced in the repository, never as Not met
+- No secret value or personal data from a repository appears anywhere in the document: paths and kinds only
+
+### DEFAIGR -- Defra AI Guardrails Assessment
+
+- Scope note says Defra marks the AI guardrails draft, that the assessment is not a Defra decision, and that it is AI-assisted output needing review and approval
+- All eleven guardrails (GR-AI-01 to GR-AI-11, or the live set if the guardrails have changed) assessed, with titles, levels and phases quoted exactly from the reference file
+- The phase assessed is stated with where it came from; a guardrail whose phases have not started is Not applicable with the phase it starts in, and one whose phases have passed is assessed against its last phase's evidence, never Not applicable
+- GR-AI-07 and GR-AI-08 to GR-AI-11 are Not applicable only where the user or a document says no supplier uses AI coding assistants or the service has no AI agents; an unanswered characteristic counts as present
+- No guardrail marked Met where its evidence rests on internal Defra material (approved tenancies, TDA outcomes, a supplier's agreed tools) that neither the user nor a project document confirmed
+- Every gap on a Must guardrail names the Technical Design Authority exception route and an ADR; every gap on a Should guardrail names an ADR shared with the solution design authority
+
+### DEFAIAG -- Defra AI Agent Design Assessment
+
+- Scope note says Defra marks the AI guardrails draft and that agents are new ground at Defra, that the assessment is not a Defra decision, and that it is AI-assisted output needing review and approval
+- Every agent found has a row, with the identity it acts under, each tool it can call and whether that tool writes, sends, pays or deletes; a model that only returns text to a person is listed under "Not agents" with the reason
+- GR-AI-08 to GR-AI-11 assessed across every agent, with titles and levels quoted exactly; one agent short of a guardrail makes it at best Partly met, naming the agent
+- Human approval counted as enforced only where it is a step in the tool layer or the platform; approval resting on a prompt instruction is Not met for GR-AI-09
+- Every toolkit rule cited by page and heading exactly as the reference file gives them; any MCP server an agent uses is held to Defra's approved list
+- The agent platform recorded with its radar status, and as `[PENDING: ...]` with AICE unless the user or a document says AICE agreed it; no credential value from a repository appears anywhere
+
+### DEFGR -- Defra Architecture Guardrails Assessment
+
+- Scope note says Defra marks the guardrails draft and "not a gate", that the assessment is not a Defra decision, and that it is AI-assisted output needing review and approval
+- Every guardrail in the areas assessed has a row, in Defra's order, with its title and level quoted exactly; the AI area reuses the project's AI guardrails assessment where there is one
+- The phase assessed is stated with where it came from; a guardrail whose phases have not started is Not applicable with the phase it starts in, and one whose phases have passed is assessed against its last phase's evidence, never Not applicable
+- Defra's ten-point self-assurance checklist quoted exactly, each point ticked only where the assessment shows it met; a point whose guardrails all start in a later phase is "Not yet", not a gap
+- Every gap names its route: an exception request and ADR to the Technical Design Authority for a Must, an ADR to the solution design authority for a Should, none for a Could; a gap in a security control also names the security exception process
+- Repository settings (secret scanning, push protection, branch protection) recorded as Not evidenced in the repository, never as Not met; no exception recorded as approved unless the user or a document says so
+
+### DEFEXC -- Defra Guardrail Exception Request
+
+- Written only for a Must guardrail; a Should guardrail is routed to an ADR and a Could to no process, with no request written
+- The request follows Defra's exception request template heading for heading and field for field, and its title names the guardrail ID and the service
+- Duration requested is a date no more than 12 months away; the SDA view is Supports or Does not support only from the user's answer, otherwise Defra's own "Not consulted"; the outcome, register ID and expiry are the user's answer or `[PENDING: ...]`, never invented
+- A security control gap names the security exception process and a security risk record; a request Defra says it does not accept is not drafted unless the user chose to
+- People are named by role; nothing in the request would help an attacker
+- The document is saved in `exceptions/` with its own number, or as a new version of the earlier request for the same guardrail
+
+### DEFTDA -- Defra TDA Submission
+
+- The route from Defra's five questions is stated with the evidence; where it is not the TDA, the submission and the summary say so
+- The submission follows Defra's TDA submission template heading for heading, sections 1 to 8, with the header table complete or `[PENDING: ...]`
+- Business capabilities named by Defra's identifier and name from the capability map; strategic options from the technology capability catalogue recorded as pending with Strategic Architecture
+- Sections 1 to 8 kept to about 2,000 words, linking to the project's documents for detail
+- The guardrails table takes Met? from the project's assessments, with "Not evidenced" where they did not evidence a guardrail, never a guess
+- No outcome, condition or register entry filled in; the summary says how and when to send it

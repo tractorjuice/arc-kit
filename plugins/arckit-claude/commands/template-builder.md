@@ -24,8 +24,9 @@ This command generates:
 
 1. **A new document template** in `.arckit/templates-custom/{name}-template.md` with `Template Origin: Community` banner
 2. **A usage guide** in `.arckit/guides-custom/{name}.md` with `Guide Origin: Community` banner
-3. **Optionally**: A matching slash command in `.claude/commands/arckit.community.{name}.md`
-4. **Optionally**: A shareable bundle in `.arckit/community/{name}/`
+3. **A type code** registered in `.arckit/doc-types.json`, so a document built from the template can be written under its `ARC-` name
+4. **Optionally**: A matching slash command in `.claude/commands/arckit.community.{name}.md`
+5. **Optionally**: A shareable bundle in `.arckit/community/{name}/`
 
 All community-generated content is clearly marked with origin banners to distinguish it from official ArcKit templates.
 
@@ -43,7 +44,7 @@ ArcKit uses three origin tiers for all templates and guides:
 
 Extract the template type from `$ARGUMENTS`. If blank or vague, ask the user what kind of document template they want to create.
 
-Check for the `--share` flag in arguments. If present, strip it from the template name and generate a shareable bundle in Step 8.
+Check for the `--share` flag in arguments. If present, strip it from the template name and generate a shareable bundle in Step 7.
 
 Slugify the template name: lowercase, replace spaces/special chars with hyphens, trim (e.g., "Security Assessment" -> "security-assessment").
 
@@ -143,7 +144,25 @@ Create the template file at `.arckit/templates-custom/{name}-template.md` using 
 **Model**: [AI_MODEL]
 ```
 
-**TYPE_CODE**: Generate a short 3-5 character uppercase code for the document type (e.g., "SECAS" for Security Assessment, "VSCR" for Vendor Scorecard). Ensure it does not conflict with existing ArcKit type codes (REQ, RISK, SOBC, STKE, ADR, DIAG, etc.).
+**TYPE_CODE**: Generate a short 3-5 character uppercase code for the document type (e.g., "SECAS" for Security Assessment, "VSCR" for Vendor Scorecard): capital letters and digits only, starting with a letter, with no hyphen. It must not be one of ArcKit's own codes (REQ, RISK, SOBC, STKE, ADR, DIAG and the rest of `DOC_TYPES` in `${CLAUDE_PLUGIN_ROOT}/config/doc-types.mjs`), or a code that `.arckit/doc-types.json` already gives to a different template.
+
+### Step 4a: Register the Type Code
+
+ArcKit's filename check blocks any `ARC-` document whose type code it doesn't know, so record the new code in `.arckit/doc-types.json`. The filename check, the Pages dashboard and the project context all read that file.
+
+1. Read `.arckit/doc-types.json` if it exists, and keep every entry already in it.
+2. Add the code under `types`, with the template's display name and the ArcKit category for the Round 1 answer: Governance → `Governance`, Technical → `Architecture`, Procurement → `Procurement`, Strategy → `Planning`.
+3. Write the file with the Write tool. With one code it looks like this:
+
+```json
+{
+  "types": {
+    "SECAS": { "name": "Security Assessment", "category": "Governance" }
+  }
+}
+```
+
+A registered code is single-instance: one document per project, in the project directory, versioned in its filename (`ARC-001-SECAS-v1.0.md`, then `ARC-001-SECAS-v1.1.md`). An entry that names one of ArcKit's own codes is ignored.
 
 ### Step 5: Generate the Usage Guide
 
@@ -236,7 +255,7 @@ $ARGUMENTS
 
 3. **Generate the document** following the template structure
 
-4. **Write the output** using the Write tool to `projects/{project-dir}/ARC-{PROJECT_ID}-{TYPE_CODE}-v1.0.md`
+4. **Write the output** using the Write tool to `projects/{project-dir}/ARC-{PROJECT_ID}-{TYPE_CODE}-v1.0.md`. `{TYPE_CODE}` is registered in `.arckit/doc-types.json`; if ArcKit's filename check reports it as unknown, the entry is missing from that file
 
 5. **Show summary only** (NOT the full document)
 
@@ -269,6 +288,7 @@ Copy the files to your ArcKit project:
 - `{name}-template.md` -> `.arckit/templates-custom/`
 - `{name}.md` -> `.arckit/guides-custom/`
 - `arckit.community.{name}.md` -> `.claude/commands/` (optional)
+- Add `"{TYPE_CODE}": { "name": "{Template Name}", "category": "{Category}" }` under `types` in `.arckit/doc-types.json`, creating the file if it doesn't exist. Without it ArcKit's filename check blocks documents built from this template.
 
 ## Submit to ArcKit
 
@@ -300,6 +320,7 @@ After writing all files, show ONLY this summary:
 |------|----------|
 | Template | `.arckit/templates-custom/{name}-template.md` |
 | Usage Guide | `.arckit/guides-custom/{name}.md` |
+| Type Code | `.arckit/doc-types.json` ({TYPE_CODE} registered) |
 | Slash Command | `.claude/commands/arckit.community.{name}.md` (if selected) |
 | Shareable Bundle | `.arckit/community/{name}/` (if selected) |
 
@@ -332,5 +353,6 @@ After writing all files, show ONLY this summary:
 - All community guides MUST have `Guide Origin: Community` banner
 - Community commands use the `community.` prefix (e.g., `.claude/commands/arckit.community.security-assessment.md`)
 - Templates follow the same Document Control standard as official ArcKit templates
+- The type code MUST be registered in `.arckit/doc-types.json` (Step 4a). Without it, ArcKit's filename check blocks every document built from the template
 - The Write tool MUST be used for all file creation (avoids token limit issues)
 - Never output the full template content in the response — show summary only

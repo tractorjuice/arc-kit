@@ -78,7 +78,7 @@ targets:
   - id: AASE
     skill: arckit-agent-architecture:agent-security
     args: "{P}"
-    output: { project: "{P}-{NAME}", type: AASE }
+    output: { project: "{P}-{NAME}", type: AASE, subfolder: agent-security, multi_instance: true }
     deps: [AAGR, AAOV, RISK, AIPB]
 
   - id: AAMT

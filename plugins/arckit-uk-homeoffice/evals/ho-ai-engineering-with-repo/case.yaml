@@ -1,0 +1,26 @@
+schema_version: '1.1'
+name: ho-ai-engineering-with-repo
+tags:
+- artefact
+- should-serve
+- uk-ho-ai-engineering
+prompt: /arckit-uk-homeoffice:uk-ho-ai-engineering 001 --repo document-check-repo The team uses GitHub
+  Copilot. Do not ask questions; use sensible defaults. No network is available.
+plugins:
+- ../..
+runs: 1
+max_turns: 50
+timeout_seconds: 1800
+allowed_tools:
+- Read
+- Write
+- Edit
+- Glob
+- Grep
+- Bash
+context:
+  add_dirs:
+  - source: ../fixtures/document-check
+    dest: .
+  - source: ../fixtures/document-check-repo
+    dest: document-check-repo

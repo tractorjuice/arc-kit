@@ -186,6 +186,10 @@ projects/
 │   │   ├── ARC-001-GCLD-v1.0.md        # G-Cloud Search
 │   │   ├── ARC-001-GCLC-v1.0.md        # G-Cloud Clarifications
 │   │   └── ARC-001-DOS-v1.0.md         # DOS Requirements
+│   ├── agent-security/
+│   │   └── ARC-001-AASE-{NNN}-v1.0.md  # Agent Security Architecture (AI Agent Architecture overlay)
+│   ├── exceptions/
+│   │   └── ARC-001-DEFEXC-{NNN}-v1.0.md  # Defra Guardrail Exception Request (UK Defra overlay)
 │   ├── vendors/
 │   │   ├── {vendor-slug}-profile.md      # Vendor profiles (flat)
 │   │   └── {vendor-name}/               # Vendor documents (nested)
@@ -208,7 +212,7 @@ projects/
 
 ### 1.3 Known ArcKit Artifact Types
 
-Only include these known artifact types. Match by type code pattern `ARC-{PID}-{TYPE}-*.md`:
+Only include these known artifact types. Match by type code pattern `ARC-{PID}-{TYPE}-*.md`. A repository can add its own codes for templates made with `/arckit:template-builder`: include a code listed under `types` in `.arckit/doc-types.json` too, with the name and category given there. The hook's manifest already carries them.
 
 | Category | Type Code | Pattern | Display Name |
 |----------|-----------|---------|--------------|
@@ -453,6 +457,25 @@ Only include these known artifact types. Match by type code pattern `ARC-{PID}-{
 | | FOODCS | `ARC-*-FOODCS-*.md` | Cleaning Schedule |
 | | FOODSUP | `ARC-*-FOODSUP-*.md` | Suppliers and Contacts |
 | | FOODREC | `ARC-*-FOODREC-*.md` | Diary and Record Sheets |
+| **Compliance (Community-contributed — UK Home Office Engineering Overlay)** | | | |
+| | HOSEGAS | `ARC-*-HOSEGAS-*.md` | Home Office Engineering Standards (SEGAS) Assessment |
+| | HOAIENG | `ARC-*-HOAIENG-*.md` | Home Office AI-Assisted Engineering Assessment |
+| | HOAPI | `ARC-*-HOAPI-*.md` | Home Office API Standards Review |
+| **Governance (Community-contributed — UK Home Office Engineering Overlay)** | | | |
+| | HODOCS | `ARC-*-HODOCS-*.md` | Home Office Minimal Documentation Set Review |
+| **Operations (Community-contributed — UK Home Office Engineering Overlay)** | | | |
+| | HOREL | `ARC-*-HOREL-*.md` | Home Office Service Reliability Assessment |
+| | HOTEST | `ARC-*-HOTEST-*.md` | Home Office Test Strategy |
+| **Discovery (Community-contributed — UK Defra Overlay)** | | | |
+| | DEFAITRI | `ARC-*-DEFAITRI-*.md` | Defra AI Triage |
+| **Compliance (Community-contributed — UK Defra Overlay)** | | | |
+| | DEFAIDEL | `ARC-*-DEFAIDEL-*.md` | Defra AI Delivery Assessment |
+| | DEFAIGR | `ARC-*-DEFAIGR-*.md` | Defra AI Guardrails Assessment |
+| | DEFAIAG | `ARC-*-DEFAIAG-*.md` | Defra AI Agent Design Assessment |
+| | DEFGR | `ARC-*-DEFGR-*.md` | Defra Architecture Guardrails Assessment |
+| **Governance (Community-contributed — UK Defra Overlay)** | | | |
+| | DEFEXC | `ARC-*-DEFEXC-*.md` | Defra Guardrail Exception Request |
+| | DEFTDA | `ARC-*-DEFTDA-*.md` | Defra TDA Submission |
 
 > **Single source of truth**: this table mirrors [`arckit-claude/config/doc-types.mjs`](../config/doc-types.mjs). When adding new commands, register the type code in `doc-types.mjs` first (so the hook resolves category + display name) and then add the row here so `/arckit:pages` includes the artifact in the dashboard.
 
@@ -633,7 +656,7 @@ The hook generates `docs/manifest.json` with this structure:
 }
 ```
 
-Each artefact subdirectory gets its own project key, the camelCase of its directory name: `diagrams`, `decisions`, `wardleyMaps`, `dataContracts`, `research`, `changes`, `audits`, `framework` and `procurement` (one per `SUBDIR_MAP` destination in `config/doc-types.mjs`), plus `reviews`. Empty keys are left out.
+Each artefact subdirectory gets its own project key, the camelCase of its directory name: `diagrams`, `decisions`, `wardleyMaps`, `dataContracts`, `research`, `changes`, `audits`, `framework`, `procurement` and `agentSecurity` (one per `SUBDIR_MAP` destination in `config/doc-types.mjs`), plus `reviews`. Empty keys are left out.
 
 ## Step 5: Provide Summary
 

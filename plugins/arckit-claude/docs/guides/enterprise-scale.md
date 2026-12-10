@@ -124,7 +124,7 @@ or golden images, pre-populate the plugin cache with `CLAUDE_CODE_PLUGIN_SEED_DI
 so startup does not need to clone the marketplace at runtime.
 
 **Keep the second ArcKit marketplace out.** The `tractorjuice/arc-kit`
-repository publishes the same 21 plugins, under the same names, as a
+repository publishes the same 23 plugins, under the same names, as a
 marketplace called `arc-kit`. A machine with both `arc-kit` and
 `arckit-claude` registered lists every plugin twice. The allowlist above
 prevents that, because it admits only `tractorjuice/arckit-claude`. If you
@@ -206,10 +206,10 @@ plugin option values (`pluginConfigs`) are read only from user settings,
 from the same Document Control defaults.
 
 **Override those four options per repository** in `.arckit/config.json`, next
-to `projects/`. A non-empty string there takes precedence over the user-level
-plugin option. The Project Context hook reports the resolved values to each
-`/arckit:` command, and Document Control rendering uses them. This is how one
-machine serves more than one organisation.
+to `projects/`. A valid value there takes precedence over the plugin option,
+including one set in managed settings. The Project Context hook reports the
+resolved values to each ArcKit command, and Document Control rendering uses
+them. This is how one machine serves more than one organisation.
 
 ```json
 {
@@ -224,7 +224,31 @@ Leave out any key the repository should inherit. `okfFrontmatter` may sit in
 the same file. Do not put `GOOGLE_API_KEY`, `DATA_COMMONS_API_KEY`, or
 `desktop_notifications` here: API keys stay in the user's plugin
 configuration, and desktop notifications are per user. A missing file, or a
-file that is not a JSON object, leaves the user-level options in place.
+file that is not a JSON object, leaves the plugin options in place.
+
+A repository can override these four options and nothing else, and only with
+these values. Any other value is ignored:
+
+| Key | Accepted values |
+|---|---|
+| `organisation_name` | Up to 100 letters, digits, spaces and `. , & ' ( ) / + -` |
+| `governance_framework` | `UK Gov`, `UAE Federal`, `AT Gov`, `Generic` |
+| `classification_scheme` | `UK`, `UAE Smart Data`, `AT InfoSiG` |
+| `default_classification` | A level of the resolved scheme, for example `OFFICIAL` under `UK` |
+
+A repository can still lower the default classification within a scheme. **To
+stop repositories overriding anything**, set this in managed settings:
+
+```json
+{
+  "env": {
+    "ARCKIT_DISABLE_REPO_OPTIONS": "1"
+  }
+}
+```
+
+ArcKit's file protection hook also stops Claude from writing
+`.arckit/config.json`; edit it yourself.
 
 ### 5. Set the security and network baseline
 

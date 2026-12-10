@@ -47,8 +47,8 @@ $ARGUMENTS
 
 Scan all `projects/*/` directories for the following artefact types:
 
-- **ADR** files (`ARC-*-ADR-v*.md`, `ARC-*-ADR-*-*-v*.md`) — Architecture Decision Records
-- **DIAG** files (`ARC-*-DIAG-v*.md`) — Architecture diagrams and reference models
+- **ADR** files (`decisions/ARC-*-ADR-*-v*.md`) — Architecture Decision Records
+- **DIAG** files (`diagrams/ARC-*-DIAG-*-v*.md`) — Architecture diagrams and reference models
 - **STORY** files (`ARC-*-STORY-v*.md`) — Project stories and narratives
 - **ANAL** files (`ARC-*-ANAL-v*.md`) — Technical analysis documents
 - **BPCM**, **GAPA**, **TRANS**, **APP**, **BORD**, **ACHG** files — Supplementary sources for cross-domain patterns
@@ -346,7 +346,7 @@ Before completing the document, populate ALL document control fields in the head
 *User-provided fields* (extract from project metadata or user input):
 
 - `[OWNER_NAME_AND_ROLE]` → Document owner (prompt user if not in metadata)
-- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; `${user_config.default_classification}` applies only where that regime falls through to user config.
+- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
 
 *Calculated fields*:
 

@@ -106,6 +106,25 @@ def test_sources_keep_the_portable_form():
     assert "/arckit-repo:repo-audit" not in body
 
 
+def converted_overlays() -> list[Path]:
+    text = (REPO_ROOT / "scripts/converter.py").read_text()
+    block = text.split("PLUGIN_SOURCES = [", 1)[1].split("]", 1)[0]
+    return [REPO_ROOT / p for p in re.findall(r'"(plugins/arckit-[a-z0-9-]+)"', block) if p != "plugins/arckit-claude"]
+
+
+def test_converted_overlays_name_their_commands_in_the_portable_form():
+    """converter.py rewrites only `/arckit:X`; a namespaced name reaches Codex or Gemini unchanged (Defra, #1209)."""
+    overlays = converted_overlays()
+    assert len(overlays) > 10
+    leaks = []
+    for overlay in overlays:
+        for folder in ("commands", "agents", "references", "templates"):
+            for path in sorted((overlay / folder).rglob("*.md")):
+                for m in re.finditer(r"/arckit-[a-z0-9-]+:[a-z][a-z0-9-]*", path.read_text()):
+                    leaks.append(f"{path.relative_to(REPO_ROOT)}: {m.group(0)}")
+    assert not leaks, leaks
+
+
 def test_published_mirror_uses_the_namespaced_form():
     body = (MIRROR / "repo/commands/repo-docs.md").read_text()
     assert "/arckit-repo:repo-audit" in body

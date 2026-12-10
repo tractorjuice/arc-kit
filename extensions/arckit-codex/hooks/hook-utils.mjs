@@ -289,8 +289,9 @@ export function extractPrinciples(content) {
       continue;
     }
 
-    // Principle headings: ### N. Title
-    const prinMatch = lines[i].match(/^###\s+(\d+)\.\s+(.+)/);
+    // Principle headings: ### N. Title, or a prefixed ID as the overlays write
+    // them: ### ORG-1. Title (an organisation's own), ### DDTS-01: Title (Defra)
+    const prinMatch = lines[i].match(/^###\s+(\d+|[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+)[.:]\s+(.+)/);
     if (!prinMatch) continue;
 
     const id = prinMatch[1];

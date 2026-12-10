@@ -305,6 +305,29 @@ G-Cloud 15 (RM1557.15). Proprietary, Claude Code only.
 - [NHS DTAC Assessment](guides/uk-nhs-dtac.md) - `/arckit-uk-nhs:uk-nhs-dtac`
 - [UK and EU MDR Classification](guides/uk-mdr-classification.md) - `/arckit-uk-nhs:uk-mdr-classification`
 
+### UK Home Office Engineering Overlay
+
+- [UK Home Office Engineering Overlay Guide](guides/uk-homeoffice-engineering-overlay.md) - Overview
+- [SEGAS Standards Assessment](guides/uk-ho-segas.md) - `/arckit-uk-homeoffice:uk-ho-segas`
+- [Engineering Principles](guides/uk-ho-principles.md) - `/arckit-uk-homeoffice:uk-ho-principles`
+- [AI-Assisted Engineering Assessment](guides/uk-ho-ai-engineering.md) - `/arckit-uk-homeoffice:uk-ho-ai-engineering`
+- [Minimal Documentation Set](guides/uk-ho-product-docs.md) - `/arckit-uk-homeoffice:uk-ho-product-docs`
+- [API Standards Review](guides/uk-ho-api.md) - `/arckit-uk-homeoffice:uk-ho-api`
+- [Service Reliability Assessment](guides/uk-ho-reliability.md) - `/arckit-uk-homeoffice:uk-ho-reliability`
+- [Test Strategy](guides/uk-ho-test-strategy.md) - `/arckit-uk-homeoffice:uk-ho-test-strategy`
+
+### UK Defra Overlay
+
+- [UK Defra Overlay Guide](guides/uk-defra-overlay.md) - Overview
+- [AI Triage](guides/uk-defra-ai-triage.md) - `/arckit-uk-defra:uk-defra-ai-triage`
+- [AI Delivery Assessment](guides/uk-defra-ai-delivery.md) - `/arckit-uk-defra:uk-defra-ai-delivery`
+- [AI Guardrails Assessment](guides/uk-defra-ai-guardrails.md) - `/arckit-uk-defra:uk-defra-ai-guardrails`
+- [AI Agent Design Assessment](guides/uk-defra-ai-agents.md) - `/arckit-uk-defra:uk-defra-ai-agents`
+- [Architecture Guardrails Assessment](guides/uk-defra-guardrails.md) - `/arckit-uk-defra:uk-defra-guardrails`
+- [Guardrail Exception Request](guides/uk-defra-exception.md) - `/arckit-uk-defra:uk-defra-exception`
+- [TDA Submission](guides/uk-defra-tda.md) - `/arckit-uk-defra:uk-defra-tda`
+- [Architecture Principles](guides/uk-defra-principles.md) - `/arckit-uk-defra:uk-defra-principles`
+
 ### UK Legacy IT Assessment Overlay
 
 - [Legacy IT Assessment](guides/legacy-assessment.md) - `/arckit-uk-legacy:uk-legacy-assessment`

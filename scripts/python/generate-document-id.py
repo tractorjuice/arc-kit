@@ -36,6 +36,8 @@ MULTI_INSTANCE_TYPES = {
     "GOVR", "GCSR", "GLND", "GRNT",
     "CDAU",
     "ACHG",
+    "AASE",
+    "DEFEXC",
 }
 
 

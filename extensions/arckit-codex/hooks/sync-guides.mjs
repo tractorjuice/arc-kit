@@ -452,11 +452,48 @@ function dropGitIgnored(repoRoot, projectEntries, scan) {
   });
 
   if (scan.graph) {
+    const removed = new Set();
     for (const [id, node] of Object.entries(scan.graph.nodes)) {
-      if (dirIgnored(node.project) || ignored.has(node.path)) delete scan.graph.nodes[id];
+      if (dirIgnored(node.project) || ignored.has(node.path)) {
+        removed.add(id);
+        delete scan.graph.nodes[id];
+      }
     }
+    // First drop what the removed documents contributed: their edges and
+    // their requirement-index entries.
+    scan.graph.edges = scan.graph.edges.filter((e) => !removed.has(e.from));
+    for (const [req, ids] of Object.entries(scan.graph.reqIndex || {})) {
+      scan.graph.reqIndex[req] = ids.filter((id) => !removed.has(id));
+    }
+    // Then a document keyed by its path, because another with its file name
+    // was scanned first, takes the bare ID back when that one was removed, so
+    // the published keys don't show that an ignored document of that name
+    // exists. Two kept documents of one name: the first keeps the bare ID.
+    const renamed = new Map();
+    for (const id of Object.keys(scan.graph.nodes)) {
+      const bare = id.split('/').pop();
+      if (bare !== id && !scan.graph.nodes[bare]) {
+        scan.graph.nodes[bare] = scan.graph.nodes[id];
+        delete scan.graph.nodes[id];
+        renamed.set(id, bare);
+      }
+    }
+    for (const e of scan.graph.edges) {
+      if (renamed.has(e.from)) e.from = renamed.get(e.from);
+    }
+    for (const [req, ids] of Object.entries(scan.graph.reqIndex || {})) {
+      scan.graph.reqIndex[req] = ids.map((id) => renamed.get(id) || id);
+    }
+    // An edge runs from a node key to a short document ID (ARC-001-REQ), which
+    // names every version of that document and is never itself a node key.
+    // Drop an edge whose target names only removed documents; checking the
+    // target against node keys dropped every edge whenever anything was
+    // ignored.
+    const shortOf = (id) => id.split('/').pop().replace(/-v[\d.]+$/, '');
+    const keptTargets = new Set(Object.keys(scan.graph.nodes).map(shortOf));
+    const removedTargets = new Set([...removed].map(shortOf));
     scan.graph.edges = scan.graph.edges.filter(
-      (e) => scan.graph.nodes[e.from] && scan.graph.nodes[e.to]
+      (e) => keptTargets.has(e.to) || !removedTargets.has(e.to)
     );
     // graph.projects feeds projectHealth; reqIndex maps requirement IDs to
     // node IDs. Neither may name what was just removed.
@@ -1222,6 +1259,8 @@ let changeCount = 0;
 let auditCount = 0;
 let frameworkCount = 0;
 let procurementCount = 0;
+let agentSecurityCount = 0;
+let exceptionCount = 0;
 let vendorDocCount = 0;
 let vendorProfileCount = 0;
 let techNoteCount = 0;
@@ -1238,6 +1277,8 @@ for (const p of manifest.projects) {
   auditCount = auditCount + (p.audits ? p.audits.length : 0);
   frameworkCount = frameworkCount + (p.framework ? p.framework.length : 0);
   procurementCount = procurementCount + (p.procurement ? p.procurement.length : 0);
+  agentSecurityCount = agentSecurityCount + (p.agentSecurity ? p.agentSecurity.length : 0);
+  exceptionCount = exceptionCount + (p.exceptions ? p.exceptions.length : 0);
   if (p.vendors) for (const v of p.vendors) vendorDocCount = vendorDocCount + v.documents.length;
   vendorProfileCount = vendorProfileCount + (p.vendorProfiles ? p.vendorProfiles.length : 0);
   techNoteCount = techNoteCount + (p.techNotes ? p.techNotes.length : 0);
@@ -1294,6 +1335,8 @@ const message = [
   `| Audits | ${auditCount} |`,
   `| Framework | ${frameworkCount} |`,
   `| Procurement | ${procurementCount} |`,
+  `| Agent Security | ${agentSecurityCount} |`,
+  `| Exceptions | ${exceptionCount} |`,
   `| Vendor Documents | ${vendorDocCount} |`,
   `| Vendor Profiles | ${vendorProfileCount} |`,
   `| Tech Notes | ${techNoteCount} |`,
