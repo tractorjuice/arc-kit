@@ -293,10 +293,16 @@ function scanVendors(projectDir) {
 
     const entry = { name, docs: [], reviews: [] };
 
+    // /arckit:hld-review and /arckit:dld-review save their reviews here, beside
+    // the vendor's documents, so an HLDR or DLDR here is a review too (#1183).
     for (const f of listDir(vendorDir)) {
       if (!f.endsWith('.md')) continue;
       if (!isFile(join(vendorDir, f))) continue;
       entry.docs.push(f);
+      if (/^ARC-\d{3}-(?:HLDR|DLDR)-/i.test(f)) {
+        const content = readText(join(vendorDir, f));
+        entry.reviews.push({ file: f, verdict: content ? extractReviewVerdict(content) : null });
+      }
     }
 
     const reviewsDir = join(vendorDir, 'reviews');
@@ -323,20 +329,22 @@ function scanVendors(projectDir) {
 // still listing them all unticked gives none, so the next candidate is read: a
 // later Status line, a plain "Verdict:" line, a Verdict or Decision table row,
 // then the first line of a "Final Decision" section. Document Control's own
-// Status row is the document's state, never the verdict.
+// Status, as a table row or a bullet ("- **Status**: APPROVED"), is the
+// document's state, never the verdict, so that section isn't read (#1183).
 const REVIEW_VERDICT_LINES = [
   /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?\*\*(?:(?:(?:Overall|Review|Final)\s+)?(?:Status|Verdict|Decision|Outcome)|Overall\s+Assessment)(?::\*\*|\*\*[ \t]*:)[ \t]*(.+)$/gim,
   /^[ \t]*(?:>[ \t]*)*(?:[-*+][ \t]+)?Verdict[ \t]*:[ \t]*(.+)$/gim,
   /^\|[ \t]*\*{0,2}(?:Verdict|Decision|Review\s+(?:Outcome|Decision|Verdict)|Overall\s+(?:Status|Verdict|Assessment))\*{0,2}[ \t]*\|[ \t]*([^|\n]+)\|/gim,
-  /^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*\n+[ \t]*(.+)$/gim,
+  /^#{2,4}[ \t]*(?:[\d.]+[ \t]+)?Final Decision[ \t]*(?:\n[ \t]*)+(\S.*)$/gim,
 ];
 // The verdict a line names is the one it leads with: "REJECTED - cannot be
 // approved with conditions" is REJECTED and "APPROVED (v1.0 was REJECTED)" is
 // APPROVED. After a short label ending in a word such as outcome or verdict
 // ("Re-review outcome: APPROVED WITH CONDITIONS") the words after the colon
 // come first; any other colon ("APPROVED WITH CONDITIONS (Rev 1.1: re-review
-// complete)") is part of the line. "Not approved" is REJECTED and "Not yet
-// approved" PENDING. An approval is conditional when the line also says so
+// complete)") is part of the line, and so is a "Re-review:" label
+// ("Re-review: APPROVED WITH CONDITIONS"). "Not approved" is REJECTED, and
+// "Not yet approved" and "Not approved yet" are PENDING. An approval is conditional when the line also says so
 // ("Approved with 2 conditions", "Approved, subject to the conditions in
 // 1.4", "APPROVED — conditional on BLOCKING-01", "APPROVED — 2 blocking
 // conditions", "Approved, conditions apply", "APPROVED (conditions in 1.4)"),
@@ -349,7 +357,7 @@ const VERDICT_TERMS = [
   ['REJECTED', /\bREJECTED\b|\b(?:not|cannot|can['\u2019]?t|never)\s+(?:be\s+|been\s+)?approved\b/gi],
   ['NEEDS RE-REVIEW', /\bRE-?REVIEW\b/gi],
   ['APPROVED', /\bAPPROVED\b/gi],
-  ['PENDING', /\bnot\s+yet\s+approved\b|\bPENDING\b/gi],
+  ['PENDING', /\bnot\s+(?:yet\s+approved|approved\s+yet)\b|\bPENDING\b/gi],
 ];
 const BARE_VERDICT_RE = /^[\s*_\[\]]*(?:APPROVED(?:\s+WITH\s+CONDITIONS|\s+CONDITIONALLY)?|CONDITIONALLY\s+APPROVED|REJECTED|NEEDS\s+RE-?REVIEW|PENDING)[\s*_\[\]]*$/i;
 const VERDICT_BOX_RE = /\[[ xX]?\]|☐|☑️?|☒|✅/g;
@@ -368,26 +376,37 @@ function qualifies(text, from, m) {
   return !UNQUALIFIED_RE.test(text.slice(from, stop < 0 ? text.length : after + stop));
 }
 
+// The verdict a line leads with, and whether a line that leads with a refusal
+// goes on to approve the review ("Pending sign-off — APPROVED WITH
+// CONDITIONS"). An approval inside a refusal ("cannot be approved with
+// conditions") or in its past ("v0.9 was APPROVED WITH CONDITIONS") isn't one.
 function leadingVerdict(text) {
   let best = null;
   const conditionals = [];
+  const approvals = [];
+  const refusals = [];
   for (const [verdict, re, accept] of VERDICT_TERMS) {
     for (const m of text.matchAll(re)) {
       if (accept && !accept(m)) continue;
-      if (verdict === 'APPROVED WITH CONDITIONS') conditionals.push({ index: m.index, length: m[0].length });
-      if (!best || m.index < best.index || (m.index === best.index && m[0].length > best.length)) {
-        best = { verdict, index: m.index, length: m[0].length };
-      }
+      const hit = { verdict, index: m.index, length: m[0].length };
+      if (verdict === 'APPROVED WITH CONDITIONS') conditionals.push(hit);
+      if (verdict.startsWith('APPROVED')) approvals.push(hit);
+      if (verdict === 'REJECTED') refusals.push(hit);
+      if (!best || m.index < best.index || (m.index === best.index && m[0].length > best.length)) best = hit;
     }
   }
-  if (best?.verdict === 'APPROVED') {
-    const from = best.index + best.length;
-    if (conditionals.some(m => m.index >= from && qualifies(text, from, m))) return 'APPROVED WITH CONDITIONS';
+  if (!best) return null;
+  const from = best.index + best.length;
+  if (best.verdict === 'APPROVED') {
+    const conditional = conditionals.some(m => m.index >= from && qualifies(text, from, m));
+    return { verdict: conditional ? 'APPROVED WITH CONDITIONS' : 'APPROVED', approvedLater: false };
   }
-  return best?.verdict || null;
+  const approvedLater = !best.verdict.startsWith('APPROVED') && approvals.some(m => m.index >= from
+    && !refusals.some(r => m.index >= r.index && m.index < r.index + r.length) && qualifies(text, from, m));
+  return { verdict: best.verdict, approvedLater };
 }
 
-const VERDICT_LABEL_RE = /^[\w\s-]{0,40}\b(?:outcome|verdict|decision|status|result|assessment|recommendation)$/i;
+const VERDICT_LABEL_RE = /^(?:[\w\s-]{0,40}\b(?:outcome|verdict|decision|status|result|assessment|recommendation)|(?:[\w\s-]{0,20}\s)?re-?review)$/i;
 
 function verdictIn(text) {
   const colon = text.indexOf(':');
@@ -402,7 +421,9 @@ function verdictIn(text) {
 // else), which gives none, or gives the verdict and then some history
 // ("APPROVED WITH CONDITIONS | Previous verdict (v1.0): REJECTED"), when the
 // first verdict it names is the one.
+// Struck-through text ("~~REJECTED~~ APPROVED WITH CONDITIONS") is dropped.
 function verdictOf(line) {
+  line = line.replace(/~~.*?~~/g, ' ');
   const boxes = [...line.matchAll(VERDICT_BOX_RE)];
   if (boxes.length > 0) {
     const ticked = boxes
@@ -411,11 +432,43 @@ function verdictOf(line) {
     if (ticked.length !== 1) return null;
     return verdictIn(ticked[0].text) || (boxes.length === 1 ? verdictIn(line.replace(VERDICT_BOX_RE, ' ')) : null);
   }
-  const parts = line.split('|').map(p => ({ text: p, verdict: verdictIn(p) })).filter(p => p.verdict);
-  const named = new Set(parts.map(p => p.verdict));
-  if (named.size <= 1) return [...named][0] || null;
+  const parts = line.split('|').map(p => ({ text: p, read: verdictIn(p) })).filter(p => p.read);
+  const named = new Set(parts.map(p => p.read.verdict));
+  if (named.size <= 1) return parts[0]?.read || null;
   const options = /^\W*\[/.test(line) || parts.every(p => BARE_VERDICT_RE.test(p.text));
-  return options ? null : parts[0].verdict;
+  return options ? null : parts[0].read;
+}
+
+// A review without its Document Control section, and with Windows line
+// endings read as "\n".
+const SECTION_HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\dA-Za-z]))(.*)$/;
+function verdictText(content) {
+  const out = [];
+  let skipping = 0;
+  for (const line of (content || '').replace(/\r\n?/g, '\n').split('\n')) {
+    const h = line.match(SECTION_HEADING_RE);
+    if (h && skipping && h[1].length <= skipping) skipping = 0;
+    if (h && !skipping && /^(?:[\d.]+[ \t]+)?Document\s+Control\b/i.test(h[2].trim())) skipping = h[1].length;
+    if (!skipping) out.push(line);
+  }
+  return out.join('\n');
+}
+
+/**
+ * A design review's verdict, and whether its verdict line, though it leads
+ * with REJECTED, PENDING or NEEDS RE-REVIEW, goes on to approve the review
+ * ("Pending sign-off — APPROVED WITH CONDITIONS"): { verdict, approvedLater },
+ * with verdict null when the review gives none.
+ */
+export function readReviewVerdict(content) {
+  const text = verdictText(content);
+  for (const re of REVIEW_VERDICT_LINES) {
+    for (const m of text.matchAll(re)) {
+      const read = verdictOf(m[1]);
+      if (read) return read;
+    }
+  }
+  return { verdict: null, approvedLater: false };
 }
 
 /**
@@ -423,14 +476,7 @@ function verdictOf(line) {
  * NEEDS RE-REVIEW, APPROVED or PENDING, or null when it gives none.
  */
 export function extractReviewVerdict(content) {
-  const text = content || '';
-  for (const re of REVIEW_VERDICT_LINES) {
-    for (const m of text.matchAll(re)) {
-      const verdict = verdictOf(m[1]);
-      if (verdict) return verdict;
-    }
-  }
-  return null;
+  return readReviewVerdict(content).verdict;
 }
 
 /**

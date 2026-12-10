@@ -18,6 +18,18 @@ Releases before 6.16.0 are in the [changelog archive](https://github.com/tractor
 
 ### Fixed
 
+- **Rule 3 (UNRESOLVED-COND) fixes the 15 misreads listed in #1183.** In `graph-inject.mjs`:
+  - a bold line or sub-heading that starts with a condition ID and has wording is a condition, its items are detail;
+  - a struck item followed by a cross or new wording is open or replaced;
+  - any thematic break, or a heading with no space after the hashes, ends the section;
+  - "last updated" no longer makes a tracking heading another version's;
+  - the Condition column is the wording before Issue, Description, Item and Requirement;
+  - a separator after the ID is dropped;
+  - a "non-blocking" mention advises only a label that says nothing blocking;
+  - except, apart from, still to, remaining, subject to, follow-up action and needs make a status open;
+  - Windows line endings are read.
+
+  The review in force is the newest version with a readable verdict or conditions. In `graph-utils.mjs`, `readReviewVerdict` skips the Document Control section, drops struck text, reads "Re-review:" as a label and "Not approved yet" as PENDING, allows a whitespace line before a Final Decision's verdict, and reports `approvedLater`, so a pending or rejected line that also approves the review has its conditions checked. `scanVendors` reads `ARC-*-HLDR-*` and `ARC-*-DLDR-*` verdicts in `vendors/<vendor>/` as well as in `reviews/`.
 - **`extractPrinciples` reads prefixed principle IDs.** The principles table that `graph-inject.mjs` adds before `/arckit:principles-compliance` and the design reviews matched only `### N. Title`, so `### ORG-1. Title` and `### DDTS-01: Title` headings were skipped, and a principles document holding only those produced no table. It now also reads an ID such as `ORG-1`, `DDTS-01` or `GR-PRIN-01` followed by a full stop or colon.
 - **Commands name each document with its folder.** `datascout` (command and agent), `framework`, `story`, `gcloud-clarify` and `health` named research, procurement documents and ADRs without `research/`, `procurement/` or `decisions/`; `health`'s STALE-EXT instructions listed five subfolders. TOGAF's `architecture-repository` used unnumbered ADR and DIAG patterns that match nothing, `uk-nhs-dtac` read design reviews from the project root, and eight `au-*` commands named diagrams without `diagrams/`. `tests/plugin/test_subfolder_document_paths.py` checks every plugin's commands, agents and references against `SUBDIR_MAP` and `MULTI_INSTANCE_TYPES`.
 - **The project scan takes its folders from `SUBDIR_MAP` (#1208).** `scanProjectDir` read a hand-written list of six subfolders and missed `procurement/`, `agent-security/`, `exceptions/`, `audits/`, `changes/` and `framework/`. `graph-utils.mjs` now exports `ARTIFACT_SUBDIRS` (the original six first, in their old order, then the rest of `SUBDIR_MAP`) and `projectArtifactDirs()`, which adds each vendor's folder; `arckit-session.mjs` uses it for the new-external-files notice instead of its own five-folder list. A framework overview (`FWRK`, now scanned in `framework/`) lists every document by ID, so its references are not recorded as edges (`INDEX_TYPES`); as edges they hid every orphan.

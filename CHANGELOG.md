@@ -34,6 +34,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **`/arckit:health` reads more of the ways a review records its conditions.** When a design review approves a design with conditions, the health check reports any condition not yet met. It misread some reviews, so it missed open conditions or reported ones that weren't open. It now reads:
+  - a condition written as a bold line or a sub-heading, with its detail underneath;
+  - a struck-through condition, which is met unless a ❌ follows it;
+  - a conditions section that ends at `***`, `___` or a heading written without a space after the hashes;
+  - a status such as "Met, except for the DR test", "Resolved; DR test remaining" or "Met — subject to pen test", which is still open;
+  - a verdict after a "Re-review:" label or after a struck-out verdict, and "Not approved yet", which is pending.
+
+  It no longer takes a bulleted Document Control status as the verdict. A re-review you've only just started from the template no longer hides the open conditions of the version before it (#1183).
+- **`/arckit:analyze` shows the verdict of every design review.** It read verdicts only from a vendor's `reviews/` folder, but `/arckit:hld-review` and `/arckit:dld-review` save reviews beside the vendor's documents. It now reads both (#1183).
+
 - **Principles with prefixed numbers are read.** Before `/arckit:principles-compliance` or a design review runs, ArcKit adds a table of your principles to the conversation. It found only headings such as `### 3. Keep it simple`, so principles numbered `ORG-1` (your own, kept alongside an overlay's) or `DDTS-01` (Defra's) were left out of that table. It now reads those headings too.
 - **The project list comes back after compaction.** ArcKit's hook that re-adds your projects and documents to the conversation after `/compact` or auto-compaction was registered on Claude Code's PostCompact event, which can't add anything to the conversation. So it never worked, and Claude Code 2.1.339 showed a validation error after each compaction. It now runs on SessionStart, which Claude Code runs again after every compaction (#1201).
 - **A project can hold more than one Agent Security Architecture.** `/arckit:agent-security`, in the AI Agent Architecture overlay, now writes one per agent, toolset or AI coding tool, numbered in `agent-security/` (`ARC-001-AASE-001-v1.0.md`). A project that adopts GitHub Copilot, Claude Code and OpenAI Codex gets one for each. Before, AASE allowed one document per project and ArcKit's filename check blocked a second. Running the command again for a scope that already has one writes its next version. An AASE written before this change stays in the project root. Its next version goes to `agent-security/`, and the root copy is marked SUPERSEDED (#1198).

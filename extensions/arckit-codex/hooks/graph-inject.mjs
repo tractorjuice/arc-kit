@@ -40,7 +40,7 @@ import {
   isDir, readText, findRepoRoot, parseHookInput,
   extractRequirementIds, REQUIREMENT_PRIORITIES,
 } from './hook-utils.mjs';
-import { scanAllArtifacts, extractReviewVerdict } from './graph-utils.mjs';
+import { scanAllArtifacts, extractReviewVerdict, readReviewVerdict } from './graph-utils.mjs';
 import {
   DOC_TYPES,
   HIGH_SEVERITY_TYPES,
@@ -344,6 +344,22 @@ function newestVersions(nodes) {
   return newest;
 }
 
+// Each review's version in force: its newest version with a readable verdict
+// or conditions. A re-review copied from the template has neither until it is
+// filled in, and until then the version before it stands (#1183).
+function reviewsInForce(nodes) {
+  const byDoc = new Map();
+  for (const n of nodes) {
+    const key = documentKey(n);
+    if (!byDoc.has(key)) byDoc.set(key, []);
+    byDoc.get(key).push(n);
+  }
+  return [...byDoc.values()].map(versions => {
+    versions.sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
+    return versions.find(n => extractReviewVerdict(n.content) || extractConditions(n.content).length > 0) || versions[0];
+  });
+}
+
 // A document is retired when its newest version is: writing v1.1 "Rejected"
 // retires the ADR, and its v1.0 "Proposed" with it.
 function retiredDocuments(nodes) {
@@ -380,6 +396,15 @@ function compareVersions(a, b) {
 // at the DLD review") is a note. state is what the condition's own row or item records:
 // 'met', 'open' or 'empty'.
 const CONDITIONS_HEADING_RE = /^(#{2,4})[ \t]*(?:[\d.]+[ \t]+)?(?:(?:Approval|Blocking)[ \t]+)?Conditions\b/i;
+// A heading: hashes, then a space, or from "##" on straight into a number or a
+// word ("###1.5 Recommendation"), which the conditions heading allows, so the
+// section must end on one too (#1183).
+const HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\dA-Za-z]))/;
+// A CommonMark thematic break: three or more "-", "*" or "_", spaces between
+// allowed. "* * *" isn't a list item.
+const THEMATIC_BREAK_RE = /^ {0,3}(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
+// A review's lines, with Windows line endings read as "\n".
+const linesOf = content => (content || '').replace(/\r\n?/g, '\n').split('\n');
 const ANY_ID = '[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\\d+';
 const KNOWN_ID = '(?:COND(?:ITION)?|CON|BLOCKING|BLK|ADVISORY|ADV|C)-\\d+';
 const ID_SEP = '\\s*[:.\\u2013\\u2014-]?\\s*';
@@ -413,8 +438,13 @@ const STRONG_ID_CELL_RE = new RegExp(`^(?:\\[(${ANY_ID})\\]|(${KNOWN_ID}))(?:\\s
 const REQUIREMENT_ID_RE = /^(?:BR|FR|NFR|INT|DR)-/i;
 // An advice group's label: the template's "SHOULD Address ...", or one that
 // starts Advisory, Optional, Nice to have, Recommendation or Informational, or
-// says non-blocking. "Should be resolved before detailed design" isn't one.
-const ADVICE_SUBHEAD_RE = /^(?:#+\s*)?(?:[\d.]+\s+)?(?:[-*+]\s+)?(?:\*\*)?\s*(?:should(?:\s+(?:address|consider|have)\b|-have\b|\s*[:(*]|\s*$)|advisor(?:y|ies)\b|optional\b|nice[\s-]to[\s-]have\b|recommendations?\b|informational\b)|non-blocking/i;
+// says non-blocking and nothing that says blocking, must or required ("These
+// items are non-blocking:", but not "The following blocking conditions apply
+// (non-blocking advisories are in 11.2):"). "Should be resolved before detailed
+// design" isn't one.
+const ADVICE_SUBHEAD_RE = /^(?:#+\s*)?(?:[\d.]+\s+)?(?:[-*+]\s+)?(?:\*\*)?\s*(?:should(?:\s+(?:address|consider|have)\b|-have\b|\s*[:(*]|\s*$)|advisor(?:y|ies)\b|optional\b|nice[\s-]to[\s-]have\b|recommendations?\b|informational\b)/i;
+const isAdviceLabel = label => ADVICE_SUBHEAD_RE.test(label)
+  || (/\bnon-blocking\b/i.test(label) && !/(?<!non-)\bblocking\b|\b(?:must|mandatory|required)\b/i.test(label));
 const LEAD_MARK_RE = /^(?:✅|☑️?|✔️?|✓|❌|✗|✘|⚠️?)\s*/;
 const TICK_CHAR_RE = /✅|☑|✔|✓/;
 const CROSS_CHAR_RE = /❌|✗|✘|⚠/;
@@ -431,8 +461,9 @@ const RESOLUTION_HEADER_RE = /^(?:condition\s+)?resolution$/i;
 // cross or an open word, gives a deadline ("Resolved by 2026-12-15", "Resolved
 // by end of Q1"), answers no ("Resolved: No", "Addressed? No"), or says
 // anything open later on ("Verified: not met", "Resolved – pending sign-off",
-// "Met in part"). Any other wording, such as "Complete a DR runbook", isn't
-// met. "by" is a deadline only before a date, a whole month name or a
+// "Met in part", "Met, except for the DR test", "Resolved; DR test remaining",
+// "Met — subject to pen test", "Resolved, needs re-test"). Any other wording,
+// such as "Complete a DR runbook", isn't met. "by" is a deadline only before a date, a whole month name or a
 // placeholder such as "[DATE]": "Fixed by release 2.1", "Addressed by 3
 // controls", "Resolved by separating read and write paths", "Addressed by
 // Martin Smith" and "Resolved by [ARC-001-ADR-005](...)" are met. A cell that
@@ -449,8 +480,8 @@ const STATUS_MET_RE = /^(?:met|resolved|addressed|closed|complete(?!\s+(?:a|an|t
 const STATUS_OPEN_RE = /^(?:❌|✗|✘|⚠)|^(?:not|no|never|\w+n['\u2019]t|un\w*|partial|partially|open|outstanding|pending|in\s+progress|overdue|blocked|contradicted|to\s+be|tbc|tbd|awaiting|deferred)\b|^yes\s*\/\s*no\b/i;
 const MONTH = '(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)\\b';
 const STATUS_DEADLINE_RE = new RegExp(`^\\w+\\s+by\\s+(?:\\d{4}-\\d{1,2}(?:-\\d{1,2})?\\b|\\d{1,2}[/.]\\d{1,2}[/.]\\d{2,4}\\b|\\d{1,2}(?:st|nd|rd|th)?\\s+${MONTH}|\\[[a-z][a-z _/-]*\\](?!\\()|(?:the\\s+)?(?:end|start|beginning|close|middle)\\s+of\\b|q[1-4]\\b|${MONTH}|(?:mon|tues|wednes|thurs|fri|satur|sun)day\\b|tomorrow\\b|next\\s+(?:week|month|quarter|sprint|release|year)\\b|tbc\\b|tbd\\b)`, 'i');
-const STATUS_NOTHING_OPEN_RE = /\b(?:no|nothing|none)\s+(?:further\s+|more\s+|other\s+)?(?:outstanding|open|remaining|pending)\b(?:\s+(?:actions?|issues?|items?|points?|work|conditions?))?|\b(?:no|nothing)\s+(?:further|more)\s+(?:actions?|work)\b(?:\s+(?:is\s+)?(?:needed|required))?/gi;
-const STATUS_OPEN_LATER_RE = /❌|✗|✘|⚠|\bopen\b(?!-)|\bto\s+be\b|\bincomplete\b|\breopen\w*|\b(?:not|never|unresolved|unmet|unaddressed|outstanding|pending|partial|partially|partly|in\s+part|in\s+progress|overdue|blocked|contradicted|awaiting|deferred|tbc|tbd)\b|\b\w+n['\u2019]t\b|[:?]\s*no\b|\bno\.?$/i;
+const STATUS_NOTHING_OPEN_RE = /\b(?:no|nothing|none)\s+(?:further\s+|more\s+|other\s+)?(?:outstanding|open|remaining|pending)\b(?:\s+(?:actions?|issues?|items?|points?|work|conditions?))?|\b(?:no|nothing)\s+(?:further|more)\s+(?:actions?|work)\b(?:\s+(?:is\s+)?(?:needed|required))?|\b(?:no|nothing)\s+(?:further\s+)?follow[\s-]?up\b(?:\s+(?:actions?|work|items?))?(?:\s+(?:is\s+)?(?:needed|required))?/gi;
+const STATUS_OPEN_LATER_RE = /❌|✗|✘|⚠|\bopen\b(?!-)|\bto\s+be\b|\bincomplete\b|\breopen\w*|\b(?:not|never|unresolved|unmet|unaddressed|outstanding|pending|partial|partially|partly|in\s+part|in\s+progress|overdue|blocked|contradicted|awaiting|deferred|tbc|tbd)\b|\b\w+n['\u2019]t\b|[:?]\s*no\b|\bno\.?$|\bexcept\b|\bapart\s+from\b|\bstill\s+to\b|\bremaining\b(?!\s*(?:\w+\s*)?:\s*(?:none|nil|nothing|0)\b)|\bsubject\s+to\b|\bfollow[\s-]?up\s+(?:actions?|work|items?|required|needed)\b|(?<!\bnothing(?:\s+else)?\s+)\bneeds?\s+(?!no\b|nothing\b)\w/i;
 
 const stripMarkup = t => t.replace(/\*\*/g, '').replace(/`/g, '').trim();
 
@@ -505,26 +536,44 @@ function rowConditionId(cells, names) {
 // A list item's ID and wording, and the ticks or crosses before or right
 // after its ID. A bold label before the ID ("**Blocking** [BLOCKING-01]") is
 // skipped; a bold ID ("**BLOCKING-01:**", "**COND-3 – DR test**:") is read.
+// Marks after a bold ID and its wording ("**BLOCKING-03: Encrypt** ✅") are
+// its marks, and a separator left after the ID ("**BLOCKING-01** — Define
+// DR", "[BLOCKING-03] ❌: Add SLOs") isn't part of the wording. A struck-through
+// item ("~~[BLOCKING-01]: Define DR~~ ✅ Resolved in v1.1") is read inside the
+// strike, with any marks after it, and struck is set (#1183). Struck words
+// followed by new ones ("~~Define DR by March~~ Define DR by June", "~~COND-1~~
+// BLOCKING-04: Define DR") were replaced, so the new words are the item.
+const STRUCK_RE = /^~~(.+?)~~\s*(.*)$/;
 function parseItem(raw) {
   let rest = raw.trim();
   let marks = '';
-  const takeMarks = () => {
-    for (let m = rest.match(LEAD_MARK_RE); m; m = rest.match(LEAD_MARK_RE)) {
+  const takeMarksFrom = s => {
+    for (let m = s.match(LEAD_MARK_RE); m; m = s.match(LEAD_MARK_RE)) {
       marks += m[0];
-      rest = rest.slice(m[0].length);
+      s = s.slice(m[0].length);
     }
+    return s;
   };
+  const takeMarks = () => { rest = takeMarksFrom(rest); };
   const takeId = () => {
     for (const re of ITEM_ID_RES) {
       const m = rest.match(re);
       if (m) {
-        rest = [m[2], rest.slice(m[0].length)].map(x => (x || '').trim()).filter(Boolean).join(': ');
+        const after = takeMarksFrom(rest.slice(m[0].length)).replace(/^[\s:\u2013\u2014-]+/, '');
+        rest = [m[2], after].map(x => (x || '').trim()).filter(Boolean).join(': ');
         return m[1];
       }
     }
     return null;
   };
   takeMarks();
+  const struck = rest.match(STRUCK_RE);
+  if (struck) {
+    const inner = parseItem(struck[1]);
+    const after = parseItem(struck[2]);
+    if (after.id || (!inner.id && after.text && !after.marks)) return { id: after.id, text: after.text, marks: marks + after.marks };
+    return { id: inner.id, text: inner.text, marks: marks + inner.marks + after.marks, struck: true };
+  }
   let id = takeId();
   if (!id) {
     const label = rest.match(/^\*\*[^*]+\*\*\s*:?\s*/);
@@ -560,9 +609,8 @@ function conditionsSection(lines) {
   let end = start + 1;
   for (; end < lines.length; end++) {
     if (fenced[end]) continue;
-    const t = lines[end].trim();
-    const h = t.match(/^(#+)\s/);
-    if ((h && h[1].length <= level) || /^-{3,}$/.test(t)) break;
+    const h = lines[end].trim().match(HEADING_RE);
+    if ((h && h[1].length <= level) || THEMATIC_BREAK_RE.test(lines[end])) break;
   }
   return [start, end];
 }
@@ -583,6 +631,18 @@ function conditionsSection(lines) {
 // ends it), or under a heading naming the HLD and its conditions or their
 // verification.
 const LIST_ITEM_RE = /^(?:[-*+]|\d+[.)])\s+(.*)$/;
+// A bold line or a sub-heading is a condition when it starts with a condition
+// ID and has wording after it ("**BLOCKING-01: Define DR**", "#### COND-2 –
+// SLOs"). One that starts with a label ("**Note:** BLOCKING-01 must …"), a
+// requirement ID ("#### NFR-P-001: Performance") or a bare ID ("**BLOCKING-01:**")
+// heads the items under it, as before (#1183).
+const ID_START_RE = new RegExp(`^(?:\\*\\*)?\\s*\\[?(${ANY_ID})(?![\\w.])`, 'i');
+function startsCondition(text) {
+  const m = text.match(ID_START_RE);
+  if (!m || REQUIREMENT_ID_RE.test(m[1])) return false;
+  const parsed = parseItem(text);
+  return Boolean(parsed.id && stripMarkup(parsed.text));
+}
 const indentOf = l => l.match(/^\s*/)[0].replace(/\t/g, '    ').length;
 
 function markdownItems(lines, from, to) {
@@ -596,6 +656,7 @@ function markdownItems(lines, from, to) {
   let level = 0;
   let checkLevel = 0;
   let labelled = false;
+  let underId = false;
   for (let i = from; i < to; i++) {
     if (fenced[i]) continue;
     const raw = lines[i];
@@ -612,17 +673,29 @@ function markdownItems(lines, from, to) {
       continue;
     }
     header = null;
-    const h = t.match(/^(#+)\s/);
+    if (THEMATIC_BREAK_RE.test(raw)) { listIndent = null; labelled = false; underId = false; subhead = heading; continue; }
+    const h = t.match(HEADING_RE);
     if (h) {
       heading = subhead = t;
       level = h[1].length;
       listIndent = null;
       labelled = false;
       if (level <= checkLevel) inCheck = false;
+      // A sub-heading that starts with an ID ("#### BLOCKING-01: Define DR") is a condition.
+      const title = t.slice(h[0].length).replace(/^[\d.]+[ \t]+/, '');
+      underId = startsCondition(title);
+      if (underId) items.push({ text: title, ticked: false, nested: false, heading, subhead, line: i });
       continue;
     }
     if (HLD_CHECKED_RE.test(raw)) { inCheck = true; checkLevel = level >= 3 ? level : 6; continue; }
-    if (/^\*\*[^*]+\*\*\s*:?$/.test(t)) { subhead = t; listIndent = null; labelled = true; continue; }
+    // A bold line is a label only without an ID: "**BLOCKING-01: Define DR**" and
+    // "**BLOCKING-02:** Specify SLOs" on their own are conditions (#1183).
+    if (/^\*\*/.test(t) && startsCondition(t)) {
+      items.push({ text: t, ticked: false, nested: false, heading, subhead, line: i });
+      listIndent = null; labelled = false; underId = true;
+      continue;
+    }
+    if (/^\*\*[^*]+\*\*\s*:?$/.test(t)) { subhead = t; listIndent = null; labelled = true; underId = false; continue; }
     const m = t.match(LIST_ITEM_RE);
     if (!m) {
       if (indent === 0) {
@@ -638,7 +711,14 @@ function markdownItems(lines, from, to) {
     const label = (/^\*\*[^*]+\*\*\s*:?$/.test(body) && !parseItem(body).id)
       || (/:(?:\*\*)?$/.test(body) && !parseItem(body).id && isShortLabel(body) && next < to
         && LIST_ITEM_RE.test(lines[next].trim()) && indentOf(lines[next]) > indent);
-    if (label) { subhead = body; listIndent = null; labelled = true; continue; }
+    if (label) { subhead = body; listIndent = null; labelled = true; underId = false; continue; }
+    // Under a condition written as a bold line or a sub-heading, a list item
+    // without its own ID is that condition's detail.
+    if (underId && !parseItem(body).id) {
+      items.push({ text: body, ticked: false, nested: true, heading, subhead });
+      continue;
+    }
+    underId = false;
     const nested = listIndent != null && indent > listIndent;
     if (!nested) listIndent = indent;
     const box = body.match(/^\[([ xX])\]\s+/);
@@ -652,19 +732,19 @@ function markdownItems(lines, from, to) {
 }
 
 function extractConditions(content) {
-  const lines = (content || '').split('\n');
+  const lines = linesOf(content);
   const range = conditionsSection(lines);
   if (!range) return [];
   const out = [];
   for (const item of markdownItems(lines, range[0] + 1, range[1])) {
-    if (ADVICE_SUBHEAD_RE.test(item.subhead)) continue;
+    if (isAdviceLabel(item.subhead)) continue;
     let id = null, text, state;
     if (item.cells) {
       const names = item.header.map(stripMarkup);
       const found = rowConditionId(item.cells, names);
       const statusCols = statusColumns(names, found?.col);
-      let textCol = names.findIndex((h, i) => i !== found?.col && !statusCols.includes(i)
-        && /condition|issue|item|requirement|description/i.test(h));
+      const textColFor = re => names.findIndex((h, i) => i !== found?.col && !statusCols.includes(i) && re.test(h));
+      let textCol = [/condition/i, /issue|description|item/i, /requirement/i].map(textColFor).find(i => i >= 0) ?? -1;
       if (textCol < 0) textCol = item.cells.findIndex((_, i) => i !== found?.col && !statusCols.includes(i));
       id = found?.id || null;
       text = stripMarkup(item.cells[textCol] || '');
@@ -678,9 +758,10 @@ function extractConditions(content) {
       const parsed = parseItem(item.text);
       id = parsed.id;
       text = stripMarkup(parsed.text);
+      const cross = CROSS_CHAR_RE.test(parsed.marks);
       const ticked = item.ticked || /^~~.*~~$/.test(parsed.text)
-        || (TICK_CHAR_RE.test(parsed.marks) && !CROSS_CHAR_RE.test(parsed.marks));
-      state = ticked ? 'met' : CROSS_CHAR_RE.test(parsed.marks) ? 'open' : 'empty';
+        || ((parsed.struck || TICK_CHAR_RE.test(parsed.marks)) && !cross);
+      state = ticked ? 'met' : cross ? 'open' : 'empty';
     }
     if (/^ADV(?:ISORY)?-/i.test(id || '')) continue;
     if (!text || NO_CONDITION_RE.test(text) || /^\[.*\]$/.test(text)) continue;
@@ -695,7 +776,8 @@ function extractConditions(content) {
 // heading that tracks this review's conditions ("Condition Tracking",
 // "Conditions verified at DLD"), as { id, state, own, hldCheck }. A heading
 // about another version's conditions isn't one: it says previous, prior,
-// earlier, original or last, names another review of the same type
+// earlier or original, or "last review" or "last version" ("last updated"
+// isn't one), names another review of the same type
 // ("Previous Review Conditions (ARC-001-HLDR-v1.0)"), or names a version
 // other than this review's ("Verification of v1.0 Conditions" in v1.1), since
 // a re-review numbers its conditions afresh. A DLD review's check of the HLD review's
@@ -703,7 +785,7 @@ function extractConditions(content) {
 // table close nothing: a Final Decision's "must be resolved by" or an issues
 // table's Status of "Confirmed".
 const TRACKING_HEADING_RE = /^(?=.*\bconditions?\b)(?=.*\b(?:track\w*|status|resolution|progress|verif\w*|log|register|follow[\s-]?up|closure|closed|met)\b)/i;
-const OTHER_VERSION_HEADING_RE = /\b(?:previous|prior|earlier|original|last)\b/i;
+const OTHER_VERSION_HEADING_RE = /\b(?:previous|prior|earlier|original)\b|\blast\s+(?:(?:hld|dld|design)\s+)?(?:re-?)?(?:review|version|revision|round|iteration|assessment)\b/i;
 const REVIEW_ID_RE = /ARC-\d+-(HLDR|DLDR)(?:-\d+)?-v\d+(?:\.\d+)*/gi;
 const ANY_DOC_ID_RE = /ARC-\d+-[A-Z0-9-]+?-v\d+(?:\.\d+)*/gi;
 const BARE_VERSION_RE = /\bv(\d+(?:\.\d+)*)\b/gi;
@@ -719,7 +801,7 @@ function namesOtherVersion(heading, docId, type) {
 }
 
 function conditionStatusRows(content, docId, type) {
-  const lines = (content || '').split('\n');
+  const lines = linesOf(content);
   const range = conditionsSection(lines);
   const rows = [];
   for (const item of markdownItems(lines, 0, lines.length)) {
@@ -754,7 +836,7 @@ const HLDR_ID_RE = /ARC-\d+-HLDR(?:-\d+)?-v\d+(?:\.\d+)*/gi;
 // ARC-001-HLDR-v1.0]") names nothing, so the review is read as if the line
 // weren't there.
 function checkedHldReview(content) {
-  let text = content || '';
+  let text = (content || '').replace(/\r\n?/g, '\n');
   const line = text.match(HLD_CHECKED_RE);
   if (line && !/Document ID of the HLD review|\be\.g\./i.test(line[1])) return line[1].match(HLDR_ID_RE)?.[0].toUpperCase() || null;
   if (line) text = text.replace(line[0], '');
@@ -1606,9 +1688,10 @@ function formatHealth(graph, prompt, repoRoot) {
       }
     }
 
-    // Rule 3: UNRESOLVED-COND. Only a review's newest version is checked: a
-    // re-review is the one in force. A condition is resolved when a status cell
-    // says it is met, in its own row or item or in a row with its ID in the
+    // Rule 3: UNRESOLVED-COND. Only a review's version in force is checked: its
+    // newest version with a readable verdict or conditions (reviewsInForce), so
+    // a re-review is the one in force once it is filled in. A condition is
+    // resolved when a status cell says it is met, in its own row or item or in a row with its ID in the
     // conditions section or under a heading that tracks this review's
     // conditions (conditionStatusRows), and no such row says it is open. Any
     // other table, such as an issues table, closes nothing. For an HLD review,
@@ -1623,10 +1706,12 @@ function formatHealth(graph, prompt, repoRoot) {
     // check by hand. A review whose verdict is APPROVED, or can't be read, has
     // its blocking conditions checked too, so a conditional approval worded in
     // a way the verdict reader doesn't know isn't skipped; a rejected or
-    // pending review, or one due a re-review, isn't checked. Before #1172 each condition was looked for in the text it
-    // came from, so the rule never fired.
+    // pending review, or one due a re-review, isn't checked, unless its verdict
+    // line also approves it ("Pending sign-off — APPROVED WITH CONDITIONS")
+    // and it lists blocking conditions. Before #1172 each condition was looked
+    // for in the text it came from, so the rule never fired.
     const NOT_APPROVED_VERDICTS = new Set(['REJECTED', 'PENDING', 'NEEDS RE-REVIEW']);
-    const reviews = [...newestVersions(['HLDR', 'DLDR'].flatMap(t => byType[t] || [])).values()]
+    const reviews = reviewsInForce(['HLDR', 'DLDR'].flatMap(t => byType[t] || []))
       .filter(n => !retired(n))
       .map(n => ({
         n,
@@ -1634,12 +1719,12 @@ function formatHealth(graph, prompt, repoRoot) {
         folder: n.path.replace(/[\\/][^\\/]*$/, '').replace(/[\\/]reviews$/i, ''),
         checked: n.type === 'DLDR' ? checkedHldReview(n.content) : null,
         conditions: extractConditions(n.content),
-        section: conditionsSection((n.content || '').split('\n')) != null,
+        section: conditionsSection(linesOf(n.content)) != null,
         rows: conditionStatusRows(n.content, n.path.replace(/^.*[\\/]/, '').replace(/\.md$/, '').toUpperCase(), n.type),
       }));
     for (const r of reviews) {
-      const verdict = extractReviewVerdict(r.n.content);
-      if (NOT_APPROVED_VERDICTS.has(verdict)) continue;
+      const { verdict, approvedLater } = readReviewVerdict(r.n.content);
+      if (NOT_APPROVED_VERDICTS.has(verdict) && !(approvedLater && r.conditions.length > 0)) continue;
       const conditional = verdict === 'APPROVED WITH CONDITIONS';
       if (!conditional && r.conditions.length === 0) continue;
       if (r.conditions.length === 0) {
@@ -1671,6 +1756,7 @@ function formatHealth(graph, prompt, repoRoot) {
       if (unresolved.length === 0) continue;
       const condList = unresolved.map(c => `    - ${c.id ? `${c.id}: ` : ''}${c.text}`).join('\n');
       const verdictLine = conditional ? 'APPROVED WITH CONDITIONS'
+        : NOT_APPROVED_VERDICTS.has(verdict) ? `${verdict}, but the same line approves it and its conditions section lists blocking conditions`
         : `${verdict || 'not found'}, but its conditions section lists blocking conditions`;
       findings.push({
         severity: 'HIGH',
