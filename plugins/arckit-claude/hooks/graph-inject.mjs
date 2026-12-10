@@ -1535,19 +1535,36 @@ function formatHealth(graph, prompt, repoRoot) {
       .filter(m => documentKey(m) === documentKey(n) && compareVersions(m.version || '0', n.version || '0') < 0)
       .sort((a, b) => compareVersions(b.version || '0', a.version || '0'));
     const isPending = r => !r.duplicate && r.record.verdictOk && r.record.verdict === 'PENDING';
-    // The DLD review version whose verification applies: the newest, or, while
-    // that is a PENDING re-review, the last version before it that isn't, as
-    // for its own conditions. A draft with nothing before it applies nothing.
+    // The DLD review versions whose verification applies. The newest applies
+    // unless it is PENDING or unfinished: a Review Record 1 review whose
+    // verdict can't be read yet, such as an unfilled template or Final
+    // Decision. Then the check steps back through earlier versions, past
+    // PENDING and unfinished ones, to the first that is neither. An unfinished
+    // version stays in the list on the way, so an HLD review it names is sent
+    // for a manual check: starting a re-review, or several, can't drop what an
+    // earlier version found. A finished review written before Review Record 1,
+    // or a version held in two files, ends the step back like any other: its
+    // verification can't be read, and an earlier version's doesn't apply. A
+    // version reached past an unfinished one can keep an HLD condition open
+    // but can't close one (metHeld): the unfinished version may yet say
+    // otherwise. A draft with nothing before it applies nothing.
+    const unfinished = r => !r.duplicate && !r.record.legacy && !r.record.verdictOk;
     const settledOf = r => {
-      if (!isPending(r)) return r;
+      if (!unfinished(r) && !isPending(r)) return [r];
+      const applies = unfinished(r) ? [r] : [];
+      let held = unfinished(r);
       for (const n of before(r.n)) {
         const earlier = checkDld(toReview(n));
         if (copiesOf(n).length > 1) earlier.duplicate = true;
-        if (!isPending(earlier)) return earlier;
+        if (isPending(earlier)) continue;
+        earlier.metHeld = held;
+        applies.push(earlier);
+        if (!unfinished(earlier)) break;
+        held = true;
       }
-      return null;
+      return applies;
     };
-    const dldReviews = reviews.filter(r => r.n.type === 'DLDR').map(settledOf).filter(Boolean);
+    const dldReviews = reviews.filter(r => r.n.type === 'DLDR').flatMap(settledOf);
     // A verification can be read when its review has one readable verdict, is
     // the only file holding its version, and its check of the HLD review is
     // valid. Only an APPROVED or APPROVED WITH CONDITIONS review's MET closes
@@ -1596,9 +1613,12 @@ function formatHealth(graph, prompt, repoRoot) {
       const blocking = record.conditions.filter(c => c.kind === 'BLOCKING');
       const naming = r.n.type !== 'HLDR' ? [] : dldReviews.filter(o =>
         o.folder === r.folder && o.record.checked === r.docId);
-      if (naming.some(o => !readable(o))) manual.push('The DLD verification of this review is incomplete or invalid');
+      // While a check of this review can't be read, no DLD review's MET closes
+      // its conditions, so the manual check lists every one still open.
+      const unread = naming.some(o => !readable(o));
+      if (unread) manual.push('The DLD verification of this review is incomplete or invalid');
       const rows = naming.filter(readable).flatMap(o =>
-        o.record.checks.filter(row => row.state !== 'met' || VERIFYING.has(o.record.verdict)));
+        o.record.checks.filter(row => row.state !== 'met' || (VERIFYING.has(o.record.verdict) && !unread && !o.metHeld)));
       const unknown = rows.filter(row =>
         !record.conditions.some(c => normaliseConditionId(c.id) === normaliseConditionId(row.id)));
       if (unknown.length) manual.push('The DLD verification names conditions absent from this HLD review');

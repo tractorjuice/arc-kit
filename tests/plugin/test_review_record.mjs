@@ -262,6 +262,64 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
       assert.equal(found.length,1);assert.match(found[0].message,/Unresolved conditions: 1/);
     });
   });
+  test(`${runtime}: a DLD re-review that can't be read doesn't hide the version before it`, () => {
+    const hldMet = review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','HLD v1.0 section 4'))});
+    const notMet = review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.0','| BLOCKING-01 | Define DR | NOT MET | DLD omits DR runbook |')});
+    const template = readFileSync(new URL('../../plugins/arckit-claude/templates/dld-review-template.md', import.meta.url), 'utf8');
+    const draft = target => review({type:'DLDR',verdict:'PENDING',version:'1.1',body:'**Conditions Recorded**: NONE',check:verification(target,'')})
+      .replace('**Decision**: PENDING','**Decision**: [Copy the exact Review Verdict from section 1.1]');
+    for (const [name, v11] of [['the unfilled template', template], ['a draft with its Final Decision unfilled', draft('NONE')]]) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldMet,'ARC-001-DLDR-v1.0.md':notMet,'ARC-001-DLDR-v1.1.md':v11},found=>{
+        assert.match(found.find(f=>f.file==='ARC-001-HLDR-v1.0.md')?.message || '',/^Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: 1/,name);
+        manual(found,'ARC-001-DLDR-v1.1.md');
+      });
+    }
+    // Nor does a further version above one that can't be read.
+    const pendingNone = review({type:'DLDR',verdict:'PENDING',version:'1.2',body:'**Conditions Recorded**: NONE',check:verification('NONE')});
+    for (const [name, v12] of [['a PENDING draft', pendingNone], ['a second unfilled template', template]]) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldMet,'ARC-001-DLDR-v1.0.md':notMet,'ARC-001-DLDR-v1.1.md':template,'ARC-001-DLDR-v1.2.md':v12},found=>{
+        assert.match(found.find(f=>f.file==='ARC-001-HLDR-v1.0.md')?.message || '',/^Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: 1/,name);
+        manual(found,'ARC-001-DLDR-v1.2.md');
+      });
+    }
+    // Nor can an earlier version reached past one close a condition: its MET is held back.
+    const metV10 = review({type:'DLDR',verdict:'APPROVED',body:'**Conditions Recorded**: NONE',check:verification('ARC-001-HLDR-v1.0','| BLOCKING-01 | Define DR | MET | DLD section 7 |')});
+    for (const [name, files] of [['the unfilled template', {'ARC-001-DLDR-v1.1.md':template}], ['a draft with its Final Decision unfilled', {'ARC-001-DLDR-v1.1.md':draft('NONE')}],
+      ['a PENDING draft above the unfilled template', {'ARC-001-DLDR-v1.1.md':template,'ARC-001-DLDR-v1.2.md':pendingNone}]]) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':review(),'ARC-001-DLDR-v1.0.md':metV10,...files},found=>{
+        assert.match(found.find(f=>f.file==='ARC-001-HLDR-v1.0.md')?.message || '',/^Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: 1/,name);
+      });
+    }
+    // One that names the HLD review sends it for a check too, still listing its open condition.
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldMet,'ARC-001-DLDR-v1.0.md':notMet,'ARC-001-DLDR-v1.1.md':draft('ARC-001-HLDR-v1.0')},found=>{
+      assert.match(manual(found,'ARC-001-HLDR-v1.0.md',openDr).message,/The DLD verification of this review is incomplete or invalid/);
+    });
+  });
+  test(`${runtime}: a finished DLD review, or a version in two files, ends the step back`, () => {
+    const hldOpen = review(), hldMet = review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR','HLD v1.0 section 4'))});
+    const dld = (version, verdict, result) => review({type:'DLDR',verdict,version,body:'**Conditions Recorded**: NONE',
+      check:verification('ARC-001-HLDR-v1.0',`| BLOCKING-01 | Define DR | ${result} | DLD section 7 |`)});
+    const pending = version => review({type:'DLDR',verdict:'PENDING',version,body:'**Conditions Recorded**: NONE',check:verification('NONE')});
+    // A review written before Review Record 1 is finished: its verification can't be read, and an earlier version's doesn't apply.
+    const older = (version, status, result) => `# DLD review\n\n## Document Control\n\n| Field | Value |\n|---|---|\n| **Document ID** | ARC-001-DLDR-v${version} |\n| **Status** | DRAFT |\n\n## 1. Executive Summary\n\n### 1.1 Overall Assessment\n\n**Status**: ${status}\n\n### 2.4 HLD Condition Verification\n\n**HLD review checked**: ARC-001-HLDR-v1.0\n\n| ID | Condition | Result | Evidence |\n|---|---|---|---|\n| BLOCKING-01 | Define DR | ${result} | DR runbook |\n`;
+    for (const extra of [{}, {'ARC-001-DLDR-v1.2.md':pending('1.2')}]) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldOpen,'ARC-001-DLDR-v1.0.md':dld('1.0','APPROVED','MET'),'ARC-001-DLDR-v1.1.md':older('1.1','REJECTED','\u274c NOT MET'),...extra},found=>{
+        assert.match(found.find(f=>f.file==='ARC-001-HLDR-v1.0.md')?.message || '',/^Verdict: APPROVED WITH CONDITIONS\n  Unresolved conditions: 1/);
+      });
+    }
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldMet,'ARC-001-DLDR-v1.0.md':dld('1.0','APPROVED','NOT MET'),'ARC-001-DLDR-v1.1.md':older('1.1','APPROVED','\u2705 MET'),
+      'ARC-001-DLDR-v1.2.md':pending('1.2')},found=>assert.deepEqual(found.filter(f=>f.file==='ARC-001-HLDR-v1.0.md'),[]));
+    // Two files holding a version: the HLD review gets a manual check that lists its own open condition.
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldOpen,'ARC-001-DLDR-v1.0.md':dld('1.0','APPROVED','MET'),
+      'ARC-001-DLDR-v1.1.md':dld('1.1','APPROVED','NOT MET'),'reviews/ARC-001-DLDR-v1.1.md':dld('1.1','APPROVED','NOT MET'),'ARC-001-DLDR-v1.2.md':pending('1.2')},
+    found=>manual(found,'ARC-001-HLDR-v1.0.md',openDr));
+    // While a check of the HLD review can't be read, no DLD review's MET closes its conditions.
+    const draft = review({type:'DLDR',verdict:'PENDING',version:'1.1',body:'**Conditions Recorded**: NONE',
+      check:verification('ARC-001-HLDR-v1.0','| BLOCKING-01 | Define DR | NOT MET | DLD section 7 |')})
+      .replace('**Decision**: PENDING','**Decision**: [Copy the exact Review Verdict from section 1.1]');
+    withHealth(hook,{'ARC-001-HLDR-v1.0.md':hldOpen,'ARC-001-DLDR-v1.0.md':dld('1.0','APPROVED','MET'),'ARC-001-DLDR-v1.1.md':draft},
+      found=>manual(found,'ARC-001-HLDR-v1.0.md',openDr));
+  });
   test(`${runtime}: a DLD review's check of the HLD review is kept apart from its own record`, () => {
     // A rejected DLD review needs no check of its verification.
     withHealth(hook,{'ARC-001-HLDR-v1.0.md':'# Review\n\n**Status**: APPROVED\n',
@@ -344,8 +402,11 @@ test('Document Control ends at the next heading once its fields have started',()
 });
 test('a bracketed document ID or citation marker is evidence, a bracketed placeholder is not',()=>{
   const met = evidence => readReviewRecord(review({body:conditions(row('MET','BLOCKING-01','BLOCKING','Define DR',evidence))}),'HLDR').errors;
-  for (const evidence of ['[ARC-001-ADR-005]','[PP-C3]','**[ARC-001-DLD-v1.0]**']) assert.deepEqual(met(evidence),[],evidence);
-  for (const evidence of ['[TBD]','[Evidence reference]','[DATE]','[e.g. ARC-001-ADR-005]']) assert.deepEqual(met(evidence),['Conditions: MET needs recorded evidence for BLOCKING-01'],evidence);
+  for (const evidence of ['[ARC-001-ADR-005]','[PP-C3]','**[ARC-001-DLD-v1.0]**','[ARC-001-ADR-005-v1.1]','[GRSC-Q1-C1]','[WEB-1-C1]',
+    '[ARC-001-SECD-MOD-v1.0]','[ARC-001-PRIN-COMP-v1.0]','[ARC-001-SECD-MOD]'])
+    assert.deepEqual(met(evidence),[],evidence);
+  for (const evidence of ['[TBD]','[Evidence reference]','[DATE]','[e.g. ARC-001-ADR-005]','[TO-DO]','[YYYY-MM-DD]','[REF-NUMBER]','[FINDING-ID]','[TBD-1]','[NOT-MET]','[NO-EVIDENCE]','[ARC-001-ADR-XXX]','[ARC-XXX-ADR-001]','[ARC-001-SECD-XXX]'])
+    assert.deepEqual(met(evidence),['Conditions: MET needs recorded evidence for BLOCKING-01'],evidence);
 });
 test('the older condition reader finds blocking conditions after an advice group, not advice',()=>{
   const legacy = c => `# Review\n\n**Status**: APPROVED\n\n### 1.4 Conditions for Approval\n\n${c}\n`;
