@@ -369,17 +369,28 @@ const VERDICT_TICK_RE = /\[[xX]\]|☑|☒|✅/;
 // "APPROVED (conditions from v1.0 resolved)" and "APPROVED — v1.0 was
 // conditionally approved" are APPROVED.
 const UNQUALIFIED_RE = /\b(?:not|no|never|without|was|were|previous|previously|prior|earlier|former|formerly|lifted|removed|withdrawn)\b|\bv\d+(?:\.\d+)*\b|\b(?:all|now|since|been|were|are)\s+(?:resolved|met|closed|cleared)\b/i;
+// An approval still to come isn't one: "REJECTED — resubmit before it can be
+// APPROVED WITH CONDITIONS", "PENDING — expected to be APPROVED … once the DR
+// plan lands", "NEEDS RE-REVIEW before it is APPROVED".
+const NOT_YET_RE = /\b(?:can|could|will|would|shall|may|might|once|until|unless|if|when|before|expected|resubmit\w*|re-submit\w*|to\s+be)\b/i;
 
-function qualifies(text, from, m) {
+// The text from a point to the end of a match's clause, which runs to the
+// next ";", "|" or ")".
+function clauseOf(text, from, m) {
   const after = m.index + m.length;
   const stop = text.slice(after).search(/[;|)]/);
-  return !UNQUALIFIED_RE.test(text.slice(from, stop < 0 ? text.length : after + stop));
+  return text.slice(from, stop < 0 ? text.length : after + stop);
+}
+
+function qualifies(text, from, m) {
+  return !UNQUALIFIED_RE.test(clauseOf(text, from, m));
 }
 
 // The verdict a line leads with, and whether a line that leads with a refusal
 // goes on to approve the review ("Pending sign-off — APPROVED WITH
 // CONDITIONS"). An approval inside a refusal ("cannot be approved with
-// conditions") or in its past ("v0.9 was APPROVED WITH CONDITIONS") isn't one.
+// conditions"), in its past ("v0.9 was APPROVED WITH CONDITIONS") or still to
+// come ("before it can be APPROVED") isn't one.
 function leadingVerdict(text) {
   let best = null;
   const conditionals = [];
@@ -402,11 +413,15 @@ function leadingVerdict(text) {
     return { verdict: conditional ? 'APPROVED WITH CONDITIONS' : 'APPROVED', approvedLater: false };
   }
   const approvedLater = !best.verdict.startsWith('APPROVED') && approvals.some(m => m.index >= from
-    && !refusals.some(r => m.index >= r.index && m.index < r.index + r.length) && qualifies(text, from, m));
+    && !refusals.some(r => m.index >= r.index && m.index < r.index + r.length)
+    && qualifies(text, from, m) && !NOT_YET_RE.test(clauseOf(text, from, m)));
   return { verdict: best.verdict, approvedLater };
 }
 
-const VERDICT_LABEL_RE = /^(?:[\w\s-]{0,40}\b(?:outcome|verdict|decision|status|result|assessment|recommendation)|(?:[\w\s-]{0,20}\s)?re-?review)$/i;
+// "Re-review" is a label on its own or after HLD, DLD or Design ("Re-review:
+// APPROVED WITH CONDITIONS"), but not after a word that says one is due
+// ("Needs re-review: v1.0 was APPROVED", which is NEEDS RE-REVIEW).
+const VERDICT_LABEL_RE = /^(?:[\w\s-]{0,40}\b(?:outcome|verdict|decision|status|result|assessment|recommendation)|(?:(?:hld|dld|design)\s+)?re-?review)$/i;
 
 function verdictIn(text) {
   const colon = text.indexOf(':');
@@ -439,16 +454,15 @@ function verdictOf(line) {
   return options ? null : parts[0].read;
 }
 
-// A review without its Document Control section, and with Windows line
-// endings read as "\n".
+// A review without its Document Control section, which ends at the next
+// heading of any level, and with Windows line endings read as "\n".
 const SECTION_HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\dA-Za-z]))(.*)$/;
 function verdictText(content) {
   const out = [];
-  let skipping = 0;
+  let skipping = false;
   for (const line of (content || '').replace(/\r\n?/g, '\n').split('\n')) {
     const h = line.match(SECTION_HEADING_RE);
-    if (h && skipping && h[1].length <= skipping) skipping = 0;
-    if (h && !skipping && /^(?:[\d.]+[ \t]+)?Document\s+Control\b/i.test(h[2].trim())) skipping = h[1].length;
+    if (h) skipping = /^(?:[\d.]+[ \t]+)?Document\s+Control\b/i.test(h[2].trim());
     if (!skipping) out.push(line);
   }
   return out.join('\n');
