@@ -19,7 +19,7 @@ import assert from 'node:assert/strict';
 import {
   runGraphInject, extractSourceArtefacts, scanSpecKitFeatures, classifySpecKitOwnership,
 } from '../../plugins/arckit-claude/hooks/graph-inject.mjs';
-import { extractReviewVerdict, readReviewVerdict } from '../../plugins/arckit-claude/hooks/graph-utils.mjs';
+import { extractReviewVerdict } from '../../plugins/arckit-claude/hooks/graph-utils.mjs';
 
 // ── Fixture ────────────────────────────────────────────────────────────────
 
@@ -1807,19 +1807,12 @@ ${body}
   const AWC = 'APPROVED WITH CONDITIONS';
   const template = readFileSync(join(import.meta.dirname, '../../plugins/arckit-claude/templates/hld-review-template.md'), 'utf8');
   const files = {
-    // 1. A bold line or a sub-heading that starts with an ID is a condition; the lines under it are its detail.
-    'vendors/bold/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', AWC, conditions(
-      '**BLOCKING-01: Define the DR strategy**\n\n- RTO under 4 hours\n\nThe vendor must document RPO.\n\n'
-      + '**BLOCKING-02:** Specify SLOs\n\n**BLOCKING-03: Encrypt the ledger** ✅')),
-    'vendors/subheading/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', AWC, conditions(
-      '#### BLOCKING-01: Define the DR strategy\n\n- RTO and RPO for each service\n- A tested failover\n\n'
-      + '#### BLOCKING-02: Specify SLOs\n')),
     // 2. A struck-through condition is met unless a cross follows it.
     'vendors/struck/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', AWC, conditions(
       '1. ~~[BLOCKING-01]: Define DR~~ ✅ Resolved in v1.1\n2. [BLOCKING-02]: Specify SLOs\n'
       + '3. ~~[BLOCKING-03]: Load test~~ ❌ reopened\n4. ~~[BLOCKING-04]: Pen test~~ Done in v1.1\n'
       + '5. ~~Define DR by March~~ Define DR by June\n6. ~~Encrypt backups~~')),
-    // ...but a bold label or a heading without a condition ID and wording still heads the items under it.
+    // A bold label or a heading heads the items under it, and a bold line at the margin isn't a condition.
     'vendors/bold-id-label/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', AWC, conditions(
       '**BLOCKING-01:**\n\n- Define the DR strategy\n\n#### NFR-P-001: Performance\n\n- Load test at twice the peak\n- Publish SLOs\n\n'
       + '#### BLOCKING-02\n\n- Encrypt the ledger')),
@@ -1841,8 +1834,7 @@ ${body}
     // 6. No stray separator after the ID.
     'vendors/separator/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', AWC, conditions(
       '1. **BLOCKING-01** — Define DR\n2. [BLOCKING-03] ❌: Add SLOs')),
-    // 9. A verdict after a label or a struck verdict is read; a pending review whose line also
-    // approves it with conditions has them checked; a plain pending one doesn't.
+    // 9. A verdict after a label or a struck verdict is read; a pending or rejected review isn't checked.
     'vendors/re-review/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', `Re-review: ${AWC}`, two),
     'vendors/sign-off/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', `Pending sign-off — ${AWC}`, two),
     'vendors/struck-verdict/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', `~~REJECTED~~ ${AWC}`, two),
@@ -1858,18 +1850,12 @@ ${body}
 |----|-----------|--------|
 | BLOCKING-01 | DR | Met, except for the DR test |
 | BLOCKING-02 | SLOs | Resolved, but DR test still to do |
-| BLOCKING-03 | Load | Resolved; DR test remaining |
-| BLOCKING-04 | Logs | Addressed — follow-up action required |
 | BLOCKING-05 | Pen | Met — subject to pen test |
-| BLOCKING-06 | Keys | Resolved, needs re-test |
 | BLOCKING-07 | Ops | Met, apart from the runbook |
 | BLOCKING-08 | Backup | Resolved; no further action required |
 | BLOCKING-09 | IAM | Resolved, no follow-up action required |
 | BLOCKING-10 | Audit | Resolved; no remaining actions |
-| BLOCKING-11 | Edge | Met (no exceptions) |
-| BLOCKING-12 | DNS | Resolved; no follow-up required |
-| BLOCKING-13 | WAF | Met; remaining items: none |
-| BLOCKING-14 | CDN | Met; nothing needs doing |`)),
+| BLOCKING-11 | Edge | Met (no exceptions) |`)),
     // 12. A re-review started from the template doesn't hide the earlier version's open conditions.
     'vendors/redraft/ARC-001-HLDR-v1.0.md': review('ARC-001-HLDR-v1.0', AWC, two),
     'vendors/redraft/ARC-001-HLDR-v1.1.md': template,
@@ -1896,8 +1882,6 @@ ${body}
     }
     const both = ['BLOCKING-01', 'BLOCKING-02'];
     assert.deepEqual(open, {
-      'vendors/bold/ARC-001-HLDR-v1.0.md': both,
-      'vendors/subheading/ARC-001-HLDR-v1.0.md': both,
       'vendors/struck/ARC-001-HLDR-v1.0.md': ['BLOCKING-02', 'BLOCKING-03', 'Define DR by June'],
       'vendors/bold-id-label/ARC-001-HLDR-v1.0.md': ['Define the DR strategy', 'Load test at twice the peak', 'Publish SLOs', 'Encrypt the ledger'],
       'vendors/stars/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
@@ -1906,18 +1890,16 @@ ${body}
       'vendors/requirement-column/ARC-001-HLDR-v1.0.md': ['Load test at twice the peak'],
       'vendors/separator/ARC-001-HLDR-v1.0.md': ['BLOCKING-01', 'BLOCKING-03'],
       'vendors/re-review/ARC-001-HLDR-v1.0.md': both,
-      'vendors/sign-off/ARC-001-HLDR-v1.0.md': both,
       'vendors/struck-verdict/ARC-001-HLDR-v1.0.md': both,
       'vendors/mentions-advice/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
       'vendors/advice-only/ARC-001-HLDR-v1.0.md': [],
-      'vendors/partial/ARC-001-HLDR-v1.0.md': ['01', '02', '03', '04', '05', '06', '07'].map(n => `BLOCKING-${n}`),
+      'vendors/partial/ARC-001-HLDR-v1.0.md': ['01', '02', '05', '07'].map(n => `BLOCKING-${n}`),
       'vendors/redraft/ARC-001-HLDR-v1.0.md': both,
       'vendors/no-space/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
     });
     assert.match(messages['vendors/separator/ARC-001-HLDR-v1.0.md'], /^ {4}- BLOCKING-01: Define DR$/m);
     assert.match(messages['vendors/separator/ARC-001-HLDR-v1.0.md'], /^ {4}- BLOCKING-03: Add SLOs$/m);
     assert.match(messages['vendors/struck/ARC-001-HLDR-v1.0.md'], /^ {4}- BLOCKING-03: Load test$/m);
-    assert.match(messages['vendors/bold/ARC-001-HLDR-v1.0.md'], /^ {4}- BLOCKING-01: Define the DR strategy$/m);
     assert.match(messages['vendors/re-review/ARC-001-HLDR-v1.0.md'], /^Verdict: APPROVED WITH CONDITIONS\n/);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -1937,9 +1919,6 @@ test('graph-inject /arckit:health settles the code review of #1183\'s fix', () =
     'owner-column/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
       '| ID | Description | Condition Owner | Status |\n|----|-------------|-----------------|--------|\n'
       + '| BLOCKING-01 | Define DR | | Open |\n| BLOCKING-02 | Specify SLOs | Jane Smith | Open |')),
-    // A line at the margin ends a bold condition's detail.
-    'also-required/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
-      '**BLOCKING-01: Define DR** ✅\n\n- RTO under 4 hours\n\nAlso required before DLD:\n\n- Publish SLOs\n- Encrypt the ledger')),
     // Words after a strike that say it is open keep it open.
     'struck-open/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. ~~[BLOCKING-01]: Load test~~ NOT MET, reopened in v1.1')),
     // "last" is another version's except in a date phrase.
@@ -1959,11 +1938,9 @@ test('graph-inject /arckit:health settles the code review of #1183\'s fix', () =
     // A sentence that starts with a bold ID isn't a condition.
     'bold-prose/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
       '1. [BLOCKING-01] ✅: Define DR\n\n**BLOCKING-01** was raised by the security team and is now closed.')),
-    // A sub-heading condition under an advice heading is advice; one beside it isn't.
+    // A sub-heading that starts with an ID isn't a condition.
     'should-heading/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
       '#### MUST Address\n\n1. [BLOCKING-01] ✅: Define DR\n\n#### SHOULD Address\n\n##### C-3: Consider a CDN')),
-    'beside-advice/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
-      '#### SHOULD Address\n\n- Consider a CDN\n\n#### BLOCKING-02: Encrypt the ledger')),
     // A status that says the follow-up or the rest is done is met.
     'done-words/ARC-001-HLDR-v1.0.md': review(AWC, conditions(`| ID | Condition | Status |
 |----|-----------|--------|
@@ -1975,9 +1952,9 @@ test('graph-inject /arckit:health settles the code review of #1183\'s fix', () =
     'accepted/ARC-001-HLDR-v1.1.md': review('Accepted — ready for detailed design', conditions('None.')),
     // Document Control under "#" doesn't hide the verdict.
     'hash-control/ARC-001-HLDR-v1.0.md': `# Document Control\n\n| Field | Value |\n|---|---|\n| Status | DRAFT |\n\n## 1. Executive Summary\n\n**Status**: REJECTED\n\n${two}`,
-    // Any upper-case ID can start a bold condition; a requirement ID does when nothing is listed under it.
+    // Any upper-case ID with its wording in bold starts a list item's condition.
     'sec-bold/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
-      '**SEC-01: Pen test the API** ✅\n\n- Cover the admin endpoints\n\n**SEC-02: Rotate the keys**\n\n- Quarterly\n\n**DR-01: Define the DR strategy**')),
+      '1. **SEC-01: Pen test the API** ✅\n2. **SEC-02: Rotate the keys**\n3. **DR-01: Define the DR strategy** ✅')),
   };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(join(project, 'vendors', name, '..'), { recursive: true });
@@ -1995,13 +1972,11 @@ test('graph-inject /arckit:health settles the code review of #1183\'s fix', () =
     }
     assert.deepEqual(open, {
       'owner-column/ARC-001-HLDR-v1.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'also-required/ARC-001-HLDR-v1.0.md': ['Publish SLOs', 'Encrypt the ledger'],
       'struck-open/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
       'last-hld/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
       'last-time/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
       'not-required/ARC-001-HLDR-v1.0.md': [],
-      'beside-advice/ARC-001-HLDR-v1.0.md': ['BLOCKING-02'],
-      'sec-bold/ARC-001-HLDR-v1.0.md': ['SEC-02', 'DR-01'],
+      'sec-bold/ARC-001-HLDR-v1.0.md': ['SEC-02'],
     });
     assert.match(messages['owner-column/ARC-001-HLDR-v1.0.md'], /^ {4}- BLOCKING-01: Define DR$/m);
     assert.match(messages['owner-column/ARC-001-HLDR-v1.0.md'], /^ {4}- BLOCKING-02: Specify SLOs$/m);
@@ -2020,37 +1995,30 @@ test('graph-inject /arckit:health settles the second code review of #1183\'s fix
   const ticked = '1. [BLOCKING-01] ✅: Define DR\n\n';
   const statuses = rows => conditions(`| ID | Condition | Status |\n|----|-----------|--------|\n${rows.map((s, i) => `| BLOCKING-0${i + 1} | C${i + 1} | ${s} |`).join('\n')}`);
   const files = {
-    // A refusal is checked only when an approval starts a later clause of its line.
+    // A refusal isn't checked, whatever its line says about conditions or approvals.
     'conditions-outstanding/ARC-001-HLDR-v1.0.md': review('REJECTED (conditions outstanding)', two),
     'board-approved/ARC-001-HLDR-v1.0.md': review('REJECTED — the board approved the budget', two),
     'hld-unresolved/ARC-001-HLDR-v1.0.md': review('NEEDS RE-REVIEW (conditions from the HLD unresolved)', two),
-    'to-be-met/ARC-001-HLDR-v1.0.md': review(`PENDING sign-off — ${AWC} (to be met before DLD)`, two),
-    // Remaining work or a follow-up still to be done is open; met wording that uses "needs" or "remaining" isn't.
-    'future-done/ARC-001-HLDR-v1.0.md': review(AWC, statuses([
-      'Resolved; remaining items will be completed in v2', 'Resolved; follow-up work required before it is closed',
-      'Met; remaining work must be completed before go-live'])),
+    // Met wording that uses "needs" or "remaining" is met.
     'met-wording/ARC-001-HLDR-v1.0.md': review(AWC, statuses([
       'Met — user needs documented in section 4', 'Resolved; vendor needs met', 'Met; remaining risks accepted',
       'Resolved; remaining risk documented'])),
     // A struck condition with an ID followed by new wording was replaced; one followed by a note is met.
     'struck-replaced/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. ~~[BLOCKING-01]: Define DR by March~~ Define DR by June')),
     'struck-note/ARC-001-HLDR-v1.0.md': review(AWC, conditions(`${ticked}2. ~~Encrypt backups~~ Resolved\n3. ~~Rotate keys~~ (resolved in v1.1)`)),
-    // A numbered list after a bold condition is more conditions, not its detail.
+    // A numbered list after a bold line is conditions.
     'numbered-after/ARC-001-HLDR-v1.0.md': review(AWC, conditions('**BLOCKING-01: Define DR** ✅\n\n1. Encrypt the ledger\n2. Publish SLOs')),
-    // Words after a bold condition's tick can keep it open.
+    // Words after the tick that follows a bold ID and its wording can keep it open.
     'tick-except/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. **BLOCKING-01: Define DR** ✅ Resolved in v1.1, except the DR test')),
-    // An ID heading over a table, or a requirement ID heading over an intro and a list, groups conditions.
+    // An ID heading over a table, or over an intro and a list, groups conditions.
     'group-table/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
       '#### NFR-P-001: Performance\n\n| Condition | Status |\n|---|---|\n| Load test at twice the peak | ✅ Met |\n\n'
       + '#### SEC-01: Security\n\n| ID | Condition | Status |\n|---|---|---|\n| COND-1 | Pen test | ✅ Met |\n\n'
       + '#### NFR-A-001: Availability\n\nThe vendor must:\n\n- [x] Fail over to a second region')),
-    // Marks before an ID, inside or before the bold or after the hashes, are the condition's.
-    'lead-marks/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
-      `${ticked}**❌ BLOCKING-02: Specify SLOs**\n\n❌ **BLOCKING-03: Encrypt the ledger**\n\n#### ⚠️ COND-1: Pen test the API`)),
     // A label that starts non-blocking stays advice when it names a later obligation.
     'non-blocking-later/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
       `${ticked}Non-blocking (vendor must address these during DLD):\n\n- Consider a CDN\n\nNon-blocking — required for go-live, not for DLD:\n\n- Add a WAF`)),
-    // A sub-heading condition under an advice label, or right after an empty advice heading, is advice.
+    // Sub-headings that start with an ID, under an advice label or heading, aren't conditions.
     'advice-label-heading/ARC-001-HLDR-v1.0.md': review(AWC, conditions(
       `${ticked}**SHOULD Address During Detailed Design**:\n\n#### REC-01: Use a CDN\n\n#### SHOULD Address\n\n#### REC-02: Cache the API`)),
     // A bold label ending in ":" over a list is a label.
@@ -2073,40 +2041,86 @@ test('graph-inject /arckit:health settles the second code review of #1183\'s fix
       messages[name] = f.message;
     }
     assert.deepEqual(open, {
-      'to-be-met/ARC-001-HLDR-v1.0.md': ['BLOCKING-01', 'BLOCKING-02'],
-      'future-done/ARC-001-HLDR-v1.0.md': ['BLOCKING-01', 'BLOCKING-02', 'BLOCKING-03'],
       'struck-replaced/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
       'numbered-after/ARC-001-HLDR-v1.0.md': ['Encrypt the ledger', 'Publish SLOs'],
       'tick-except/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
-      'lead-marks/ARC-001-HLDR-v1.0.md': ['BLOCKING-02', 'BLOCKING-03', 'COND-1'],
     });
     assert.match(messages['struck-replaced/ARC-001-HLDR-v1.0.md'], /^ {4}- BLOCKING-01: Define DR by June$/m);
-    assert.match(messages['lead-marks/ARC-001-HLDR-v1.0.md'], /^ {4}- BLOCKING-02: Specify SLOs$/m);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
 });
 
-test('readReviewVerdict reads labels, future approvals and Document Control as the review of #1183\'s fix asked', () => {
+test('extractReviewVerdict reads labels and Document Control as the reviews of #1183\'s fix asked', () => {
   const cases = [
-    ['**Status**: Needs re-review: v1.0 was APPROVED WITH CONDITIONS', 'NEEDS RE-REVIEW', false],
-    ['**Status**: Requires re-review: previously APPROVED', 'NEEDS RE-REVIEW', false],
-    ['**Status**: HLD re-review: APPROVED', 'APPROVED', false],
-    ['**Status**: REJECTED — resubmit before it can be APPROVED WITH CONDITIONS', 'REJECTED', false],
-    ['**Status**: PENDING — expected to be APPROVED WITH CONDITIONS once the DR plan lands', 'PENDING', false],
-    ['**Status**: NEEDS RE-REVIEW before it is APPROVED', 'NEEDS RE-REVIEW', false],
-    ['**Status**: Pending sign-off — APPROVED WITH CONDITIONS', 'PENDING', true],
-    ['**Status**: REJECTED (conditions outstanding)', 'REJECTED', false],
-    ['**Status**: REJECTED — the board approved the budget', 'REJECTED', false],
-    ['**Status**: NEEDS RE-REVIEW (conditions from the HLD unresolved)', 'NEEDS RE-REVIEW', false],
-    ['**Status**: PENDING sign-off — APPROVED WITH CONDITIONS (to be met before DLD)', 'PENDING', true],
-    ['**Status**: Pending sign-off — APPROVED WITH CONDITIONS, which must be met before go-live', 'PENDING', true],
-    ['**Status**: Pending sign-off — APPROVED WITH CONDITIONS: proceed once BLOCKING-01 closes', 'PENDING', true],
-    ['# Document Control\n\n| Status | DRAFT |\n\n## 1. Summary\n\n**Status**: REJECTED\n', 'REJECTED', false],
-    ['## Document Control\n\n- **Status**: APPROVED\n\n### 1.1 Overall Assessment\n\n**Status**: REJECTED\n', 'REJECTED', false],
+    ['**Status**: Needs re-review: v1.0 was APPROVED WITH CONDITIONS', 'NEEDS RE-REVIEW'],
+    ['**Status**: Requires re-review: previously APPROVED', 'NEEDS RE-REVIEW'],
+    ['**Status**: HLD re-review: APPROVED', 'APPROVED'],
+    ['**Status**: REJECTED — resubmit before it can be APPROVED WITH CONDITIONS', 'REJECTED'],
+    ['**Status**: PENDING — expected to be APPROVED WITH CONDITIONS once the DR plan lands', 'PENDING'],
+    ['**Status**: Pending sign-off — APPROVED WITH CONDITIONS', 'PENDING'],
+    ['**Status**: REJECTED — APPROVED WITH CONDITIONS was considered but the DR gaps are too large', 'REJECTED'],
+    ['# Document Control\n\n| Status | DRAFT |\n\n## 1. Summary\n\n**Status**: REJECTED\n', 'REJECTED'],
+    ['## Document Control\n\n- **Status**: APPROVED\n\n### 1.1 Overall Assessment\n\n**Status**: REJECTED\n', 'REJECTED'],
+    // Only Document Control's first block is skipped, so a verdict after it with no heading between is read.
+    ['## Document Control\n\n| **Status** | DRAFT |\n\n**Status**: APPROVED WITH CONDITIONS\n', 'APPROVED WITH CONDITIONS'],
+    ['## Document Control\n\n- **Status**: APPROVED\n\n**Status**: REJECTED\n', 'REJECTED'],
   ];
-  for (const [content, verdict, approvedLater] of cases) {
-    assert.deepEqual(readReviewVerdict(content), { verdict, approvedLater }, content);
+  for (const [content, verdict] of cases) {
+    assert.equal(extractReviewVerdict(content), verdict, content);
+  }
+});
+
+test('graph-inject /arckit:health settles the third code review of #1183\'s fix', () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-health-condition-1183-review3-'));
+  const project = join(root, 'projects', '001-fixture');
+  const review = (verdict, body, status = 'DRAFT') => `# Review\n\n| Field | Value |\n|---|---|\n| **Status** | ${status} |\n\n## 1. Executive Summary\n\n**Status**: ${verdict}\n\n${body}\n`;
+  const conditions = items => `### 1.4 Conditions for Approval\n\n${items}\n`;
+  const AWC = 'APPROVED WITH CONDITIONS';
+  const two = conditions('1. [BLOCKING-01]: Define the DR strategy\n2. [BLOCKING-02]: Specify SLOs');
+  const ticked = '1. [BLOCKING-01] ✅: Define DR\n\n';
+  const statuses = rows => conditions(`| ID | Condition | Status |\n|----|-----------|--------|\n${rows.map((s, i) => `| BLOCKING-0${i + 1} | C${i + 1} | ${s} |`).join('\n')}`);
+  const template = readFileSync(join(import.meta.dirname, '../../plugins/arckit-claude/templates/hld-review-template.md'), 'utf8');
+  const files = {
+    // A note after a strike, behind a separator, a bracket or emphasis, or saying it was withdrawn, leaves it met.
+    'struck-notes/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. ~~[BLOCKING-01]: Define DR~~ — Resolved in v1.1\n'
+      + '2. ~~[BLOCKING-02]: Specify SLOs~~: Resolved\n3. ~~[BLOCKING-03]: Rotate keys~~ *Resolved*\n4. ~~[BLOCKING-04]: Add a WAF~~ No longer required')),
+    // A rejected review isn't checked, whatever its line goes on to say.
+    'considered/ARC-001-HLDR-v1.0.md': review(`REJECTED — ${AWC} was considered but the DR gaps are too large`, two),
+    // Bold lines under an advice label, and a bold sentence about another document, aren't conditions.
+    'advice-bold/ARC-001-HLDR-v1.0.md': review(AWC, conditions(`${ticked}**SHOULD Address During Detailed Design**:\n\n`
+      + '**SEC-02: Consider a WAF**\n\nA WAF would reduce exposure.\n\n**SEC-03: Consider a CDN**')),
+    'adr-sentence/ARC-001-HLDR-v1.0.md': review(AWC, conditions(`${ticked}**ADR-005: Use PostgreSQL** was accepted and closes the data concern.`)),
+    // "needs" before an -ing word, and "follow-up action: none", say nothing open.
+    'met-cells/ARC-001-HLDR-v1.0.md': review(AWC, statuses(['✅ Met — addresses user needs including accessibility',
+      '✅ MET — covers operational needs regarding failover', '✅ Met (follow-up action: none)', '✅ Met; follow-up actions: none'])),
+    // A v1.0 marked SUPERSEDED when its re-review was started is checked while the re-review is an unfilled copy.
+    'superseded/ARC-001-HLDR-v1.0.md': review(AWC, conditions('1. [BLOCKING-01]: Define DR'), 'SUPERSEDED'),
+    'superseded/ARC-001-HLDR-v1.1.md': template,
+    // A table doesn't end the list items under a bold line; items after a bold condition are conditions.
+    'after-table/ARC-001-HLDR-v1.0.md': review(AWC, conditions(`${ticked}| ID | Condition | Status |\n|---|---|---|\n`
+      + '| BLOCKING-02 | Specify SLOs | ✅ Met |\n\n- Publish runbook')),
+    'prose-bold/ARC-001-HLDR-v1.0.md': review(AWC, conditions('**BLOCKING-01: Define the DR strategy** must be complete before DLD.\n\n'
+      + '- Publish SLOs for each service\n- Complete a pen test')),
+  };
+  for (const [name, text] of Object.entries(files)) {
+    mkdirSync(join(project, 'vendors', name, '..'), { recursive: true });
+    writeFileSync(join(project, 'vendors', name), text);
+  }
+  try {
+    runHook('/arckit:health', root);
+    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const open = {};
+    for (const f of parsed.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND')) {
+      open[f.file.replace(/^vendors\//, '')] = [...f.message.matchAll(/^ {4}- (.*)$/gm)].map(m => m[1].split(':')[0]);
+    }
+    assert.deepEqual(open, {
+      'superseded/ARC-001-HLDR-v1.0.md': ['BLOCKING-01'],
+      'after-table/ARC-001-HLDR-v1.0.md': ['Publish runbook'],
+      'prose-bold/ARC-001-HLDR-v1.0.md': ['Publish SLOs for each service', 'Complete a pen test'],
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
   }
 });
 
