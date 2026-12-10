@@ -44,6 +44,25 @@ All entries use the **exec form** of the command field — `command` is the exec
 
 This avoids shell-parsing of the command string and the quoting / metacharacter pitfalls that come with it. `${CLAUDE_PLUGIN_ROOT}` and other Claude Code variables are substituted by the harness before exec. When adding a new hook, use this form rather than the legacy single-string `command: "node /path/to/x.mjs"`.
 
+## GitHub Copilot: `bash` and `powershell` Fields (#1197)
+
+GitHub Copilot loads a Claude plugin's `hooks.json` too, when a repository's `.claude/settings.json` enables the plugin, but it doesn't read the exec form. Its [hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference) passes `args` only to its own `exec` key, and only in Copilot CLI. For an entry with `command` and `args`, it copies `command` to its `bash` and `powershell` fields and runs that. So it ran bare `node`, which read the hook's JSON input as a script and failed. Copilot treats a failed preToolUse command hook as a deny, so every tool call was refused.
+
+Copilot's explicit `bash` and `powershell` fields take precedence over `command` on their platforms. From Copilot CLI 1.0.26, plugin hooks get `CLAUDE_PLUGIN_ROOT` as an environment variable. So every entry also names its script for Copilot:
+
+```json
+{
+  "type": "command",
+  "command": "node",
+  "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/provenance-stamp.mjs"],
+  "bash": "node \"$CLAUDE_PLUGIN_ROOT/hooks/provenance-stamp.mjs\"",
+  "powershell": "node \"$env:CLAUDE_PLUGIN_ROOT/hooks/provenance-stamp.mjs\"",
+  "timeout": 5
+}
+```
+
+Claude Code doesn't read the two fields and keeps running `command` and `args`. Don't add `exec`: Copilot's docs say not to combine it with `command`. Copilot's docs don't list `if`, `onFailure` or `continueOnBlock`, so under Copilot a gate runs on every tool call its matcher catches, and must exit 0 when the call isn't for it. A new hook needs both fields; `tests/plugin/hooks-copilot-shell.test.mjs` fails on an entry without them, or one whose fields name a different script from its `args`.
+
 ## `continueOnBlock: true` on PostToolUse (v2.1.139+)
 
 All PostToolUse entries (`update-manifest`, `provenance-stamp`, `telemetry`) set `continueOnBlock: true`. These hooks are observational — they stamp artefacts, refresh `docs/manifest.json`, and record telemetry. If one of them ever emits `decision: "block"` (whether by a bug, schema rejection, or unexpected crash propagating as a block decision), the user's turn must continue: a manifest refresh or provenance stamp failing should never derail the conversation. The block decision is still logged by the harness, so regressions remain visible. PreToolUse and UserPromptSubmit hooks (e.g. `file-protection`, `secret-detection`, `validate-arc-filename`) intentionally retain default block semantics — they exist to gate dangerous tool calls.
