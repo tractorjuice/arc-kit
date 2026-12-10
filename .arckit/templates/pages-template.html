@@ -3447,7 +3447,7 @@
             for (const e of edges) {
                 connectedIds.add(e.from);
                 for (const nid of nodeIds) {
-                    if (nid.startsWith(e.to)) connectedIds.add(nid);
+                    if (nid.split('/').pop().startsWith(e.to)) connectedIds.add(nid);
                 }
             }
 
@@ -3889,7 +3889,7 @@
                 const filteredSet = new Set(filteredIds);
                 const visibleEdges = edges.filter(e => {
                     if (!filteredSet.has(e.from)) return false;
-                    return filteredIds.some(id => id.startsWith(e.to));
+                    return filteredIds.some(id => id.split('/').pop().startsWith(e.to));
                 });
 
                 if (currentLayout === 'timeline') {
@@ -3975,7 +3975,7 @@
                 for (const e of visibleEdges) {
                     const fromPos = positions[e.from];
                     if (!fromPos) continue;
-                    const toId = filteredIds.find(id => id.startsWith(e.to));
+                    const toId = filteredIds.find(id => id.split('/').pop().startsWith(e.to));
                     if (!toId) continue;
                     const toPos = positions[toId];
                     if (!toPos) continue;
@@ -4168,7 +4168,7 @@
                 for (const e of visibleEdges) {
                     const fromPos = positions[e.from];
                     if (!fromPos) continue;
-                    const toId = filteredIds.find(id => id.startsWith(e.to));
+                    const toId = filteredIds.find(id => id.split('/').pop().startsWith(e.to));
                     if (!toId) continue;
                     const toPos = positions[toId];
                     if (!toPos) continue;

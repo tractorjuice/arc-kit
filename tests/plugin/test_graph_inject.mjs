@@ -603,8 +603,8 @@ test('graph-inject /arckit:health reports review conditions nothing shows as met
   // rows or the template's numbered [BLOCKING-nn] list. One is met when a status cell says so: in its
   // own row, in a row with its ID further down the review, or in the HLD Condition Verification
   // table of a DLD review in the same folder that names this HLD review. Each vendor's reviews have
-  // their own version numbers,
-  // since the scan keys a document by its file name.
+  // their own version numbers; same-name reviews in two vendors' folders are covered by
+  // same-name-documents.test.mjs (#1174).
   const root = mkdtempSync(join(tmpdir(), 'arckit-health-conditions-'));
   const project = join(root, 'projects', '001-fixture');
   for (const v of ['acme', 'beta', 'gamma', 'delta']) mkdirSync(join(project, 'vendors', v), { recursive: true });
