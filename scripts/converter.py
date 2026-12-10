@@ -277,6 +277,28 @@ All extension file access MUST go through shell commands.
 
 """
 
+# Codex skills name ArcKit's own files as `.arckit/<folder>/...`, the layout
+# `arckit init --ai codex` copies into a project. The same skills ship in the
+# Codex plugin, which carries these folders at its root, two levels above each
+# skill's SKILL.md, and a plugin-only workspace has no `.arckit/` (#1090).
+# Codex resolves a skill's relative paths against the folder holding its
+# SKILL.md, so the note tells it to use that copy when the project has none.
+CODEX_PLUGIN_FILE_DIRS = ("templates", "references", "scripts", "schemas", "config", "data", "skills", "hooks")
+CODEX_PLUGIN_FILE_PATH_RE = re.compile(r"\.arckit/(?:" + "|".join(CODEX_PLUGIN_FILE_DIRS) + r")/")
+CODEX_PLUGIN_FILES_NOTE = (
+    "> **Where ArcKit's own files are.** A path below that starts "
+    + ", ".join(f"`.arckit/{d}/`" for d in CODEX_PLUGIN_FILE_DIRS[:-1])
+    + f" or `.arckit/{CODEX_PLUGIN_FILE_DIRS[-1]}/` names a file ArcKit ships. "
+    "Use the project's copy when it exists; `arckit init --ai codex` creates one. "
+    "If it doesn't, use the copy in this plugin: drop `.arckit/` and resolve the "
+    "rest against the folder two levels above this `SKILL.md`, which is the "
+    "plugin's root. So `.arckit/templates/adr-template.md` is "
+    "`<plugin root>/templates/adr-template.md`, and a command gets the absolute "
+    "path, as in `node \"<plugin root>/scripts/generate-document-id.mjs\"`. "
+    "Every other `.arckit/` path, such as `.arckit/templates-custom/` or "
+    "`.arckit/doc-types.json`, belongs to the project and is used as written.\n\n"
+)
+
 CONTEXT_HOOK_NOTE = (
     "> **Note**: The ArcKit Project Context hook has already detected all "
     "projects, artifacts, external documents, and global policies. Use that "
@@ -354,6 +376,8 @@ AGENT_CONFIG = {
         "output_dir": "extensions/arckit-codex/skills",
         "format": "skill",
         "path_prefix": ".arckit",
+        # These skills also ship in the Codex plugin, which has no .arckit/.
+        "plugin_files_note": True,
         "project_template_overrides": True,
         "has_context_hook": False,
         "has_sync_guides_hook": True,
@@ -880,6 +904,8 @@ def convert(commands_dirs, agents_dir):
                 os.makedirs(os.path.join(skill_dir, "agents"), exist_ok=True)
 
                 escaped_desc = description.replace('"', '\\"')
+                if config.get("plugin_files_note") and CODEX_PLUGIN_FILE_PATH_RE.search(rewritten):
+                    rewritten = CODEX_PLUGIN_FILES_NOTE + rewritten
                 skill_md = f'---\nname: {skill_name}\ndescription: "{escaped_desc}"\n---\n\n{rewritten}\n'
                 openai_yaml = "policy:\n  allow_implicit_invocation: false\n"
 
