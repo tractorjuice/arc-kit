@@ -2458,7 +2458,7 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
       '###1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR\n\n###1.5 Recommendation\n\n- [ ] Reviewer confirms the DR plan\n'),
     // ...but a note that starts with hashes and no section number doesn't end it.
     'todo-note/ARC-001-HLDR-v1.0.md': review(AWC,
-      conditions('1. [BLOCKING-01]: Define DR\n##TODO confirm with vendor\n2. [BLOCKING-02]: Specify SLOs')),
+      conditions('1. [BLOCKING-01]: Define DR\n##TODO confirm with vendor\n2. [BLOCKING-02]: Specify SLOs\n##2FA must be enforced for admins\n3. [BLOCKING-03]: Pen test')),
   };
   for (const [name, text] of Object.entries(files)) {
     mkdirSync(join(project, 'vendors', name, '..'), { recursive: true });
@@ -2480,7 +2480,7 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
       'crlf/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
       'struck-verdict/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
       'no-space/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
-      'todo-note/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR', 'BLOCKING-02: Specify SLOs'],
+      'todo-note/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR', 'BLOCKING-02: Specify SLOs', 'BLOCKING-03: Pen test'],
     });
   } finally {
     rmSync(root, { recursive: true, force: true });

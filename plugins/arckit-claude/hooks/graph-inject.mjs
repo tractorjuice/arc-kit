@@ -414,9 +414,10 @@ function retiredDocuments(nodes) {
 const CONDITIONS_HEADING_RE = /^(#{2,4})[ \t]*(?:[\d.]+[ \t]+)?(?:(?:Approval|Blocking)[ \t]+)?Conditions\b/i;
 // A heading: hashes, then a space, or from "##" on straight into a section
 // number ("###1.5 Recommendation"), which the conditions heading allows, so
-// the section must end on one too (#1183). "##TODO confirm with vendor" isn't
-// one.
-const HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=\d))/;
+// the section must end on one too (#1183). A section number is followed by a
+// space, as in the conditions heading, so "##TODO confirm with vendor" and
+// "##2FA must be enforced" aren't headings.
+const HEADING_RE = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\d.]+[ \t]))/;
 // A thematic break: three or more "-", "*" or "_", spaces between allowed, so
 // "***", "___" and "* * *" end the section as "---" does (#1183). It is tested
 // on the trimmed line, so an indented "---" ends it too, as it always has.
