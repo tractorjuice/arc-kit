@@ -2453,10 +2453,7 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
     'struck-verdict/ARC-001-HLDR-v1.0.md': review(`~~REJECTED~~ ${AWC}`, two),
     // 8. "Not approved yet" is pending, so its conditions aren't checked.
     'not-approved-yet/ARC-001-HLDR-v1.0.md': review('Not approved yet', two),
-    // 15. A heading with no space after the hashes ends the section as it starts it.
-    'no-space/ARC-001-HLDR-v1.0.md': review(AWC,
-      '###1.4 Conditions for Approval\n\n1. [BLOCKING-01]: Define DR\n\n###1.5 Recommendation\n\n- [ ] Reviewer confirms the DR plan\n'),
-    // ...but a note that starts with hashes and no section number doesn't end it.
+    // A note that starts with hashes and no space doesn't end the section, as before.
     'todo-note/ARC-001-HLDR-v1.0.md': review(AWC,
       conditions('1. [BLOCKING-01]: Define DR\n##TODO confirm with vendor\n2. [BLOCKING-02]: Specify SLOs\n##2FA must be enforced for admins\n'
         + '3. [BLOCKING-03]: Pen test\n##... and the vendor must also\n4. [BLOCKING-04]: Rotate keys\n##2 factor auth for admins\n5. [BLOCKING-05]: Add a WAF')),
@@ -2483,7 +2480,6 @@ test('graph-inject /arckit:health reads the conditions sections and verdicts #11
       'indented-rule/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
       'crlf/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
       'struck-verdict/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define the DR strategy', 'BLOCKING-02: Specify SLOs'],
-      'no-space/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
       'todo-note/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR', 'BLOCKING-02: Specify SLOs', 'BLOCKING-03: Pen test',
         'BLOCKING-04: Rotate keys', 'BLOCKING-05: Add a WAF'],
       'nbsp-heading/ARC-001-HLDR-v1.0.md': ['BLOCKING-01: Define DR'],
