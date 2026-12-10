@@ -161,8 +161,15 @@ for (const [runtime, hook] of [['Claude', claude], ['Codex', codex]]) {
     for(const verdict of ['REJECTED','PENDING','NEEDS RE-REVIEW']) {
       withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy(verdict)},found=>assert.deepEqual(found,[],verdict));
     }
-    for(const conditions of ['None.','No blocking conditions.','| ID | Condition |\n|---|---|']) {
+    // A line counts as "no conditions" only when the whole line says so; a
+    // label or a sub-heading above such lines lists nothing either.
+    for(const conditions of ['None.','No blocking conditions.','| ID | Condition |\n|---|---|','- *None identified*','N/A \u2014 no blocking issues',
+      'There are no conditions.','(None)','**MUST Address Before Detailed Design**:\n\n- None identified.\n- No blocking conditions.\n- Nil','#### Blocking\n\nNone']) {
       withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED',conditions)},found=>assert.deepEqual(found,[],conditions));
+    }
+    for(const conditions of ['- None of the services may store PII outside the UK','No conditions may be waived without the board','N/A for now: define DR before go-live']) {
+      withHealth(hook,{'ARC-001-HLDR-v1.0.md':legacy('APPROVED',conditions)},found=>
+        assert.match(manual(found).message,/whose conditions section still lists conditions/,conditions));
     }
     withHealth(hook,{'ARC-001-HLDR-v1.0.md':'# Review\n\n**Status**: APPROVED\n'},found=>assert.deepEqual(found,[]));
     // An APPROVED that still lists conditions isn't a plain approval.

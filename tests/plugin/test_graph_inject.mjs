@@ -1649,6 +1649,12 @@ ${items}
   try {
     runHook('/arckit:health', root);
     assertLegacyChecks(root);
+    // Each fixture is judged on its own: an obligation that starts "None of"
+    // is a condition, while a list of "none" lines is not.
+    const files = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8')).projects
+      .flatMap(p => p.findings).filter(f => f.rule === 'UNRESOLVED-COND').map(f => f.file);
+    assert.ok(files.some(f => f.endsWith('vendors/none-of/ARC-001-HLDR-v101.0.md')), 'an obligation starting "None of" needs a manual check');
+    assert.ok(!files.some(f => f.endsWith('vendors/none-said/ARC-001-HLDR-v100.0.md')), 'items saying there are no conditions are not conditions');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

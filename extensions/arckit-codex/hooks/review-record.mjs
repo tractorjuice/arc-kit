@@ -196,19 +196,26 @@ function repeatedVerdicts(lines, verdict, errors) {
 // Conditions", "Blocking Conditions") other than a note that there are none.
 // An older APPROVED review that does is checked by hand (#1222).
 const LEGACY_CONDITIONS = /^(?:[\d.]+\s+)?(?:(?:Approval|Blocking)\s+)?Conditions\b/i;
-const NO_CONDITIONS = /^\W*(?:none|nil|n\/?a)\b|\bno\s+(?:blocking\s+)?conditions?\b/i;
+// A line says there are no conditions only when the whole line says so
+// ("None identified.", "No blocking conditions.", "N/A - no blocking issues"),
+// so "None of the services may store PII outside the UK" is still a condition.
+const NO_PHRASE = String.raw`(?:there\s+(?:are|were)\s+)?no\s+(?:(?:blocking|outstanding|open)\s+)?(?:conditions?|issues?)(?:\s+(?:were|are|have\s+been))?(?:\s+(?:set|recorded|identified|raised|required|attached))?`;
+const NO_CONDITIONS = new RegExp(String.raw`^(?:(?:none|nil|n\/?a|not applicable)(?:\s+(?:identified|set|recorded|required|raised))?(?:\s*[\u2013\u2014:(-]+\s*${NO_PHRASE}\)?)?|${NO_PHRASE})$`, 'i');
+const LABEL = /^\*\*[^*]+(?::\*\*|\*\*\s*:)\s*$/;
 export function legacyConditionsListed(content) {
   const lines = reviewLines(content);
+  const separator = l => /^\|?[\s:|-]+\|?$/.test((l || '').trim()) && (l || '').includes('-');
   for (let i = 0; i < lines.length; i++) {
     const h = lines[i].trim().match(HEADING);
     if (!h || !LEGACY_CONDITIONS.test(h[2].trim())) continue;
     for (let k = i + 1; k < lines.length; k++) {
       const t = lines[k].trim(), g = t.match(HEADING);
       if ((g && g[1].length <= h[1].length) || BREAK.test(t)) break;
-      const separator = l => /^\|?[\s:|-]+\|?$/.test((l || '').trim()) && (l || '').includes('-');
-      // A table's header row and separator list nothing; its rows do.
-      if (t.startsWith('|') && separator(lines[k + 1])) continue;
-      if (t && !NO_CONDITIONS.test(t) && !separator(t)) return true;
+      // A table's header row and separator, a sub-heading and a bold label
+      // ("**MUST Address Before Detailed Design**:") list nothing; their items do.
+      if (!t || g || LABEL.test(t) || separator(t) || (t.startsWith('|') && separator(lines[k + 1]))) continue;
+      const item = t.replace(/^(?:[-*+]|\d+[.)])\s+/, '').replace(/[*_`]/g, '').replace(/[\s.!;]+$/, '').trim().replace(/^\((.*)\)$/, '$1');
+      if (!NO_CONDITIONS.test(item)) return true;
     }
   }
   return false;
