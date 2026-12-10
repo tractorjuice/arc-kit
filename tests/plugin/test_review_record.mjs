@@ -177,12 +177,22 @@ test('legacy verdict reader skips bulleted Document Control but retains a verdic
   assert.equal(extractReviewVerdict('## Document Control\n\n| Field | Value |\n|---|---|\n| Status | DRAFT |\n\n**Status**: REJECTED'),'REJECTED');
   assert.equal(extractReviewVerdict('## Document Control\n\n| Field | Value |\n|---|---|\n| Review Outcome | REJECTED |'),'REJECTED');
 });
-test('record tables support reordered columns, escaped pipes, numeric IDs, CRLF and no-space section headings',()=>{
+test('record tables support reordered columns, escaped pipes, numeric IDs, CRLF and thematic breaks',()=>{
   const body='**Conditions Recorded**: LISTED\n\n| Status | Condition | Evidence | Kind | ID |\n|---|---|---|---|---|\n| OPEN | Define DR \\| failover | - | BLOCKING | NFR-P-001 |';
   for(const separator of ['---','***','___','* * *','- - -']) {
-    const content=review({body}).replace('### 1.4','###1.4').replace('### 1.5',separator+'\n\n###1.5').replaceAll('\n','\r\n');
+    const content=review({body}).replace('### 1.5',separator+'\n\n### 1.5').replaceAll('\n','\r\n');
     const parsed=readReviewRecord(content,'HLDR');assert.deepEqual(parsed.errors,[]);assert.equal(parsed.conditions[0].text,'Define DR | failover');
   }
+});
+test('a line starting with hashes and no space neither starts nor ends the conditions section',()=>{
+  const met=row('MET','BLOCKING-01','BLOCKING','Define DR','Section 7');
+  for(const note of ['##99.9 uptime is the target','##1.5 hours RTO is acceptable','##... and the vendor must also','##TODO confirm with vendor']) {
+    const content=review({body:conditions(met+'\n'+note+'\n'+row('OPEN','BLOCKING-02','BLOCKING','Specify SLOs'))});
+    assert.ok(readReviewRecord(content,'HLDR').errors.length,note);
+    withHealth(claude,{'ARC-001-HLDR-v1.0.md':content},found=>manual(found));
+  }
+  assert.ok(readReviewRecord(review().replace('### 1.4','###1.4'),'HLDR').errors.length);
+  assert.deepEqual(readReviewRecord(review().replace('### 1.4','###\u00a01.4'),'HLDR').errors,[]);
 });
 test('fenced and commented examples cannot supply or conflict with record fields',()=>{
   const content=review()+'\n````markdown\n**Review Verdict**: REJECTED\n```\n**Review Record**: 2\n````\n<!-- **Review Verdict**: PENDING -->';

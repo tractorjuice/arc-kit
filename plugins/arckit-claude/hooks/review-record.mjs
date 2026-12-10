@@ -6,7 +6,11 @@ export const REVIEW_VERDICTS = Object.freeze([
   'APPROVED', 'APPROVED WITH CONDITIONS', 'REJECTED', 'PENDING', 'NEEDS HLD RE-REVIEW',
 ]);
 const STATUSES = new Set(['OPEN', 'MET', 'NOT MET', 'CONTRADICTED']);
-const HEADING = /^(#{1,6})(?:[ \t]+|(?<=##)(?=[\d.]+[ \t]))(.*)$/;
+// A heading is hashes, then whitespace, as the legacy reader has it. A line
+// such as "##99.9 uptime" or "##... and" is not a heading, so it can't end
+// the conditions section and hide the rows after it; a heading written
+// with no space ("###1.4") isn't found, so the record needs a manual check.
+const HEADING = /^(#+)\s+(.*)$/;
 const BREAK = /^(?:(?:-[ \t]*){3,}|(?:\*[ \t]*){3,}|(?:_[ \t]*){3,})$/;
 const ID = /^[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-\d+$/i;
 const HLD_ID = /^ARC-\d+-HLDR(?:-\d+)?-v\d+(?:\.\d+)*$/i;
