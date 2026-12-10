@@ -79,7 +79,7 @@ The domains are named, not numbered. Earlier editions organised the PSPF into fo
    - The project's ISM applicability (`ARC-{P}-AUISM-v*`) — primary input
    - The project's PIA (`ARC-{P}-AUPIA-v*`)
    - The project's RISK artefact
-   - The project's DIAG artefacts (`ARC-{P}-DIAG-*`) — deployment, facility, boundary, and working-off-site evidence
+   - The project's DIAG artefacts (`diagrams/ARC-{P}-DIAG-*`) — deployment, facility, boundary, and working-off-site evidence
    - The project's DATA artefact (`ARC-{P}-DATA-v*`) — classification, sensitivity, retention, and information-owner evidence
    - The project's ServiceNow artefact (`ARC-{P}-SNOW-v*`) if available — CMDB ownership, support groups, supporting services, incident/change workflows
    - The project's TRAC artefact if available — core-requirement evidence mappings
