@@ -216,7 +216,7 @@ Before generating the document ID, check if a previous version exists:
 
 **CRITICAL INSTRUCTIONS FOR QUALITY**:
 
-1. **This is a LARGE document** (maturity assessment + roadmap + benchmarks, 400-800+ lines). You MUST use the **Write tool** to create the file. DO NOT output the full document to the user (you will exceed token limits).
+1. **This is a LARGE document** (maturity assessment + roadmap + benchmarks, 400-800+ lines). You MUST use the **Write tool** to create the file. DO NOT output the full document to the user: it is in the file, and printing it as well doubles the output.
 
 2. **Follow the template structure** with all 7 sections:
 
@@ -278,7 +278,7 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
 ### 13. Use Write tool to create the maturity model file
 
 - **CRITICAL**: Because maturity models are large documents (400-800+ lines), you MUST use the Write tool to create the file
-- Do NOT output the full content in your response (this will exceed token limits)
+- Do NOT output the full content in your response (it is in the file; printing it as well doubles the output)
 - Use Write tool with the full maturity model content
 - Path: `projects/{PROJECT_ID}-{project-name}/ARC-{PROJECT_ID}-AAMT-v{VERSION}.md`
 

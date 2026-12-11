@@ -199,7 +199,7 @@ You should:
   - Lifecycle status (active, in development, deprecated)
   - Oversight levels per agent (risk-based)
 - **CRITICAL - Token Efficiency**: Use the **Write tool** to create `projects/001-data-pipeline/ARC-001-AAGI-v1.0.md`
-  - **DO NOT** output the full document in your response (this exceeds 32K token limit!)
+  - **DO NOT** output the full document in your response (it is in the file; printing it as well doubles the output)
 - Show summary only (see Output Instructions below)
 
 ## Important Notes
@@ -248,7 +248,7 @@ Create the comprehensive agent inventory following the template structure with a
 
 **Use the Write tool** to create `projects/{project-dir}/ARC-{PROJECT_ID}-AAGI-v{VERSION}.md` with the complete agent inventory.
 
-**DO NOT** output the full document in your response. This would exceed token limits.
+**DO NOT** output the full document in your response: it is in the file, and printing it as well doubles the output.
 
 ### 3. Show Summary Only
 

@@ -5,9 +5,8 @@
  * Pre-computes project context when any /arckit: or /arckit-<overlay>: command
  * is run.
  * Injects project inventory, artifact lists, external documents, and the
- * resolved Document Control options (`.arckit/config.json` overriding the
- * user-level plugin option) via additionalContext so commands don't need
- * to discover this themselves.
+ * Document Control options the repository sets in `.arckit/config.json`) via
+ * additionalContext so commands don't need to discover this themselves.
  *
  * Hook Type: UserPromptSubmit
  * Input (stdin): JSON with prompt, cwd, etc.
@@ -21,7 +20,7 @@
 
 import { parseHookInput } from './hook-utils.mjs';
 import { buildHookContext } from './project-context-builder.mjs';
-import { omittedOptionsFor } from './repo-config.mjs';
+import { usesNoRepoOptions } from './repo-config.mjs';
 
 const data = parseHookInput();
 
@@ -40,7 +39,7 @@ if (cmdMatch) {
 }
 
 const cwd = data.cwd || process.cwd();
-const contextText = buildHookContext(cwd, { omit: omittedOptionsFor(userPrompt) });
+const contextText = buildHookContext(cwd, { omitOptions: usesNoRepoOptions(userPrompt) });
 if (!contextText) process.exit(0);
 
 const output = {

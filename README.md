@@ -422,7 +422,7 @@ Using Gemini CLI as well, or instead? ArcKit's established extension for it is u
 
 </details>
 
-**Latest Release**: [v6.26.3](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.3)
+**Latest Release**: [v6.27.0](https://github.com/tractorjuice/arc-kit/releases/tag/v6.27.0)
 
 If upgrading from v0.x, you may also need to migrate legacy filenames — see the [upgrading guide](docs/guides/upgrading.md) for full details.
 
@@ -909,7 +909,7 @@ Handoff chain: `oaa-adm-lite` → `product-architecture` → `agile-strategy` �
 
 ### Using TOGAF ADM and O-AA together
 
-The two overlays are **complementary, not competitors**. Each depends only on the `arckit` core (`=6.26.3` pin) — neither depends on the other. O-AA maps the ADM cycle onto sprints within a 4–8 week engagement; `arckit-togaf-adm` keeps the full document-centric ADM. Decision guide: [O-AA vs TOGAF ADM](plugins/arckit-oaa/README.md#oaa-vs-togaf-adm).
+The two overlays are **complementary, not competitors**. Each depends only on the `arckit` core (`=6.27.0` pin) — neither depends on the other. O-AA maps the ADM cycle onto sprints within a 4–8 week engagement; `arckit-togaf-adm` keeps the full document-centric ADM. Decision guide: [O-AA vs TOGAF ADM](plugins/arckit-oaa/README.md#oaa-vs-togaf-adm).
 
 | Pattern | When to use | Sequence |
 |---------|-------------|----------|
@@ -927,7 +927,7 @@ claude plugin install arckit-oaa@arckit-claude && claude plugin enable arckit-oa
 
 **Running both in the same project:**
 
-- No collisions: separate namespaces (`/arckit-togaf-adm:` vs `/arckit-oaa:`) and doc-type codes; one core install satisfies both `=6.26.3` pins.
+- No collisions: separate namespaces (`/arckit-togaf-adm:` vs `/arckit-oaa:`) and doc-type codes; one core install satisfies both `=6.27.0` pins.
 - No schema files are shared between the overlays. The O-AA YAML sprint artefacts are defined in the O-AA templates and kept consistent with the matching TOGAF documents: `vision.yaml` with the ADM Preliminary, which `oaa-adm-lite` reads, and `implementation-strategy.yaml` with the transition architecture. `oaa-adm-lite` sends Sprint 4+ architecture change requests through `/arckit-togaf-adm:architecture-change`. `agile-governance` defines its own `change-request.yaml` and `compliance-evidence.yaml` (the latter shared with `agile-security`) and does not read `architecture-change` output.
 - Order: run the TOGAF baseline first, then let O-AA sprints execute it at sprint velocity. O-AA commands read TOGAF outputs when they exist (ADM Preliminary, business capability map, transition architecture) but do not require them, so the reverse order works mechanically — you just lose the "sprints execute the baseline" benefit.
 
@@ -1490,36 +1490,22 @@ This runs `/arckit:health` every 30 minutes, surfacing stale research, forgotten
 
 ### Token Limit Error
 
-If you see: `API Error: Claude's response exceeded the 32000 output token maximum`
+If you see `API Error: Claude's response exceeded the … output token maximum`, with a number in place of the dots:
 
-**The Problem**: ArcKit generates large documents that can exceed Claude's 32K token output limit.
-
-Your Claude plan sets the maximum:
-
-- Free and Pro plans: **32K maximum**, which cannot be increased
-- Team and Enterprise plans: can be raised to 64K with an environment variable
+**The problem**: one reply from the model ran past its output limit. A tool call is part of the reply, so the limit applies to the document inside a Write call too: saving to a file doesn't lift it. ArcKit commands save each document once, with the Write tool, and reply with a short summary, which keeps the reply as small as it can be. A very long document can still reach the limit in a single Write.
 
 **Solutions**:
 
-1. **For Team/Enterprise plans** - Increase token limit:
-
-   ```bash
-   export CLAUDE_CODE_MAX_OUTPUT_TOKENS=64000
-   ```
-
-2. **For ALL plans** (including Free/Pro) - Use **Write tool strategy**:
+1. If the reply stopped part-way, type `continue`.
+2. Ask for the document in parts, so no single call has to carry all of it:
 
    ```text
-   User: /arckit:requirements but write directly to file using Write tool, show me only a summary
+   User: /arckit:requirements, but write the document in parts, a few sections per Write or Edit call, and show me only a summary
    ```
 
-   This tells Claude to use the Write tool to create the file (doesn't count toward output tokens) and only show you a summary.
+3. If the message tells you to set `CLAUDE_CODE_MAX_OUTPUT_TOKENS`, set it above the number in the message. Its default and its highest value depend on the model, and Claude Code lowers any value above the model's maximum to that maximum. If the message says the request was sent without streaming, the variable can't raise that limit: use step 2 instead. See [Claude Code's environment variables](https://code.claude.com/docs/en/env-vars) and [its error reference](https://code.claude.com/docs/en/errors).
 
-**Which commands are affected?**
-
-- High risk: `/arckit:sobc`, `/arckit:requirements`, `/arckit:data-model`, `/arckit:sow`
-- Mitigated by an agent: `/arckit:research`, `/arckit:datascout`, `/arckit:tenders`, `/arckit:competitors`, `/arckit:aws-research`, `/arckit:azure-research`, `/arckit:gcp-research`, `/arckit:gov-reuse`, `/arckit:gov-code-search`, `/arckit:gov-landscape`, `/arckit:grants` — run as autonomous agents in separate context windows
-- Medium risk: `/arckit:risk`, `/arckit:evaluate`, `/arckit:principles`
+**Which commands are affected?** The ones that write the longest documents, such as `/arckit:sobc`, `/arckit:requirements`, `/arckit:data-model`, `/arckit:sow`, `/arckit:backlog`, `/arckit:story`, `/arckit:platform-design` and `/arckit:data-mesh-contract`.
 
 ### Common Issues
 
@@ -1577,7 +1563,7 @@ We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guid
 - **Issues**: [GitHub Issues](https://github.com/tractorjuice/arc-kit/issues)
 - **Community**: the [ArcKit LinkedIn group](https://www.linkedin.com/groups/17641034/) for worked examples, office hours and questions, and [Discord](https://discord.gg/HsA4Y3hQ4) for chat with other users
 - **Releases**: [GitHub Releases](https://github.com/tractorjuice/arc-kit/releases); follow [@arckitorg on X](https://x.com/arckitorg) for a notice of each one
-- **Latest Version**: [v6.26.3](https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.3)
+- **Latest Version**: [v6.27.0](https://github.com/tractorjuice/arc-kit/releases/tag/v6.27.0)
 
 ---
 

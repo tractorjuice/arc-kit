@@ -189,7 +189,7 @@ def test_command_writes_cdau_via_helper():
 
 
 def test_command_uses_write_tool_not_inline_output():
-    # Large documents must go through Write or they hit the 32K output cap.
+    # Large documents are saved once, with Write, not printed into the reply.
     assert "Write tool" in read(COMMAND)
 
 

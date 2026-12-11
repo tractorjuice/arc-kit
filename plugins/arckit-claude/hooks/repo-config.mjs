@@ -1,18 +1,18 @@
 /**
- * Read `.arckit/config.json` and resolve plugin user options.
+ * Read `.arckit/config.json`, the repository's Document Control options.
  *
  * Claude Code substitutes `${user_config.*}` from user, `--settings` and
  * managed settings only (v2.1.207+). A repository sets the four Document
- * Control options in `.arckit/config.json`; a non-empty string there
- * overrides the user-level value Claude Code exports as
- * `CLAUDE_PLUGIN_OPTION_<KEY>`. Other keys, including API keys and
- * `desktop_notifications`, are left to the user-level option.
+ * Control options in `.arckit/config.json`; a non-empty value there overrides
+ * the user-level one. Only what the repository sets is reported: everything
+ * else stays with `${user_config.*}`. Other keys, including API keys and
+ * `desktop_notifications`, are not read from the file.
  *
- * Only documented values are taken, from the file and from the plugin options
- * alike; a value that fails the check is left out and named in the options
- * block. An organisation turns repository overrides off altogether by setting
- * `ARCKIT_DISABLE_REPO_OPTIONS=1`, for example in the `env` block of managed
- * settings.
+ * Only documented values are taken. A value that fails the check does not fall
+ * back to the user-level one, which may be less restrictive: the options block
+ * asks for `[PENDING]` instead. An organisation turns repository overrides off
+ * altogether by setting `ARCKIT_DISABLE_REPO_OPTIONS=1`, for example in the
+ * `env` block of managed settings.
  *
  * A missing file, a file that is not JSON, or a file that is not a JSON
  * object is an empty config. Callers keep working on the user-level values.
@@ -39,13 +39,19 @@ const CLASSIFICATION_LEVELS = Object.freeze({
   'UAE Smart Data': ['Open', 'Confidential', 'Sensitive', 'Secret'],
   'AT InfoSiG': ['Offen', 'Eingeschr\u00e4nkt', 'Vertraulich', 'Geheim', 'Streng geheim'],
 });
+// Levels from other ladders that `_partials/RENDERING.md` says how to map.
+const MAPPED_LEVELS = Object.freeze({
+  'UK': [],
+  'UAE Smart Data': ['PUBLIC', 'OFFICIAL', 'OFFICIAL-SENSITIVE', 'SECRET', 'TOP SECRET', 'Shared', 'Top Secret'],
+  'AT InfoSiG': ['PUBLIC', 'OFFICIAL', 'OFFICIAL-SENSITIVE', 'SECRET'],
+});
 
 function emptyConfig(reason) {
   return { ok: false, reason, config: {} };
 }
 
 /** `organisation_name` → `CLAUDE_PLUGIN_OPTION_ORGANISATION_NAME`. */
-export function pluginOptionEnvName(key) {
+function pluginOptionEnvName(key) {
   return `CLAUDE_PLUGIN_OPTION_${key.toUpperCase()}`;
 }
 
@@ -88,15 +94,15 @@ export function repoOptionsDisabled(env = process.env) {
   return value === '1' || value === 'true';
 }
 
-/** The ladder the options select, by the same rule as `_partials/RENDERING.md`. */
-function ladderFor(framework, scheme) {
-  if (framework === 'UAE Federal' || scheme === 'UAE Smart Data') return CLASSIFICATION_LEVELS['UAE Smart Data'];
-  if (framework === 'AT Gov' || scheme === 'AT InfoSiG') return CLASSIFICATION_LEVELS['AT InfoSiG'];
-  return CLASSIFICATION_LEVELS.UK;
+/** The scheme the options select, by the same rule as `_partials/RENDERING.md`. */
+function schemeFor(framework, scheme) {
+  if (framework === 'UAE Federal' || scheme === 'UAE Smart Data') return 'UAE Smart Data';
+  if (framework === 'AT Gov' || scheme === 'AT InfoSiG') return 'AT InfoSiG';
+  return 'UK';
 }
 
-/** Whether `value` is a documented value for `key`, given the options accepted so far. */
-function isDocumented(key, value, accepted) {
+/** Whether `value` is a documented value for `key`, on the ladder of `scheme`. */
+function isDocumented(key, value, scheme) {
   switch (key) {
     case 'organisation_name':
       return value.length <= MAX_ORGANISATION_NAME_LENGTH && ORGANISATION_NAME_RE.test(value);
@@ -105,61 +111,86 @@ function isDocumented(key, value, accepted) {
     case 'classification_scheme':
       return Object.hasOwn(CLASSIFICATION_LEVELS, value);
     case 'default_classification':
-      return ladderFor(accepted.governance_framework?.value, accepted.classification_scheme?.value).includes(value);
+      return CLASSIFICATION_LEVELS[scheme].includes(value);
     default:
       return false;
   }
 }
 
+function isSet(raw) {
+  return raw !== undefined && raw !== null && !(typeof raw === 'string' && !raw.trim());
+}
+
+function clean(raw) {
+  return typeof raw === 'string' ? raw.normalize('NFC').trim() : '';
+}
+
 /**
- * Resolve the Document Control options, repository first, and say what was
- * left out. The file and the plugin options go through the same checks, and a
- * level must be on the ladder the resolved framework and scheme select.
+ * What the repository sets, and what of the user-level options stops applying
+ * because of it.
+ *
+ * - `resolved`: accepted repository values.
+ * - `rejected`: keys whose repository value failed the check.
+ * - `blanked`: `governance_framework` or `classification_scheme` when the
+ *   repository sets only the other one. The two are taken from one place.
+ * - `pending`: why the classification can't be filled in, or null.
+ *
+ * The user-level options are read to check a level against its ladder, and are
+ * never reported.
  *
  * @param {string} repoRoot
  * @param {NodeJS.ProcessEnv} [env]
  */
-export function inspectPluginOptions(repoRoot, env = process.env) {
+export function inspectRepoOptions(repoRoot, env = process.env) {
   const sourceEnv = env || {};
+  const userValue = key => clean(sourceEnv[pluginOptionEnvName(key)]);
   const disabled = repoOptionsDisabled(sourceEnv);
   const file = readArckitConfig(repoRoot);
   const config = disabled ? {} : file.config;
 
   const accepted = {};
   const rejected = [];
-  // The framework and scheme come first: they decide which ladder a level is on.
-  for (const key of ['organisation_name', 'governance_framework', 'classification_scheme', 'default_classification']) {
-    const failed = [];
-    for (const [source, raw] of [['repo', config[key]], ['plugin', sourceEnv[pluginOptionEnvName(key)]]]) {
-      if (raw === undefined || raw === null || (typeof raw === 'string' && !raw.trim())) continue;
-      const value = typeof raw === 'string' ? raw.normalize('NFC').trim() : '';
-      if (value && isDocumented(key, value, accepted)) {
-        accepted[key] = { key, value, source };
-        break;
+  const take = (key, scheme) => {
+    if (!isSet(config[key])) return;
+    const value = clean(config[key]);
+    if (value && isDocumented(key, value, scheme)) accepted[key] = value;
+    else rejected.push(key);
+  };
+
+  take('organisation_name');
+  take('governance_framework');
+  take('classification_scheme');
+
+  const ladderKeys = ['governance_framework', 'classification_scheme'];
+  const picksLadder = ladderKeys.some(key => isSet(config[key]));
+  const badLadder = ladderKeys.some(key => rejected.includes(key));
+  const ladderValue = picksLadder ? key => accepted[key] : userValue;
+  const scheme = schemeFor(ladderValue('governance_framework'), ladderValue('classification_scheme'));
+
+  let pending = null;
+  if (badLadder) {
+    pending = 'the framework or scheme in .arckit/config.json was not accepted';
+  } else {
+    take('default_classification', scheme);
+    if (rejected.includes('default_classification')) {
+      pending = 'the level in .arckit/config.json is not on the ladder in use';
+    } else if (picksLadder && !accepted.default_classification) {
+      const level = userValue('default_classification');
+      if (level && !CLASSIFICATION_LEVELS[scheme].includes(level) && !MAPPED_LEVELS[scheme].includes(level)) {
+        pending = "the user's own level is not on the repository's ladder";
       }
-      failed.push(source);
     }
-    for (const source of failed) rejected.push({ key, source, fallback: accepted[key]?.source ?? null });
   }
 
   return {
-    resolved: REPO_PLUGIN_OPTIONS.filter(key => accepted[key]).map(key => accepted[key]),
+    resolved: REPO_PLUGIN_OPTIONS.filter(key => accepted[key]).map(key => ({ key, value: accepted[key] })),
     rejected,
+    blanked: picksLadder ? ladderKeys.filter(key => !isSet(config[key])) : [],
+    pending,
     disabled,
     hasFile: file.reason !== 'missing',
     invalidFile: !disabled && file.reason === 'invalid',
   };
-}
-
-/**
- * Resolved Document Control options, repository first.
- *
- * @param {string} repoRoot
- * @param {NodeJS.ProcessEnv} [env]
- * @returns {{ key: string, value: string, source: 'repo'|'plugin' }[]}
- */
-export function resolvePluginOptions(repoRoot, env = process.env) {
-  return inspectPluginOptions(repoRoot, env).resolved;
 }
 
 /**
@@ -181,47 +212,47 @@ export function findConfigRoot(cwd) {
   }
 }
 
-/** Options a command must not take from configuration, by its plugin's name. */
-export function omittedOptionsFor(name) {
-  // Food safety records take their classification from the person only.
-  return /^\/?arckit-uk-food:/.test(String(name || '')) ? ['default_classification'] : [];
+/**
+ * Whether a command, skill or agent belongs to the food safety overlay. Its
+ * records take nothing from configuration, so they get no options block.
+ */
+export function usesNoRepoOptions(name) {
+  return /^\/?arckit-uk-food:/.test(String(name || ''));
 }
 
 /**
  * Markdown block for the project-context inventory, or `''` when there is
- * nothing to say.
+ * nothing to say: no config file, or one that sets none of the four options.
  *
- * @param {ReturnType<typeof inspectPluginOptions>} inspection
- * @param {{ omit?: string[] }} [opts]  Keys to leave out of the block.
+ * @param {ReturnType<typeof inspectRepoOptions>} inspection
  */
-export function formatResolvedOptions(inspection, { omit = [] } = {}) {
-  const { resolved, rejected, disabled, hasFile, invalidFile } = inspection;
-  const kept = item => !omit.includes(item.key);
-  const shown = resolved.filter(kept);
-  const dropped = rejected.filter(kept);
-  if (shown.length === 0 && dropped.length === 0 && !invalidFile && !(disabled && hasFile)) return '';
+export function formatResolvedOptions(inspection) {
+  const { resolved, rejected, blanked, pending, disabled, hasFile, invalidFile } = inspection;
+  if (disabled) {
+    return hasFile
+      ? '## Resolved ArcKit options\nRepository overrides are turned off; ignore .arckit/config.json and use the plugin userConfig.'
+      : '';
+  }
+  if (!resolved.length && !rejected.length && !pending && !invalidFile) return '';
 
   const lines = [
     '## Resolved ArcKit options',
-    "Use these where _partials/RENDERING.md falls through to user config; a document type's own regime still decides its ladder.",
-    disabled
-      ? 'Repository overrides are turned off; ignore .arckit/config.json. Only a value listed here, or the plugin userConfig for a key not listed, counts.'
-      : 'A value from .arckit/config.json takes precedence over the plugin option.',
+    "Set by this repository's .arckit/config.json. Use these where _partials/RENDERING.md falls through to user config; a document type's own regime still decides its ladder.",
+    'A key not listed here comes from the plugin userConfig. A key listed as blank or [PENDING] does not.',
+    'Food safety records (arckit-uk-food) use none of this block.',
+    '',
   ];
-  if (omit.includes('default_classification')) {
-    lines.push('Classification is not set by configuration for this command: do not take it from default_classification.');
+  for (const item of resolved) lines.push(`- ${item.key}: ${item.value}`);
+  for (const key of blanked) lines.push(`- ${key}: blank (the repository chooses the framework and scheme)`);
+  for (const key of rejected) {
+    if (key === 'organisation_name') {
+      lines.push(`- ${key}: [PENDING] (the value in .arckit/config.json was not accepted; write [PENDING] and tell the user)`);
+    } else if (key !== 'default_classification') {
+      lines.push(`- ${key}: blank (the value in .arckit/config.json was not accepted; tell the user)`);
+    }
   }
-  lines.push('');
-  for (const item of shown) {
-    const from = item.source === 'repo' ? '.arckit/config.json' : 'plugin option';
-    lines.push(`- ${item.key}: ${item.value} (${from})`);
-  }
+  if (pending) lines.push(`- default_classification: [PENDING] (${pending}; write [PENDING] as the classification and tell the user)`);
   if (invalidFile) lines.push('- .arckit/config.json: not a readable JSON object, so none of it is used');
-  for (const item of dropped) {
-    const from = item.source === 'repo' ? 'value in .arckit/config.json' : 'plugin option value';
-    const instead = item.fallback ? 'using plugin option' : 'left unset';
-    lines.push(`- ${item.key}: ${from} not accepted, ${instead}`);
-  }
   return lines.join('\n');
 }
 

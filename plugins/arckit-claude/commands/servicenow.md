@@ -583,10 +583,11 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
 
 ServiceNow designs are typically very large documents (500+ lines) due to the comprehensive nature of CMDB structures, SLAs, incident management, and runbooks.
 
-To avoid exceeding the 32K token output limit:
-2. **ALWAYS use the Write tool** to create the file at `projects/{project-name}/ARC-{PROJECT_ID}-SNOW-v{VERSION}.md`
-3. **Do NOT output the full document** in your response to the user
-4. **Only show a summary** (use the template below)
+Save it once, to the file, and keep the reply short:
+
+1. **ALWAYS use the Write tool** to create the file at `projects/{project-name}/ARC-{PROJECT_ID}-SNOW-v{VERSION}.md`
+2. **Do NOT output the full document** in your response to the user
+3. **Only show a summary** (use the template below)
 
 This ensures the complete document is written to the file system, and the user sees a concise summary without overwhelming token usage.
 

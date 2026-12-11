@@ -359,7 +359,7 @@ After generating the OWM code block, generate a Mermaid `wardley-beta` equivalen
 
 9. **Assumptions and Open Questions**: Documented assumptions made during decomposition
 
-**Use the Write tool** to save the document. Do not output the full document to the conversation — it will exceed token limits.
+**Use the Write tool** to save the document. Do not output the full document to the conversation: it is in the file, and printing it as well doubles the output.
 
 ---
 

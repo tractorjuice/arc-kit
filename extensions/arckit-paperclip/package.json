@@ -1,6 +1,6 @@
 {
   "name": "@tractorjuice/arckit-paperclip",
-  "version": "6.26.3",
+  "version": "6.27.0",
   "description": "ArcKit Paperclip plugin — The Enterprise Architecture Governance Harness, command tools across strategy, architecture, delivery, and assurance",
   "type": "module",
   "main": "dist/worker.js",

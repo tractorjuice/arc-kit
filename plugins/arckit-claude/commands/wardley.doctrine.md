@@ -342,7 +342,7 @@ The doctrine assessment document must include:
 
 9. **Traceability**: Links to PRIN, WARD, and STKE artifacts
 
-**Use the Write tool** to save the document. Do not output the full document to the conversation — it will exceed token limits.
+**Use the Write tool** to save the document. Do not output the full document to the conversation: it is in the file, and printing it as well doubles the output.
 
 ---
 

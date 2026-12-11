@@ -14,6 +14,7 @@ import {
   findExternalDocumentChange,
   resolveEventPath,
 } from './external-context-utils.mjs';
+import { findConfigRoot } from './repo-config.mjs';
 
 export function runExternalContextWatch(data) {
   const eventName = data.hook_event_name || data.hookEventName || 'FileChanged';
@@ -56,7 +57,10 @@ export function runExternalContextWatch(data) {
   ].join('\n');
 
   // The header and the inventory share Claude Code's 10,000-character limit.
-  const contextText = buildProjectContext(repoRoot, { budget: HOOK_CONTEXT_BUDGET - header.length - 1 });
+  const contextText = buildProjectContext(repoRoot, {
+    budget: HOOK_CONTEXT_BUDGET - header.length - 1,
+    configRoot: findConfigRoot(cwd),
+  });
   if (!contextText) return output;
 
   output.hookSpecificOutput.additionalContext = `${header}\n${contextText}`;

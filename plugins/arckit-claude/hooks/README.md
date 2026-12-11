@@ -6,7 +6,7 @@ For which rules the hooks enforce in code, which rules are only asked of the mod
 
 ## Project Context and External Document Watches
 
-`project-context-builder.mjs` supplies the project inventory to the UserPromptSubmit and SubagentStart hooks and to the SessionStart hook that runs after compaction. The inventory marks discovered paths and names as data, strips control characters and backticks, and encloses the inventory in a text block. It also lists the resolved Document Control options from `repo-config.mjs`: `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme`. A valid value in `.arckit/config.json` overrides the plugin option Claude Code exports as `CLAUDE_PLUGIN_OPTION_<KEY>`. A repository can override those four keys and nothing else: `governance_framework` must be `UK Gov`, `UAE Federal`, `AT Gov` or `Generic`; `classification_scheme` must be `UK`, `UAE Smart Data` or `AT InfoSiG`; `default_classification` must be a level of the resolved scheme; and `organisation_name` is limited to 100 name-like characters. The plugin options go through the same checks. A value that fails them is left out and its key is named in the block; a missing or invalid file leaves the plugin option in place. The file is looked for no higher than the repository root (the first `.git`), and a folder found that way gets the options only, never an inventory. `/arckit-uk-food:*` commands get no `default_classification`. `ARCKIT_DISABLE_REPO_OPTIONS=1` (for example in the `env` block of managed settings) turns repository overrides off. API keys and `desktop_notifications` are not read from the file. Where there is no project yet, the options are supplied on their own, and `skill-options.mjs` (PostToolUse on `Skill`) supplies them when Claude starts an ArcKit command itself. `external-context-watch.mjs` does the same for changed document paths, and `arckit-session.mjs` strips the same characters from the project and file names in its SessionStart notice.
+`project-context-builder.mjs` supplies the project inventory to the UserPromptSubmit and SubagentStart hooks and to the SessionStart hook that runs after compaction. The inventory marks discovered paths and names as data, strips control characters and backticks, and encloses the inventory in a text block. It also lists the Document Control options the repository sets in `.arckit/config.json`, read by `repo-config.mjs`: `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme`. A repository can override those four keys and nothing else: `governance_framework` must be `UK Gov`, `UAE Federal`, `AT Gov` or `Generic`; `classification_scheme` must be `UK`, `UAE Smart Data` or `AT InfoSiG`; `default_classification` must be a level of the scheme in use; and `organisation_name` is limited to 100 name-like characters. The plugin options are never listed; they stay with `${user_config.*}`. A rejected value is listed as `[PENDING]` or blank so it doesn't fall back to the user's, and the framework and scheme are taken from one place. The file is looked for from the working folder up to the repository root (the first `.git`), separately from the projects. `/arckit-uk-food:*` gets no options block. `ARCKIT_DISABLE_REPO_OPTIONS=1` (for example in the `env` block of managed settings) turns repository overrides off. API keys and `desktop_notifications` are not read from the file. Where there is no project yet, the options are supplied on their own, and `skill-options.mjs` (PostToolUse on `Skill`) supplies them when Claude starts an ArcKit command itself. `external-context-watch.mjs` does the same for changed document paths, and `arckit-session.mjs` strips the same characters from the project and file names in its SessionStart notice.
 
 The shared external directory walker follows a project's `external/` folder when that folder is itself a symbolic link, but no links inside it. It visits directories at most 16 levels deep and scans at most 2,000 entries per external root. These limits also apply to the FileChanged hook's watched directories. Deeper or later entries are omitted from the inventory and watch list.
 
@@ -43,6 +43,25 @@ All entries use the **exec form** of the command field — `command` is the exec
 ```
 
 This avoids shell-parsing of the command string and the quoting / metacharacter pitfalls that come with it. `${CLAUDE_PLUGIN_ROOT}` and other Claude Code variables are substituted by the harness before exec. When adding a new hook, use this form rather than the legacy single-string `command: "node /path/to/x.mjs"`.
+
+## GitHub Copilot: `bash` and `powershell` Fields (#1197)
+
+GitHub Copilot loads a Claude plugin's `hooks.json` too, when a repository's `.claude/settings.json` enables the plugin, but it doesn't read the exec form. Its [hooks reference](https://docs.github.com/en/copilot/reference/hooks-reference) passes `args` only to its own `exec` key, and only in Copilot CLI. For an entry with `command` and `args`, it copies `command` to its `bash` and `powershell` fields and runs that. So it ran bare `node`, which read the hook's JSON input as a script and failed. Copilot treats a failed preToolUse command hook as a deny, so every tool call was refused.
+
+Copilot's explicit `bash` and `powershell` fields take precedence over `command` on their platforms. From Copilot CLI 1.0.26, plugin hooks get `CLAUDE_PLUGIN_ROOT` as an environment variable. So every entry also names its script for Copilot:
+
+```json
+{
+  "type": "command",
+  "command": "node",
+  "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/provenance-stamp.mjs"],
+  "bash": "node \"$CLAUDE_PLUGIN_ROOT/hooks/provenance-stamp.mjs\"",
+  "powershell": "node \"$env:CLAUDE_PLUGIN_ROOT/hooks/provenance-stamp.mjs\"",
+  "timeout": 5
+}
+```
+
+Claude Code doesn't read the two fields and keeps running `command` and `args`. Don't add `exec`: Copilot's docs say not to combine it with `command`. Copilot's docs don't list `if`, `onFailure` or `continueOnBlock`, so under Copilot a gate runs on every tool call its matcher catches, and must exit 0 when the call isn't for it. A new hook needs both fields; `tests/plugin/hooks-copilot-shell.test.mjs` fails on an entry without them, or one whose fields name a different script from its `args`.
 
 ## `continueOnBlock: true` on PostToolUse (v2.1.139+)
 

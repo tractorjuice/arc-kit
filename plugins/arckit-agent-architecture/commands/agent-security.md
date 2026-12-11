@@ -173,7 +173,7 @@ Identify security risks:
 
 **CRITICAL INSTRUCTIONS FOR QUALITY**:
 
-1. **This is a LARGE document** (threat model + architecture + matrices, 400-800+ lines). You MUST use the **Write tool** to create the file. DO NOT output the full document to the user (you will exceed token limits).
+1. **This is a LARGE document** (threat model + architecture + matrices, 400-800+ lines). You MUST use the **Write tool** to create the file. DO NOT output the full document to the user: it is in the file, and printing it as well doubles the output.
 
 2. **Follow the template structure** with all 9 sections:
    - **Section 1: Threat Model** — Mermaid mindmap with ≥12 threat categories across 4 dimensions

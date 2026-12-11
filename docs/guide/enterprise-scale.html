@@ -666,9 +666,10 @@ from the same Document Control defaults.</p>
 <p><strong>Override those four options per repository</strong> in <code>.arckit/config.json</code>, next
 to <code>projects/</code>. ArcKit looks for the file no higher than the repository root.
 A valid value there takes precedence over the plugin option,
-including one set in managed settings. The Project Context hook reports the
-resolved values to each ArcKit command, and Document Control rendering uses
-them. This is how one machine serves more than one organisation.</p>
+including one set in managed settings. The Project Context hook reports what
+the repository sets to each ArcKit command, and Document Control rendering uses
+it. Without the file, nothing changes. This is how one machine serves more than
+one organisation.</p>
 <pre><code class="language-json">{
   &quot;organisation_name&quot;: &quot;Acme Ltd&quot;,
   &quot;default_classification&quot;: &quot;OFFICIAL&quot;,
@@ -676,15 +677,19 @@ them. This is how one machine serves more than one organisation.</p>
   &quot;classification_scheme&quot;: &quot;UK&quot;
 }
 </code></pre>
-<p>Leave out any key the repository should inherit. <code>okfFrontmatter</code> may sit in
-the same file. Do not put <code>GOOGLE_API_KEY</code>, <code>DATA_COMMONS_API_KEY</code>, or
-<code>desktop_notifications</code> here: API keys stay in the user's plugin
-configuration, and desktop notifications are per user. A missing file, or a
-file that is not a JSON object, leaves the plugin options in place, and the
-options block says the file wasn't used.</p>
+<p>Leave out any key the repository should inherit, with one exception:
+<code>governance_framework</code> and <code>classification_scheme</code> are taken from one place, so
+when a repository sets either, the user's value for the other doesn't apply.
+<code>okfFrontmatter</code> may sit in the same file. Do not put <code>GOOGLE_API_KEY</code>,
+<code>DATA_COMMONS_API_KEY</code>, or <code>desktop_notifications</code> here: API keys stay in the
+user's plugin configuration, and desktop notifications are per user. A missing
+file, or a file that is not a JSON object, leaves the plugin options in place.</p>
 <p>A repository can override these four options and nothing else, and only with
-these values. The plugin options are checked the same way. Any other value is
-left out, and the options block names the key:</p>
+the values below. A value that isn't accepted doesn't fall back to the user's:
+ArcKit writes <code>[PENDING]</code> and says so. A rejected framework or scheme leaves the
+classification <code>[PENDING]</code>, and so does a repository that picks a ladder without
+a level when the user's level isn't on it and has no mapping. Food safety
+records (<code>arckit-uk-food</code>) use none of these options.</p>
 <table>
 <thead>
 <tr>

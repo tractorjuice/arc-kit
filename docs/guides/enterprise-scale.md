@@ -208,9 +208,10 @@ from the same Document Control defaults.
 **Override those four options per repository** in `.arckit/config.json`, next
 to `projects/`. ArcKit looks for the file no higher than the repository root.
 A valid value there takes precedence over the plugin option,
-including one set in managed settings. The Project Context hook reports the
-resolved values to each ArcKit command, and Document Control rendering uses
-them. This is how one machine serves more than one organisation.
+including one set in managed settings. The Project Context hook reports what
+the repository sets to each ArcKit command, and Document Control rendering uses
+it. Without the file, nothing changes. This is how one machine serves more than
+one organisation.
 
 ```json
 {
@@ -221,16 +222,20 @@ them. This is how one machine serves more than one organisation.
 }
 ```
 
-Leave out any key the repository should inherit. `okfFrontmatter` may sit in
-the same file. Do not put `GOOGLE_API_KEY`, `DATA_COMMONS_API_KEY`, or
-`desktop_notifications` here: API keys stay in the user's plugin
-configuration, and desktop notifications are per user. A missing file, or a
-file that is not a JSON object, leaves the plugin options in place, and the
-options block says the file wasn't used.
+Leave out any key the repository should inherit, with one exception:
+`governance_framework` and `classification_scheme` are taken from one place, so
+when a repository sets either, the user's value for the other doesn't apply.
+`okfFrontmatter` may sit in the same file. Do not put `GOOGLE_API_KEY`,
+`DATA_COMMONS_API_KEY`, or `desktop_notifications` here: API keys stay in the
+user's plugin configuration, and desktop notifications are per user. A missing
+file, or a file that is not a JSON object, leaves the plugin options in place.
 
 A repository can override these four options and nothing else, and only with
-these values. The plugin options are checked the same way. Any other value is
-left out, and the options block names the key:
+the values below. A value that isn't accepted doesn't fall back to the user's:
+ArcKit writes `[PENDING]` and says so. A rejected framework or scheme leaves the
+classification `[PENDING]`, and so does a repository that picks a ladder without
+a level when the user's level isn't on it and has no mapping. Food safety
+records (`arckit-uk-food`) use none of these options.
 
 | Key | Accepted values |
 |---|---|

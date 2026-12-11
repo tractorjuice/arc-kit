@@ -286,7 +286,7 @@ Use the **Write tool** to save the completed document to:
 
 `{path}/{filename}` — e.g. `projects/004-cloud-migration/ARC-004-SDD-v1.0.md`
 
-(The Write tool creates parent directories automatically and avoids the 32K output-token limit.) Do
+(The Write tool creates parent directories automatically.) Do
 **not** echo the full document into your response — it is large and only a summary should be printed.
 
 Then recount every free-text answer against the limit on its `**Words:**` line, correct any counter

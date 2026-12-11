@@ -1,7 +1,7 @@
 {
   "articles.html": {
-    "lastmod": "2026-11-30",
-    "text_sha256": "222bde04acc0f214566e301e6a2de3fb27836f785d1d7523ce1ef7f29eac478d"
+    "lastmod": "2026-12-11",
+    "text_sha256": "d796da4921d6a50309aa4d55bca144adb9c1a7f92ec53a4e5ec1367d27662fac"
   },
   "certification/awareness.html": {
     "lastmod": "2026-10-14",
@@ -141,7 +141,7 @@
   },
   "guide/artifact-health.html": {
     "lastmod": "2026-12-10",
-    "text_sha256": "e1678b85bb3e6abf5a59b4c226680aee81f96d3c860da66004851c2ba9ab2091"
+    "text_sha256": "fed7905ef74dbedd72c06fe05defde4dba4a155472a5bf7b13f9a774d9729f50"
   },
   "guide/at-barrierefreiheit.html": {
     "lastmod": "2026-10-27",
@@ -380,8 +380,8 @@
     "text_sha256": "e9ff55967e7f19fee68cd0529262d3ab50c9844e280932a43c283c8120481711"
   },
   "guide/enterprise-scale.html": {
-    "lastmod": "2026-12-10",
-    "text_sha256": "bf4bbfe2f4bb739c283fc07b617d829011cf441825479b3f91ad34bb2b8ca970"
+    "lastmod": "2026-12-11",
+    "text_sha256": "4497781d9d185337ac9af1356b5179c38b4d5e2b53922f80287b76019601251f"
   },
   "guide/eu-ai-act.html": {
     "lastmod": "2026-11-25",
@@ -536,8 +536,8 @@
     "text_sha256": "4fc77556435d6d5006000f38814eb031a211643685d7a0433b11eb8135cb3adb"
   },
   "guide/hooks.html": {
-    "lastmod": "2026-12-10",
-    "text_sha256": "d72088b409748d736c69e89b8a5e59a126ac2e35f56e91c4fdac5c1c62aca84e"
+    "lastmod": "2026-12-11",
+    "text_sha256": "92afba18eacc95e65e8146cd04abda69b02293a44b61f2a26e536a5d7fc90892"
   },
   "guide/impact.html": {
     "lastmod": "2026-03-09",
@@ -648,8 +648,8 @@
     "text_sha256": "7292832837080fe114ff381a5fb7680ff13d4f8cb55371afb26d5a0e56cbaba5"
   },
   "guide/platform-design.html": {
-    "lastmod": "2026-10-26",
-    "text_sha256": "4af97f6c12f5a31199a1b00331c715dc306d6c70632ee00e9e417c9416e01076"
+    "lastmod": "2026-12-10",
+    "text_sha256": "4876f7da2e22d95feaa250c704868e2c296f4d10e7de6863c4381969cedd6b94"
   },
   "guide/presentation.html": {
     "lastmod": "2026-11-25",
@@ -1208,12 +1208,12 @@
     "text_sha256": "b48e3767402b1a6de3d8a93f4d4a62d9e9283a45a848d79e9fa5ab9a4e379ba0"
   },
   "index.html": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "5048956ed7eaed29cb8b49fe9039f604aa2082d67f632e30e16cc6f63f95c832"
+    "lastmod": "2026-12-11",
+    "text_sha256": "785d8137ca359eb6a31f2789f024becf6310226c3b076108b609399df7674624"
   },
   "llms.txt": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "7559a4f7d9d941c2aae0b90e725b0f2f39eee4f994b5d6050c58543a2e9b4ed3"
+    "lastmod": "2026-12-10",
+    "text_sha256": "be2f346d1cfac9822390f0416d0befe4582bcfb00b6a6c15d200e77a559855bf"
   },
   "on-github.html": {
     "lastmod": "2026-12-07",

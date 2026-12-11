@@ -160,7 +160,7 @@ For each new `xx-*` command file:
 - [ ] **`generate-document-id.mjs`** invoked correctly (B3), by `node ${CLAUDE_PLUGIN_ROOT}/scripts/...`.
 - [ ] **`allowed-tools`** pre-approves what the command touches in its plugin folder: `Read(/${CLAUDE_PLUGIN_ROOT}/**)` when it reads a template or reference, and a `Bash(node|bash ${CLAUDE_PLUGIN_ROOT}/scripts/<file> *)` rule (plus the quoted-path form) for each script it runs. Without them every run prompts. `tests/plugin/test_command_script_permissions.py` checks overlays as well as core.
 - [ ] **`<!-- DOC-CONTROL-HEADER -->` resolution** instruction (B2 — should override classification when not UK/UAE).
-- [ ] **Write tool** used to save artefact (32K output token limit otherwise).
+- [ ] **Write tool** used to save the artefact once, with only a summary in the reply (no fixed token figure such as 32K).
 - [ ] **Handoffs:** every `handoffs.command` value resolves to a real file in `plugins/arckit-claude/commands/`. Common bug: pluralisation (`risks` vs `risk`); deps on commands shipping in sibling PRs. Validation needs YAML parsing (handoffs are nested under YAML frontmatter — raw grep misses), e.g.:
 
   ```python

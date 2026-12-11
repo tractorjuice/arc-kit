@@ -151,7 +151,7 @@ Automation hooks run automatically to provide context and enforce standards. See
 
 ## Repository options
 
-`.arckit/config.json` can set this repository's Document Control options. A valid value overrides the plugin option of the same name; an organisation can turn this off with `ARCKIT_DISABLE_REPO_OPTIONS=1`. The Project Context hook reports the resolved values to each command, and Document Control rendering uses them.
+`.arckit/config.json` can set this repository's Document Control options. A valid value overrides the plugin option of the same name; an organisation can turn this off with `ARCKIT_DISABLE_REPO_OPTIONS=1`. The Project Context hook reports what the repository sets to each command, and Document Control rendering uses it.
 
 ```json
 {

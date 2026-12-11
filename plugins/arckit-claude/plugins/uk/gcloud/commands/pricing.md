@@ -415,7 +415,7 @@ Use the **Write tool** to save the completed document to:
 For Lot 3, check the card against the **RATE** per-type checks in the same checklist, and save it,
 before the pricing document, to `projects/000-global/supplier/ARC-000-RATE-v{VERSION}.md`.
 
-(The Write tool creates parent directories automatically and avoids the 32K output-token limit.) Do
+(The Write tool creates parent directories automatically.) Do
 **not** echo the full document into your response — it is large and only a summary should be printed.
 
 ### 12. Output summary

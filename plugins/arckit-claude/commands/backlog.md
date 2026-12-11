@@ -1325,7 +1325,7 @@ The template owns the document structure. Populate it from Steps 3-12 — do not
 | **Integration with Other ArcKit Commands** | ships complete |
 | **External References** | the document register, citations and unreferenced documents, per the citation instructions read in Step 2b |
 
-Write it with the **Write tool** to `projects/{project-dir}/ARC-{PROJECT_ID}-BKLG-v{VERSION}.md`. A backlog is long, so writing it inline risks the 32K output-token limit.
+Write it with the **Write tool** to `projects/{project-dir}/ARC-{PROJECT_ID}-BKLG-v{VERSION}.md`. A backlog is long, so don't print it in the reply as well.
 
 #### 13.3: CSV Export (if requested)
 
@@ -1526,7 +1526,7 @@ Write all files to `projects/{project-dir}/`:
 - `ARC-{PROJECT_ID}-BKLG-v{VERSION}.csv` - If FORMAT=csv or FORMAT=all
 
 **CRITICAL - Show Summary Only**:
-After writing the file(s), show ONLY the confirmation message below. Do NOT output the full backlog content in your response. The backlog document can be 1000+ lines and will exceed token limits.
+After writing the file(s), show ONLY the confirmation message below. Do NOT output the full backlog content in your response. The backlog document can be 1000+ lines, and it is already in the file.
 
 **Confirmation message**:
 

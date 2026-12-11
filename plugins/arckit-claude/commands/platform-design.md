@@ -222,7 +222,7 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` for `ARC-{PROJECT
 
 **CRITICAL INSTRUCTIONS FOR QUALITY**:
 
-1. **This is a LARGE document** (8 canvases, 1,800+ lines). You MUST use the **Write tool** to create the file. DO NOT output the full document to the user (you will exceed token limits).
+1. **This is a LARGE document** (8 canvases, 1,800+ lines). You MUST use the **Write tool** to create the file. DO NOT output the full document to the user: it is in the file, and printing it as well doubles the output.
 
 2. **Follow PDT v2.2.1 methodology** (Boundaryless.io):
    - 8 canvases in sequence
@@ -351,7 +351,7 @@ Content: [Complete platform design following template, all 8 canvases filled out
 **IMPORTANT**:
 
 - This document will be 1,500-2,500 lines
-- DO NOT output the full document in chat (token limit)
+- DO NOT output the full document in chat (it is in the file)
 - Use Write tool to create file
 - Only show summary to user
 

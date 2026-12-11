@@ -231,7 +231,7 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
 
 ### Step 10: Write the document
 
-Use the **Write tool** to save the complete document to `{project_path}/research/{document_id}.md`. Do not print the document body to the conversation — it will exceed the output token limit.
+Use the **Write tool** to save the complete document to `{project_path}/research/{document_id}.md`. Do not print the document body to the conversation as well: it is in the file, and printing it as well doubles the output.
 
 ### Step 11: Enrich existing vendor profiles
 
