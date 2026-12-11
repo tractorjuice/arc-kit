@@ -8,6 +8,9 @@ carries no Home Office logo or crest, and says the overlay is unofficial.
 
 With no argument it writes the published hero's file name, so pass a path to
 start a new design without overwriting a hero the maintainer has restyled.
+
+The published hero is the maintainer's restyled version, which adds three
+ticks: "19 principles", "19 standards" and "12 patterns".
 """
 
 import sys

@@ -10,6 +10,9 @@ plugins for delivery work.
 
 With no argument it writes the published hero's file name, so pass a path to
 start a new design without overwriting a hero the maintainer has restyled.
+
+The published hero is the maintainer's restyled version, which adds three
+ticks: "102 guardrails", "Service-by-service" and "TDA drafts".
 """
 
 import sys
