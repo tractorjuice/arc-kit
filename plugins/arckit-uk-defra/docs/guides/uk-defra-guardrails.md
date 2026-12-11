@@ -44,6 +44,8 @@ Assesses a service against all of Defra's architecture guardrails, which Defra d
 
 With `--repo`, the command looks for a licence, a README, API specifications, decision records, dependency updates, infrastructure regions, identity and logging configuration and accessibility tests. It reads files only, and runs nothing. Secret scanning and branch protection are repository settings, so it asks you to confirm them there.
 
+Where a document says one thing and the code shows another, the code decides. If your DevOps document says the pipeline checks linting and the pipeline in the repository doesn't, that guardrail is Not met, and the assessment says what each one shows. Work you've planned is still Planned, and evidence kept somewhere the command wasn't given is Not evidenced.
+
 ## What it asks
 
 At most two things, and only what the documents leave open:
