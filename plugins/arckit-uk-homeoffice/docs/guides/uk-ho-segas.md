@@ -29,6 +29,8 @@ The Home Office did not make this command and does not endorse it. The assessmen
 | Not evidenced | The assessment could not see evidence either way. The team may still meet it |
 | Not applicable | It does not apply to this product, with the reason |
 
+Where a document says one thing and the code shows another, the code decides. If your DevOps document says unit tests run on every pull request and the repository has no tests, the testing requirement is Not met, and the row says what each one shows. Work you've planned is still Planned, and evidence kept somewhere the command wasn't given is still Not evidenced.
+
 ## Which standards apply
 
 SEGAS-00001 and SEGAS-00002 say how the Home Office writes a standard or a principle, so they are never assessed. Of the rest, most apply to every product. A few depend on the product:
