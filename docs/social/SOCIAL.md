@@ -673,3 +673,21 @@ Published, Home Office: <https://medium.com/arckit/home-office-engineering-stand
 ### Q63. ArcKit 6.27.0 articles: maintainer's own LinkedIn, as LinkedIn articles — published 11 December
 
 Published, Home Office: <https://www.linkedin.com/pulse/home-office-engineering-standards-segas-check-your-product-craddock-ui1oc/>. Defra: <https://www.linkedin.com/pulse/defra-architecture-guardrails-technical-design-prepare-mark-craddock-iluec/>. The article text without the byline, commands in bold, the styled hero as the cover, the same search title and description as on Medium, and no introduction text.
+
+### Q64. ArcKit 6.27.0 articles: X, x.com/arckitorg (maintainer's voice) — posted 11 December
+
+Posted, Home Office: <https://x.com/arckitorg/status/2131418292573364713>. Defra: <https://x.com/arckitorg/status/2131418465399427121>. Two posts, one for each article, 279 and 271 characters, where X allows 280 and counts the link as 23. Both show their article's title and hero. They were read against the checks in the marketing plugin's `brand-review` skill, and each says that the department hasn't checked or endorsed the commands.
+
+> ArcKit v6.27.0 adds seven Claude Code commands to help you follow the Home Office's engineering standards (SEGAS). Check your product, see what's missing and what to fix first. Experimental and unofficial: the Home Office hasn't checked or endorsed them.
+>
+> https://arckit.org/share/2026-12-11-arckit-v6-27-home-office-engineering-standards-segas.html
+
+And for Defra:
+
+> ArcKit v6.27.0 adds eight Claude Code commands for Defra's architecture guardrails. Check your service, then draft what you'd send to its Technical Design Authority. Experimental, and not checked or endorsed by Defra. Defra teams: ask AICE first.
+>
+> https://arckit.org/share/2026-12-11-arckit-v6-27-defra-architecture-guardrails-ai-toolkit.html
+
+### Q65. ArcKit 6.27.0 articles: Discord #announcements — posted 11 December
+
+Posted, Home Office: <https://discord.com/channels/1470672254831689893/1552141762754121738/1580977333635125311>. Defra: <https://discord.com/channels/1470672254831689893/1552141762754121738/1580977354963161272>. The two arckit.org links and nothing else, each in its own message. The preview cards show the title, description and hero.
