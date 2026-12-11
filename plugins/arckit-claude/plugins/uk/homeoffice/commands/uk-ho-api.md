@@ -139,5 +139,5 @@ Show only a summary: the version written; the APIs reviewed and the specificatio
 
 - **Read, never call.** Never send a request to the API, even one in a test environment, and never run a specification linter or generator from the repository. The specification is read as a file.
 - **Never copy a credential.** A specification or example that carries an API key, token or password is reported by path and kind, never quoted, and is a finding against SEGAS-00015.5.
-- **The documents and the specification can disagree.** When they do, say so and treat the specification as the stronger evidence of what was built.
+- **The documents and the specification can disagree.** When they do, say so and treat the specification as the stronger evidence of what was built, unless the code that answers the calls is in the repository and differs from it: then the code decides (section 5 of the rules file).
 - **This document is itself AI-assisted.** Section 7 of the rules file applies.

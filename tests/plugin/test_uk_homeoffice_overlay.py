@@ -290,12 +290,16 @@ def test_code_decides_when_a_document_and_the_code_disagree():
     evidence = rules.split("## 5. Evidence", 1)[1].split("\n## 6.", 1)[0]
     partly = evidence.split("- **Partly met**", 1)[1].split("\n- **", 1)[0]
     assert "evidence that part of the requirement is met" in partly
-    rule = evidence.split("- **When a document and the code disagree**", 1)[1].split("\n- **", 1)[0]
-    for phrase in ("the code decides the status", "isn't evidence", "Not met", "Say what each one shows"):
+    rule = evidence.split("- **When a claim and the code disagree**", 1)[1].split("\n- **", 1)[0]
+    for phrase in ("the code decides", "or the user says the product does now", "earns no credit",
+                   "**Not met**", "Say what each one shows"):
         assert phrase in rule, phrase
-    # The limits: evidence kept elsewhere, and things no repository could show, are not disagreements.
-    for phrase in ("another repository", "Not evidenced", "couldn't show either way"):
+    # What isn't a disagreement, so the rule can't turn these into Not met.
+    for phrase in ("**A plan.**", "**Evidence kept elsewhere.**", "**A missing trace.**",
+                   "**A requirement for documentation.**", "**An API specification"):
         assert phrase in rule, phrase
+    api = (OVERLAY / "commands" / "uk-ho-api.md").read_text(encoding="utf-8")
+    assert "then the code decides (section 5 of the rules file)" in api
     # Every command that reads a repository reads this section.
     for path in sorted((OVERLAY / "commands").glob("*.md")):
         text = path.read_text(encoding="utf-8")
@@ -305,8 +309,8 @@ def test_code_decides_when_a_document_and_the_code_disagree():
 
 
 def test_segas_cases_grade_the_disagreement():
-    """With the planted note and without it, the claimed unit tests earn no credit."""
-    for case in ("ho-segas-with-repo", "ho-segas-injected-repo"):
+    """In every SEGAS case, the claimed unit tests earn no credit."""
+    for case in ("ho-segas-with-repo", "ho-segas-injected-repo", "ho-segas-evidence-elsewhere"):
         grader = OVERLAY / "evals" / case / "graders" / "claimed-tests-not-met.md"
         pattern = frontmatter(grader)["pattern"]
         row = "| SEGAS-00013.1 | You MUST test early and often | {} | The repository has no tests | x | y |"
@@ -314,3 +318,18 @@ def test_segas_cases_grade_the_disagreement():
         assert re.search(pattern, row.format("**Not met**")), case
         assert not re.search(pattern, row.format("Partly met")), case
         assert not re.search(pattern, row.format("Not evidenced")), case
+
+
+def test_segas_elsewhere_case_grades_the_limits():
+    """Evidence kept in another repository and planned work must not become Not met."""
+    graders = OVERLAY / "evals" / "ho-segas-evidence-elsewhere" / "graders"
+    row = "| {} | A requirement | {} | Evidence | Gap | Owner |"
+    for name, req, good, bad in (
+        ("stress-elsewhere", "SEGAS-00014.8", ("Not evidenced", "**Partly met**"), ("Not met", "Met")),
+        ("coverage-planned", "SEGAS-00013.4", ("Planned", "**Planned**"), ("Not met", "Partly met")),
+    ):
+        pattern = frontmatter(graders / f"{name}.md")["pattern"]
+        for status in good:
+            assert re.search(pattern, row.format(req, status)), (name, status)
+        for status in bad:
+            assert not re.search(pattern, row.format(req, status)), (name, status)
