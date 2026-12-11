@@ -169,7 +169,7 @@ If the screening shows DPIA NOT REQUIRED, ask the user if they want to proceed a
 
 ### Step 5: Generate DPIA Document
 
-**CRITICAL**: Use the **Write tool** to create the DPIA document. DPIAs are typically 3,000-10,000 words and will exceed the 32K token output limit if you try to output the full document in the chat.
+**CRITICAL**: Use the **Write tool** to create the DPIA document. DPIAs are typically 3,000-10,000 words: save the document once, to the file, and don't print it in the chat as well.
 
 Generate the DPIA by:
 

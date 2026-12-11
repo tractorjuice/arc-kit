@@ -331,7 +331,7 @@ Use the **Write tool** to save the completed document to:
 
 `{path}/{filename}` — e.g. `projects/004-secure-case-mgmt/ARC-004-SECA-v1.0.md`
 
-(The Write tool creates parent directories automatically and avoids the 32K output-token limit.) Do
+(The Write tool creates parent directories automatically.) Do
 **not** echo the full document into your response — print only the summary below.
 
 ### 11. Output summary

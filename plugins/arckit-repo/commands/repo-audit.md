@@ -184,7 +184,7 @@ node ${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs {PID} CDAU --next-nu
 
 `CDAU` is multi-instance, so a project can hold audits of several repositories. Create `projects/{P}-{NAME}/audits/` if it does not exist.
 
-**Use the Write tool** to save the document. Never emit the full report into the conversation — it will exceed the 32K output token limit.
+**Use the Write tool** to save the document. Never emit the full report into the conversation as well: it is in the file, and printing it as well doubles the output.
 
 Populate every section of the template. Specific requirements:
 

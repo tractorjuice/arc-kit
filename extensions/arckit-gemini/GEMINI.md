@@ -188,7 +188,7 @@ ArcKit includes policy rules that:
 ## Key Patterns
 
 - **Check prerequisites** before generating documents
-- **Use Write tool** to save large documents (avoids token limit issues)
+- **Use Write tool** to save large documents, once, rather than printing them
 - **Show only a summary** to the user after writing
 - **Read existing artifacts** to inform new documents (e.g., stakeholder analysis informs requirements)
 - **Never generate freeform** — always use templates from the templates directory

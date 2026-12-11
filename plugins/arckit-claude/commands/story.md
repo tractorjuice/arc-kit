@@ -839,7 +839,7 @@ The story demonstrates systematic architecture governance from stakeholder needs
 
 1. **Prerequisites first**: Always check that architecture principles exist before generating a story. The principles command (`/arckit:principles`) is the foundation of the ArcKit governance framework and should be the FIRST command run in any project.
 
-2. **Use Write tool**: The ARC-{PROJECT_ID}-STORY-v{VERSION}.md will be 2000-3000 lines. You MUST use the Write tool to avoid exceeding token limits.
+2. **Use Write tool**: The ARC-{PROJECT_ID}-STORY-v{VERSION}.md will be 2000-3000 lines. You MUST use the Write tool, and not print the story in the reply as well.
 
 3. **Real data only**: Replace ALL placeholders with real data extracted from artifacts. No "[PLACEHOLDER]" should remain in the final document.
 

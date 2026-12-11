@@ -155,7 +155,7 @@ Include a rationale for each score explaining what matches and what gaps exist.
 
 3. Generate the document ID: `ARC-{PROJECT_ID}-GRNT-{NNN}-v1.0` where `{NNN}` is the next available sequence number. Check existing files with Glob: `projects/{project-dir}/research/ARC-*-GRNT-*.md`
 
-4. Write the complete report to `projects/{project-dir}/research/ARC-{PROJECT_ID}-GRNT-{NNN}-v1.0.md` using the **Write tool** (not inline output — avoids token limit).
+4. Write the complete report to `projects/{project-dir}/research/ARC-{PROJECT_ID}-GRNT-{NNN}-v1.0.md` using the **Write tool**, and summarise it in the reply rather than printing it.
 
 Sort grant opportunities by eligibility score (High first, then Medium, then Low).
 

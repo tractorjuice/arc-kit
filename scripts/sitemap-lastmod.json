@@ -648,8 +648,8 @@
     "text_sha256": "7292832837080fe114ff381a5fb7680ff13d4f8cb55371afb26d5a0e56cbaba5"
   },
   "guide/platform-design.html": {
-    "lastmod": "2026-10-26",
-    "text_sha256": "4af97f6c12f5a31199a1b00331c715dc306d6c70632ee00e9e417c9416e01076"
+    "lastmod": "2026-12-10",
+    "text_sha256": "4876f7da2e22d95feaa250c704868e2c296f4d10e7de6863c4381969cedd6b94"
   },
   "guide/presentation.html": {
     "lastmod": "2026-11-25",
@@ -1212,8 +1212,8 @@
     "text_sha256": "5048956ed7eaed29cb8b49fe9039f604aa2082d67f632e30e16cc6f63f95c832"
   },
   "llms.txt": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "7559a4f7d9d941c2aae0b90e725b0f2f39eee4f994b5d6050c58543a2e9b4ed3"
+    "lastmod": "2026-12-10",
+    "text_sha256": "be2f346d1cfac9822390f0416d0befe4582bcfb00b6a6c15d200e77a559855bf"
   },
   "on-github.html": {
     "lastmod": "2026-12-07",

@@ -294,7 +294,7 @@ You should:
   - PCI-DSS compliance: Payment card data encrypted, tokenized, not stored long-term
   - Requirements traceability: All DR-001 through DR-008 mapped to entities
 - **CRITICAL - Token Efficiency**: Use the **Write tool** to create `projects/001-payment-gateway-modernization/ARC-001-DATA-v1.0.md`
-  - **DO NOT** output the full document in your response (this exceeds 32K token limit!)
+  - **DO NOT** output the full document in your response (it is in the file; printing it as well doubles the output)
 - Show summary only (see Output Instructions below)
 
 ## Important Notes
@@ -335,7 +335,7 @@ Create the comprehensive data model following the template structure with all se
 
 **Use the Write tool** to create `projects/[PROJECT]/ARC-{PROJECT_ID}-DATA-v{VERSION}.md` with the complete data model.
 
-**DO NOT** output the full document in your response. This would exceed token limits.
+**DO NOT** output the full document in your response: it is in the file, and printing it as well doubles the output.
 
 ### 3. Show Summary Only
 
