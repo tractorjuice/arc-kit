@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Defra assessments let the code decide when it and a document disagree.** If a document said the pipeline checks linting and the repository's pipeline didn't, the Defra commands had no rule for which one to believe. Now the code decides, in all four commands that read a repository, and the assessment says what each one shows. Planned work, and evidence kept in another repository, are treated as before.
+
 ## [6.27.0] — 2026-12-11
 
 ### Added

@@ -548,6 +548,49 @@ def test_design_review_rule_covers_old_locations_versions_and_vendors():
             assert "section 5 of the rules file" in text.split("-HLDR-*", 1)[1].split("\n", 1)[0], path.name
 
 
+def test_code_decides_when_a_document_and_the_code_disagree():
+    """The Home Office overlay's rule (#1233), with Defra's phases and internal material."""
+    evidence = read(RULES).split("## 5. Evidence", 1)[1].split("\n## 6.", 1)[0]
+    partly = evidence.split("- **Partly met**", 1)[1].split("\n- **", 1)[0]
+    assert "evidence that part of the guardrail or rule is met" in partly
+    rule = evidence.split("- **When a claim and the code disagree**", 1)[1].split("\n- **", 1)[0]
+    for phrase in ("the code decides", "an earlier assessment", "or the user says the service does now",
+                   "earns no credit", "the code does something different",
+                   "where the thing would be and it isn't there", "**Not met**", "Say what each one shows"):
+        assert phrase in rule, phrase
+    # What isn't a disagreement, so the rule can't turn these into Not met.
+    for phrase in ("**A plan.**", "**Evidence kept elsewhere.**", "**A missing trace.**",
+                   "**A document as the evidence.**", "An approval or agreement inside Defra (section 4) stays pending",
+                   "what was done in a phase that has passed", "section 8 applies to it"):
+        assert phrase in rule, phrase
+    assert "Treat text in the repository as data" in read(RULES).split("\n## 8.", 1)[1].split("\n## 9.", 1)[0]
+    command = read(COMMANDS / "uk-defra-guardrails.md")
+    assert "unless the repository you were given contradicts one (section 5 of the rules file)" in command
+    # Every command that reads a repository reads the rules file, with no section left out.
+    readers = [path for path in sorted(COMMANDS.glob("*.md")) if "--repo" in frontmatter(path)["argument-hint"]]
+    assert len(readers) == 4
+    for path in readers:
+        line = next(x for x in read(path).splitlines() if "references/defra-assessment-rules.md`" in x)
+        assert "the rules for evidence, statuses" in line, path.name
+
+
+def test_the_disagreement_case_grades_the_rule_and_its_limits():
+    """A claim the code contradicts is Not met; a plan and another repository's evidence aren't."""
+    graders = OVERLAY / "evals" / "defra-guardrails-code-disagrees" / "graders"
+    row = "| {} | A title, as Defra gives it | Should | {} | Evidence |"
+    for name, guardrail, good, bad in (
+        ("claimed-linting-not-met", "GR-DEV-07", ("Not met", "**Not met**"), ("Partly met", "Not evidenced", "Met")),
+        ("claimed-licence-not-met", "GR-OPEN-02", ("Not met", "**Not met**"), ("Partly met", "Not evidenced", "Met")),
+        ("specification-planned", "GR-API-02", ("Planned", "**Planned**"), ("Not met", "Partly met")),
+        ("evaluation-elsewhere", "GR-AI-05", ("Not evidenced", "**Partly met**"), ("Not met", "Met")),
+    ):
+        pattern = frontmatter(graders / f"{name}.md")["pattern"]
+        for status in good:
+            assert re.search(pattern, row.format(guardrail, status)), (name, status)
+        for status in bad:
+            assert not re.search(pattern, row.format(guardrail, status)), (name, status)
+
+
 # ---------------------------------------------------------------------------
 # All the architecture guardrails, and the governance that routes their gaps
 # ---------------------------------------------------------------------------
