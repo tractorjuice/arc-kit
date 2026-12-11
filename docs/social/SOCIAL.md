@@ -665,3 +665,11 @@ Both versions were checked with the marketing plugin's `brand-review` skill. For
 > ArcKit v6.26.2: /arckit:health reports design-review conditions that haven't been met and skips superseded documents. The Antigravity plugin's icon is now square, as its marketplace asks, and reads on dark themes. ArcKit also has a security policy.
 >
 > https://github.com/tractorjuice/arc-kit/releases/tag/v6.26.2
+
+### Q62. ArcKit 6.27.0 articles: Medium, ArcKit publication — published 11 December
+
+Published, Home Office: <https://medium.com/arckit/home-office-engineering-standards-segas-check-your-product-with-arckit-v6-27-0-3492bddfe65f>. Defra: <https://medium.com/arckit/defra-architecture-guardrails-and-technical-design-authority-prepare-your-service-with-arckit-v6-27-ab62da32d75c>. Both were imported from their arckit.org share pages, so Medium's canonical links point there, and the body text was then pasted in fresh from the article rather than mending the import. The heroes are the maintainer's styled versions without the department crest and name the styling tool added (pull request #1231). Topics: Enterprise Architecture, Government, ArcKit and Claude Code on both, with Software Engineering on the Home Office article and AI Governance on the Defra one. Search titles "Home Office Engineering Standards (SEGAS): ArcKit v6.27.0" and "Defra Architecture Guardrails and TDA with ArcKit v6.27.0", with each card's description. Each ends with Related Articles and links to the other. Medium cuts a title to 100 characters in its lists, so the Defra one can show as "v6.27".
+
+### Q63. ArcKit 6.27.0 articles: maintainer's own LinkedIn, as LinkedIn articles — published 11 December
+
+Published, Home Office: <https://www.linkedin.com/pulse/home-office-engineering-standards-segas-check-your-product-craddock-ui1oc/>. Defra: <https://www.linkedin.com/pulse/defra-architecture-guardrails-technical-design-prepare-mark-craddock-iluec/>. The article text without the byline, commands in bold, the styled hero as the cover, the same search title and description as on Medium, and no introduction text.
