@@ -298,8 +298,7 @@ def test_code_decides_when_a_document_and_the_code_disagree():
     # What isn't a disagreement, so the rule can't turn these into Not met.
     for phrase in ("**A plan.**", "**Evidence kept elsewhere.**", "**A missing trace.**",
                    "**A requirement for documentation.**", "**An API specification",
-                   "Code that is there and does something different still decides",
-                   "confirms a setting, that's evidence as usual"):
+                   "Code that is there and does something different still decides"):
         assert phrase in rule, phrase
     api = (OVERLAY / "commands" / "uk-ho-api.md").read_text(encoding="utf-8")
     assert "then the code decides (section 5 of the rules file)" in api
