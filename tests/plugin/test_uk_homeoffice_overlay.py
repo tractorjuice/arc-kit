@@ -292,6 +292,7 @@ def test_code_decides_when_a_document_and_the_code_disagree():
     assert "evidence that part of the requirement is met" in partly
     rule = evidence.split("- **When a claim and the code disagree**", 1)[1].split("\n- **", 1)[0]
     for phrase in ("the code decides", "or the user says the product does now", "earns no credit",
+                   "the code does something different", "where the thing would be and it isn't there",
                    "**Not met**", "Say what each one shows"):
         assert phrase in rule, phrase
     # What isn't a disagreement, so the rule can't turn these into Not met.
@@ -300,6 +301,9 @@ def test_code_decides_when_a_document_and_the_code_disagree():
         assert phrase in rule, phrase
     api = (OVERLAY / "commands" / "uk-ho-api.md").read_text(encoding="utf-8")
     assert "then the code decides (section 5 of the rules file)" in api
+    assert "or the specification is said to be kept in a named place elsewhere" in api
+    # The test strategy command keeps a draft's commitments out of Planned; the shared rule must agree.
+    assert "A test strategy (HOTEST) commits to nothing until it's approved." in evidence
     # Every command that reads a repository reads this section.
     for path in sorted((OVERLAY / "commands").glob("*.md")):
         text = path.read_text(encoding="utf-8")
