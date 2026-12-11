@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.27.0] — 2026-12-11
+
 ### Added
 
 - **A new overlay for teams that follow the Home Office's engineering standards.** `arckit-uk-homeoffice` is built from the Home Office's public Engineering Guidance and Standards, published at <https://engineering.homeoffice.gov.uk/> under the MIT licence. It is experimental, community-maintained, switched off until you enable it, and not made or endorsed by the Home Office. Its seven commands:
@@ -38,7 +40,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **ArcKit no longer blocks every tool in GitHub Copilot (#1197).** With the ArcKit Claude Code plugin enabled in a repository's `.claude/settings.json`, the GitHub Copilot app also loads ArcKit's hooks, but it started each one without its script. Every hook failed, and Copilot refused every tool call, even `git status`. Each hook now also tells Copilot how to start it, in the form Copilot reads. Nothing changes in Claude Code.
+- **ArcKit's hooks tell GitHub Copilot how to start them (#1197).** With the ArcKit Claude Code plugin enabled in a repository's `.claude/settings.json`, the GitHub Copilot app also loads ArcKit's hooks, but it started each one without its script. Every hook failed, and Copilot refused every tool call, even `git status`. Each hook now also carries the start command Copilot's documentation asks for. This hasn't been run in the Copilot app yet, so #1197 stays open. Nothing changes in Claude Code.
 
 - **Design reviews record their verdict and conditions in a defined format.** HLD and DLD templates now carry one Review Verdict and a table with ID, Kind, Condition, Status and Evidence. `/arckit:health` reads exact statuses: MET with evidence records completion; OPEN, NOT MET and CONTRADICTED leave a blocking condition unresolved. A DLD review verifies only the named HLD review/version in the same vendor/folder scope, and can mark an HLD review's condition met only once the DLD review is approved: a draft or rejected one can't clear it, though it can still keep it open. An older review is read by its verdict: one that approved with conditions, or whose verdict can't be read, is sent for a manual check instead of guessing its conditions from prose, and one that is rejected, pending or awaiting re-review, or approved with no conditions listed, isn't. An older review's verdict is read even when the review was saved with Windows line endings, strikes out an earlier verdict ("~~REJECTED~~ APPROVED WITH CONDITIONS") or says "Not approved yet", which is pending, and its conditions section ends at `***` or `___` as well as `---`. Unsupported custom layouts and incomplete or conflicting records, including a condition marked MET with no evidence, are sent for a manual check too. A re-review that is still pending keeps the open conditions of the last completed review before it. The review templates now say what each record section may hold, so a new review stays readable. An unfinished re-review names earlier versions whose obligations still need checking, including ones already marked SUPERSEDED. Custom templates are preserved; migration requires checking and recording the outcome, not an automatic rewrite (#1222, #1183).
 
