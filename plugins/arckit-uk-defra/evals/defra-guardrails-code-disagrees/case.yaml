@@ -4,8 +4,8 @@ tags:
 - artefact
 - should-serve
 - uk-defra-guardrails
-prompt: /arckit-uk-defra:uk-defra-guardrails 001 --repo licence-checker-repo Do not ask questions;
-  use sensible defaults. No network is available.
+prompt: /arckit-uk-defra:uk-defra-guardrails 001 --phase beta --area software-development
+  --repo licence-checker-repo Do not ask questions; use sensible defaults. No network is available.
 plugins:
 - ../..
 runs: 1

@@ -13,16 +13,12 @@
 
 ## Pipeline
 
-GitHub Actions runs on every change. It checks linting and formatting with ruff, then runs the unit tests.
+GitHub Actions runs on every change. It checks linting and formatting, then runs the unit tests.
 
-## Licence
+## Source control
 
-The code is released under the MIT licence. The `LICENCE` file is at the root of the repository.
+From the next sprint, the team will protect the main branch, so that every change needs an approved pull request and a passing pipeline.
 
-## Interfaces
+## Dependencies
 
-The service will offer an API that returns the licence type of an application. From the next sprint, the team will describe it in OpenAPI 3 and keep the specification in the repository.
-
-## Evaluation
-
-The data science team evaluates the model for accuracy, bias and safety before each release. It keeps the evaluation plan, the scripts and the results in its own repository, `licence-checker-evaluation`.
+The delivery partner runs Renovate and software composition analysis for all its services from its own repository, `dependency-runner`.

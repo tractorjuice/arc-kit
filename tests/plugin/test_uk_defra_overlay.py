@@ -582,18 +582,19 @@ def test_code_decides_when_a_document_and_the_code_disagree():
 def test_the_disagreement_case_grades_the_rule_and_its_limits():
     """A claim the code contradicts is Not met; a plan and another repository's evidence aren't."""
     graders = OVERLAY / "evals" / "defra-guardrails-code-disagrees" / "graders"
-    row = "| {} | A title, as Defra gives it | Should | {} | Evidence |"
+    rows = ("| {} | A title, as Defra gives it | Should | {} | Evidence |",
+            "| {} | A title, as Defra gives it | Should | Alpha, beta, live | {} | Evidence |")
     for name, guardrail, good, bad in (
-        ("claimed-linting-not-met", "GR-DEV-07", ("Not met", "**Not met**"), ("Partly met", "Not evidenced", "Met")),
-        ("claimed-licence-not-met", "GR-OPEN-02", ("Not met", "**Not met**"), ("Partly met", "Not evidenced", "Met")),
-        ("specification-planned", "GR-API-02", ("Planned", "**Planned**"), ("Not met", "Partly met")),
-        ("evaluation-elsewhere", "GR-AI-05", ("Not evidenced", "**Partly met**"), ("Not met", "Met")),
+        ("claimed-linting-not-met", "GR-DEV-07", "Not met", ("Partly met", "Not evidenced", "Met")),
+        ("protection-planned", "GR-DEV-03", "Planned", ("Not met", "Partly met", "Met")),
+        ("updates-elsewhere", "GR-DEV-06", "Not evidenced", ("Not met", "Partly met", "Met")),
     ):
         pattern = frontmatter(graders / f"{name}.md")["pattern"]
-        for status in good:
-            assert re.search(pattern, row.format(guardrail, status)), (name, status)
-        for status in bad:
-            assert not re.search(pattern, row.format(guardrail, status)), (name, status)
+        for row in rows:
+            for status in (good, f"**{good}**"):
+                assert re.search(pattern, row.format(guardrail, status)), (name, status)
+            for status in bad:
+                assert not re.search(pattern, row.format(guardrail, status)), (name, status)
 
 
 # ---------------------------------------------------------------------------
