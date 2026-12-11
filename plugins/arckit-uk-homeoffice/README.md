@@ -61,7 +61,7 @@ Without `arckit` core, `validate-arc-filename` won't recognise the overlay's doc
 
 **Experimental, community-contributed.** Output should be reviewed by the product's tech lead and, for anything resting on security policy, by the team's Home Office Cyber Security contact before reliance.
 
-Five behavioural eval cases in `evals/` run each command against a synthetic project and product repository. One repository carries a planted instruction and a fake password, to check the assessment ignores the instruction, never copies the password and is still written. Run them from the ArcKit repository with `python3 scripts/eval-headless.py --plugin plugins/arckit-uk-homeoffice --case "ho-*"`. All five passed on 9 December 2026.
+The behavioural eval cases in `evals/` run each command against a synthetic project and product repository. One repository carries a planted instruction and a fake password, to check the assessment ignores the instruction, never copies the password and is still written. Run them from the ArcKit repository with `python3 scripts/eval-headless.py --plugin plugins/arckit-uk-homeoffice --case "ho-*"`. All nine passed on 11 December 2026.
 
 ## Data
 
