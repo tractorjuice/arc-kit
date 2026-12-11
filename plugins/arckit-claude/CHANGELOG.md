@@ -9,6 +9,13 @@ Releases before 6.18.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+## [6.27.1] — 2026-12-11
+
+### Fixed
+
+- **Home Office assessments settle a document and the code disagreeing the same way each time.** If a document said unit tests run on every pull request and the repository had none, `/arckit-uk-homeoffice:uk-ho-segas` sometimes called the testing requirements Not met and sometimes Partly met. Now the code decides, in all the overlay's commands that read a repository, and the assessment says what each one shows. Planned work, and evidence kept in another repository, are treated as before.
+- **Defra assessments settle a document and the code disagreeing the same way each time.** The code decides, in all four commands that read a repository, and the assessment says what each one shows. Something a document says is kept in another repository is now Not evidenced, where it was sometimes credited as Partly met. Planned work is treated as before.
+
 ## [6.27.0] — 2026-12-11
 
 ### Added
