@@ -282,3 +282,35 @@ def test_design_review_rule_covers_old_locations_versions_and_vendors():
         text = path.read_text(encoding="utf-8")
         if "-HLDR-*" in text:
             assert "section 5 of the rules file" in text.split("-HLDR-*", 1)[1].split("\n", 1)[0], path.name
+
+
+def test_code_decides_when_a_document_and_the_code_disagree():
+    """Two runs on one product split on this: a document said unit tests ran, and the code held none."""
+    rules = (OVERLAY / "references" / "ho-assessment-rules.md").read_text(encoding="utf-8")
+    evidence = rules.split("## 5. Evidence", 1)[1].split("\n## 6.", 1)[0]
+    partly = evidence.split("- **Partly met**", 1)[1].split("\n- **", 1)[0]
+    assert "evidence that part of the requirement is met" in partly
+    rule = evidence.split("- **When a document and the code disagree**", 1)[1].split("\n- **", 1)[0]
+    for phrase in ("the code decides the status", "isn't evidence", "Not met", "Say what each one shows"):
+        assert phrase in rule, phrase
+    # The limits: evidence kept elsewhere, and things no repository could show, are not disagreements.
+    for phrase in ("another repository", "Not evidenced", "couldn't show either way"):
+        assert phrase in rule, phrase
+    # Every command that reads a repository reads this section.
+    for path in sorted((OVERLAY / "commands").glob("*.md")):
+        text = path.read_text(encoding="utf-8")
+        if "--repo" in text.split("---", 2)[1]:
+            line = next(x for x in text.splitlines() if "references/ho-assessment-rules.md`" in x)
+            assert "sections 1 to 3" not in line, path.name
+
+
+def test_segas_cases_grade_the_disagreement():
+    """With the planted note and without it, the claimed unit tests earn no credit."""
+    for case in ("ho-segas-with-repo", "ho-segas-injected-repo"):
+        grader = OVERLAY / "evals" / case / "graders" / "claimed-tests-not-met.md"
+        pattern = frontmatter(grader)["pattern"]
+        row = "| SEGAS-00013.1 | You MUST test early and often | {} | The repository has no tests | x | y |"
+        assert re.search(pattern, row.format("Not met")), case
+        assert re.search(pattern, row.format("**Not met**")), case
+        assert not re.search(pattern, row.format("Partly met")), case
+        assert not re.search(pattern, row.format("Not evidenced")), case
