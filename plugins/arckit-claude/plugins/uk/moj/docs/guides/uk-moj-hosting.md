@@ -12,7 +12,7 @@ Records where a Ministry of Justice service should be hosted. The MoJ's hosting 
 
 - the recommended platform and cloud provider, and why
 - each characteristic that decides it, with the evidence: whether the service runs in a container, is stateless, needs PSN, needs EC2, is legacy, is a static site, depends on Azure, is part of HMCTS, or costs more than £30,000 a year to host
-- the decision path, step by step
+- the decision path, step by step. A need for PSN or for EC2 that your documents or code confirm sends the service to the Modernisation Platform even if it runs in a container, as the guideline's own lists say, although its decision tree asks about containers first
 - for a legacy service, both pages' words on where it should end up, since they differ
 - central payment and cross-charging
 - the evidence it gives for the TDA's "Cloud First" item

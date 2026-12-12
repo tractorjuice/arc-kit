@@ -89,13 +89,19 @@ Follow section 3 of the rules file for the hosting standard and the hosting guid
 
 ### 6. Decide
 
-1. Walk the guideline's decision tree in order, then the standard's default, and fill "The decision path". The first answer that is "yes" on the evidence gives the platform; a "Not known" goes on to the next step.
-2. **Static sites**: GitHub Pages is "usually fine" for a static site "provided they" are simple to set up and maintain and do not break GitHub's terms for Pages. Say whether each condition is met.
-3. **Legacy services**: where the service is, or may be, legacy, fill the "Legacy services" table with both pages' words and dates. Never settle the difference; record it as a question for the hosting team (section 6 of the rules file).
-4. **Cloud provider**: AWS by default. Azure only where the documents show a need "based on the needs of the service and its relationship to other services already in Azure". A service hosted outside both is told to talk to the Modernisation Platform team.
-5. **Other platforms**: if the project proposes a platform the standard doesn't name, say the standard asks teams not to use one, and that only the hosting team can advise otherwise.
-6. **Cost and payment**: central payment applies except to HMCTS; the hosting team may cross-charge above £30,000 a year. Use the cost estimate from the documents, or leave it Not known.
-7. **Evidence for the TDA**: fill the section with what this decision shows for `MOJ-ARCH-04 Cloud First`.
+1. **Settle what overrides the tree.** The guideline's decision tree asks about containers first, but the same page says the Cloud Platform is for an application that "Does not require PSN connectivity", and the Modernisation Platform for one that "Requires PSN connectivity", "Needs EC2 instances or non-Kubernetes infrastructure" or "Is a legacy application being migrated". The standard says a team hosting legacy services "must use the Modernisation Platform". So before the tree, take the characteristics the evidence confirms, and fill row 0 of "The decision path":
+   - a confirmed need for PSN, or for EC2 or other non-Kubernetes infrastructure, points to the Modernisation Platform, whether or not the service runs in a container;
+   - a confirmed legacy service goes to step 4;
+   - a static website or documentation goes to step 3.
+
+   A "Not known" overrides nothing ("Settle the characteristics" above). Where row 0 settles the platform, say in the path that the tree's first question alone would have said the Cloud Platform, and why it doesn't decide here.
+2. Where row 0 settles nothing, walk the guideline's decision tree in order, then the standard's default, and fill the rest of "The decision path". The first answer that is "yes" on the evidence gives the platform; a "Not known" goes on to the next step.
+3. **Static sites**: GitHub Pages is "usually fine" for a static site "provided they" are simple to set up and maintain and do not break GitHub's terms for Pages. Say whether each condition is met.
+4. **Legacy services**: where the service is, or may be, legacy, fill the "Legacy services" table with both pages' words and dates. Never settle the difference; record it as a question for the hosting team (section 6 of the rules file).
+5. **Cloud provider**: AWS by default. Azure only where the documents show a need "based on the needs of the service and its relationship to other services already in Azure". A service hosted outside both is told to talk to the Modernisation Platform team.
+6. **Other platforms**: if the project proposes a platform the standard doesn't name, say the standard asks teams not to use one, and that only the hosting team can advise otherwise.
+7. **Cost and payment**: central payment applies except to HMCTS; the hosting team may cross-charge above £30,000 a year. Use the cost estimate from the documents, or leave it Not known.
+8. **Evidence for the TDA**: fill the section with what this decision shows for `MOJ-ARCH-04 Cloud First`.
 
 Write the Recommendation last, from the path. Where it rests on a characteristic nobody confirmed, say "Cloud Platform unless the hosting team advises otherwise", and set Confidence to match.
 

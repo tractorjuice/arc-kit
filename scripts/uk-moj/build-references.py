@@ -74,7 +74,9 @@ DOCS = Path("source/documentation")
 FENCE = re.compile(r"^(```|~~~)")
 
 # The security alignment page's sentence naming the SOC's current contact.
-SOC_CONTACT = re.compile(r"\s*The point of contact/service owner is currently [^.\n]+\.")
+# The sentence runs to the end of its line: a name can hold a full stop
+# ("Dr. A Person"), so stopping at the first one could leave part of it behind.
+SOC_CONTACT = re.compile(r"[ \t]*The point of contact/service owner is currently[^\n]*")
 SOC_NOTE = ("> **ArcKit note**: the published page names the current point of contact for the "
             "Justice Digital Security Operations Centre. ArcKit leaves the name out: confirm the "
             "contact with the Security Operations Centre itself.")
@@ -327,6 +329,18 @@ def tcop_points(text: str) -> list[int]:
     return found
 
 
+def remove_soc_contact(body: str) -> tuple[str, int]:
+    """Remove the sentence naming the Security Operations Centre's contact, and the rest of its line.
+
+    The build stops if what was removed doesn't end with a full stop, because then the
+    sentence runs on to the next line and part of the name would be left behind.
+    """
+    for removed in SOC_CONTACT.findall(body):
+        if not removed.rstrip().endswith("."):
+            raise SystemExit("The SOC contact sentence runs past the end of its line: check its wording on the page.")
+    return SOC_CONTACT.subn("", body)
+
+
 def tda_items(page: Page, prefix: str) -> list[dict]:
     items = []
     for title, body in sections(page.without_title(), "##"):
@@ -362,12 +376,12 @@ def build_tda(clone: Path, src: tuple) -> str:
         for it in items:
             body = it["body"]
             if prefix == "MOJ-SEC":
-                body, n = SOC_CONTACT.subn("", body)
+                body, n = remove_soc_contact(body)
                 if n:
                     body = body.replace("\n\n**Why?**", "\n\n" + SOC_NOTE + "\n\n**Why?**", 1)
             out += [f"### {it['id']}: {it['title']}", "", demote(body, 1), ""]
     text = "\n".join(out)
-    if re.search(r"point of contact/service owner is currently", text):
+    if re.search(r"(?i)service owner is\s+currently", text):
         raise SystemExit("The SOC contact sentence was not removed: check its wording on the page.")
     return text
 

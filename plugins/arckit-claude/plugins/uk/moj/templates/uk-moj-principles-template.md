@@ -109,13 +109,13 @@ Source: <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justic
 
 Source: <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance/standards/justice-digital-software-engineering-standards>, its section "Guiding principles".
 
-[MOJ-ENG-01 TO MOJ-ENG-05, IN THE FORM ABOVE. The statement is the MoJ's line after the label, e.g. "uniform practices across projects using standardised frameworks, libraries and coding styles"; there is no rationale beyond it, so leave that field out.]
+[MOJ-ENG-01 TO MOJ-ENG-05, IN THE FORM ABOVE. The statement is the MoJ's line after the label, e.g. "uniform practices across projects using standardised frameworks, libraries and coding styles"; there is no rationale beyond it, so write "The MoJ's guidance gives no rationale beyond the statement." under Rationale, and "The MoJ's guidance lists no implications." under Implications.]
 
 ## VI. Responsible AI
 
 Source: <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance/governance/ai-governance-framework>, its section "Principles of responsible AI". The framework "must be used to guide all AI initiatives, including AI systems, models and tooling".
 
-[MOJ-AI-01 TO MOJ-AI-07, IN THE FORM ABOVE. The statement is the MoJ's text after the label, quoted; leave the rationale out unless the text has a second sentence that gives one.]
+[MOJ-AI-01 TO MOJ-AI-07, IN THE FORM ABOVE. The statement is the MoJ's text after the label, quoted; where the text has no second sentence that gives a rationale, write "The MoJ's guidance gives no rationale beyond the statement." under Rationale, and "The MoJ's guidance lists no implications." under Implications where it lists none.]
 
 ## VII. Organisation Principles
 

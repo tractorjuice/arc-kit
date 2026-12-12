@@ -147,7 +147,7 @@ def test_no_file_carries_the_soc_contact_sentence():
         text = read(path)
         if path.name == "build-references.py":
             # The builder holds the pattern it removes, and nothing after it.
-            assert "currently [^.\\n]+" in text
+            assert "currently[^\\n]*" in text
             continue
         assert not SOC_SENTENCE.search(text), path
 
@@ -169,10 +169,27 @@ def test_commands_never_name_the_soc_contact():
 def test_builder_removes_the_contact_sentence():
     b = builder()
     text = "**What?** – The SOC monitors threats. The point of contact/service owner is currently Pat Example.\n\n**Why?** – Integrate."
-    body, n = b.SOC_CONTACT.subn("", text)
+    body, n = b.remove_soc_contact(text)
     assert n == 1
     assert "Pat Example" not in body
     assert "The SOC monitors threats." in body
+    assert "**Why?** – Integrate." in body
+
+
+def test_builder_removes_a_name_with_a_full_stop_in_it():
+    b = builder()
+    text = "The SOC monitors threats. The point of contact/service owner is currently Dr. Pat Example.\n\nNext."
+    body, n = b.remove_soc_contact(text)
+    assert n == 1
+    assert "Pat" not in body and "Example" not in body
+    assert body.startswith("The SOC monitors threats.")
+
+
+def test_builder_stops_when_the_contact_sentence_runs_onto_the_next_line():
+    b = builder()
+    text = "The point of contact/service owner is currently Pat\nExample.\n"
+    with pytest.raises(SystemExit):
+        b.remove_soc_contact(text)
 
 
 # ---------------------------------------------------------------------------

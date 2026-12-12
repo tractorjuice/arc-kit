@@ -75,6 +75,7 @@ A characteristic marked "Not known" does not move the service off the default. I
 
 | Step | Source | Answer for this service | Result |
 |---|---|---|---|
+| 0. Does the evidence confirm a need for PSN, or for EC2 or other non-Kubernetes infrastructure, a legacy service, or a static site? | "Choosing a hosting platform": the Cloud Platform is for an application that "Does not require PSN connectivity"; "How to host services" on legacy services | [ ] | [Modernisation Platform, before the tree / legacy: see below / static: see the GitHub Pages conditions / none confirmed: go on] |
 | 1. Can your app run in a container? | "Choosing a hosting platform", decision tree | [ ] | [Cloud Platform / go on] |
 | 2. Does it need PSN? | "Choosing a hosting platform", decision tree | [ ] | [Modernisation Platform / go on] |
 | 3. Is it a legacy app? | "Choosing a hosting platform", decision tree; "How to host services" | [ ] | [Modernisation Platform / go on] |

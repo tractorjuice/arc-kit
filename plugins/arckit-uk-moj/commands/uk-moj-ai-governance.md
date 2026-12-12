@@ -139,5 +139,5 @@ Show only a summary: the version written; the subject and its characteristics; w
 ## Important notes
 
 - **The TDA signs off, not this document.** The framework says the TDA "must sign off the project before it can be launched". The assessment is evidence for that, nothing more.
-- **Personal data stops at the TDA.** Where the subject takes in personal data or sensitive security data and no document records the TDA's approval, MOJ-AI-05 is Not met, whatever else is in place.
+- **Personal data stops at the TDA.** Where the documents or the code show personal data or sensitive security data reaching the subject and no document records the TDA's approval, MOJ-AI-05 is Not met, whatever else is in place. Where personal data is only assumed, because nobody ruled it out, MOJ-AI-05 is Not evidenced, and whether the subject takes in personal data goes in the items needing confirmation.
 - **The approved tools list moves.** The public list is from December 2025. Report against it, and tell the team to confirm the current list with its AI governance champion.
