@@ -691,3 +691,13 @@ And for Defra:
 ### Q65. ArcKit 6.27.0 articles: Discord #announcements — posted 11 December
 
 Posted, Home Office: <https://discord.com/channels/1470672254831689893/1552141762754121738/1580977333635125311>. Defra: <https://discord.com/channels/1470672254831689893/1552141762754121738/1580977354963161272>. The two arckit.org links and nothing else, each in its own message. The preview cards show the title, description and hero.
+
+### Q66. ArcKit 6.27.1 — X, x.com/arckitorg (maintainer's voice) — posted 12 December
+
+Posted: <https://x.com/arckitorg/status/2131737114697936976>. 6.27.1 has no article, so it links to the GitHub release notes, as RELEASING.md → Post it says. It is 270 characters, where X allows 280 and counts the link as 23. The link card shows the release notes' "What changed" summary.
+
+The maintainer asked for it to open with "Based on user feedback", and confirmed the fix came from feedback he had. The first draft was read against the checks in the marketing plugin's `brand-review` skill: it claimed the same answer every time, which three runs can't show, and it didn't say the overlays are experimental and unofficial. Both were changed.
+
+> Based on user feedback, ArcKit v6.27.1 fixes the Home Office and Defra overlays. When a document and the code disagree, the code now decides. Before, results could differ between runs. Both overlays are experimental and unofficial. Release notes:
+>
+> https://github.com/tractorjuice/arc-kit/releases/tag/v6.27.1
