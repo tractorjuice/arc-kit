@@ -308,7 +308,7 @@
 
     <div class="app-page-hero app-page-hero--contributors">
         <div class="govuk-width-container app-page-hero__content">
-            <span class="app-page-hero__stat">22 Open Source Contributors</span>
+            <span class="app-page-hero__stat">24 Open Source Contributors</span>
             <h1 class="app-page-hero__title">ArcKit Contributors</h1>
             <p class="app-page-hero__description">Meet the maintainers and community members improving ArcKit through code contributions, issues, feature requests, and feedback.</p>
         </div>
@@ -542,6 +542,37 @@
                         <li>The follow-ups from the review of those commands: clearer errors from the fetch script, tests for guards nothing had tested, and fixes to the commands, template and checklists (<a href="https://github.com/tractorjuice/arc-kit/pull/1111" class="govuk-link">#1111</a>)</li>
                     </ul>
                 </div>
+
+                <div class="app-contributor-card">
+                    <div class="app-contributor-card__header">
+                        <div class="app-contributor-card__avatar">A</div>
+                        <div>
+                            <p class="app-contributor-card__name"><a href="https://github.com/adembilge">@adembilge</a></p>
+                            <span class="app-contributor-card__role app-contributor-card__role--code">Code Contributor</span>
+                        </div>
+                    </div>
+                    <p class="govuk-body-s">First code merged in December 2026: a repository can now set its own Document Control options, so every document written in it carries the organisation's name and classification, whoever runs the command (<a href="https://github.com/tractorjuice/arc-kit/pull/1187" class="govuk-link">#1187</a>, closing <a href="https://github.com/tractorjuice/arc-kit/issues/1091" class="govuk-link">#1091</a>). Saw it through four rounds of review.</p>
+                    <ul class="app-contributor-card__highlights">
+                        <li><code>.arckit/config.json</code> sets the organisation name, default classification, governance framework and classification scheme. A documented value overrides the user's own option, and any other value is written as <code>[PENDING]</code> rather than quietly falling back</li>
+                        <li>The options reach overlay commands and work before the first project exists, an organisation can turn them off with one setting, and Claude can't edit the file with its own tools</li>
+                        <li>Twenty tests that hold the behaviour in place</li>
+                    </ul>
+                </div>
+
+                <div class="app-contributor-card">
+                    <div class="app-contributor-card__header">
+                        <div class="app-contributor-card__avatar">C</div>
+                        <div>
+                            <p class="app-contributor-card__name"><a href="https://github.com/cleoanka">@cleoanka</a></p>
+                            <span class="app-contributor-card__role app-contributor-card__role--code">Code Contributor</span>
+                        </div>
+                    </div>
+                    <p class="govuk-body-s">First code merged in December 2026: a reference to an MOD Secure by Design assessment or a principles compliance assessment now links to that document. It had linked to the plain Secure by Design or principles document instead, so <code>/arckit:impact</code>, the navigator and the <code>/arckit:pages</code> graph pointed at the wrong one (<a href="https://github.com/tractorjuice/arc-kit/pull/1235" class="govuk-link">#1235</a>).</p>
+                    <ul class="app-contributor-card__highlights">
+                        <li>Found the cause in how document references were read, and fixed it the way ArcKit's review record already reads them</li>
+                        <li>Fixed the Codex copy too, with a test that covers both document types</li>
+                    </ul>
+                </div>
             </div>
 
             <!-- Feature Requesters & Bug Reporters -->
@@ -698,7 +729,7 @@
 
             <!-- Community Summary -->
             <h2 class="govuk-heading-l govuk-!-margin-top-8">Community Impact</h2>
-            <p class="govuk-body">ArcKit has grown from a solo project into a community-driven toolkit. With 13 code contributors, 1 feature requester, 7 bug reporters, and 1 domain/spec maintainer, these 22 individuals have collectively shaped ArcKit through merged pull requests, feature ideas that influenced the roadmap, and bug reports that improved reliability. Each person is counted once above, under their primary role &mdash; three of the code contributors also maintain a jurisdictional overlay (Austria, Australia, and the EU&nbsp;/&nbsp;France), so ArcKit has four domain maintainers in total. Their contributions span cross-platform compatibility, multi-AI support, business architecture improvements, documentation quality, plugin user-config wiring, secret-scanner accuracy, Wardley Map conversion fidelity, accessibility standards alignment, EU / French / Austrian / Australian regulatory compliance coverage, TOGAF ADM support, and AI agent architecture governance.</p>
+            <p class="govuk-body">ArcKit has grown from a solo project into a community-driven toolkit. With 15 code contributors, 1 feature requester, 7 bug reporters, and 1 domain/spec maintainer, these 24 individuals have collectively shaped ArcKit through merged pull requests, feature ideas that influenced the roadmap, and bug reports that improved reliability. Each person is counted once above, under their primary role &mdash; three of the code contributors also maintain a jurisdictional overlay (Austria, Australia, and the EU&nbsp;/&nbsp;France), so ArcKit has four domain maintainers in total. Their contributions span cross-platform compatibility, multi-AI support, business architecture improvements, documentation quality, plugin user-config wiring, secret-scanner accuracy, Wardley Map conversion fidelity, accessibility standards alignment, EU / French / Austrian / Australian regulatory compliance coverage, TOGAF ADM support, and AI agent architecture governance.</p>
             <p class="govuk-body">For the public repositories that use ArcKit or write about it, see <a href="on-github.html" class="govuk-link">ArcKit on GitHub</a>.</p>
 
             <!-- Contributing CTA -->
