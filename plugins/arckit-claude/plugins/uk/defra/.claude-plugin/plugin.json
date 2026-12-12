@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/claude-code-plugin-manifest.json",
   "name": "arckit-uk-defra",
   "displayName": "ArcKit UK Defra Overlay",
-  "version": "6.27.0",
+  "version": "6.27.1",
   "defaultEnabled": false,
   "description": "UK Defra Overlay for ArcKit — 8 commands built from Defra's public AI digital toolkit and architecture guardrails: check whether AI is right for an idea against the five questions and eight criteria Defra's AI Capability and Enablement team (AICE) uses, assess how a delivery team and its suppliers use AI tools against the toolkit's rules, assess a service against the eleven AI guardrails and the design of its AI agents, assess it against all of Defra's architecture guardrails with the ten-point self-assurance checklist, draft an exception request for a Must guardrail and a Technical Design Authority submission in Defra's own templates, and adopt the DDTS doctrine and Defra's eight Strategic Architecture Principles as the project's principles. Unofficial: not made or endorsed by Defra. Experimental. Requires arckit core plugin.",
   "author": {
@@ -35,7 +35,7 @@
   "dependencies": [
     {
       "name": "arckit",
-      "version": "=6.27.0"
+      "version": "=6.27.1"
     }
   ]
 }

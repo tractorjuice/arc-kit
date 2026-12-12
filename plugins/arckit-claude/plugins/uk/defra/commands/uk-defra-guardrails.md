@@ -111,7 +111,7 @@ For each guardrail in the areas assessed, in Defra's order, give:
 
 The status table holds one row per guardrail. Write the full finding (evidence expected, evidence found, gap and route) only for guardrails that apply in this phase and are not Met, so the document stays readable; a Met guardrail's row cites its evidence.
 
-**The AI area.** Take GR-AI-01 to GR-AI-11 from `ARC-{PID}-DEFAIGR-*` where it exists, giving its statuses and Document ID; otherwise assess them more briefly from `defra-ai-guardrails.md` and point to `/arckit-uk-defra:uk-defra-ai-guardrails`.
+**The AI area.** Take GR-AI-01 to GR-AI-11 from `ARC-{PID}-DEFAIGR-*` where it exists, giving its statuses and Document ID, and re-assess any that the repository contradicts (section 5 of the rules file); otherwise assess them more briefly from `defra-ai-guardrails.md` and point to `/arckit-uk-defra:uk-defra-ai-guardrails`.
 
 **Guardrails that rest on internal material** (section 4 of the rules file: an approved exception on the register, the SDA's agreement, the technology capability catalogue, the Core Delivery Platform's own controls) are at best Partly met until the user or a document confirms the internal part.
 

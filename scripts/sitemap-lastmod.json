@@ -992,8 +992,8 @@
     "text_sha256": "49d8254243067da6a5d1e1a48d84cdac71d3374f6acf2fb8920e65dd88696a6b"
   },
   "guide/uk-defra-guardrails.html": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "b97eeeceff2a5378e50381af6c09eb392c0359bcabdada977aad5600b97c657d"
+    "lastmod": "2026-12-11",
+    "text_sha256": "c8debd52dfc86c18cf4dc50a306b9bfa86743cd6802cef150bd9cdd7daff1d0b"
   },
   "guide/uk-defra-overlay.html": {
     "lastmod": "2026-12-09",
@@ -1100,8 +1100,8 @@
     "text_sha256": "e913359b534e73fd9070a2038867061c0d39d202e04766239cb2b9eba6c74f73"
   },
   "guide/uk-ho-segas.html": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "fd67670184dd3dea7f4d9ea1b633843ce3b4268db1f80fbd0d128f17e6a3b730"
+    "lastmod": "2026-12-11",
+    "text_sha256": "aed323c5b7fdbe3f9c1f1907c0118006530bb6d809a087ca87e06b3b11040d70"
   },
   "guide/uk-ho-test-strategy.html": {
     "lastmod": "2026-12-09",

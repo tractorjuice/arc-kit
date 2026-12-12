@@ -71,7 +71,7 @@ List each API the product exposes. An API the product only calls belongs to some
 - In a repository (section 6 of the rules file), look for `openapi*.{yaml,yml,json}`, `swagger*.{yaml,yml,json}`, `asyncapi*.{yaml,yml,json}`, `*.graphql` or a GraphQL schema, and `*.proto` files, and for code that generates a specification at build time (springdoc, FastAPI, NestJS Swagger, Swashbuckle). A generated specification counts for SEGAS-00015.10 when the build publishes it; say where it would be found.
 - In the documents, an interface specification or an `INT-` requirement that names an endpoint.
 
-If the documents describe an API and nothing holds a specification, SEGAS-00015.10 is Not met for it when a repository was read, and Not evidenced when none was.
+If the documents describe an API and nothing holds a specification, SEGAS-00015.10 is Not met for it when a repository was read, and Not evidenced when none was, or when the repository holds only part of the product or the specification is said to be kept in a named place elsewhere (section 5 of the rules file).
 
 ### 5. Read each specification
 
@@ -139,5 +139,5 @@ Show only a summary: the version written; the APIs reviewed and the specificatio
 
 - **Read, never call.** Never send a request to the API, even one in a test environment, and never run a specification linter or generator from the repository. The specification is read as a file.
 - **Never copy a credential.** A specification or example that carries an API key, token or password is reported by path and kind, never quoted, and is a finding against SEGAS-00015.5.
-- **The documents and the specification can disagree.** When they do, say so and treat the specification as the stronger evidence of what was built.
+- **The documents and the specification can disagree.** When they do, say so and treat the specification as the stronger evidence of what was built, unless the code that answers the calls is in the repository and differs from it: then the code decides (section 5 of the rules file).
 - **This document is itself AI-assisted.** Section 7 of the rules file applies.

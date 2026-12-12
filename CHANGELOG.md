@@ -11,6 +11,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **A repository can set its own Document Control options** (#1091). `.arckit/config.json` accepts `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme`. A documented value there overrides the plugin option; any other value is written as `[PENDING]` rather than falling back to yours. Without the file, nothing changes. Overlay commands get the options too, also before the first project exists; food safety records use none of them. An organisation can turn repository overrides off with `ARCKIT_DISABLE_REPO_OPTIONS=1`, and file protection blocks Claude's Edit and Write tools on the file (not a shell command). A `pluginConfigs` block in the repository's `.claude/settings.json` is still ignored.
 
+## [6.27.1] — 2026-12-11
+
+### Fixed
+
+- **Home Office assessments settle a document and the code disagreeing the same way each time.** If a document said unit tests run on every pull request and the repository had none, `/arckit-uk-homeoffice:uk-ho-segas` sometimes called the testing requirements Not met and sometimes Partly met. Now the code decides, in all the overlay's commands that read a repository, and the assessment says what each one shows. Planned work, and evidence kept in another repository, are treated as before.
+- **Defra assessments settle a document and the code disagreeing the same way each time.** The code decides, in all four commands that read a repository, and the assessment says what each one shows. Something a document says is kept in another repository is now Not evidenced, where it was sometimes credited as Partly met. Planned work is treated as before.
+
 ## [6.27.0] — 2026-12-11
 
 ### Added

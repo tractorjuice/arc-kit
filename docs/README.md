@@ -527,4 +527,4 @@ Found a gap or want to improve documentation?
 ---
 
 **Last updated**: 2026-11-25
-**ArcKit Version**: 6.27.0
+**ArcKit Version**: 6.27.1
