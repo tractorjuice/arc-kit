@@ -13,6 +13,8 @@
  *   was told its external files were new. It now uses the scan's folders.
  * - #1207: /arckit:navigator NNN dropped 000-global with the project filter,
  *   so it always said the global principles were missing.
+ * - A reference to a hyphenated type (SECD-MOD, PRIN-COMP) became an edge to
+ *   its first word (SECD, PRIN), so it pointed at a different document type.
  * - The Codex extension keeps its own copies of graph-utils.mjs (identical)
  *   and hook-utils.mjs (hand-maintained), which need the same fixes.
  *
@@ -147,6 +149,23 @@ test('a framework overview is scanned without hiding orphan documents', () => {
     const orphans = context.slice(context.indexOf('Orphan'));
     assert.match(orphans, /ARC-001-REQ-v1\.0/);
     assert.match(orphans, /ARC-001-ADR-001-v1\.0/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a reference to a hyphenated type code links to that type, not its first word', () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-scan-compound-'));
+  try {
+    write(root, 'projects/001-x/ARC-001-REQ-v1.0.md',
+      `${doc('ARC-001-REQ-v1.0')}\nSee ARC-001-SECD-v1.0, ARC-001-SECD-MOD-v1.0 and ARC-001-PRIN-COMP-v1.0.\n`);
+    write(root, 'projects/001-x/ARC-001-SECD-MOD-v1.0.md', doc('ARC-001-SECD-MOD-v1.0'));
+    const { edges } = scanAllArtifacts(join(root, 'projects'), {});
+    assert.deepEqual(
+      edges.filter(e => e.from === 'ARC-001-REQ-v1.0').map(e => e.to).sort(),
+      ['ARC-001-PRIN-COMP', 'ARC-001-SECD', 'ARC-001-SECD-MOD'],
+    );
+    assert.deepEqual(edges.filter(e => e.from === 'ARC-001-SECD-MOD-v1.0'), []);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
