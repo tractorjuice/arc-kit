@@ -478,6 +478,17 @@ No command needs another document: each reads the documents it lists if they exi
 | `/arckit-uk-defra:uk-defra-exception` | — | adr, uk-defra-guardrails | dpia, finops, plan, requirements, research, risk, secure, sobc, stakeholders, uk-defra-ai-guardrails |
 | `/arckit-uk-defra:uk-defra-tda` | — | diagram, requirements, uk-defra-guardrails | adr, dld-review, dpia, hld-review, plan, research, risk, secure, sobc, stakeholders, uk-defra-ai-agents, uk-defra-ai-guardrails, uk-defra-ai-triage, uk-defra-exception, wardley |
 
+### ArcKit UK Ministry of Justice Overlay (`arckit-uk-moj`)
+
+No command needs another document: each reads the documents it lists if they exist and records a missing one as a gap. `uk-moj-tda` reuses the hosting decision for its Cloud First item and the AI governance assessment for AI-enabled work, so the hosting decision is recommended.
+
+| Command | Needs (M) | Recommended (R) | Optional (O) |
+|---------|-----------|-----------------|--------------|
+| `/arckit-uk-moj:uk-moj-principles` | — | — | principles |
+| `/arckit-uk-moj:uk-moj-hosting` | — | requirements | adr, aws-research, azure-research, devops, diagram, dld-review, finops, hld-review, sobc, stakeholders |
+| `/arckit-uk-moj:uk-moj-ai-governance` | — | dpia, requirements, stakeholders | adr, ai-playbook, atrs, data-model, diagram, dld-review, hld-review, mlops, operationalize, risk, secure, sobc, uk-moj-tda |
+| `/arckit-uk-moj:uk-moj-tda` | — | requirements, secure, uk-moj-hosting | adr, data-model, diagram, dld-review, dpia, gov-reuse, hld-review, principles, research, risk, sobc, stakeholders, tcop, uk-moj-ai-governance, wardley |
+
 ### ArcKit UK Legacy IT Assessment Overlay (`arckit-uk-legacy`)
 
 | Command | Needs (M) | Recommended (R) | Optional (O) |
@@ -710,12 +721,18 @@ principles-compliance → conformance → analyze → service-assessment → sto
 ## Version
 
 - **ArcKit Version**: 6.26.3
-- **Matrix Date**: 2026-12-09
-- **Commands Documented**: 76 core commands in the matrix; 152 community overlay and tooling commands in Community Overlay Dependencies
+- **Matrix Date**: 2026-12-12
+- **Commands Documented**: 76 core commands in the matrix; 156 community overlay and tooling commands in Community Overlay Dependencies
 - **Matrix Rows**: 65 (63 commands + 2 external documents)
 - **Note**: `/arckit:build`, `/arckit:customize`, `/arckit:export-okf`, `/arckit:graph-report`, `/arckit:health`, `/arckit:impact`, `/arckit:import-okf`, `/arckit:init`, `/arckit:navigator`, `/arckit:pages`, `/arckit:search`, `/arckit:start`, `/arckit:template-builder` are not in the matrix. They need no earlier documents, or they work across whatever the project already holds rather than on particular documents, and no other command reads their output
 
 ## Changelog
+
+### 2026-12-12 - UK Ministry of Justice Overlay (Community, Sector)
+
+- **Added**: an `arckit-uk-moj` table to Community Overlay Dependencies for the four commands built from the Ministry of Justice's public technical guidance: `uk-moj-principles`, `uk-moj-hosting`, `uk-moj-ai-governance` and `uk-moj-tda`
+- **Dependencies**: no command needs another document. `uk-moj-tda` reuses the hosting decision and the AI governance assessment, so the hosting decision is recommended
+- **Updated**: Commands Documented from 152 to 156 community overlay and tooling commands
 
 ### 2026-12-09 - UK Defra Overlay: four governance commands (Community, Sector)
 

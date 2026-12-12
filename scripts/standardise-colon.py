@@ -47,6 +47,7 @@ INCLUDE_DIRS = [
     "plugins/arckit-uk-food/commands", "plugins/arckit-uk-food/templates", "plugins/arckit-uk-food/recipes",
     "plugins/arckit-uk-homeoffice/commands", "plugins/arckit-uk-homeoffice/templates", "plugins/arckit-uk-homeoffice/recipes",
     "plugins/arckit-uk-defra/commands", "plugins/arckit-uk-defra/templates", "plugins/arckit-uk-defra/recipes",
+    "plugins/arckit-uk-moj/commands", "plugins/arckit-uk-moj/templates", "plugins/arckit-uk-moj/recipes",
     ".arckit/templates",
     "scripts/bash",
     "scripts/python",

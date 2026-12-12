@@ -118,7 +118,7 @@ Then in Claude Code:
 /plugin marketplace add tractorjuice/arckit-claude
 ```
 
-Then install from the Discover tab, or via CLI. The marketplace ships **23 plugins** — install only the overlays you need. Each `claude plugin install` takes one plugin name:
+Then install from the Discover tab, or via CLI. The marketplace ships **24 plugins** — install only the overlays you need. Each `claude plugin install` takes one plugin name:
 
 ```bash
 # Core (76 commands — UK Government civilian + generic enterprise)
@@ -165,7 +165,7 @@ For a managed rollout across an organisation, see the [enterprise scale guide](d
 
 To update by hand at any time, run `claude plugin update arckit@arckit-claude`, then `/reload-plugins`. To stay on one release, add the marketplace at its tag: `/plugin marketplace add tractorjuice/arckit-claude#vX.Y.Z`.
 
-The standalone `tractorjuice/arckit-claude` marketplace hosts all Claude Code plugins: the `arckit` core plugin, regional overlays, sector overlays, the TOGAF ADM, O-AA, arc42 and AI agent architecture overlays, the `arckit-fde` tooling plugin, and the public-but-proprietary `arckit-uk-gcloud` supplier overlay. The 21 community plugins (`arckit-uae`, `arckit-fr`, `arckit-nl`, `arckit-ca`, `arckit-eu`, `arckit-at`, `arckit-au`, `arckit-au-energy`, `arckit-us`, `arckit-uk-finance`, `arckit-uk-nhs`, `arckit-uk-legacy`, `arckit-uk-food`, `arckit-uk-homeoffice`, `arckit-uk-defra`, `arckit-uk-gcloud`, `arckit-togaf-adm`, `arckit-agent-architecture`, `arckit-oaa`, `arckit-arc42`, `arckit-repo`) require the `arckit` core plugin. `arckit-au-energy` (sector) additionally requires `arckit-au` (jurisdiction), which it composes — install `arckit-au@arckit-claude` and `arckit-au-energy@arckit-claude`, one `claude plugin install` each, and enable both. `arckit-uk-gcloud` is a **proprietary, Claude Code only** supplier-side G-Cloud bid-authoring overlay — it is public for installation and inspection, but not MIT licensed and not distributed to the non-Claude extension formats. One **tooling plugin** — `arckit-fde` — is a lean, Claude Code only plugin with one command, `/arckit-fde:create`, that generates a brandable (white-label) Forward Deploy Engineering consulting website into `docs/` (GitHub Pages ready), with UK Public Sector and Generic market presets; no dependencies, not converted to non-Claude formats, no governance doc-types.
+The standalone `tractorjuice/arckit-claude` marketplace hosts all Claude Code plugins: the `arckit` core plugin, regional overlays, sector overlays, the TOGAF ADM, O-AA, arc42 and AI agent architecture overlays, the `arckit-fde` tooling plugin, and the public-but-proprietary `arckit-uk-gcloud` supplier overlay. The 22 community plugins (`arckit-uae`, `arckit-fr`, `arckit-nl`, `arckit-ca`, `arckit-eu`, `arckit-at`, `arckit-au`, `arckit-au-energy`, `arckit-us`, `arckit-uk-finance`, `arckit-uk-nhs`, `arckit-uk-legacy`, `arckit-uk-food`, `arckit-uk-homeoffice`, `arckit-uk-defra`, `arckit-uk-moj`, `arckit-uk-gcloud`, `arckit-togaf-adm`, `arckit-agent-architecture`, `arckit-oaa`, `arckit-arc42`, `arckit-repo`) require the `arckit` core plugin. `arckit-au-energy` (sector) additionally requires `arckit-au` (jurisdiction), which it composes — install `arckit-au@arckit-claude` and `arckit-au-energy@arckit-claude`, one `claude plugin install` each, and enable both. `arckit-uk-gcloud` is a **proprietary, Claude Code only** supplier-side G-Cloud bid-authoring overlay — it is public for installation and inspection, but not MIT licensed and not distributed to the non-Claude extension formats. One **tooling plugin** — `arckit-fde` — is a lean, Claude Code only plugin with one command, `/arckit-fde:create`, that generates a brandable (white-label) Forward Deploy Engineering consulting website into `docs/` (GitHub Pages ready), with UK Public Sector and Generic market presets; no dependencies, not converted to non-Claude formats, no governance doc-types.
 
 Use `tractorjuice/arckit-claude`, not the older `tractorjuice/arc-kit` marketplace: both publish the same plugins under the same names, so adding both registers every plugin twice. Claude Code is the **primary development platform** for ArcKit and provides the most complete experience: all official commands, autonomous research agents, automation hooks, bundled MCP servers (AWS Knowledge, Microsoft Learn, Google Developer Knowledge, Data Commons, govreposcrape, uk-tenders, Trello), and updates through the marketplace. See [Why Claude Code?](#why-claude-code) below.
 
@@ -575,6 +575,7 @@ Commands on this page are written as Claude Code names them, with the overlay's 
 | UK food safety (England and Wales) | `arckit-uk-food` | Sector | 9 | [Below](#uk-food-safety-overlay) |
 | UK Home Office engineering | `arckit-uk-homeoffice` | Sector | 7 | [Below](#uk-home-office-engineering-overlay) |
 | UK Defra | `arckit-uk-defra` | Sector | 8 | [Below](#uk-defra-overlay) |
+| UK Ministry of Justice | `arckit-uk-moj` | Sector | 4 | [Below](#uk-ministry-of-justice-overlay) |
 | Australian energy | `arckit-au-energy` | Sector | 2 | [README](plugins/arckit-au-energy/README.md) |
 | TOGAF ADM | `arckit-togaf-adm` | Method | 9 | [Below](#togaf-adm-overlay) |
 | Open Agile Architecture (O-AA) | `arckit-oaa` | Method | 5 | [Below](#o-aa-overlay) |
@@ -764,6 +765,24 @@ claude plugin enable arckit-uk-defra
 Overview: [UK Defra Overlay guide](docs/guides/uk-defra-overlay.md).
 
 Contains public sector information licensed under the Open Government Licence v3.0.
+
+### UK Ministry of Justice overlay
+
+> ⚠️ **Community-contributed and experimental. Not made or endorsed by the Ministry of Justice.** The optional `arckit-uk-moj` overlay adds four commands built from the MoJ's public [technical guidance](https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance) on its Developer Portal, quoted from its two repositories under the MIT licence. Anything that rests on internal MoJ material (the TDA Submission Template itself, TDA outcomes, the current list of approved AI tools, the hosting team's advice) is recorded as pending, never stated. The TDA draft is content for the team to present; ArcKit sends nothing. The MoJ's Engineering AI Governance Framework permits only approved AI tools on MoJ devices, and Claude Code is not on its public list, so an MoJ team should confirm its use of ArcKit with its AI governance champion and turn ArcKit's MCP servers off first: the [overview guide](docs/guides/uk-moj-overlay.md) says how.
+
+```bash
+claude plugin install arckit-uk-moj@arckit-claude
+claude plugin enable arckit-uk-moj
+```
+
+| Command | Description | Guide | Status |
+|---------|-------------|-------|--------|
+| `/arckit-uk-moj:uk-moj-tda` | Draft the architectural, data and security alignment sections of a Technical Design Authority submission, item by item against the MoJ's guidance and the TCoP points each shows | [Guide](docs/guides/uk-moj-tda.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-ai-governance` | Assess an AI system, model or engineering tool against the 27 items of the Engineering AI Governance Framework, with a tools register against the approved list and the route to the TDA's sign-off | [Guide](docs/guides/uk-moj-ai-governance.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-hosting` | Record where a service should be hosted under the hosting standard: the Cloud Platform by default, the Modernisation Platform for legacy, with the questions for the hosting team | [Guide](docs/guides/uk-moj-hosting.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-principles` | Adopt the MoJ's architecture, development, frontend, interoperability, engineering and responsible AI principles as the principles every project is checked against | [Guide](docs/guides/uk-moj-principles.md) | Experimental |
+
+Overview: [UK Ministry of Justice Overlay guide](docs/guides/uk-moj-overlay.md).
 
 ### UK legacy IT assessment overlay
 

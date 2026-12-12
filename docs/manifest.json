@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-09T13:22:30.463Z",
+  "generated": "2026-12-12T12:00:00.000Z",
   "repository": {
     "name": "arc-kit"
   },
@@ -1839,6 +1839,38 @@
       "pack": "UK Legacy IT Assessment Overlay"
     },
     {
+      "path": "docs/guides/uk-moj-ai-governance.md",
+      "title": "MoJ Engineering AI Governance Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
+      "path": "docs/guides/uk-moj-hosting.md",
+      "title": "MoJ Hosting Decision Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
+      "path": "docs/guides/uk-moj-principles.md",
+      "title": "MoJ Principles Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
+      "path": "docs/guides/uk-moj-tda.md",
+      "title": "MoJ TDA Submission Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
       "path": "docs/guides/uk-mdr-classification.md",
       "title": "UK + EU MDR SaMD / AIaMD Classification Guide",
       "category": "UK NHS Clinical Safety Overlay",
@@ -2101,6 +2133,7 @@
     "UK Food Safety Overlay",
     "UK Home Office Engineering Overlay",
     "UK Legacy IT Assessment Overlay",
+    "UK Ministry of Justice Overlay",
     "UK NHS Clinical Safety Overlay",
     "USA Federal Civilian Overlay",
     "Community",

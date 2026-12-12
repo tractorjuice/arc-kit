@@ -1,0 +1,10 @@
+name: deploy
+on:
+  push:
+    branches: [main]
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "helm upgrade --install visit-booking helm/visit-booking --namespace prison-visit-booking-dev"

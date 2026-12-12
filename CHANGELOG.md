@@ -9,6 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **A new overlay for Ministry of Justice teams.** `arckit-uk-moj` is built from the Ministry of Justice's public technical guidance on its Developer Portal, <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance>, under the MIT licence. It is experimental, community-maintained, switched off until you enable it, and not made or endorsed by the Ministry of Justice. Its four commands:
+  - `/arckit-uk-moj:uk-moj-tda` drafts the architecture, data and security sections of a submission to the MoJ's Technical Design Authority. It answers each of the 17 items from your documents, with the evidence behind each answer and the Technology Code of Practice points it shows, for you to copy into the MoJ's own template. It never fills in the TDA's decision.
+  - `/arckit-uk-moj:uk-moj-ai-governance` assesses an AI system, model or engineering tool against the MoJ's Engineering AI Governance Framework, 27 items in all, with a register of the AI tools in use against the MoJ's approved list and the steps to the TDA's sign-off before launch.
+  - `/arckit-uk-moj:uk-moj-hosting` records where a service should be hosted. It starts from the MoJ's default, the Cloud Platform, moves off it only on evidence, and lists what to ask the hosting team.
+  - `/arckit-uk-moj:uk-moj-principles` adopts the MoJ's architecture, development, frontend, interoperability, engineering and responsible AI principles as your architecture principles, so `/arckit:principles-compliance` and the design reviews check work against them.
+
+  The MoJ's AI framework allows only approved AI tools on MoJ devices, and Claude Code is not on its public list, so the overlay tells an MoJ team to confirm its use of ArcKit with its AI governance champion first.
+
 - **A repository can set its own Document Control options** (#1091, from @adembilge in #1187). `.arckit/config.json` accepts `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme`. A documented value there overrides the plugin option; any other value is written as `[PENDING]` rather than falling back to yours. Without the file, nothing changes. Overlay commands get the options too, also before the first project exists; food safety records use none of them. An organisation can turn repository overrides off with `ARCKIT_DISABLE_REPO_OPTIONS=1`, and file protection blocks Claude's Edit and Write tools on the file (not a shell command). A `pluginConfigs` block in the repository's `.claude/settings.json` is still ignored.
 
 ### Fixed

@@ -324,6 +324,16 @@ French government (apply on top of EU baseline):
 - [TDA submission](https://arckit.org/guides/uk-defra-tda.md): `/arckit-uk-defra:uk-defra-tda` a draft Technical Design Authority submission in Defra's eight-section template, after Defra's five routing questions
 - [Architecture principles](https://arckit.org/guides/uk-defra-principles.md): `/arckit-uk-defra:uk-defra-principles` the DDTS doctrine and Defra's eight Strategic Architecture Principles adopted as the principles every project is checked against
 
+### UK Ministry of Justice (community-contributed, sector overlay)
+
+> ⚠️ EXPERIMENTAL sector overlay built from the Ministry of Justice's public technical guidance on its Developer Portal (MIT licence). Not made or endorsed by the Ministry of Justice. Anything that rests on internal MoJ material is recorded as pending, never stated.
+
+- [UK Ministry of Justice Overlay](https://arckit.org/guides/uk-moj-overlay.md): overview: the four commands, the order to run them, what an MoJ team should do before using ArcKit, where the text comes from, and what the overlay cannot see
+- [TDA submission](https://arckit.org/guides/uk-moj-tda.md): `/arckit-uk-moj:uk-moj-tda` a draft of the architectural, data and security alignment sections of a Technical Design Authority submission, item by item against the MoJ's guidance and the TCoP points each shows
+- [Engineering AI governance assessment](https://arckit.org/guides/uk-moj-ai-governance.md): `/arckit-uk-moj:uk-moj-ai-governance` an AI system, model or engineering tool against the 27 items of the Engineering AI Governance Framework, with a tools register against the approved list
+- [Hosting decision](https://arckit.org/guides/uk-moj-hosting.md): `/arckit-uk-moj:uk-moj-hosting` where a service should be hosted under the hosting standard: the Cloud Platform by default, the Modernisation Platform for legacy, and the questions for the hosting team
+- [Principles](https://arckit.org/guides/uk-moj-principles.md): `/arckit-uk-moj:uk-moj-principles` the MoJ's architecture, development, frontend, interoperability, engineering and responsible AI principles adopted as the principles every project is checked against
+
 ### UK Legacy IT assessment (community-contributed, optional overlay)
 
 - [Legacy IT Assessment](https://arckit.org/guides/legacy-assessment.md): `/arckit-uk-legacy:uk-legacy-assessment` optional UK overlay for evidence, classification, numerical risk and remediation.

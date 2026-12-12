@@ -49,6 +49,7 @@ EXPECTED_CLAUDE_MARKETPLACE_SOURCES = {
     "arckit-uk-food": ("./plugins/uk/food", "plugins/arckit-uk-food", "MIT"),
     "arckit-uk-homeoffice": ("./plugins/uk/homeoffice", "plugins/arckit-uk-homeoffice", "MIT"),
     "arckit-uk-defra": ("./plugins/uk/defra", "plugins/arckit-uk-defra", "MIT"),
+    "arckit-uk-moj": ("./plugins/uk/moj", "plugins/arckit-uk-moj", "MIT"),
     "arckit-fde": ("./plugins/fde", "plugins/arckit-fde", "MIT"),
     "arckit-uk-gcloud": ("./plugins/uk/gcloud", "plugins/arckit-uk-gcloud", "Proprietary"),
     "arckit-togaf-adm": ("./plugins/togaf/adm", "plugins/arckit-togaf-adm", "MIT"),
