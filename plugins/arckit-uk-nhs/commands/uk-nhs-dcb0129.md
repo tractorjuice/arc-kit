@@ -88,7 +88,7 @@ NHS DCB0129 ("Clinical Risk Management: its Application in the Manufacture of He
    - `product-name`, `version` (from REQ / project metadata)
    - `standard` (`DCB0129` for this command's output; `both` if the deployer DCB0160 case will also live in the same repo)
    - `clinical-safety-officer` — populate as `[PENDING — CSO name and GMC/NMC/HCPC/GPhC registration number]`; the CSO appoints themselves
-   - `organisation` — manufacturer legal entity (substitute `${user_config.organisation_name}` where appropriate)
+   - `organisation` — manufacturer legal entity (substitute `organisation_name` from the Resolved ArcKit options, else `${user_config.organisation_name}`, where appropriate)
    - `role` — `manufacturer`, plus any of `supplier`, `operator`, `maintainer`, `relevant-it-provider` or `other` that also apply (consistent with the Roles and responsibilities table)
    - `safety-case-status` — `draft`
    - `hazard-log-url` — relative link `./HAZARD-LOG.md`

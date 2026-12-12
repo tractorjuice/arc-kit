@@ -488,6 +488,22 @@
     ],
     "PostToolUse": [
       {
+        "matcher": "Skill",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/skill-options.mjs"
+            ],
+            "bash": "node \"$CLAUDE_PLUGIN_ROOT/hooks/skill-options.mjs\"",
+            "powershell": "node \"$env:CLAUDE_PLUGIN_ROOT/hooks/skill-options.mjs\"",
+            "timeout": 5,
+            "continueOnBlock": true
+          }
+        ]
+      },
+      {
         "matcher": "Write",
         "hooks": [
           {

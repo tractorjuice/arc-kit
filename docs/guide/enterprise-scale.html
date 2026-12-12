@@ -656,13 +656,78 @@ or managed sources and allowlist the ArcKit MCP endpoints by URL:</p>
 <p>Do not put shared API keys into <code>managed-mcp.json</code>. That file is readable by
 users on the machine. Use per-user environment variables, OAuth, a
 <code>headersHelper</code>, or ArcKit's sensitive plugin user-config fields.</p>
-<p><strong>Set ArcKit options at user or managed scope, not in the repo.</strong> As of Claude
-Code v2.1.207, plugin option values (<code>pluginConfigs</code>) are read only from user
-settings, <code>--settings</code>, and managed settings — a <code>pluginConfigs</code> block committed
-to a repository's <code>.claude/settings.json</code> is ignored. Push <code>organisation_name</code>,
-<code>default_classification</code>, <code>governance_framework</code>, and <code>classification_scheme</code>
-through managed settings so every repository inherits the same Document Control
-defaults without a per-repo file to drift.</p>
+<p><strong>Set the default at user or managed scope.</strong> As of Claude Code v2.1.207,
+plugin option values (<code>pluginConfigs</code>) are read only from user settings,
+<code>--settings</code>, and managed settings. A <code>pluginConfigs</code> block in a repository's
+<code>.claude/settings.json</code> is ignored. For one organisation on a machine, set
+<code>organisation_name</code>, <code>default_classification</code>, <code>governance_framework</code>, and
+<code>classification_scheme</code> in user or managed settings so every repository starts
+from the same Document Control defaults.</p>
+<p><strong>Override those four options per repository</strong> in <code>.arckit/config.json</code>, next
+to <code>projects/</code>. ArcKit looks for the file no higher than the repository root,
+or, outside a git repository, the folder that holds <code>projects/</code>.
+A valid value there takes precedence over the plugin option,
+including one set in managed settings. The Project Context hook reports what
+the repository sets to each ArcKit command, and Document Control rendering uses
+it. Without the file, nothing changes. This is how one machine serves more than
+one organisation.</p>
+<pre><code class="language-json">{
+  &quot;organisation_name&quot;: &quot;Acme Ltd&quot;,
+  &quot;default_classification&quot;: &quot;OFFICIAL&quot;,
+  &quot;governance_framework&quot;: &quot;Generic&quot;,
+  &quot;classification_scheme&quot;: &quot;UK&quot;
+}
+</code></pre>
+<p>Leave out any key the repository should inherit, with one exception:
+<code>governance_framework</code> and <code>classification_scheme</code> are taken from one place, so
+when a repository sets either, the user's value for the other doesn't apply.
+<code>okfFrontmatter</code> may sit in the same file. Do not put <code>GOOGLE_API_KEY</code>,
+<code>DATA_COMMONS_API_KEY</code>, or <code>desktop_notifications</code> here: API keys stay in the
+user's plugin configuration, and desktop notifications are per user. A missing
+file, or a file that is not a JSON object, leaves the plugin options in place.</p>
+<p>A repository can override these four options and nothing else, and only with
+the values below. A value that isn't accepted doesn't fall back to the user's:
+ArcKit writes <code>[PENDING]</code> and says so. A rejected framework or scheme leaves the
+classification <code>[PENDING]</code>, and so does a repository that picks a ladder without
+a level when the user's level isn't on it and has no mapping. Food safety
+records (<code>arckit-uk-food</code>) use none of these options.</p>
+<table>
+<thead>
+<tr>
+<th>Key</th>
+<th>Accepted values</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>organisation_name</code></td>
+<td>Up to 100 letters, digits, spaces, dashes and <code>. , &amp; ' ( ) / +</code></td>
+</tr>
+<tr>
+<td><code>governance_framework</code></td>
+<td><code>UK Gov</code>, <code>UAE Federal</code>, <code>AT Gov</code>, <code>Generic</code></td>
+</tr>
+<tr>
+<td><code>classification_scheme</code></td>
+<td><code>UK</code>, <code>UAE Smart Data</code>, <code>AT InfoSiG</code></td>
+</tr>
+<tr>
+<td><code>default_classification</code></td>
+<td>A level of the resolved scheme, for example <code>OFFICIAL</code> under <code>UK</code></td>
+</tr>
+</tbody>
+</table>
+<p>A repository can still lower the default classification within a scheme. <strong>To
+stop repositories overriding anything</strong>, set this in managed settings:</p>
+<pre><code class="language-json">{
+  &quot;env&quot;: {
+    &quot;ARCKIT_DISABLE_REPO_OPTIONS&quot;: &quot;1&quot;
+  }
+}
+</code></pre>
+<p>ArcKit's file protection hook also blocks Claude's Edit and Write tools on
+<code>.arckit/config.json</code>; edit it yourself. It doesn't block a shell command that
+writes the file.</p>
 <h3 id="5-set-the-security-and-network-baseline">5. Set the security and network baseline</h3>
 <p>Minimum enterprise controls for ArcKit:</p>
 <ul>

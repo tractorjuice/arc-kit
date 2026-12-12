@@ -188,7 +188,7 @@ Walk the template top to bottom and substitute every placeholder using this map.
 - `[VERSION]` ← the version from Step 6
 - `[DATE]` ← today (ISO `YYYY-MM-DD`)
 - `[DOCUMENT_ID]` ← the ID from Step 6
-- Classification ← the resolved Document Control header, which already carries the classification for the artefact's regime. `${user_config.default_classification}` applies only where that regime falls through to user config.
+- Classification ← the resolved Document Control header, which already carries the classification for the artefact's regime. Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
 - `[AI_MODEL]` ← the current model identifier (else leave `[AI_MODEL]`)
 
 **Executive Summary**

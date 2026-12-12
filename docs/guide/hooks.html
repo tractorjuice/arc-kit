@@ -529,7 +529,8 @@ for a restart, <code>/compact</code>, or another <code>/arckit:</code> command. 
 <code>external/</code> are ignored.</p>
 <h2 id="userpromptsubmit-hooks">UserPromptSubmit Hooks</h2>
 <h3 id="arckit-context-all-prompts">arckit-context (all prompts)</h3>
-<p>Pre-computes project context when any <code>/arckit:</code> command is run. Injects project inventory, artifact lists, newest artifact timestamps, and ArcKit version via <code>additionalContext</code> so commands don't need to discover this themselves.</p>
+<p>Pre-computes project context when any <code>/arckit:</code> command is run. Injects project inventory, artifact lists, newest artifact timestamps, ArcKit version, and the repository's Document Control options via <code>additionalContext</code> so commands don't need to discover this themselves.</p>
+<p>The options are <code>organisation_name</code>, <code>default_classification</code>, <code>governance_framework</code>, and <code>classification_scheme</code>. The block lists only what <code>.arckit/config.json</code> sets; everything else stays with the plugin options. It is omitted when there is no such file, and for <code>/arckit-uk-food:*</code> commands. See <a href="enterprise-scale.html#4-configure-arckit-options-and-mcp">ArcKit at Enterprise Scale</a>.</p>
 <h3 id="secret-detection-all-prompts">secret-detection (all prompts)</h3>
 <p>Scans user prompts for secret patterns (API keys, tokens, passwords, connection strings, private keys). Blocks the message before it reaches the model if a secret is detected. See the <a href="security-hooks.html">Security Hooks Guide</a> for details.</p>
 <h3 id="command-specific-hooks">Command-Specific Hooks</h3>
@@ -616,6 +617,14 @@ and how much tool activity they performed.</p>
 <tr>
 <td><strong>hook-utils.mjs</strong></td>
 <td>Shared utilities: <code>parseHookInput()</code>, <code>findRepoRoot()</code>, <code>extractDocType()</code>, file I/O helpers</td>
+</tr>
+<tr>
+<td><strong>repo-config.mjs</strong></td>
+<td>Reads <code>.arckit/config.json</code> and checks the four Document Control options a repository may set</td>
+</tr>
+<tr>
+<td><strong>skill-options.mjs</strong></td>
+<td>Adds the repository's Document Control options when Claude starts an ArcKit command through the Skill tool</td>
 </tr>
 <tr>
 <td><strong>external-context-utils.mjs</strong></td>

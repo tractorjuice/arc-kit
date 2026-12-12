@@ -66,6 +66,7 @@ import {
   parseFrontmatter,
 } from './okf-frontmatter.mjs';
 import { extractModelFromContent, downgradeEffort } from './provenance-model.mjs';
+import { isOkfFrontmatterEnabled } from './repo-config.mjs';
 
 const PLUGIN_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -299,22 +300,6 @@ function stampFile(filePath, block) {
   try {
     writeFileSync(filePath, newContent);
     return true;
-  } catch {
-    return false;
-  }
-}
-
-function isOkfFrontmatterEnabled(repoRoot) {
-  const envValue = String(process.env.ARCKIT_OKF_FRONTMATTER || '').trim().toLowerCase();
-  if (envValue === '1' || envValue === 'true') return true;
-  if (!repoRoot) return false;
-
-  const configPath = join(repoRoot, '.arckit', 'config.json');
-  if (!isFile(configPath)) return false;
-
-  try {
-    const config = JSON.parse(readFileSync(configPath, 'utf8'));
-    return config.okfFrontmatter === true;
   } catch {
     return false;
   }

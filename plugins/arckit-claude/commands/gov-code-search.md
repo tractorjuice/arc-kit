@@ -161,6 +161,8 @@ Compute directly in this conversation — no helper script. For each deduplicate
 
 ### Step 10: Dispatch the writer
 
+**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. A key the options list as blank or `[PENDING]` never takes the plugin option: pass it to the writer as `blank` or `[PENDING]`. Leave out a key that has no value anywhere. Set `classification` from `default_classification` the same way: pass `[PENDING]` as it is, and use `OFFICIAL` only when neither the options nor the plugin option give a level.
+
 Assemble the writer input documented in `arckit-gov-code-search-writer`'s Input section and dispatch with `subagent_type: "arckit:arckit-gov-code-search-writer"`, `run_in_background: false`. It returns a one-line summary.
 
 ### Step 11: Return summary

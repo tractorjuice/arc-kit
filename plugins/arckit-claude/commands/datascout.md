@@ -201,6 +201,8 @@ Ensure the destination directories exist (the writer subagent has only `Read`/`W
 mkdir -p "{project_path}/research" "{project_path}/data-sources"
 ```
 
+**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. A key the options list as blank or `[PENDING]` never takes the plugin option: pass it to the writer as `blank` or `[PENDING]`. Leave out a key that has no value anywhere. Set `classification` from `default_classification` the same way: pass `[PENDING]` as it is, and use `OFFICIAL` only when neither the options nor the plugin option give a level.
+
 Build the writer's input. Each entry in `scored_sources` carries the full `source_record` (provider, name, fetched_from_url, citation_id, evidence sub-object, confidence), the per-criterion `score_breakdown`, the rolled-up `total_score`, and `requirements_matched` — the array of requirement IDs that pointed to this source via the trigger-keyword map:
 
 ```json
@@ -211,7 +213,7 @@ Build the writer's input. Each entry in `scored_sources` carries the full `sourc
   "document_id": "ARC-{P}-DSCT-{NNN}-v1.0",
   "version": "1.0",
   "date_iso": "<today>",
-  "classification": "OFFICIAL",
+  "classification": "[the resolved level, or [PENDING]; else the plugin option; else OFFICIAL]",
   "rubric_used": "uk-gov",
   "scored_sources": [
     {

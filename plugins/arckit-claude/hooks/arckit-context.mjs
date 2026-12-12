@@ -2,9 +2,11 @@
 /**
  * ArcKit UserPromptSubmit Hook
  *
- * Pre-computes project context when any /arckit: command is run.
- * Injects project inventory, artifact lists, and external documents
- * via additionalContext so commands don't need to discover this themselves.
+ * Pre-computes project context when any /arckit: or /arckit-<overlay>: command
+ * is run.
+ * Injects project inventory, artifact lists, external documents, and the
+ * Document Control options the repository sets in `.arckit/config.json`) via
+ * additionalContext so commands don't need to discover this themselves.
  *
  * Hook Type: UserPromptSubmit
  * Input (stdin): JSON with prompt, cwd, etc.
@@ -13,18 +15,19 @@
  * Note: this hook only fires on actual user prompts. When the LLM
  * dispatches an arckit-* subagent via the Agent tool (or invokes a
  * skill), UserPromptSubmit does not fire — see inject-agent-context.mjs
- * (PreToolUse on the Agent tool) which handles that path.
+ * (SubagentStart) and skill-options.mjs (PostToolUse on the Skill tool).
  */
 
-import { findRepoRoot, parseHookInput } from './hook-utils.mjs';
-import { buildProjectContext } from './project-context-builder.mjs';
+import { parseHookInput } from './hook-utils.mjs';
+import { buildHookContext } from './project-context-builder.mjs';
+import { usesNoRepoOptions } from './repo-config.mjs';
 
 const data = parseHookInput();
 
 const userPrompt = data.prompt || '';
 
-// Only run for /arckit: commands
-if (!userPrompt.startsWith('/arckit:')) process.exit(0);
+// Only run for ArcKit commands: /arckit: and the overlays' /arckit-<name>:
+if (!/^\/arckit(-[a-z0-9-]+)?:/.test(userPrompt)) process.exit(0);
 
 // Commands that don't need project context
 const cmdMatch = userPrompt.match(/^\/arckit:([a-z_-]*)/);
@@ -36,10 +39,7 @@ if (cmdMatch) {
 }
 
 const cwd = data.cwd || process.cwd();
-const repoRoot = findRepoRoot(cwd);
-if (!repoRoot) process.exit(0);
-
-const contextText = buildProjectContext(repoRoot);
+const contextText = buildHookContext(cwd, { omitOptions: usesNoRepoOptions(userPrompt) });
 if (!contextText) process.exit(0);
 
 const output = {

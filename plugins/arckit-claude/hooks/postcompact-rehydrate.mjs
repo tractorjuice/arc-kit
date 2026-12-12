@@ -47,8 +47,8 @@
  * Claude Code half a JSON object.
  */
 
-import { findRepoRoot, parseHookInput } from './hook-utils.mjs';
-import { buildProjectContext } from './project-context-builder.mjs';
+import { parseHookInput } from './hook-utils.mjs';
+import { buildHookContext } from './project-context-builder.mjs';
 
 const data = parseHookInput();
 // Claude Code's SessionStart always carries a source. An input with neither
@@ -56,8 +56,7 @@ const data = parseHookInput();
 const event = data.hook_event_name || (data.source ? 'SessionStart' : 'PostCompact');
 const afterCompaction = event !== 'SessionStart' || data.source === 'compact';
 const cwd = data.cwd || process.cwd();
-const repoRoot = afterCompaction ? findRepoRoot(cwd) : null;
-const contextText = repoRoot ? buildProjectContext(repoRoot) : null;
+const contextText = afterCompaction ? buildHookContext(cwd) : null;
 
 console.log(JSON.stringify(contextText
   ? { hookSpecificOutput: { hookEventName: event, additionalContext: contextText } }

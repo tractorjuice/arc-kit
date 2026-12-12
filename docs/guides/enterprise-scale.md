@@ -197,13 +197,68 @@ Do not put shared API keys into `managed-mcp.json`. That file is readable by
 users on the machine. Use per-user environment variables, OAuth, a
 `headersHelper`, or ArcKit's sensitive plugin user-config fields.
 
-**Set ArcKit options at user or managed scope, not in the repo.** As of Claude
-Code v2.1.207, plugin option values (`pluginConfigs`) are read only from user
-settings, `--settings`, and managed settings — a `pluginConfigs` block committed
-to a repository's `.claude/settings.json` is ignored. Push `organisation_name`,
-`default_classification`, `governance_framework`, and `classification_scheme`
-through managed settings so every repository inherits the same Document Control
-defaults without a per-repo file to drift.
+**Set the default at user or managed scope.** As of Claude Code v2.1.207,
+plugin option values (`pluginConfigs`) are read only from user settings,
+`--settings`, and managed settings. A `pluginConfigs` block in a repository's
+`.claude/settings.json` is ignored. For one organisation on a machine, set
+`organisation_name`, `default_classification`, `governance_framework`, and
+`classification_scheme` in user or managed settings so every repository starts
+from the same Document Control defaults.
+
+**Override those four options per repository** in `.arckit/config.json`, next
+to `projects/`. ArcKit looks for the file no higher than the repository root,
+or, outside a git repository, the folder that holds `projects/`.
+A valid value there takes precedence over the plugin option,
+including one set in managed settings. The Project Context hook reports what
+the repository sets to each ArcKit command, and Document Control rendering uses
+it. Without the file, nothing changes. This is how one machine serves more than
+one organisation.
+
+```json
+{
+  "organisation_name": "Acme Ltd",
+  "default_classification": "OFFICIAL",
+  "governance_framework": "Generic",
+  "classification_scheme": "UK"
+}
+```
+
+Leave out any key the repository should inherit, with one exception:
+`governance_framework` and `classification_scheme` are taken from one place, so
+when a repository sets either, the user's value for the other doesn't apply.
+`okfFrontmatter` may sit in the same file. Do not put `GOOGLE_API_KEY`,
+`DATA_COMMONS_API_KEY`, or `desktop_notifications` here: API keys stay in the
+user's plugin configuration, and desktop notifications are per user. A missing
+file, or a file that is not a JSON object, leaves the plugin options in place.
+
+A repository can override these four options and nothing else, and only with
+the values below. A value that isn't accepted doesn't fall back to the user's:
+ArcKit writes `[PENDING]` and says so. A rejected framework or scheme leaves the
+classification `[PENDING]`, and so does a repository that picks a ladder without
+a level when the user's level isn't on it and has no mapping. Food safety
+records (`arckit-uk-food`) use none of these options.
+
+| Key | Accepted values |
+|---|---|
+| `organisation_name` | Up to 100 letters, digits, spaces, dashes and `. , & ' ( ) / +` |
+| `governance_framework` | `UK Gov`, `UAE Federal`, `AT Gov`, `Generic` |
+| `classification_scheme` | `UK`, `UAE Smart Data`, `AT InfoSiG` |
+| `default_classification` | A level of the resolved scheme, for example `OFFICIAL` under `UK` |
+
+A repository can still lower the default classification within a scheme. **To
+stop repositories overriding anything**, set this in managed settings:
+
+```json
+{
+  "env": {
+    "ARCKIT_DISABLE_REPO_OPTIONS": "1"
+  }
+}
+```
+
+ArcKit's file protection hook also blocks Claude's Edit and Write tools on
+`.arckit/config.json`; edit it yourself. It doesn't block a shell command that
+writes the file.
 
 ### 5. Set the security and network baseline
 

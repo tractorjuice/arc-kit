@@ -68,7 +68,9 @@ for a restart, `/compact`, or another `/arckit:` command. README files inside
 
 ### arckit-context (all prompts)
 
-Pre-computes project context when any `/arckit:` command is run. Injects project inventory, artifact lists, newest artifact timestamps, and ArcKit version via `additionalContext` so commands don't need to discover this themselves.
+Pre-computes project context when any `/arckit:` command is run. Injects project inventory, artifact lists, newest artifact timestamps, ArcKit version, and the repository's Document Control options via `additionalContext` so commands don't need to discover this themselves.
+
+The options are `organisation_name`, `default_classification`, `governance_framework`, and `classification_scheme`. The block lists only what `.arckit/config.json` sets; everything else stays with the plugin options. It is omitted when there is no such file, and for `/arckit-uk-food:*` commands. See [ArcKit at Enterprise Scale](enterprise-scale.md#4-configure-arckit-options-and-mcp).
 
 ### secret-detection (all prompts)
 
@@ -155,6 +157,8 @@ These are shared libraries, not hooks themselves:
 | File | Purpose |
 |------|---------|
 | **hook-utils.mjs** | Shared utilities: `parseHookInput()`, `findRepoRoot()`, `extractDocType()`, file I/O helpers |
+| **repo-config.mjs** | Reads `.arckit/config.json` and checks the four Document Control options a repository may set |
+| **skill-options.mjs** | Adds the repository's Document Control options when Claude starts an ArcKit command through the Skill tool |
 | **external-context-utils.mjs** | Shared helpers for external-document watch paths and path filtering |
 | **graph-utils.mjs** | Dependency graph construction (nodes, edges, requirements, principles, risks, vendors, externals) |
 | **graph-rollups.mjs** | Shared health, coverage, and compliance computations: `tagNodeHealth()`, `computeAllProjectRollups()`, plus the canonical `ESSENTIAL_TYPES` / `HIGH_SEVERITY_TYPES` / `CONTEXTUAL_TYPES` / `STALE_THRESHOLD_DAYS` constants used by both `graph-inject` and `sync-guides` |

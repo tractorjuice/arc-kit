@@ -2,7 +2,9 @@
 
 O-AA templates carry `${user_config.*}` placeholders in place of hard-coded
 engagement details, so one template serves every organisation without editing.
-When rendering any O-AA template, apply the substitutions below.
+When rendering any O-AA template, apply the substitutions below. For
+`organisation_name` and `default_classification`, a value listed under
+"Resolved ArcKit options" in the Project Context replaces the userConfig value.
 
 This file is **plugin-local to `arckit-oaa`**. It is deliberately not part of
 the shared-asset set synced from the core `arckit` plugin: the keys it documents

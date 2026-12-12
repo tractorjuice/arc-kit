@@ -139,7 +139,7 @@ Before completing the document, populate ALL document control fields in the head
 
 - `[PROJECT_NAME]` → Full project name from project metadata or user input
 - `[OWNER_NAME_AND_ROLE]` → Document owner (prompt user if not in metadata)
-- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; `${user_config.default_classification}` applies only where that regime falls through to user config.
+- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
 
 *Calculated fields*:
 
@@ -256,11 +256,15 @@ If scoring a specific vendor:
    - Recommendation (Recommend/Consider/Not Recommended)
    - Moderation: whether the independent scorer and the moderator ran, how many criteria agreed within a fifth of their points, and each moderated criterion with both scores, the moderator's final score and its reason
 
-10. **Dispatch the writer** using the `Agent` tool with `subagent_type: "arckit:arckit-evaluate-writer"`, `run_in_background: false` and this JSON as the prompt. It writes `claims.json`, `evaluation.md` and `notes.md` to `projects/{project-dir}/vendors/_evaluations/{vendor-name}/`, and updates the comparative table in the EVAL.
+10. **Dispatch the writer** using the `Agent` tool with `subagent_type: "arckit:arckit-evaluate-writer"`, `run_in_background: false` and this JSON as the prompt. It writes `claims.json`, `evaluation.md` and `notes.md` to `projects/{project-dir}/vendors/_evaluations/{vendor-name}/`, and updates the comparative table in the EVAL. Pass `organisation_name`, `governance_framework` and `classification_scheme` too, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none, and `classification` from `default_classification` the same way. A key the options list as blank or `[PENDING]` never takes the plugin option: pass it as `blank` or `[PENDING]`. Use `OFFICIAL` for `classification` only when neither the options nor the plugin option give a level, and leave out any other key that has no value anywhere.
 
    ```json
    {
      "mode": "evaluate",
+     "organisation_name": "[resolved option, blank, or leave out]",
+     "governance_framework": "[resolved option, blank, or leave out]",
+     "classification_scheme": "[resolved option, blank, or leave out]",
+     "classification": "[the resolved level, or [PENDING]; else the plugin option; else OFFICIAL]",
      "project_dir": "projects/{project-dir}",
      "vendor": "{vendor-name}",
      "eval_path": "projects/{project-dir}/ARC-{PROJECT_ID}-EVAL-v{VERSION}.md",

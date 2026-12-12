@@ -64,6 +64,8 @@ const PROTECTED_PATHS = [
 
   // Local configuration with secrets
   'config.local.json',
+  // Decides every document's classification
+  '.arckit/config.json',
 ];
 
 // Sensitive keywords in filenames - block creation of files containing these
@@ -197,6 +199,11 @@ function isProtected(absPath, repoRoots) {
       // Directory match - check if directory appears as a path segment
       if (partsLower.includes(protectedLower.slice(0, -1))) {
         return [true, `Protected directory: ${protected_}`];
+      }
+    } else if (protectedLower.includes('/')) {
+      // Path suffix match (e.g., .arckit/config.json)
+      if (`/${normalizedLower}`.endsWith(`/${protectedLower}`)) {
+        return [true, `Protected file: ${protected_}`];
       }
     } else if (fileNameLower === protectedLower) {
       // Exact filename match (not substring)
