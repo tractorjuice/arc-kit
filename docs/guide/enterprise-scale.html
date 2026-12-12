@@ -664,7 +664,8 @@ plugin option values (<code>pluginConfigs</code>) are read only from user settin
 <code>classification_scheme</code> in user or managed settings so every repository starts
 from the same Document Control defaults.</p>
 <p><strong>Override those four options per repository</strong> in <code>.arckit/config.json</code>, next
-to <code>projects/</code>. ArcKit looks for the file no higher than the repository root.
+to <code>projects/</code>. ArcKit looks for the file no higher than the repository root,
+or, outside a git repository, the folder that holds <code>projects/</code>.
 A valid value there takes precedence over the plugin option,
 including one set in managed settings. The Project Context hook reports what
 the repository sets to each ArcKit command, and Document Control rendering uses

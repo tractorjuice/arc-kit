@@ -20,7 +20,11 @@ export function runExternalContextWatch(data) {
   const eventName = data.hook_event_name || data.hookEventName || 'FileChanged';
   const eventPath = resolveEventPath(data.file_path || '', data.cwd || process.cwd());
   const cwd = data.cwd || (eventPath ? dirname(eventPath) : process.cwd());
-  const repoRoot = findRepoRoot(cwd) || (eventPath ? findRepoRoot(dirname(eventPath)) : null);
+  const cwdRepoRoot = findRepoRoot(cwd);
+  const repoRoot = cwdRepoRoot || (eventPath ? findRepoRoot(dirname(eventPath)) : null);
+  // The options come from the same repository as the projects: searched from
+  // cwd when it is inside it, otherwise from the folder that holds projects/.
+  const optionsBase = cwdRepoRoot ? cwd : repoRoot;
 
   const output = {
     hookSpecificOutput: {
@@ -59,7 +63,7 @@ export function runExternalContextWatch(data) {
   // The header and the inventory share Claude Code's 10,000-character limit.
   const contextText = buildProjectContext(repoRoot, {
     budget: HOOK_CONTEXT_BUDGET - header.length - 1,
-    configRoot: findConfigRoot(cwd),
+    configRoot: findConfigRoot(optionsBase, repoRoot),
   });
   if (!contextText) return output;
 

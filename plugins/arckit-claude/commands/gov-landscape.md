@@ -165,7 +165,7 @@ An opportunity is a **counted observation with citations**, not an impression: t
 
 ### Step 12: Dispatch the writer
 
-**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. Leave out a key that has no value. Set `classification` from `default_classification` the same way, else `OFFICIAL`.
+**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. A key the options list as blank or `[PENDING]` never takes the plugin option: pass it to the writer as `blank` or `[PENDING]`. Leave out a key that has no value anywhere. Set `classification` from `default_classification` the same way: pass `[PENDING]` as it is, and use `OFFICIAL` only when neither the options nor the plugin option give a level.
 
 Assemble the writer input documented in `arckit-gov-landscape-writer`'s Input section, including `vulnerability_coverage.scopes_with_no_data`, and dispatch with `subagent_type: "arckit:arckit-gov-landscape-writer"`, `run_in_background: false`.
 

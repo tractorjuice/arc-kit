@@ -12,7 +12,7 @@
  * Output (stdout): hookSpecificOutput.additionalContext, or nothing.
  */
 
-import { isMainModule, parseHookInput } from './hook-utils.mjs';
+import { findRepoRoot, isMainModule, parseHookInput } from './hook-utils.mjs';
 import { buildOptionsContext } from './project-context-builder.mjs';
 import { findConfigRoot, usesNoRepoOptions } from './repo-config.mjs';
 
@@ -21,7 +21,8 @@ export function decide(data, env = process.env) {
   if (data.tool_name !== 'Skill') return null;
   const skill = String(data.tool_input?.skill || '');
   if (!/^arckit(-[a-z0-9-]+)?:/.test(skill) || usesNoRepoOptions(skill)) return null;
-  const additionalContext = buildOptionsContext(findConfigRoot(data.cwd || process.cwd()), env);
+  const cwd = data.cwd || process.cwd();
+  const additionalContext = buildOptionsContext(findConfigRoot(cwd, findRepoRoot(cwd)), env);
   if (!additionalContext) return null;
   return { hookSpecificOutput: { hookEventName: 'PostToolUse', additionalContext } };
 }

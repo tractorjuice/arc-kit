@@ -157,8 +157,8 @@ export function buildOptionsContext(configRoot, env = process.env) {
  * @returns {string|null}
  */
 export function buildHookContext(cwd, opts = {}) {
-  const configRoot = findConfigRoot(cwd);
   const repoRoot = findRepoRoot(cwd);
+  const configRoot = findConfigRoot(cwd, repoRoot);
   if (repoRoot) return buildProjectContext(repoRoot, { ...opts, configRoot });
   return opts.omitOptions ? null : buildOptionsContext(configRoot, opts.env);
 }

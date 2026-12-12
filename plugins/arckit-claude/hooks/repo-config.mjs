@@ -19,7 +19,7 @@
  */
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 
 /** Document Control options a repository may override. */
 export const REPO_PLUGIN_OPTIONS = Object.freeze([
@@ -193,12 +193,24 @@ export function inspectRepoOptions(repoRoot, env = process.env) {
   };
 }
 
+/** Whether `dir` is `root` or a folder inside it. */
+function isAtOrBelow(dir, root) {
+  const rel = relative(root, dir);
+  return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
+}
+
 /**
  * The nearest folder holding `.arckit/config.json`, looking from `cwd` up to
  * the repository root (the first folder with `.git`), or null. Outside a git
- * repository only `cwd` itself counts.
+ * repository the search goes no higher than `projectsRoot`, the folder whose
+ * `projects/` the inventory comes from, so a session started in a project
+ * folder still gets the options kept beside `projects/`. With no
+ * `projectsRoot`, only `cwd` itself counts.
+ *
+ * @param {string} cwd
+ * @param {string|null} [projectsRoot]
  */
-export function findConfigRoot(cwd) {
+export function findConfigRoot(cwd, projectsRoot = null) {
   const hasConfig = dir => readArckitConfig(dir).reason !== 'missing';
   const start = resolve(cwd);
   let current = start;
@@ -207,7 +219,10 @@ export function findConfigRoot(cwd) {
     if (!nearest && hasConfig(current)) nearest = current;
     if (existsSync(join(current, '.git'))) return nearest;
     const parent = dirname(current);
-    if (parent === current) return nearest === start ? start : null;
+    if (parent === current) {
+      if (nearest === start) return start;
+      return nearest && projectsRoot && isAtOrBelow(nearest, resolve(projectsRoot)) ? nearest : null;
+    }
     current = parent;
   }
 }

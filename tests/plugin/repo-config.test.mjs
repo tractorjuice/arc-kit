@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,6 +19,7 @@ import assert from 'node:assert/strict';
 
 import { buildProjectContext } from '../../plugins/arckit-claude/hooks/project-context-builder.mjs';
 import { decide as skillDecide } from '../../plugins/arckit-claude/hooks/skill-options.mjs';
+import { runExternalContextWatch } from '../../plugins/arckit-claude/hooks/external-context-watch.mjs';
 import {
   isOkfFrontmatterEnabled,
   findConfigRoot,
@@ -432,4 +433,72 @@ test('the options come from this repository, wherever the projects are', () => {
   } finally {
     rmSync(outer, { recursive: true, force: true });
   }
+});
+
+test('outside git, a session started in a project folder gets the options beside projects/', () => {
+  const root = makeRepo();
+  try {
+    writeConfig(root, { default_classification: 'OFFICIAL-SENSITIVE' });
+    const sub = join(root, 'projects', '001-demo');
+    assert.equal(findConfigRoot(sub), null);
+    assert.equal(findConfigRoot(sub, root), root);
+    assert.match(hookContext(sub), /- default_classification: OFFICIAL-SENSITIVE/);
+    const input = { tool_name: 'Skill', cwd: sub, tool_input: { skill: 'arckit:requirements' } };
+    assert.match(skillDecide(input, {}).hookSpecificOutput.additionalContext, /OFFICIAL-SENSITIVE/);
+    // No higher than the folder that holds projects/.
+    const outer = mkdtempSync(join(tmpdir(), 'arckit-repo-config-outer-'));
+    try {
+      writeConfig(outer, { organisation_name: 'Outer Org' });
+      assert.equal(findConfigRoot(join(outer, 'a', 'b'), join(outer, 'a')), null);
+    } finally {
+      rmSync(outer, { recursive: true, force: true });
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the context refreshed after an external document changes keeps the options', () => {
+  const root = makeRepo();
+  const elsewhere = mkdtempSync(join(tmpdir(), 'arckit-repo-config-elsewhere-'));
+  try {
+    writeConfig(root, { default_classification: 'OFFICIAL-SENSITIVE' });
+    const external = join(root, 'projects', '001-demo', 'external');
+    mkdirSync(external, { recursive: true });
+    const file = join(external, 'policy.md');
+    writeFileSync(file, '# Policy\n');
+    const check = () => {
+      for (const cwd of [root, elsewhere]) {
+        const out = runExternalContextWatch({ hook_event_name: 'FileChanged', file_path: file, event: 'change', cwd });
+        assert.match(out.hookSpecificOutput.additionalContext || '', /- default_classification: OFFICIAL-SENSITIVE/, `cwd ${cwd}`);
+      }
+    };
+    check();
+    // A project folder that is its own git checkout doesn't cut the search short.
+    mkdirSync(join(external, '.git'));
+    check();
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+    rmSync(elsewhere, { recursive: true, force: true });
+  }
+});
+
+test('writers are told a blank or [PENDING] option never falls back to the plugin option', () => {
+  const plugin = fileURLToPath(new URL('../../plugins/arckit-claude/', import.meta.url));
+  const commands = ['research', 'datascout', 'grants', 'gov-reuse', 'gov-code-search', 'gov-landscape',
+    'tenders', 'competitors', 'aws-research', 'azure-research', 'gcp-research', 'evaluate', 'score'];
+  for (const name of commands) {
+    const text = readFileSync(join(plugin, 'commands', `${name}.md`), 'utf8');
+    assert.match(text, /never takes the plugin option: pass it (to the writer )?as `blank` or `\[PENDING\]`/, name);
+    assert.doesNotMatch(text, /the same way, else `OFFICIAL`/, name);
+  }
+  const writers = readdirSync(join(plugin, 'agents')).filter(f => /^arckit-.*-writer\.md$/.test(f));
+  assert.ok(writers.length >= 10);
+  for (const name of writers) {
+    const text = readFileSync(join(plugin, 'agents', name), 'utf8');
+    if (!text.includes('Resolved ArcKit options')) continue;
+    assert.match(text, /`blank` stays empty and is never filled from the plugin userConfig/, name);
+  }
+  const build = readFileSync(join(plugin, 'skills', 'arckit-build', 'SKILL.md'), 'utf8');
+  assert.match(build, /pass it as `- key: blank` or `- key: \[PENDING\]`/);
 });

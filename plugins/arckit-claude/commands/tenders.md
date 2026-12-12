@@ -269,7 +269,7 @@ Ensure the destination directory exists (the writer has only
 mkdir -p "{project_path}/research"
 ```
 
-**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. Leave out a key that has no value. Set `classification` from `default_classification` the same way, else `OFFICIAL`.
+**Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. A key the options list as blank or `[PENDING]` never takes the plugin option: pass it to the writer as `blank` or `[PENDING]`. Leave out a key that has no value anywhere. Set `classification` from `default_classification` the same way: pass `[PENDING]` as it is, and use `OFFICIAL` only when neither the options nor the plugin option give a level.
 
 Assemble the **complete** writer input, which must match
 `arckit-tenders-writer`'s documented `## Input` field-for-field. It carries
@@ -294,7 +294,7 @@ three groups:
   "document_id": "ARC-{P}-TNDR-{NNN}-v{VERSION}",
   "version": "{VERSION}",
   "date_iso": "<today>",
-  "classification": "OFFICIAL",
+  "classification": "[the resolved level, or [PENDING]; else the plugin option; else OFFICIAL]",
 
   "query": { "focus": "capability", "buyer": "HMRC", "cpv": "72200000", "keywords": ["cloud hosting"], "date_from": "2023-01-01", "date_to": "2026-05-31" },
   "data_current_as_of": "2026-06-01T12:00:00Z",

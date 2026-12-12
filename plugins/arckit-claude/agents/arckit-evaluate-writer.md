@@ -25,7 +25,7 @@ You are the **writer tier** for `/arckit:evaluate` and `/arckit:score`. You save
 
 ## Document Control options
 
-The input may carry `organisation_name`, `governance_framework`, `classification_scheme` and `classification`. When you write a Document Control header, or resolve `_partials/RENDERING.md`, treat these (and `classification` as `default_classification`) as the Resolved ArcKit options: they override the plugin userConfig.
+The input may carry `organisation_name`, `governance_framework`, `classification_scheme` and `classification`. When you write a Document Control header, or resolve `_partials/RENDERING.md`, treat these (and `classification` as `default_classification`) as the Resolved ArcKit options: they override the plugin userConfig. A key given as `blank` stays empty and is never filled from the plugin userConfig, and `[PENDING]` is written as it is.
 
 ## Always
 
