@@ -126,6 +126,12 @@ export const ARTIFACT_SUBDIRS = Object.freeze([...new Set([
  */
 export const INDEX_TYPES = Object.freeze(new Set(['FWRK']));
 
+// A cross-reference to another ARC document. The registered hyphenated type
+// codes (SECD-MOD, PRIN-COMP) are tried before the lazy one-word form, which
+// would otherwise stop at their first word and link SECD or PRIN instead.
+const ARC_REF_RE = new RegExp(`\\bARC-(\\d{3})-(${Object.keys(DOC_TYPES).filter(k => k.includes('-'))
+  .map(c => c.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).concat('[A-Z][\\w-]*?').join('|')})(?:-(\\d{3}))?(?:-v[\\d.]+)?(?:\\.md)?\\b`, 'g');
+
 /**
  * Every folder of a project that can hold an ARC document, as `{ dir, prefix }`:
  * the project folder, ARTIFACT_SUBDIRS, and each vendor's folder and its
@@ -244,7 +250,6 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       // An index document lists nearly every document in its project by ID, so
       // its references are not recorded: as links they would connect every
       // document and hide the orphans the navigator, graph report and pages show.
-      const ARC_REF_RE = /\bARC-(\d{3})-([A-Z][\w-]*?)(?:-(\d{3}))?(?:-v[\d.]+)?(?:\.md)?\b/g;
       const seenRefs = new Set();
       for (const m of INDEX_TYPES.has(docType) ? [] : content.matchAll(ARC_REF_RE)) {
         const refStr = m[0].replace(/\.md$/, '');

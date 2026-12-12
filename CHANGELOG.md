@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A reference to an MOD Secure by Design or principles compliance document links to that document.** A mention of `ARC-001-SECD-MOD-v1.0` or `ARC-001-PRIN-COMP-v1.0` was recorded as a link to `ARC-001-SECD` or `ARC-001-PRIN`, so `/arckit:impact`, the navigator's orphan list and the `/arckit:pages` graph pointed at the wrong document.
+
 ## [6.27.1] — 2026-12-11
 
 ### Fixed
