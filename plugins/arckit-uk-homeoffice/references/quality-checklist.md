@@ -1988,3 +1988,30 @@ All artifacts must pass these 10 checks:
 - Sections 1 to 8 kept to about 2,000 words, linking to the project's documents for detail
 - The guardrails table takes Met? from the project's assessments, with "Not evidenced" where they did not evidence a guardrail, never a guess
 - No outcome, condition or register entry filled in; the summary says how and when to send it
+
+### MOJTDA -- MoJ TDA Submission
+
+- Scope note says the document drafts content for the MoJ's own TDA Submission Template, which ArcKit cannot see, that it is not a TDA outcome, and that it is AI-assisted output needing review and approval
+- All seventeen items (MOJ-ARCH-01 to MOJ-ARCH-07, MOJ-DATA-01 to MOJ-DATA-04, MOJ-SEC-01 to MOJ-SEC-06, or the live set if the guidance has changed) drafted in the guidance's order, with headings quoted exactly and the ArcKit numbering said once to be ArcKit's
+- Each item's "For the submission" points answer it from the project's documents rather than restating the guidance; where the documents give nothing, the open question is marked `[PENDING: ...]`
+- Each item has a status from the allowed set with cited evidence; an unanswered characteristic (AI, public-facing, personal data) counts as present
+- No person is named for the Justice Digital Security Operations Centre; the contact is `[PENDING: ...]`
+- Where AI is used or not ruled out, the Solution Surgery and the TDA's sign-off before launch are stated; no outcome, condition, sign-off, meeting date or spend control decision is filled in unless the user or a document gives it
+
+### MOJAIGOV -- MoJ Engineering AI Governance Assessment
+
+- Scope note says the assessment is not an MoJ decision, that it was checked against the framework's public text only, and that it is AI-assisted output needing review and approval
+- All twenty-seven items (MOJ-AI-01 to MOJ-AI-27, or the live set if the framework has changed) assessed in the framework's order, each quoting the framework's requirement with its must or should
+- The tools register lists every AI tool found or named, including the tool running ArcKit, against the framework's approved list with its date; Claude Code and any other tool not on the list is recorded as not on it, never softened, and no tool is recorded as approved unless the user or a document says so
+- MOJ-AI-05 is Not met where the documents or the code show personal data or sensitive security data reaching the subject and no document records the TDA's approval, and Not evidenced where personal data is only assumed; the TDA's sign-off is never recorded as given unless a document records it
+- The five kinds of test under MOJ-AI-23 each have a status; the risk level is `[PENDING: ...]` with the risk and compliance officer
+- People are named by role; no secret value from a repository appears anywhere
+
+### MOJHOST -- MoJ Hosting Decision
+
+- The recommendation starts from the standard's default, the Cloud Platform, and moves off it only on cited evidence; a characteristic nobody confirmed is "Not known" and listed as a question for the hosting team, never used to move the service
+- The decision path settles a confirmed need for PSN or EC2, a legacy service or a static site before the guideline's decision tree, then follows the tree and the standard in order, each answer cited; a containerised service that needs PSN is not sent to the Cloud Platform
+- Where the service is or may be legacy, both pages' words on legacy services are quoted with their review dates and the difference is left to the hosting team
+- AWS is the cloud provider unless the documents show a need for Azure; a platform the standard does not name is recorded as needing the hosting team's advice
+- Central payment, the HMCTS exclusion and possible cross-charging above £30,000 a year are stated as they apply
+- The hosting team is reached through its shared mailbox; no individual is named

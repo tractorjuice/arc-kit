@@ -20,8 +20,8 @@
     "text_sha256": "64fd8e054a7088a6eb401418cf41a3209988523f7456fdb75ff9ee81f282a37b"
   },
   "commands.html": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "84dc9c85059aeb9cf31f159ebcf75b9e6a6a8892e42dbddb710b202313cd89fd"
+    "lastmod": "2026-12-12",
+    "text_sha256": "e0304481362c2ecf2408ff7237ffcafc3558d69450c92aaa17fc0e7cc5c504d1"
   },
   "contributors.html": {
     "lastmod": "2026-12-12",
@@ -1115,6 +1115,26 @@
     "lastmod": "2026-10-27",
     "text_sha256": "4b914bbf696fd6a19b67683fc15c6012099b6660e4b5690712fcb5cfa513b0b5"
   },
+  "guide/uk-moj-ai-governance.html": {
+    "lastmod": "2026-12-12",
+    "text_sha256": "562d176fc23f853033329c012187fd581160b405a577d00fb19a0b74e70e33f1"
+  },
+  "guide/uk-moj-hosting.html": {
+    "lastmod": "2026-12-12",
+    "text_sha256": "93bd840ff1a5cdab7892539219dea5605137d956d23380898ca844f4f15cc86b"
+  },
+  "guide/uk-moj-overlay.html": {
+    "lastmod": "2026-12-12",
+    "text_sha256": "8c91efb7a31b72e773229b8b5227efe42dde9ddc057694dd6edada6541d89ab7"
+  },
+  "guide/uk-moj-principles.html": {
+    "lastmod": "2026-12-12",
+    "text_sha256": "8c1654975421cfb7e929543be33d089eea9aceff5c2fadebfbcbae0a19474b00"
+  },
+  "guide/uk-moj-tda.html": {
+    "lastmod": "2026-12-12",
+    "text_sha256": "db3e4853ef4b749c299ba072f71111d8067d520508b2d512b865ba1f70c0e060"
+  },
   "guide/uk-nhs-clinical-safety-overlay.html": {
     "lastmod": "2026-10-28",
     "text_sha256": "5c102887deb3fccd94e954b8d3419dc429604f9df49a48898299e325a69e501f"
@@ -1204,16 +1224,16 @@
     "text_sha256": "be6b6290becf0a78637c292145655bc8bc9ec5fa61253f32b2cd0939330a008e"
   },
   "guides.html": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "b48e3767402b1a6de3d8a93f4d4a62d9e9283a45a848d79e9fa5ab9a4e379ba0"
+    "lastmod": "2026-12-12",
+    "text_sha256": "6ae7c068a73b4f5d0e752d2829cdd10ed3cbf35c3e35be32889a70160a52020f"
   },
   "index.html": {
-    "lastmod": "2026-12-11",
-    "text_sha256": "785d8137ca359eb6a31f2789f024becf6310226c3b076108b609399df7674624"
+    "lastmod": "2026-12-12",
+    "text_sha256": "8b3193d6991b08228411455b9f0dbe0349fd030c7632a1538a668fe7c71867d5"
   },
   "llms.txt": {
-    "lastmod": "2026-12-10",
-    "text_sha256": "be2f346d1cfac9822390f0416d0befe4582bcfb00b6a6c15d200e77a559855bf"
+    "lastmod": "2026-12-12",
+    "text_sha256": "8b72343fe6291c0931c2851c0be2ef9abd63f817857f015811582cff6ad195ed"
   },
   "on-github.html": {
     "lastmod": "2026-12-07",

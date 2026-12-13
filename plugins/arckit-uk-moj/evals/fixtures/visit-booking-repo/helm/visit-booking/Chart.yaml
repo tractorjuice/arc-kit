@@ -1,0 +1,4 @@
+apiVersion: v2
+name: visit-booking
+version: 0.3.0
+description: Synthetic evaluation fixture. Deploys to a Cloud Platform namespace.

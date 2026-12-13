@@ -573,6 +573,7 @@
                 <li><strong>Tier = Community + Sector = UK Food Safety</strong> → <code>arckit-uk-food</code> — food safety documents for small caterers in England and Wales, from the Food Standards Agency&#x27;s Safer food, better business pack (experimental)</li>
                 <li><strong>Tier = Community + Sector = UK Home Office</strong> → <code>arckit-uk-homeoffice</code> — the Home Office&#x27;s public engineering principles and standards (SEGAS); not made or endorsed by the Home Office (experimental)</li>
                 <li><strong>Tier = Community + Sector = UK Defra</strong> → <code>arckit-uk-defra</code> — Defra&#x27;s public AI digital toolkit, architecture guardrails, principles and governance; not made or endorsed by Defra (experimental)</li>
+                <li><strong>Tier = Community + Sector = UK Ministry of Justice</strong> → <code>arckit-uk-moj</code> — the Ministry of Justice&#x27;s public technical guidance on its Developer Portal; not made or endorsed by the Ministry of Justice (experimental)</li>
                 <li><strong>Tier = Community + Jurisdiction = UK Legacy IT</strong> → <code>arckit-uk-legacy</code> — assessment of existing systems against the UK&#x27;s updated definition of legacy IT, with remediation actions (experimental)</li>
                 <li><strong>Tier = Community + Sector = UK NHS</strong> → <code>arckit-uk-nhs</code> — clinical safety + medical-device classification</li>
                 <li><strong>Tier = Community + Category = UK G-Cloud Supplier</strong> → <code>arckit-uk-gcloud</code> — supplier-side G-Cloud 15 bid authoring and submission pack</li>
@@ -655,6 +656,7 @@
                     <option value="uk-homeoffice-overlay">UK Home Office Engineering Overlay (Community, Sector)</option>
                     <option value="uk-defra-overlay">UK Defra Overlay (Community, Sector)</option>
                     <option value="uk-legacy-overlay">UK Legacy IT Assessment Overlay (Community)</option>
+                    <option value="uk-moj-overlay">UK Ministry of Justice Overlay (Community, Sector)</option>
                     <option value="uk-nhs-overlay">UK NHS Clinical Safety Overlay (Community, Sector)</option>
                 </select>
             </div>
@@ -681,6 +683,7 @@
                     <option value="uk-homeoffice">UK Home Office (sector)</option>
                     <option value="uk-defra">UK Defra (sector)</option>
                     <option value="uk-legacy">UK Legacy IT</option>
+                    <option value="uk-moj">UK Ministry of Justice (sector)</option>
                     <option value="uk-nhs">UK NHS (sector)</option>
                     <option value="au-energy">Australian Energy (sector)</option>
                 </select>
@@ -2566,6 +2569,30 @@
                         <td><code>/arckit-uk-defra:uk-defra-principles</code></td>
                         <td class="description">[COMMUNITY] Adopt Defra&#x27;s DDTS doctrine and its eight Strategic Architecture Principles as the repository&#x27;s architecture principles, quoted in Defra&#x27;s words with ArcKit validation gates, so principles-compliance and the design reviews check work against them. Keeps, replaces or maps existing principles. <a href="guide/uk-defra-principles.html" class="govuk-link">Guide</a></td>
                         <td>UK Defra Overlay</td><td>UK Defra</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-tda</code></td>
+                        <td class="description">[COMMUNITY] Draft the architectural, data and security alignment sections of a submission to the Ministry of Justice&#x27;s Technical Design Authority, item by item against the MoJ&#x27;s published guidance (17 items) and the Technology Code of Practice points each one shows, ready for the team to copy into the MoJ&#x27;s own submission template. A draft: never fills in an outcome. Not made or endorsed by the Ministry of Justice. <a href="guide/uk-moj-tda.html" class="govuk-link">Guide</a></td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-ai-governance</code></td>
+                        <td class="description">[COMMUNITY] Assess an AI system, model or engineering tool against the Ministry of Justice&#x27;s Engineering AI Governance Framework, 27 items in all, with a tools register against the approved tools list and the route to the TDA&#x27;s sign-off before launch. Not made or endorsed by the Ministry of Justice. <a href="guide/uk-moj-ai-governance.html" class="govuk-link">Guide</a></td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-hosting</code></td>
+                        <td class="description">[COMMUNITY] Record where a service should be hosted under the Ministry of Justice&#x27;s hosting standard and the Developer Portal&#x27;s decision tree: the Cloud Platform by default, the Modernisation Platform for legacy, AWS by default and Azure by need, with the questions for the hosting team. Not made or endorsed by the Ministry of Justice. <a href="guide/uk-moj-hosting.html" class="govuk-link">Guide</a></td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-principles</code></td>
+                        <td class="description">[COMMUNITY] Adopt the Ministry of Justice&#x27;s architecture, development, frontend, interoperability, software engineering and responsible AI principles as the repository&#x27;s architecture principles, quoted in the MoJ&#x27;s words with ArcKit validation gates. Keeps, replaces or maps existing principles. <a href="guide/uk-moj-principles.html" class="govuk-link">Guide</a></td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
                         <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
                     </tr>
                     <tr data-status="experimental" data-category="uk-legacy-overlay" data-jurisdiction="uk-legacy" data-tier="community">
@@ -6428,6 +6455,21 @@
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-defra:uk-defra-guardrails</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, dpia, requirements, secure, uk-defra-ai-guardrails</td><td class="govuk-table__cell">data-model, devops, diagram, dld-review, finops, hld-review, operationalize, plan, research, risk, service-assessment, sobc, stakeholders, uk-defra-ai-agents, uk-defra-ai-delivery, uk-defra-exception</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-defra:uk-defra-exception</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, uk-defra-guardrails</td><td class="govuk-table__cell">dpia, finops, plan, requirements, research, risk, secure, sobc, stakeholders, uk-defra-ai-guardrails</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-defra:uk-defra-tda</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">diagram, requirements, uk-defra-guardrails</td><td class="govuk-table__cell">adr, dld-review, dpia, hld-review, plan, research, risk, secure, sobc, stakeholders, uk-defra-ai-agents, uk-defra-ai-guardrails, uk-defra-ai-triage, uk-defra-exception, wardley</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </details>
+        <details class="govuk-details">
+            <summary class="govuk-details__summary"><span class="govuk-details__summary-text">UK Ministry of Justice Overlay (4 commands)</span></summary>
+            <div class="govuk-details__text">
+                <p class="govuk-body">No command needs another document. Each records a missing document as a gap. <code>uk-moj-tda</code> reuses the hosting decision for its Cloud First item and the AI governance assessment for AI-enabled work.</p>
+                <table class="govuk-table">
+                    <thead class="govuk-table__head"><tr class="govuk-table__row"><th scope="col" class="govuk-table__header">Command</th><th scope="col" class="govuk-table__header">Needs (mandatory)</th><th scope="col" class="govuk-table__header">Recommended</th><th scope="col" class="govuk-table__header">Optional</th></tr></thead>
+                    <tbody class="govuk-table__body">
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-principles</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">principles</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-hosting</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements</td><td class="govuk-table__cell">adr, aws-research, azure-research, devops, diagram, dld-review, finops, hld-review, sobc, stakeholders</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-ai-governance</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">dpia, requirements, stakeholders</td><td class="govuk-table__cell">adr, ai-playbook, atrs, data-model, diagram, dld-review, hld-review, mlops, operationalize, risk, secure, sobc, uk-moj-tda</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-tda</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements, secure, uk-moj-hosting</td><td class="govuk-table__cell">adr, data-model, diagram, dld-review, dpia, gov-reuse, hld-review, principles, research, risk, sobc, stakeholders, tcop, uk-moj-ai-governance, wardley</td></tr>
                     </tbody>
                 </table>
             </div>

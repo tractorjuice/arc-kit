@@ -327,6 +327,14 @@ export const DOC_TYPES = {
   'DEFGR':     { name: 'Defra Architecture Guardrails Assessment',        category: 'Compliance', regime: 'UK' },
   'DEFEXC':    { name: 'Defra Guardrail Exception Request',               category: 'Governance', regime: 'UK' },
   'DEFTDA':    { name: 'Defra TDA Submission',                            category: 'Governance', regime: 'UK' },
+  // UK Ministry of Justice Overlay (arckit-uk-moj) — community-contributed, EXPERIMENTAL.
+  // Built from the MoJ's public technical guidance on its Developer Portal (MIT licence);
+  // not an official MoJ product. /arckit-uk-moj:uk-moj-principles writes the core PRIN type,
+  // so it has no code of its own. No severity: a UK project outside the MoJ must not be
+  // scored down for lacking these.
+  'MOJTDA':    { name: 'MoJ TDA Submission',                              category: 'Governance', regime: 'UK' },
+  'MOJAIGOV':  { name: 'MoJ Engineering AI Governance Assessment',        category: 'Compliance', regime: 'UK' },
+  'MOJHOST':   { name: 'MoJ Hosting Decision',                            category: 'Architecture', regime: 'UK' },
   'MMOD':      { name: 'Maturity Model Assessment',       category: 'Governance', severity: 'HIGH' },
 };
 

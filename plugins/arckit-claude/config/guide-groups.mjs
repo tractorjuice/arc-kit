@@ -57,6 +57,7 @@ export const GUIDE_CATEGORY_ORDER = [
   'UK Food Safety Overlay',
   'UK Home Office Engineering Overlay',
   'UK Legacy IT Assessment Overlay',
+  'UK Ministry of Justice Overlay',
   'UK NHS Clinical Safety Overlay',
   'USA Federal Civilian Overlay',
   'Community',
@@ -411,6 +412,14 @@ add(GUIDE_SECTIONS.OVERLAY, 'UK Defra Overlay', 'community', [
   'uk-defra-tda',
   'uk-defra-principles',
 ], 'UK Defra Overlay');
+
+add(GUIDE_SECTIONS.OVERLAY, 'UK Ministry of Justice Overlay', 'community', [
+  'uk-moj-overlay',
+  'uk-moj-tda',
+  'uk-moj-ai-governance',
+  'uk-moj-hosting',
+  'uk-moj-principles',
+], 'UK Ministry of Justice Overlay');
 
 add(GUIDE_SECTIONS.OVERLAY, 'UK Home Office Engineering Overlay', 'community', [
   'uk-homeoffice-engineering-overlay',

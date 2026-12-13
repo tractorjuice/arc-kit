@@ -253,6 +253,10 @@ DOC_TYPES = {
     "DEFGR":     {"name": "Defra Architecture Guardrails Assessment", "category": "Compliance"},
     "DEFEXC":    {"name": "Defra Guardrail Exception Request", "category": "Governance"},
     "DEFTDA":    {"name": "Defra TDA Submission", "category": "Governance"},
+    # UK Ministry of Justice Overlay (experimental)
+    "MOJTDA":    {"name": "MoJ TDA Submission", "category": "Governance"},
+    "MOJAIGOV":  {"name": "MoJ Engineering AI Governance Assessment", "category": "Compliance"},
+    "MOJHOST":   {"name": "MoJ Hosting Decision", "category": "Architecture"},
     "MMOD":       {"name": "Maturity Model Assessment",                                     "category": "Governance"},
 }
 

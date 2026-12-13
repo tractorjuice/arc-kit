@@ -328,6 +328,14 @@ G-Cloud 15 (RM1557.15). Proprietary, Claude Code only.
 - [TDA Submission](guides/uk-defra-tda.md) - `/arckit-uk-defra:uk-defra-tda`
 - [Architecture Principles](guides/uk-defra-principles.md) - `/arckit-uk-defra:uk-defra-principles`
 
+### UK Ministry of Justice Overlay
+
+- [UK Ministry of Justice Overlay Guide](guides/uk-moj-overlay.md) - Overview
+- [TDA Submission](guides/uk-moj-tda.md) - `/arckit-uk-moj:uk-moj-tda`
+- [Engineering AI Governance Assessment](guides/uk-moj-ai-governance.md) - `/arckit-uk-moj:uk-moj-ai-governance`
+- [Hosting Decision](guides/uk-moj-hosting.md) - `/arckit-uk-moj:uk-moj-hosting`
+- [Principles](guides/uk-moj-principles.md) - `/arckit-uk-moj:uk-moj-principles`
+
 ### UK Legacy IT Assessment Overlay
 
 - [Legacy IT Assessment](guides/legacy-assessment.md) - `/arckit-uk-legacy:uk-legacy-assessment`
