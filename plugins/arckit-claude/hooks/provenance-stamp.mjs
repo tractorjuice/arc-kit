@@ -348,7 +348,10 @@ const data = parseHookInput();
 const tool = data.tool_name;
 if (tool !== 'Write' && tool !== 'Edit') process.exit(0);
 
-const filePath = data.tool_input?.file_path;
+// Forward slashes only, so a Windows path (C:\repo\projects\...) passes the
+// `/projects/` checks here and in findBuildContext. Node's fs takes either
+// separator on Windows.
+const filePath = data.tool_input?.file_path?.replace(/\\/g, '/');
 if (!filePath) process.exit(0);
 if (!filePath.includes('/projects/')) process.exit(0);
 
