@@ -1205,7 +1205,11 @@ function collectDocPaths(node, out) {
   }
 }
 const indexedDocPaths = new Set();
-collectDocPaths({ global: manifest.global, projects: manifest.projects }, indexedDocPaths);
+// Every indexed collection, global policies and global external documents included: they are
+// published like any other document (issue #1250). The Set counts each path once.
+collectDocPaths({
+  global: manifest.global, globalPolicies: manifest.globalPolicies, globalExternal: manifest.globalExternal, projects: manifest.projects,
+}, indexedDocPaths);
 const sensitiveDocs = [];
 for (const relPath of indexedDocPaths) {
   const head = (readText(join(repoRoot, relPath)) || '').slice(0, 6000);
