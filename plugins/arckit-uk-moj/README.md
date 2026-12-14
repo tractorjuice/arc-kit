@@ -85,8 +85,8 @@ Without `arckit` core, `validate-arc-filename` won't recognise the overlay's doc
 | `uk-moj-ai-governance` | `projects/{NNN}-<slug>/ARC-{NNN}-MOJAIGOV-v{VERSION}.md` | MoJ Engineering AI Governance Assessment |
 | `uk-moj-hosting` | `projects/{NNN}-<slug>/ARC-{NNN}-MOJHOST-v{VERSION}.md` | MoJ Hosting Decision |
 | `uk-moj-principles` | `projects/000-global/ARC-000-PRIN-v{VERSION}.md` | Architecture Principles (core type) |
-| `uk-moj-engineering` | `projects/{NNN}-<slug>/ARC-{NNN}-MOJENG-v{VERSION}.md` | MoJ Engineering Standards Assessment |
-| `uk-moj-api` | `projects/{NNN}-<slug>/ARC-{NNN}-MOJAPI-v{VERSION}.md` | MoJ API Standards Assessment |
+| `uk-moj-engineering` | `projects/{NNN}-<slug>/audits/ARC-{NNN}-MOJENG-{NNN}-v{VERSION}.md` (one per repository) | MoJ Engineering Standards Assessment |
+| `uk-moj-api` | `projects/{NNN}-<slug>/audits/ARC-{NNN}-MOJAPI-{NNN}-v{VERSION}.md` (one per API) | MoJ API Standards Assessment |
 | `uk-moj-oss-product` | `projects/{NNN}-<slug>/research/ARC-{NNN}-MOJOSS-{NNN}-v{VERSION}.md`, one per product | MoJ Open Source Product Assessment |
 | `uk-moj-runbook` | `projects/{NNN}-<slug>/ARC-{NNN}-MOJRUN-v{VERSION}.md` | MoJ Service Runbook |
 | `uk-moj-operations` | `projects/{NNN}-<slug>/ARC-{NNN}-MOJOPS-v{VERSION}.md` | MoJ Out-of-Hours Support Assessment |
@@ -103,7 +103,7 @@ Behavioural eval cases in `evals/` run each command against a synthetic project 
 
 ## Data
 
-This overlay adds commands, templates and reference material only. It has no hooks and no MCP servers. Its commands ask GitHub's public API which commits touched the MoJ's two source repositories since the snapshot, fetch the changed files from `raw.githubusercontent.com`, and read a repository you name from your own disk without running anything in it. `uk-moj-oss-product` also reads the public pages of the product you name (its repository, releases, security advisories and editions) to rate it. Its commands run in Claude alongside the `arckit` core plugin, whose README lists what that plugin sends and when. Privacy policy: <https://arckit.org/privacy.html>.
+This overlay adds commands, templates and reference material only. It has no hooks and no MCP servers. Its commands ask GitHub's public API which commits touched the MoJ's two source repositories since the snapshot, fetch the changed files from `raw.githubusercontent.com`, and read a repository you name from your own disk without running anything in it. `uk-moj-oss-product` also searches the web and reads the public pages of the product you name (its repository, releases, security advisories, editions and support suppliers) to rate it; its searches name the product, never your project or service. Its commands run in Claude alongside the `arckit` core plugin, whose README lists what that plugin sends and when. Privacy policy: <https://arckit.org/privacy.html>.
 
 ## Maintainer
 

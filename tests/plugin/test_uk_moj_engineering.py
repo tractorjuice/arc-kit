@@ -156,3 +156,43 @@ def test_eval_case_checks_the_fixtures_findings():
 def test_guide_copies_match():
     assert read(GUIDE) == read(OVERLAY / "docs" / "guides" / "uk-moj-engineering.md")
     assert read(TEMPLATE) == read(ROOT / ".arckit" / "templates" / "uk-moj-engineering-template.md")
+
+
+def test_output_is_numbered_in_audits_one_per_repository():
+    """A second repository gets its own document instead of replacing the first."""
+    import shutil
+    import subprocess
+    text = COMMAND.read_text(encoding="utf-8")
+    assert "--next-num projects/{NNN}-<slug>/audits --relpath" in text
+    assert "projects/{NNN}-<slug>/audits/ARC-{NNN}-MOJENG-{NNN}-v{VERSION}.md" in text
+    assert "--filename" not in text.split("Work out the Document ID")[1].split("Resolve the")[0]
+    core = (ROOT / "plugins" / "arckit-claude" / "config" / "doc-types.mjs").read_text(encoding="utf-8")
+    assert re.search(r"MULTI_INSTANCE_TYPES = new Set\(\[[^\]]*'MOJENG'", core, re.S)
+    assert "'MOJENG': 'audits'" in core
+    tda = (OVERLAY / "commands" / "uk-moj-tda.md").read_text(encoding="utf-8")
+    assert "`audits/ARC-{PID}-MOJENG-*`" in tda
+    if shutil.which("node"):
+        script = ROOT / "plugins" / "arckit-claude" / "scripts" / "generate-document-id.mjs"
+        out = subprocess.run(["node", str(script), "001", "MOJENG", "1.0", "--next-num",
+                              str(ROOT / "nonexistent-test-dir" / "audits"), "--relpath"],
+                             capture_output=True, text=True, check=True).stdout.strip()
+        assert out == "audits/ARC-001-MOJENG-001-v1.0.md"
+
+
+def test_dependabot_and_action_files_use_every_name_github_reads():
+    """GitHub reads dependabot.yaml and action.yaml as well as the .yml names."""
+    text = read(COMMAND)
+    assert "`.github/dependabot.yml` or `.github/dependabot.yaml` (GitHub reads either)" in text
+    assert "(`action.yml` or `action.yaml`, the two names GitHub accepts)" in text
+    absent = text[text.index("- **Absent files.**"):].split("\n")[0]
+    assert ".github/dependabot.yaml" in absent
+
+
+def test_dependabot_coverage_follows_githubs_rules():
+    """github-actions at "/" covers the workflows, and a gradle or maven manifest counts."""
+    text = read(COMMAND)
+    assert 'For github-actions, `directory: "/"` is the right value' in text
+    assert "plural `directories:` key" in text
+    for manifest in ("`pom.xml` for maven", "`build.gradle` or `build.gradle.kts` for gradle", "`Cargo.toml` for cargo"):
+        assert manifest in text, manifest
+    assert "Helm chart" not in text

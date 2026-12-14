@@ -8,7 +8,7 @@ Checks one of your service's APIs against the Ministry of Justice's published gu
 
 ## What it produces
 
-`projects/{NNN}-<slug>/ARC-{NNN}-MOJAPI-v1.0.md`, holding:
+`projects/{NNN}-<slug>/audits/ARC-{NNN}-MOJAPI-001-v1.0.md`, one for each API you assess (the next one is `-002`), holding:
 
 - the API in one table: what it does, who calls it, the specifications found, its version path, its authentication and its error format
 - the characteristics that decide some items (used by public clients, publishes events, returns large lists, carries sensitive data between services, built by a supplier), with the evidence for each

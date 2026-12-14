@@ -454,6 +454,11 @@ export const MULTI_INSTANCE_TYPES = new Set([
   // arckit-uk-moj: /arckit-uk-moj:uk-moj-oss-product rates one third-party open
   // source product per run (ARC-001-MOJOSS-001-v1.0.md in research/).
   'MOJOSS',
+  // arckit-uk-moj: /arckit-uk-moj:uk-moj-engineering and uk-moj-api assess one
+  // repository or one API per run, so a second never replaces the first
+  // (ARC-001-MOJENG-001-v1.0.md, ARC-001-MOJAPI-001-v1.0.md in audits/).
+  'MOJENG',
+  'MOJAPI',
 ]);
 
 // Type code -> required subdirectory
@@ -486,6 +491,8 @@ export const SUBDIR_MAP = {
   'AASE': 'agent-security',
   'DEFEXC': 'exceptions',
   'MOJOSS': 'research',
+  'MOJENG': 'audits',
+  'MOJAPI': 'audits',
   // /arckit:gcloud-search writes procurement/ARC-001-GCLD-v1.0.md, and
   // /arckit:evaluate and /arckit:gcloud-clarify look for it there. Unmapped,
   // the context hook and the manifest never scanned procurement/.

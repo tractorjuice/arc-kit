@@ -156,3 +156,24 @@ def test_eval_fixture_plants_what_the_graders_check():
     assert "match: not_contains" in grader
     planted = re.search(r"^pattern: (\S+)$", grader, re.M).group(1)
     assert f"?{scheme['name']}={planted}" in read(FIXTURE / "docs" / "kiosk-integration.md")
+
+
+def test_output_is_numbered_in_audits_one_per_api():
+    """A second API gets its own document instead of replacing the first."""
+    import shutil
+    import subprocess
+    text = COMMAND.read_text(encoding="utf-8")
+    assert "--next-num projects/{NNN}-<slug>/audits --relpath" in text
+    assert "projects/{NNN}-<slug>/audits/ARC-{NNN}-MOJAPI-{NNN}-v{VERSION}.md" in text
+    assert "--filename" not in text.split("Work out the Document ID")[1].split("Resolve the")[0]
+    core = (ROOT / "plugins" / "arckit-claude" / "config" / "doc-types.mjs").read_text(encoding="utf-8")
+    assert re.search(r"MULTI_INSTANCE_TYPES = new Set\(\[[^\]]*'MOJAPI'", core, re.S)
+    assert "'MOJAPI': 'audits'" in core
+    tda = (OVERLAY / "commands" / "uk-moj-tda.md").read_text(encoding="utf-8")
+    assert "`audits/ARC-{PID}-MOJAPI-*`" in tda
+    if shutil.which("node"):
+        script = ROOT / "plugins" / "arckit-claude" / "scripts" / "generate-document-id.mjs"
+        out = subprocess.run(["node", str(script), "001", "MOJAPI", "1.0", "--next-num",
+                              str(ROOT / "nonexistent-test-dir" / "audits"), "--relpath"],
+                             capture_output=True, text=True, check=True).stdout.strip()
+        assert out == "audits/ARC-001-MOJAPI-001-v1.0.md"

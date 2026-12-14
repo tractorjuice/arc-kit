@@ -273,6 +273,7 @@ MULTI_INSTANCE_TYPES = {
     "ADR", "DIAG", "DFD", "WARD", "DMC", "RSCH", "AWRS", "AZRS",
     "GCRS", "DSCT", "TNDR", "CMPT", "WGAM", "WCLM", "WVCH", "GOVR",
     "GCSR", "GLND", "GRNT", "CDAU", "ACHG", "AASE", "DEFEXC", "MOJOSS",
+    "MOJENG", "MOJAPI",
 }
 
 # Type code -> required subdirectory
@@ -303,6 +304,8 @@ SUBDIR_MAP = {
     "AASE":  "agent-security",
     "DEFEXC": "exceptions",
     "MOJOSS": "research",
+    "MOJENG": "audits",
+    "MOJAPI": "audits",
     "GCLD":  "procurement",
     "DOS":   "procurement",
     "GCLC":  "procurement",

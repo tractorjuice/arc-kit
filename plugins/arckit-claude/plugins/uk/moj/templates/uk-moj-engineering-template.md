@@ -27,7 +27,7 @@ This document checks [REPOSITORY_NAME] against the Ministry of Justice's enginee
 | Field | Value |
 |---|---|
 | **Service** | [SERVICE_NAME] |
-| **Repository** | [Path given / Documents only: no repository given] |
+| **Repository** | [Name, from the remote URL or the folder, and the path given / Documents only: no repository given] |
 | **Commit** | [Full SHA / Not a git repository: files listed, history, branches and tags not read] |
 | **Remote** | [The `origin` URL / None] |
 | **A front end?** | [Yes: {evidence} / No: {evidence} / Assumed yes: not ruled out] |
@@ -109,13 +109,13 @@ The versioning page says: "When full Secure Hash Algorithm (**SHA**) commits are
 
 The guideline says to "Configure entries for all relevant package ecosystems" and warns that "`directory` is exclusive": Dependabot scans only the folder an entry names.
 
-| Ecosystem | Manifest found | Directory | Entry in `.github/dependabot.yml` | Cooldown | Open PR limit | Labels |
+| Ecosystem | Manifest found | Directory | Entry in `.github/dependabot.yml` (or `.yaml`) | Cooldown | Open PR limit | Labels |
 |---|---|---|---|---|---|---|
 | [npm] | [`package.json`] | [`/`] | [Yes / No / No `dependabot.yml`] | [Values, or none] | [n, or default] | [Values, or none] |
 
 | Other manifests | Path | Note |
 |---|---|---|
-| [None / a Helm chart] | [ ] | Not in the guideline's table of supported ecosystems |
+| [None / a manifest of a kind Dependabot doesn't support] | [ ] | Not an ecosystem Dependabot can update |
 
 ## Settings only GitHub shows
 

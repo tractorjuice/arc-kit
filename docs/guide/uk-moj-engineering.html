@@ -440,12 +440,12 @@
 <h2 id="purpose">Purpose</h2>
 <p>Checks a Ministry of Justice repository against the MoJ's engineering standards. The Justice Digital software engineering standards apply &quot;to all development teams, covering coding, design, testing, security and deployment practices&quot;. Alongside them sit the front end engineering standards, the pages on versioning, ownership and updates, licensing and naming, and the Developer Portal's Dependabot and accessibility guidelines. The command reads your repository as text, tests it against each of the 57 items, and cites the file behind each finding.</p>
 <h2 id="what-it-produces">What it produces</h2>
-<p><code>projects/{NNN}-&lt;slug&gt;/ARC-{NNN}-MOJENG-v1.0.md</code>, holding:</p>
+<p><code>projects/{NNN}-&lt;slug&gt;/audits/ARC-{NNN}-MOJENG-001-v1.0.md</code>, one for each repository you assess (the next one is <code>-002</code>), holding:</p>
 <ul>
 <li>a status for every item, with the file or document behind it: Met, Partly met, Planned, Not met, Not evidenced or Not applicable</li>
 <li>counts by page, and the actions in order: any secret found in the repository first, then legal requirements such as WCAG 2.2 Level AA for a public-facing service, then &quot;must&quot; items, then the rest</li>
 <li>every GitHub Actions <code>uses:</code> line not pinned to a full 40-character commit SHA, with its file and line, as the versioning page asks</li>
-<li>each package ecosystem in the repository against the entries in <code>.github/dependabot.yml</code>, folder by folder, since the guideline warns that &quot;<code>directory</code> is exclusive&quot;</li>
+<li>each package ecosystem in the repository against the entries in <code>.github/dependabot.yml</code> (or <code>.yaml</code>), folder by folder, since the guideline warns that &quot;<code>directory</code> is exclusive&quot;</li>
 <li>the settings only GitHub shows, such as whether Dependabot security updates are on, for you to confirm</li>
 <li>the questions for the guidance owners where the MoJ's pages disagree</li>
 </ul>

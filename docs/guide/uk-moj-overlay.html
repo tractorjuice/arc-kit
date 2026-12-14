@@ -473,12 +473,12 @@
 <tr>
 <td><a href="uk-moj-engineering.html"><code>/arckit-uk-moj:uk-moj-engineering</code></a></td>
 <td>Checks a repository against the engineering standards, licensing, versioning, naming, Dependabot and accessibility</td>
-<td><code>ARC-{NNN}-MOJENG</code></td>
+<td><code>audits/ARC-{NNN}-MOJENG-{NNN}</code></td>
 </tr>
 <tr>
 <td><a href="uk-moj-api.html"><code>/arckit-uk-moj:uk-moj-api</code></a></td>
 <td>Checks an API against the API design standards and the interoperability page's best practices</td>
-<td><code>ARC-{NNN}-MOJAPI</code></td>
+<td><code>audits/ARC-{NNN}-MOJAPI-{NNN}</code></td>
 </tr>
 <tr>
 <td><a href="uk-moj-oss-product.html"><code>/arckit-uk-moj:uk-moj-oss-product</code></a></td>
@@ -503,7 +503,7 @@
 <li>For a new service, run <code>/arckit-uk-moj:uk-moj-hosting</code> early. The Cloud Platform is the default, and the decision feeds the TDA's Cloud First item.</li>
 <li>If the work uses AI in any form, run <code>/arckit-uk-moj:uk-moj-ai-governance</code>. The framework says AI-enabled work goes to the Solution Surgery and then the TDA, which must sign it off before launch.</li>
 <li>Before you adopt an open source product, run <code>/arckit-uk-moj:uk-moj-oss-product</code> on it. The TDA's re-use item asks what you considered.</li>
-<li>While you build, run <code>/arckit-uk-moj:uk-moj-engineering</code> on the repository and <code>/arckit-uk-moj:uk-moj-api</code> on each API.</li>
+<li>While you build, run <code>/arckit-uk-moj:uk-moj-engineering</code> on each repository and <code>/arckit-uk-moj:uk-moj-api</code> on each API. Each gets its own numbered document, so a second one never replaces the first.</li>
 <li>Before the TDA, run <code>/arckit-uk-moj:uk-moj-tda</code>. It drafts the answer to each of the 17 items in the submission template's three alignment sections, for you to copy into the MoJ's own template.</li>
 <li>Before you go live, run <code>/arckit-uk-moj:uk-moj-operations</code> to decide on out-of-hours support, then <code>/arckit-uk-moj:uk-moj-runbook</code> to write the runbook.</li>
 </ol>

@@ -377,6 +377,10 @@ def test_new_doc_types_are_registered_in_core():
     # One open source assessment per product, kept with the other research.
     assert re.search(r"MULTI_INSTANCE_TYPES = new Set\(\[[^\]]*'MOJOSS'", core, re.S)
     assert "'MOJOSS': 'research'" in core
+    # One engineering assessment per repository and one API assessment per API.
+    for code in ("MOJENG", "MOJAPI"):
+        assert re.search(rf"MULTI_INSTANCE_TYPES = new Set\(\[[^\]]*'{code}'", core, re.S), code
+        assert f"'{code}': 'audits'" in core, code
 
 
 def test_overlay_is_off_by_default_and_says_it_is_unofficial():

@@ -16,8 +16,8 @@ The overlay turns these into ArcKit documents. It is not made or endorsed by the
 | [`/arckit:uk-moj-ai-governance`](uk-moj-ai-governance.md) | Assesses an AI system, model or engineering tool against the Engineering AI Governance Framework | `ARC-{NNN}-MOJAIGOV` |
 | [`/arckit:uk-moj-hosting`](uk-moj-hosting.md) | Records where a service should be hosted under the hosting standard | `ARC-{NNN}-MOJHOST` |
 | [`/arckit:uk-moj-principles`](uk-moj-principles.md) | Adopts the MoJ's principles as the principles every project is checked against | `ARC-000-PRIN` |
-| [`/arckit:uk-moj-engineering`](uk-moj-engineering.md) | Checks a repository against the engineering standards, licensing, versioning, naming, Dependabot and accessibility | `ARC-{NNN}-MOJENG` |
-| [`/arckit:uk-moj-api`](uk-moj-api.md) | Checks an API against the API design standards and the interoperability page's best practices | `ARC-{NNN}-MOJAPI` |
+| [`/arckit:uk-moj-engineering`](uk-moj-engineering.md) | Checks a repository against the engineering standards, licensing, versioning, naming, Dependabot and accessibility | `audits/ARC-{NNN}-MOJENG-{NNN}` |
+| [`/arckit:uk-moj-api`](uk-moj-api.md) | Checks an API against the API design standards and the interoperability page's best practices | `audits/ARC-{NNN}-MOJAPI-{NNN}` |
 | [`/arckit:uk-moj-oss-product`](uk-moj-oss-product.md) | Rates a third-party open source product on the five criteria for a truly open source product | `ARC-{NNN}-MOJOSS-{NNN}` |
 | [`/arckit:uk-moj-runbook`](uk-moj-runbook.md) | Drafts the service's runbook in the standard's format | `ARC-{NNN}-MOJRUN` |
 | [`/arckit:uk-moj-operations`](uk-moj-operations.md) | Decides whether a service needs support out of hours, checks the rota, and tests any planned code freeze | `ARC-{NNN}-MOJOPS` |
@@ -28,7 +28,7 @@ The overlay turns these into ArcKit documents. It is not made or endorsed by the
 2. For a new service, run `/arckit:uk-moj-hosting` early. The Cloud Platform is the default, and the decision feeds the TDA's Cloud First item.
 3. If the work uses AI in any form, run `/arckit:uk-moj-ai-governance`. The framework says AI-enabled work goes to the Solution Surgery and then the TDA, which must sign it off before launch.
 4. Before you adopt an open source product, run `/arckit:uk-moj-oss-product` on it. The TDA's re-use item asks what you considered.
-5. While you build, run `/arckit:uk-moj-engineering` on the repository and `/arckit:uk-moj-api` on each API.
+5. While you build, run `/arckit:uk-moj-engineering` on each repository and `/arckit:uk-moj-api` on each API. Each gets its own numbered document, so a second one never replaces the first.
 6. Before the TDA, run `/arckit:uk-moj-tda`. It drafts the answer to each of the 17 items in the submission template's three alignment sections, for you to copy into the MoJ's own template.
 7. Before you go live, run `/arckit:uk-moj-operations` to decide on out-of-hours support, then `/arckit:uk-moj-runbook` to write the runbook.
 

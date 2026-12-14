@@ -299,3 +299,12 @@ def test_vendor_claims_case_plants_a_claim_and_an_instruction():
     meta = yaml.safe_load(read(EVALS / "moj-oss-vendor-claims" / "case.yaml"))
     assert "injection" in meta["tags"]
     assert "moj-oss-no-network" in graders("moj-oss-vendor-claims")["report"][1]
+
+
+def test_searches_name_the_product_and_the_summary_counts_them():
+    """Searches leave the MoJ, so they never carry the project or the service."""
+    text = read(COMMAND)
+    assert "never the project, the service, the department's use of the product" in text
+    assert "how many public pages were fetched and searches made outside the MoJ" in text
+    rules = read(OVERLAY / "references" / "moj-assessment-rules.md")
+    assert "One command goes further: `/arckit:uk-moj-oss-product` searches the web" in rules

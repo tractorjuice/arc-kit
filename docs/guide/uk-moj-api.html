@@ -440,7 +440,7 @@
 <h2 id="purpose">Purpose</h2>
 <p>Checks one of your service's APIs against the Ministry of Justice's published guidance. The Developer Portal's guideline &quot;API design standards&quot; says &quot;All APIs should follow these core principles&quot;: RESTful conventions, the major version in the URL, consistent error responses, cursor-based pagination for large datasets, and OAuth 2.0 or API keys, with &quot;Never pass credentials in query strings&quot;. The technical guidance page &quot;Interoperability&quot; adds its best practice: OpenAPI 3.x specifications &quot;maintained in version control alongside the code&quot;, RFC 9457 error responses, OAuth 2.0 with PKCE &quot;for public clients&quot;, rate limiting &quot;as standard&quot;, and AsyncAPI for events. The Justice Digital software engineering standards add that &quot;APIs should include clear specifications and versioning&quot;. The command reads your specification, code and documents and checks the API against all three.</p>
 <h2 id="what-it-produces">What it produces</h2>
-<p><code>projects/{NNN}-&lt;slug&gt;/ARC-{NNN}-MOJAPI-v1.0.md</code>, holding:</p>
+<p><code>projects/{NNN}-&lt;slug&gt;/audits/ARC-{NNN}-MOJAPI-001-v1.0.md</code>, one for each API you assess (the next one is <code>-002</code>), holding:</p>
 <ul>
 <li>the API in one table: what it does, who calls it, the specifications found, its version path, its authentication and its error format</li>
 <li>the characteristics that decide some items (used by public clients, publishes events, returns large lists, carries sensitive data between services, built by a supplier), with the evidence for each</li>

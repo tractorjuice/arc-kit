@@ -39,6 +39,8 @@ MULTI_INSTANCE_TYPES = {
     "AASE",
     "DEFEXC",
     "MOJOSS",
+    "MOJENG",
+    "MOJAPI",
 }
 
 

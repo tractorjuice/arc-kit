@@ -61,7 +61,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 - `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (design reviews: older locations, which version and which vendor's review counts are in section 5 of the rules file)
 - `decisions/ARC-{PID}-ADR-*` (API style, error format, authentication, events), `ARC-{PID}-SECD-*` and any threat model
 - `ARC-{PID}-SOW-*`, `procurement/ARC-{PID}-DOS-*` and `vendors/` (whether a supplier builds or runs the API, for `MOJ-INT-05`)
-- `ARC-{PID}-MOJENG-*`, `ARC-{PID}-MOJTDA-*`, `ARC-{PID}-MOJHOST-*`, and `ARC-{PID}-MOJAPI-*` (an earlier assessment, which this one updates)
+- `audits/ARC-{PID}-MOJENG-*`, `ARC-{PID}-MOJTDA-*`, `ARC-{PID}-MOJHOST-*`, and `audits/ARC-{PID}-MOJAPI-*` (earlier assessments, one for each API; the one for this API, if there is one, is the one this run updates)
 - documents under the project's `external/` folder, including any API specification placed there, cited per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`
 
 ### 3. Read the repository and the specification, if given
@@ -136,12 +136,13 @@ Then fill "Evidence for the TDA" for `MOJ-ARCH-01 Re-use before buy, buy before 
 ### 8. Write the document
 
 1. Read the template: `.arckit/templates-custom/uk-moj-api-template.md`, then `.arckit/templates/uk-moj-api-template.md`, then `${CLAUDE_PLUGIN_ROOT}/templates/uk-moj-api-template.md`.
-2. Work out `{VERSION}` with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` for `ARC-{PID}-MOJAPI-v*.md` in the project directory. A major increment is due when a different API is assessed, the API's major version changes, or the MoJ changes the API design standards or the interoperability page's best practices since the last version; a minor one when the evidence changes.
-3. Generate the filename with `node ${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs <PROJECT_ID> MOJAPI {VERSION} --filename`.
-4. Resolve the `<!-- DOC-CONTROL-HEADER -->` marker per `RENDERING.md`.
-5. Fill the External References section per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`: the three pages, the specification files read, and RFC 9457 or the NCSC collection only if the document links them.
-6. Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the **Common Checks** and the **MOJAPI** checks. Fix any failure first.
-7. Write the file with the Write tool to `projects/{NNN}-<slug>/ARC-{NNN}-MOJAPI-v{VERSION}.md`.
+2. Work out the Document ID. `MOJAPI` is numbered, one document for each API in a project, kept in `audits/`, so assessing a second API never replaces the first. An API is the same one when its name matches the **API assessed** row of an earlier document.
+   - **An API with no earlier assessment in the project**: version `1.0`, and the next number from `node ${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs <PROJECT_ID> MOJAPI 1.0 --next-num projects/{NNN}-<slug>/audits --relpath`, which returns, for example, `audits/ARC-001-MOJAPI-001-v1.0.md`.
+   - **An API already assessed** (an `ARC-{PID}-MOJAPI-{NNN}-*` for the same API): keep its number and work out `{VERSION}` with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` for `ARC-{PID}-MOJAPI-{NNN}-v*.md` in `audits/`. A major increment is due when an item's status changes, the API's major version changes, or the MoJ changes the API design standards or the interoperability page's best practices since the last version; a minor one when the evidence changes and no status does. The script only allocates new numbers, so write the filename `ARC-{PID}-MOJAPI-{NNN}-v{VERSION}.md` yourself.
+3. Resolve the `<!-- DOC-CONTROL-HEADER -->` marker per `RENDERING.md`.
+4. Fill the External References section per `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`: the three pages, the specification files read, and RFC 9457 or the NCSC collection only if the document links them.
+5. Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the **Common Checks** and the **MOJAPI** checks. Fix any failure first.
+6. Write the file with the Write tool to `projects/{NNN}-<slug>/audits/ARC-{NNN}-MOJAPI-{NNN}-v{VERSION}.md`.
 
 ### 9. Summarise
 
