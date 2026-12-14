@@ -3442,13 +3442,13 @@
             const { nodes, edges } = manifest.dependencyGraph;
             const nodeIds = Object.keys(nodes);
 
-            // Build connected set for orphan detection
-            const connectedIds = new Set();
-            for (const e of edges) {
-                connectedIds.add(e.from);
-                for (const nid of nodeIds) {
-                    if (nid.split('/').pop().startsWith(e.to)) connectedIds.add(nid);
-                }
+            // Edges target an unversioned document ID. A node key may also
+            // include a directory. Keep the full type and sequence number.
+            const targetId = key => baseDocId(key.split('/').pop());
+            const referenced = new Set(edges.map(e => e.to));
+            const connectedIds = new Set(edges.map(e => e.from));
+            for (const id of nodeIds) {
+                if (referenced.has(targetId(id))) connectedIds.add(id);
             }
 
             // Build project list for filter
@@ -3885,21 +3885,29 @@
                     });
                 }
 
-                // Filter edges to visible nodes
+                // Resolve each target once for both layouts, retaining the
+                // first visible node when several versions share an ID.
                 const filteredSet = new Set(filteredIds);
-                const visibleEdges = edges.filter(e => {
-                    if (!filteredSet.has(e.from)) return false;
-                    return filteredIds.some(id => id.split('/').pop().startsWith(e.to));
-                });
+                const visibleTargets = new Map();
+                for (const id of filteredIds) {
+                    const key = targetId(id);
+                    if (!visibleTargets.has(key)) visibleTargets.set(key, id);
+                }
+                const visibleEdges = [];
+                for (const { from, to } of edges) {
+                    if (filteredSet.has(from) && visibleTargets.has(to)) {
+                        visibleEdges.push({ from, to: visibleTargets.get(to) });
+                    }
+                }
 
                 if (currentLayout === 'timeline') {
-                    renderTimelineLayout(filteredIds, catGroups, connectedIds, visibleEdges, filteredSet);
+                    renderTimelineLayout(filteredIds, catGroups, connectedIds, visibleEdges);
                 } else {
-                    renderCategoryLayout(filteredIds, catGroups, connectedIds, visibleEdges, filteredSet);
+                    renderCategoryLayout(filteredIds, catGroups, connectedIds, visibleEdges);
                 }
             }
 
-            function renderCategoryLayout(filteredIds, catGroups, connectedIds, visibleEdges, filteredSet) {
+            function renderCategoryLayout(filteredIds, catGroups, connectedIds, visibleEdges) {
                 const statsEl = document.getElementById('depmap-stats');
 
                 // Layout constants
@@ -3975,9 +3983,7 @@
                 for (const e of visibleEdges) {
                     const fromPos = positions[e.from];
                     if (!fromPos) continue;
-                    const toId = filteredIds.find(id => id.split('/').pop().startsWith(e.to));
-                    if (!toId) continue;
-                    const toPos = positions[toId];
+                    const toPos = positions[e.to];
                     if (!toPos) continue;
 
                     const x1 = fromPos.x + nodeW / 2;
@@ -3991,7 +3997,7 @@
                     const path = document.createElementNS(NS, 'path');
                     path.setAttribute('class', 'app-depmap-edge');
                     path.dataset.from = e.from;
-                    path.dataset.to = toId;
+                    path.dataset.to = e.to;
                     path.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + (y1 + dy) + ' ' + x2 + ',' + (y2 - dy) + ' ' + x2 + ',' + y2);
                     path.setAttribute('stroke', color);
                     svg.appendChild(path);
@@ -4004,13 +4010,13 @@
                 svgWrap.appendChild(svg);
             }
 
-            function renderTimelineLayout(filteredIds, catGroups, connectedIds, visibleEdges, filteredSet) {
+            function renderTimelineLayout(filteredIds, catGroups, connectedIds, visibleEdges) {
                 const statsEl = document.getElementById('depmap-stats');
                 const bucketResult = computeDateBuckets(filteredIds);
 
                 // Fallback to category if no valid dates
                 if (!bucketResult) {
-                    renderCategoryLayout(filteredIds, catGroups, connectedIds, visibleEdges, filteredSet);
+                    renderCategoryLayout(filteredIds, catGroups, connectedIds, visibleEdges);
                     return;
                 }
 
@@ -4168,9 +4174,7 @@
                 for (const e of visibleEdges) {
                     const fromPos = positions[e.from];
                     if (!fromPos) continue;
-                    const toId = filteredIds.find(id => id.split('/').pop().startsWith(e.to));
-                    if (!toId) continue;
-                    const toPos = positions[toId];
+                    const toPos = positions[e.to];
                     if (!toPos) continue;
 
                     const x1 = fromPos.x + nodeW / 2;
@@ -4183,7 +4187,7 @@
                     const path = document.createElementNS(NS, 'path');
                     path.setAttribute('class', 'app-depmap-edge');
                     path.dataset.from = e.from;
-                    path.dataset.to = toId;
+                    path.dataset.to = e.to;
                     path.setAttribute('d', 'M' + x1 + ',' + y1 + ' C' + x1 + ',' + (y1 + dy) + ' ' + x2 + ',' + (y2 - dy) + ' ' + x2 + ',' + y2);
                     path.setAttribute('stroke', color);
                     svg.appendChild(path);
