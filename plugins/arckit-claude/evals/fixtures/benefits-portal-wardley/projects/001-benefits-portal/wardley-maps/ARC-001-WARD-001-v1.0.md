@@ -692,7 +692,7 @@ flowchart TD
 
 ### Doctrine Assessment Summary
 
-Rated from the three project documents only, with no interviews or workshops. Ratings are Evidenced, Partial or Not evidenced. This is a summary; run `/arckit:wardley.doctrine` for the full scored assessment.
+Rated from the three project documents only, with no interviews or workshops. Ratings are Evidenced, Partial or Not evidenced. This is a summary; run `/arckit:wardley-doctrine` for the full scored assessment.
 
 | Doctrine principle | Evidence in project documents | Rating | Implication for this map |
 |--------------------|-------------------------------|--------|--------------------------|
@@ -912,7 +912,7 @@ Effort is an indicative analyst estimate: S = days, M = weeks, L = months. Owner
     - **Owner**: Head of Digital with Procurement
     - **Success Criteria**: Dated exit options recorded and reviewed annually
 
-**Recommended next commands**: `/arckit:wardley.value-chain` (create the value chain that should own visibility, then re-run this map), `/arckit:research` and `/arckit:gov-reuse` (reuse assessment and options appraisal inputs), `/arckit:requirements` (add non-functional and integration requirements), `/arckit:dpia`, `/arckit:adr` (record the Design Authority decision), `/arckit:tcop`, `/arckit:risk`.
+**Recommended next commands**: `/arckit:wardley-value-chain` (create the value chain that should own visibility, then re-run this map), `/arckit:research` and `/arckit:gov-reuse` (reuse assessment and options appraisal inputs), `/arckit:requirements` (add non-functional and integration requirements), `/arckit:dpia`, `/arckit:adr` (record the Design Authority decision), `/arckit:tcop`, `/arckit:risk`.
 
 ---
 
@@ -934,7 +934,7 @@ Effort is an indicative analyst estimate: S = days, M = weeks, L = months. Owner
 
 | Ref | Assumption or limitation |
 |-----|--------------------------|
-| A1 | No value chain artefact (WVCH) exists for this project, so visibility values are the analyst's placements by depth from the claimant, not values joined from a value chain. Run `/arckit:wardley.value-chain`, then re-run this map so the value chain owns visibility. |
+| A1 | No value chain artefact (WVCH) exists for this project, so visibility values are the analyst's placements by depth from the claimant, not values joined from a value chain. Run `/arckit:wardley-value-chain`, then re-run this map so the value chain owns visibility. |
 | A2 | Evolution positions are analyst judgement, anchored in market evidence where cited (five award notices) and otherwise in general knowledge. No workshop, ubiquity and certainty scoring, or user research informed them. Read positions within 0.05 as directional. |
 | A3 | `org-structure.md`, which ARC-001-STKE-v1.0 cites as its governance source, is not in `projects/001-benefits-portal/external/`. This map relies only on what the Stakeholder Analysis itself states and has not verified those statements. |
 | A4 | Handling: this map is classified OFFICIAL. The Stakeholder Analysis is OFFICIAL-SENSITIVE. This map reproduces only programme facts (dates, goals, requirement-level drivers) and omits assessments of named officers, staff-relations matters and financial savings figures. If any are added, reclassify to OFFICIAL-SENSITIVE and restrict distribution to match. |

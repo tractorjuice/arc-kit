@@ -83,7 +83,7 @@ def test_the_commands_from_946_are_single_instance():
     names = {p.stem for p in SINGLE_INSTANCE}
     assert {"conformance", "data-model", "devops", "finops", "jsp-936", "mlops", "operationalize",
             "principles-compliance", "risk", "service-assessment", "servicenow", "stakeholders",
-            "wardley.doctrine", "requirements", "framework"} <= names
+            "wardley-doctrine", "requirements", "framework"} <= names
 
 
 @pytest.mark.parametrize("path", SINGLE_INSTANCE, ids=_id)

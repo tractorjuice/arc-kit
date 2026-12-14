@@ -123,10 +123,10 @@ BATCH_7_COMMANDS = [
 
 # Batch 8 - Wardley variants
 BATCH_8_COMMANDS = [
-    "wardley.climate.md",
-    "wardley.doctrine.md",
-    "wardley.gameplay.md",
-    "wardley.value-chain.md",
+    "wardley-climate.md",
+    "wardley-doctrine.md",
+    "wardley-gameplay.md",
+    "wardley-value-chain.md",
 ]
 
 # Batch 9 - UAE Overlay commands

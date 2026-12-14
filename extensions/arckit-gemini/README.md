@@ -83,10 +83,10 @@ gemini
 | `/arckit:dpia` | Data Protection Impact Assessment (GDPR Article 35) |
 | `/arckit:platform-design` | Platform strategy using Platform Design Toolkit |
 | `/arckit:wardley` | Wardley Map with strategic analysis |
-| `/arckit:wardley.value-chain` | Value chain decomposition for Wardley Mapping |
-| `/arckit:wardley.doctrine` | Doctrine maturity assessment |
-| `/arckit:wardley.climate` | Climatic pattern assessment |
-| `/arckit:wardley.gameplay` | Strategic play analysis |
+| `/arckit:wardley-value-chain` | Value chain decomposition for Wardley Mapping |
+| `/arckit:wardley-doctrine` | Doctrine maturity assessment |
+| `/arckit:wardley-climate` | Climatic pattern assessment |
+| `/arckit:wardley-gameplay` | Strategic play analysis |
 | `/arckit:roadmap` | Multi-year strategic architecture roadmap |
 | `/arckit:adr` | Architecture Decision Record (MADR format) |
 | `/arckit:dfd` | Yourdon-DeMarco Data Flow Diagrams (DFDs) with structured analysis notation |

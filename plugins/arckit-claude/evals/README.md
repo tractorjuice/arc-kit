@@ -132,11 +132,11 @@ These follow the eval conventions in Anthropic's [`commerce-agents`](https://git
 | `operationalize-runbooks-complete` | artefact, template-fields | `/arckit:operationalize`: every numbered runbook with a Detection step also has Prerequisites, Verification and Rollback |
 | `adr-do-nothing-is-costed` | artefact, template-fields | `/arckit:adr`: the Do Nothing baseline carries its own TCO |
 | `maturity-model-per-dimension` | artefact, template-fields | `/arckit:maturity-model`: dimensions say why they matter, and transition criteria are given per dimension |
-| `doctrine-gaps-have-first-actions` | artefact, template-fields | `/arckit:wardley.doctrine`: critical gaps carry a recommended first action |
+| `doctrine-gaps-have-first-actions` | artefact, template-fields | `/arckit:wardley-doctrine`: critical gaps carry a recommended first action |
 | `dpia-risks-mitigated` | artefact, template-fields | `/arckit:dpia` with a data model mounted from `fixtures/benefits-portal-data-model`: the command's likelihood and severity scale, residual risk, and ICO consultation not tied to a VERY HIGH level |
 | `platform-design-portraits-complete` | artefact, template-fields | `/arckit:platform-design`: at least three entity portraits, each with short-term goals and a linkage to platform features |
-| `wardley-gameplay-plays-complete` | artefact, template-fields | `/arckit:wardley.gameplay` with a Wardley map mounted from `fixtures/benefits-portal-wardley`: plays record evolution stage match and rationale, and detailed plays say why they apply |
-| `wardley-climate-patterns-complete` | artefact, template-fields | `/arckit:wardley.climate` on the same map: patterns name the components affected and a time horizon |
+| `wardley-gameplay-plays-complete` | artefact, template-fields | `/arckit:wardley-gameplay` with a Wardley map mounted from `fixtures/benefits-portal-wardley`: plays record evolution stage match and rationale, and detailed plays say why they apply |
+| `wardley-climate-patterns-complete` | artefact, template-fields | `/arckit:wardley-climate` on the same map: patterns name the components affected and a time horizon |
 
 The two `effort-comparison` cases exist to decide whether a command needs `effort: max`: run each at `max` and `high` on the models you support, with `--runs 2` or more, and compare the scores with the depth of the artefacts and the cost. `tests/plugin/test_eval_effort_override.py` fails when a tagged case's command sets no effort level of its own.
 

@@ -22,7 +22,7 @@ byte-identical; this guard does not assume it has run.
 
 Deliberately NOT checked here:
 
-  * Commands that reference no per-type code at all. `wardley.value-chain` and
+  * Commands that reference no per-type code at all. `wardley-value-chain` and
     `maturity-model` ask for Common Checks only, by design. Distinguishing those
     from the ~61 commands that never invoke the checklist despite writing a
     governed artefact needs the doc-type registry and a judgement call per

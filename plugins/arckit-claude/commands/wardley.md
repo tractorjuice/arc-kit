@@ -11,11 +11,11 @@ handoffs:
   - command: research
     description: Research vendors for Custom-Built components
     condition: "Custom-Built components identified that need market research"
-  - command: wardley.doctrine
+  - command: wardley-doctrine
     description: Assess organizational doctrine maturity
-  - command: wardley.gameplay
+  - command: wardley-gameplay
     description: Identify strategic plays from the map
-  - command: wardley.climate
+  - command: wardley-climate
     description: Assess climatic patterns affecting components
 hooks:
   Stop:
@@ -560,7 +560,7 @@ The Wardley Map document must include:
      - **Where the Source is a value chain, copy its visibility verbatim.** That WVCH
        artefact owns visibility; this map owns evolution. A component sourced to a
        value chain but absent from it, or carrying a different visibility, fails the
-       same check. If the value chain is wrong, fix it with `/arckit:wardley.value-chain`
+       same check. If the value chain is wrong, fix it with `/arckit:wardley-value-chain`
        and re-run — do not silently diverge here.
 
 4. **Evolution Analysis**:

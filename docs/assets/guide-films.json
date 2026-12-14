@@ -1232,25 +1232,25 @@
   "wardley-climate": [
     {
       "id": "j0NWYXroBYw",
-      "label": "Film: /arckit:wardley.climate"
+      "label": "Film: /arckit:wardley-climate"
     }
   ],
   "wardley-doctrine": [
     {
       "id": "-GQLXugw93k",
-      "label": "Film: /arckit:wardley.doctrine"
+      "label": "Film: /arckit:wardley-doctrine"
     }
   ],
   "wardley-gameplay": [
     {
       "id": "O4NlnLuTML0",
-      "label": "Film: /arckit:wardley.gameplay"
+      "label": "Film: /arckit:wardley-gameplay"
     }
   ],
   "wardley-value-chain": [
     {
       "id": "wYueC0a-e2Q",
-      "label": "Film: /arckit:wardley.value-chain"
+      "label": "Film: /arckit:wardley-value-chain"
     }
   ]
 }
