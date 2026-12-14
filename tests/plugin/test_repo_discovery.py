@@ -333,3 +333,76 @@ def test_a_project_clone_in_a_workspace_outside_git(tmp_path: Path, base: Path, 
     assert Path(json.loads(result.stdout)["project_dir"]) == tmp_path / "projects/002-new"
     hook_utils = runpy.run_path(str(ROOT / "extensions/arckit-gemini/hooks/scripts/hook_utils.py"))
     assert hook_utils["find_repo_root"](str(team / "src")) == str(tmp_path)
+
+
+# ── Fifth review: a cd out of the session folder, external/ owners and the home folder ──
+
+
+def test_pages_after_a_cd_into_a_nested_checkout_uses_the_session_folder(tmp_path: Path) -> None:
+    add_projects(tmp_path)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    payments = tmp_path / "services/payments"
+    payments.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=payments, check=True)
+
+    def run_pages(start: Path) -> str:
+        env = dict(os.environ, CLAUDE_PLUGIN_ROOT=str(PLUGIN), CLAUDE_PROJECT_DIR=str(start))
+        result = subprocess.run(
+            ["node", PLUGIN / "hooks/sync-guides.mjs"],
+            cwd=payments, input=json.dumps({"cwd": str(payments), "prompt": "/arckit:pages"}),
+            env=env, check=True, text=True, capture_output=True, timeout=60,
+        )
+        return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    # A session started in the nested checkout writes nothing (#1248).
+    assert run_pages(payments).startswith("## ArcKit Pages: nothing written")
+    assert not (tmp_path / "docs").exists()
+    # A session started in the repository, after Claude ran cd into the checkout.
+    assert "nothing written" not in run_pages(tmp_path)
+    assert (tmp_path / "docs/manifest.json").is_file()
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_the_home_folder_never_owns_a_client_repository(tmp_path: Path, base: Path, script: str) -> None:
+    home = tmp_path / "home"
+    (home / ".arckit/memory").mkdir(parents=True)
+    repo = home / "projects/001-acme"
+    (repo / "src").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    env = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
+    env["HOME"] = str(home)
+    result = subprocess.run(
+        ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+         "--name", "Second", "--json", "--force"],
+        cwd=repo / "src", env=env, capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode != 0, result.stdout
+    assert sorted(p.name for p in (home / "projects").iterdir()) == ["001-acme"]
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_an_external_checkout_needs_an_owner(tmp_path: Path, base: Path, script: str) -> None:
+    lib = tmp_path / "projects/001-acme/external/somelib"
+    lib.mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=lib, check=True)
+    result = subprocess.run(
+        ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+         "--name", "Second", "--json", "--force"],
+        cwd=lib, capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode != 0, result.stdout
+    assert sorted(p.name for p in (tmp_path / "projects").iterdir()) == ["001-acme"]
+
+
+def test_gemini_never_takes_the_home_folder_as_owner(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    hook_utils = runpy.run_path(str(ROOT / "extensions/arckit-gemini/hooks/scripts/hook_utils.py"))
+    home = tmp_path / "home"
+    (home / ".arckit/memory").mkdir(parents=True)
+    repo = home / "projects/001-acme"
+    (repo / ".git").mkdir(parents=True)
+    assert hook_utils["in_arckit_projects_tree"](str(repo)) is True
+    monkeypatch.setenv("HOME", str(home))
+    assert hook_utils["in_arckit_projects_tree"](str(repo)) is False
+    assert hook_utils["find_artefact_root"](str(repo / "ARC-001-REQ-v1.0.md")) is None

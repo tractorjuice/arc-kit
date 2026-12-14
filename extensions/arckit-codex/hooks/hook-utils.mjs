@@ -9,7 +9,8 @@
  * hook-utils.mjs module as the hook count grows."
  */
 
-import { existsSync, lstatSync, readFileSync, statSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { DOC_TYPES } from '../config/doc-types.mjs';
 
@@ -108,8 +109,6 @@ export function findRepoRoot(cwd) {
 
 const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
 
-const EXTERNAL = Symbol('external');
-
 function projectsTreeOwner(dir) {
   const here = resolve(dir);
   if (basename(here) === 'projects') return dirname(here);
@@ -117,24 +116,34 @@ function projectsTreeOwner(dir) {
   for (let current = here; current !== dirname(current); current = dirname(current)) {
     if (basename(current) === 'external'
       && PROJECT_DIR_RE.test(basename(dirname(current)))
-      && basename(dirname(dirname(current))) === 'projects') return EXTERNAL;
+      && basename(dirname(dirname(current))) === 'projects') return dirname(dirname(dirname(current)));
   }
   return null;
+}
+
+function realOrResolved(p) {
+  try { return realpathSync(p); } catch { return resolve(p); }
+}
+
+// A Git checkout or a folder holding .arckit, and never the home folder,
+// where ArcKit's session hooks create .arckit when ~/projects exists (#1259).
+function ownsProjectCheckouts(dir) {
+  if (realOrResolved(dir) === realOrResolved(homedir())) return false;
+  return existsSync(join(dir, '.git')) || isDir(join(dir, '.arckit'));
 }
 
 /**
  * True when `dir` is a checkout that belongs to the ArcKit repository above
  * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
  * own repository or submodule, a numbered project folder that is a submodule,
- * or a checkout at or below a project's external/ folder. In the first two
- * cases the folder above projects/ must be a checkout or hold a .arckit
- * folder, so a client
- * repository such as ~/projects/001-acme never reaches the home folder. Any
- * other checkout stops the search (#1248, #1259).
+ * or a checkout at or below a project's external/ folder. In each case the
+ * folder above projects/ must be a checkout or hold a .arckit folder, and must
+ * not be the home folder, so a client repository such as ~/projects/001-acme
+ * never reaches it. Any other checkout stops the search (#1248, #1259).
  */
 export function isInArcKitProjects(dir) {
   const owner = projectsTreeOwner(dir);
-  return owner === EXTERNAL || (owner !== null && (existsSync(join(owner, '.git')) || isDir(join(owner, '.arckit'))));
+  return owner !== null && ownsProjectCheckouts(owner);
 }
 
 function isArcKitProjectsDir(projectsDir) {

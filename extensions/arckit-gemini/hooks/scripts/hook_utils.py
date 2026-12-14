@@ -459,14 +459,22 @@ def _is_arckit_projects_dir(path):
     return is_dir(path) and any(_PROJECT_DIR_RE.match(entry) for entry in list_dir(path))
 
 
+def _owns_project_checkouts(path):
+    """A Git checkout or a folder holding .arckit, and never the home folder,
+    where ArcKit's session hooks create .arckit when ~/projects exists (#1259)."""
+    if os.path.realpath(path) == os.path.realpath(os.path.expanduser("~")):
+        return False
+    return os.path.exists(os.path.join(path, ".git")) or os.path.isdir(os.path.join(path, ".arckit"))
+
+
 def in_arckit_projects_tree(path):
     """True when path is a checkout that belongs to the ArcKit repository above
     it: a projects/ folder kept as its own repository or submodule, a numbered
     project folder that is a submodule, or a checkout at or below a project's
-    external/ folder. In the first two cases the folder above projects/ must
-    be a checkout or hold a .arckit folder, so a client repository such as ~/projects/001-acme
-    never reaches the home folder. Any other checkout stops the search
-    (#1248, #1259)."""
+    external/ folder. In each case the folder above projects/ must be a
+    checkout or hold a .arckit folder, and must not be the home folder, so a
+    client repository such as ~/projects/001-acme never reaches it. Any other
+    checkout stops the search (#1248, #1259)."""
     here = os.path.abspath(path)
     parent = os.path.dirname(here)
     owner = None
@@ -480,9 +488,10 @@ def in_arckit_projects_tree(path):
             project = os.path.dirname(current)
             if (os.path.basename(current) == "external" and _PROJECT_DIR_RE.match(os.path.basename(project))
                     and os.path.basename(os.path.dirname(project)) == "projects"):
-                return True
+                owner = os.path.dirname(os.path.dirname(project))
+                break
             current = project
-    return owner is not None and (os.path.exists(os.path.join(owner, ".git")) or os.path.isdir(os.path.join(owner, ".arckit")))
+    return owner is not None and _owns_project_checkouts(owner)
 
 
 def find_artefact_root(file_path):
@@ -509,7 +518,7 @@ def find_artefact_root(file_path):
             if os.path.exists(os.path.join(between, ".git")) or _is_arckit_projects_dir(os.path.join(between, "projects")):
                 return None
         own_checkout = os.path.exists(os.path.join(dirs[i - 1], ".git")) or os.path.exists(os.path.join(dirs[i], ".git"))
-        if own_checkout and not os.path.exists(os.path.join(root, ".git")) and not os.path.isdir(os.path.join(root, ".arckit")):
+        if own_checkout and not _owns_project_checkouts(root):
             return None
         return root
     return None

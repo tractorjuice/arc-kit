@@ -56,13 +56,11 @@ find_repo_root() {
 # True when $1 is a checkout that belongs to the ArcKit repository above it,
 # so find_repo_root carries on past its .git: a projects/ folder kept as its
 # own repository or submodule, a numbered project folder that is a submodule,
-# or a checkout at or below a project's external/ folder. In the first two
-# cases the folder above projects/ must be a checkout or hold a .arckit
-# folder: names alone can't tell a client repository such as
-# ~/projects/001-acme from a project submodule, and a home folder is rarely
-# either. The external/ layout is
-# ArcKit's own, and the search still has to pass the project folder's own
-# checkout above it. Any other checkout stops the search (#1248, #1259).
+# or a checkout at or below a project's external/ folder. In each case the
+# folder above projects/ must be a checkout or hold a .arckit folder, and must
+# not be the home folder: names alone can't tell a client repository such as
+# ~/projects/001-acme from a project submodule. Any other checkout stops the
+# search (#1248, #1259).
 in_arckit_projects_tree() {
     local dir="$1" owner="" current
     if [[ "$(basename "$dir")" == "projects" ]]; then
@@ -78,13 +76,20 @@ in_arckit_projects_tree() {
             if [[ "$(basename "$current")" == "external" ]] \
                 && [[ "$(basename "$(dirname "$(dirname "$current")")")" == "projects" ]]; then
                 case "$(basename "$(dirname "$current")")" in
-                    [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
+                    [0-9][0-9][0-9]|[0-9][0-9][0-9]-*)
+                        owner="$(dirname "$(dirname "$(dirname "$current")")")"
+                        break
+                        ;;
                 esac
             fi
             current="$(dirname "$current")"
         done
     fi
-    [[ -n "$owner" ]] && { [[ -e "$owner/.git" ]] || [[ -d "$owner/.arckit" ]]; }
+    [[ -n "$owner" ]] || return 1
+    # Never the home folder: ArcKit's session hooks create ~/.arckit when a
+    # session starts in ~ with ~/projects there.
+    [[ "$(cd "$owner" 2>/dev/null && pwd -P)" != "$(cd "$HOME" 2>/dev/null && pwd -P)" ]] || return 1
+    [[ -e "$owner/.git" ]] || [[ -d "$owner/.arckit" ]]
 }
 
 # Get the next project number
