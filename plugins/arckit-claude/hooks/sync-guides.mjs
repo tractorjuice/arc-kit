@@ -1037,8 +1037,12 @@ const data = parseHookInput();
 // No ^ anchors — Skill tool may wrap the expanded body in XML tags.
 const userPrompt = data.prompt || '';
 const isRawCommand = /^\s*\/arckit[.:]+pages\b/i.test(userPrompt);
-const isExpandedBody = /description:\s*Generate documentation site/i.test(userPrompt)
-  || /#\s*ArcKit:\s*Documentation Site Generator/i.test(userPrompt);
+// The expanded body also carries its `**User Request**:` line. A prompt that
+// only quotes the description or heading (a review report, say) is not a Pages
+// run and must not rebuild the site (#1269).
+const isExpandedBody = (/description:\s*Generate documentation site/i.test(userPrompt)
+  || /#\s*ArcKit:\s*Documentation Site Generator/i.test(userPrompt))
+  && /^\*\*User Request\*\*:/m.test(userPrompt);
 if (!isRawCommand && !isExpandedBody) process.exit(0);
 
 // A prompt that only quotes the command, such as a pasted diff or a
