@@ -108,25 +108,32 @@ export function findRepoRoot(cwd) {
 
 const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
 
+const EXTERNAL = Symbol('external');
+
+function projectsTreeOwner(dir) {
+  const here = resolve(dir);
+  if (basename(here) === 'projects') return dirname(here);
+  if (PROJECT_DIR_RE.test(basename(here)) && basename(dirname(here)) === 'projects') return dirname(dirname(here));
+  for (let current = here; current !== dirname(current); current = dirname(current)) {
+    if (basename(current) === 'external'
+      && PROJECT_DIR_RE.test(basename(dirname(current)))
+      && basename(dirname(dirname(current))) === 'projects') return EXTERNAL;
+  }
+  return null;
+}
+
 /**
  * True when `dir` is a checkout that belongs to the ArcKit repository above
  * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
  * own repository or submodule, a numbered project folder that is a submodule,
- * or a checkout at or below a project's external/ folder. Any other checkout
- * stops the search, including one under projects/ that is not a numbered
- * project folder, and a repository in a folder of client work such as
- * ~/projects/001-acme/myrepo (#1248, #1259).
+ * or a checkout at or below a project's external/ folder. In the first two
+ * cases the folder above projects/ must itself be a checkout, so a client
+ * repository such as ~/projects/001-acme never reaches the home folder. Any
+ * other checkout stops the search (#1248, #1259).
  */
 export function isInArcKitProjects(dir) {
-  const here = resolve(dir);
-  if (basename(here) === 'projects') return true;
-  if (PROJECT_DIR_RE.test(basename(here)) && basename(dirname(here)) === 'projects') return true;
-  for (let current = here; current !== dirname(current); current = dirname(current)) {
-    if (basename(current) === 'external'
-      && PROJECT_DIR_RE.test(basename(dirname(current)))
-      && basename(dirname(dirname(current))) === 'projects') return true;
-  }
-  return false;
+  const owner = projectsTreeOwner(dir);
+  return owner === EXTERNAL || (owner !== null && existsSync(join(owner, '.git')));
 }
 
 function isArcKitProjectsDir(projectsDir) {

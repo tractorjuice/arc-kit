@@ -242,3 +242,54 @@ def test_gemini_manifest_skips_an_arc_file_outside_projects(tmp_path: Path) -> N
     assert json.loads(manifest_path.read_text()) == {"projects": []}
     write(repo / "projects/001-demo/ARC-001-REQ-v1.0.md")
     assert [p["id"] for p in json.loads(manifest_path.read_text())["projects"]] == ["001-demo"]
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_a_numbered_client_repository_never_reaches_the_home_folder(tmp_path: Path, base: Path, script: str) -> None:
+    """~/projects/001-acme as an ordinary repository, home not a checkout (#1259 third review)."""
+    repo = tmp_path / "projects/001-acme"
+    (repo / "src").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    result = subprocess.run(
+        ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+         "--name", "Second", "--json", "--force"],
+        cwd=repo / "src", capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode != 0, result.stdout
+    assert sorted(p.name for p in (tmp_path / "projects").iterdir()) == ["001-acme"]
+
+
+def test_gemini_write_root_stays_in_the_session_repository(tmp_path: Path) -> None:
+    hook_utils = runpy.run_path(str(ROOT / "extensions/arckit-gemini/hooks/scripts/hook_utils.py"))
+    add_projects(tmp_path)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    fixture = tmp_path / "plugins/p/evals/fixtures/f"
+    (fixture / "projects/001-benefits").mkdir(parents=True)
+    artefact = fixture / "projects/001-benefits/ARC-001-DATA-v1.0.md"
+    assert hook_utils["find_write_root"](str(artefact), str(tmp_path)) == str(tmp_path)
+    assert hook_utils["find_write_root"](str(artefact), str(fixture)) == str(fixture)
+
+    client = tmp_path / "home/projects/001-acme"
+    (client / "src").mkdir(parents=True)
+    (client / ".git").mkdir()
+    assert hook_utils["in_arckit_projects_tree"](str(client)) is False
+    assert hook_utils["find_artefact_root"](str(client / "ARC-001-REQ-v1.0.md")) is None
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_an_external_checkout_belongs_to_an_arckit_repository_outside_git(tmp_path: Path, base: Path, script: str) -> None:
+    """The external/ layout is ArcKit's own, so its owner need not be a checkout."""
+    add_projects(tmp_path)
+    (tmp_path / ".arckit").mkdir()
+    external = tmp_path / "projects/001-example/external"
+    (external / "sub").mkdir(parents=True)
+    subprocess.run(["git", "init", "-q"], cwd=external, check=True)
+    result = subprocess.run(
+        ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+         "--name", "Second", "--json", "--force"],
+        cwd=external / "sub", capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == tmp_path / "projects/002-second"

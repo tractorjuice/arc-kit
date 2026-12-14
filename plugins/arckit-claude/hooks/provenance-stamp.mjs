@@ -59,7 +59,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, basename, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isFile, findArtefactRoot, findRepoRoot, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
+import { isFile, findWriteRoot, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
 import {
   buildOkfFieldsForArcArtifact,
   mergeOkfFrontmatter,
@@ -359,7 +359,7 @@ if (!isFile(filePath)) process.exit(0);
 // projects/ in the session folder still is, as when the hook started only there.
 const cwd = resolve(data.cwd || process.cwd());
 const absPath = resolve(cwd, filePath);
-const foundRoot = findArtefactRoot(absPath) || findRepoRoot(cwd);
+const foundRoot = findWriteRoot(absPath, cwd);
 const projectPath = projectRelPath(foundRoot || cwd, absPath);
 if (!projectPath) process.exit(0);
 const repoRoot = foundRoot || dirname(filePath);

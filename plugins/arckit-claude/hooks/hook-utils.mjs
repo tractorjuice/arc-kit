@@ -111,24 +111,38 @@ export function findRepoRoot(cwd) {
 const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
 
 /**
- * True when `dir` is a checkout that belongs to the ArcKit repository above
- * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
- * own repository or submodule, a numbered project folder that is a submodule,
- * or a checkout at or below a project's external/ folder. Any other checkout
- * stops the search, including one under projects/ that is not a numbered
- * project folder, and a repository in a folder of client work such as
- * ~/projects/001-acme/myrepo (#1248, #1259).
+ * The folder whose projects/ tree holds `dir`, by name alone: the parent of a
+ * projects/ folder or of a numbered project folder. EXTERNAL for a folder at
+ * or below a project's external/ folder, and null for any other folder.
  */
-export function isInArcKitProjects(dir) {
+const EXTERNAL = Symbol('external');
+
+function projectsTreeOwner(dir) {
   const here = resolve(dir);
-  if (basename(here) === 'projects') return true;
-  if (PROJECT_DIR_RE.test(basename(here)) && basename(dirname(here)) === 'projects') return true;
+  if (basename(here) === 'projects') return dirname(here);
+  if (PROJECT_DIR_RE.test(basename(here)) && basename(dirname(here)) === 'projects') return dirname(dirname(here));
   for (let current = here; current !== dirname(current); current = dirname(current)) {
     if (basename(current) === 'external'
       && PROJECT_DIR_RE.test(basename(dirname(current)))
-      && basename(dirname(dirname(current))) === 'projects') return true;
+      && basename(dirname(dirname(current))) === 'projects') return EXTERNAL;
   }
-  return false;
+  return null;
+}
+
+/**
+ * True when `dir` is a checkout that belongs to the ArcKit repository above
+ * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
+ * own repository or submodule, a numbered project folder that is a submodule,
+ * or a checkout at or below a project's external/ folder. In the first two
+ * cases the folder above projects/ must itself be a checkout: names alone
+ * can't tell a client repository such as ~/projects/001-acme from a project
+ * submodule, and a home folder is rarely a checkout. The external/ layout is
+ * ArcKit's own, and the search still has to pass the project folder's own
+ * checkout above it. Any other checkout stops the search (#1248, #1259).
+ */
+export function isInArcKitProjects(dir) {
+  const owner = projectsTreeOwner(dir);
+  return owner === EXTERNAL || (owner !== null && existsSync(join(owner, '.git')));
 }
 
 /**
@@ -137,9 +151,11 @@ export function isInArcKitProjects(dir) {
  * write into the parent repository's projects (#1259). An artefact sits in
  * projects/<NNN-name>/, in one folder below it, or in vendors/<vendor>/, so
  * the search looks at most three folders up, the project folder must be
- * numbered, and projects/ must already hold a numbered project. A folder between the project and the file that is its own
- * checkout or ArcKit repository holds the file instead: null, as for a path
- * in no project folder.
+ * numbered, and projects/ must already hold a numbered project. A folder
+ * between the project and the file that is its own checkout or ArcKit
+ * repository holds the file instead, and a project or projects/ folder that
+ * is its own checkout belongs to the root only when the root is a checkout
+ * too, as in findRepoRoot: null in those cases, as for a path in no project.
  */
 export function findArtefactRoot(filePath) {
   const dirs = [];
@@ -149,23 +165,50 @@ export function findArtefactRoot(filePath) {
   for (let i = 1; i < dirs.length; i++) {
     if (basename(dirs[i]) !== 'projects' || !PROJECT_DIR_RE.test(basename(dirs[i - 1]))) continue;
     if (!isArcKitProjectsDir(dirs[i])) return null;
+    const root = dirname(dirs[i]);
     const between = dirs.slice(0, i - 1);
     if (between.some((d) => existsSync(join(d, '.git')) || isArcKitProjectsDir(join(d, 'projects')))) return null;
-    return dirname(dirs[i]);
+    const ownCheckout = existsSync(join(dirs[i - 1], '.git')) || existsSync(join(dirs[i], '.git'));
+    if (ownCheckout && !existsSync(join(root, '.git'))) return null;
+    return root;
   }
   return null;
 }
 
+function realOrResolved(p) {
+  try { return realpathSync(p); } catch { return resolve(p); }
+}
+
+function sessionIsIn(root, p) {
+  const rel = relative(realOrResolved(root), realOrResolved(p));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+}
+
+/**
+ * The repository a hook on a written ARC-* file works in: the one found from
+ * the file when the session is inside it (started in a subfolder or a nested
+ * checkout of it), otherwise the session's own, found from cwd. An
+ * ArcKit-shaped tree elsewhere, such as a test fixture, is then outside the
+ * projects/ the hooks act on, so they leave it alone (#1259).
+ */
+export function findWriteRoot(filePath, cwd) {
+  const here = resolve(cwd);
+  const fromFile = findArtefactRoot(resolve(here, filePath));
+  if (fromFile && sessionIsIn(fromFile, here)) return fromFile;
+  return findRepoRoot(here);
+}
+
 /**
  * The path of `filePath` below `<root>/projects/`, with / separators, when it
- * lies inside one of the project folders there; otherwise null. Hooks that
- * start on any ARC-* name use it to leave files outside projects/ alone.
+ * lies where an artefact sits in one of the project folders there: the
+ * project folder, one folder below it, or vendors/<vendor>/. Otherwise null.
+ * Hooks that start on any ARC-* name use it to leave other files alone.
  */
 export function projectRelPath(root, filePath) {
-  const rel = relative(join(root, 'projects'), resolve(filePath));
+  const rel = relative(realOrResolved(join(root, 'projects')), realOrResolved(filePath));
   if (!rel || rel.startsWith('..') || isAbsolute(rel)) return null;
   const parts = rel.split(sep);
-  return parts.length >= 2 ? parts.join('/') : null;
+  return parts.length >= 2 && parts.length <= 4 ? parts.join('/') : null;
 }
 
 function isArcKitProjectsDir(projectsDir) {

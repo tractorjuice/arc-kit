@@ -63,21 +63,26 @@ def in_arckit_projects_tree(path):
     """True when path is a checkout that belongs to the ArcKit repository above
     it, so find_repo_root carries on past its .git: a projects/ folder kept as
     its own repository or submodule, a numbered project folder that is a
-    submodule, or a checkout at or below a project's external/ folder. Any
-    other checkout stops the search, including one under projects/ that is not
-    a numbered project folder, and a repository in a folder of client work
-    such as ~/projects/001-acme/myrepo (#1248, #1259)."""
+    submodule, or a checkout at or below a project's external/ folder. In the
+    first two cases the folder above projects/ must itself be a checkout:
+    names alone can't tell a client repository such as ~/projects/001-acme
+    from a project submodule, and a home folder is rarely a checkout. The
+    external/ layout is ArcKit's own, and the search still has to pass the
+    project folder's own checkout above it. Any other checkout stops the
+    search (#1248, #1259)."""
     numbered = re.compile(r"^\d{3}(?:-|$)")
     here = Path(path).resolve()
+    owner = None
     if here.name == "projects":
-        return True
-    if here.parent.name == "projects" and numbered.match(here.name):
-        return True
-    for current in [here, *here.parents]:
-        if (current.name == "external" and current.parent.parent.name == "projects"
-                and numbered.match(current.parent.name)):
-            return True
-    return False
+        owner = here.parent
+    elif here.parent.name == "projects" and numbered.match(here.name):
+        owner = here.parent.parent
+    else:
+        for current in [here, *here.parents]:
+            if (current.name == "external" and current.parent.parent.name == "projects"
+                    and numbered.match(current.parent.name)):
+                return True
+    return owner is not None and (owner / ".git").exists()
 
 
 # ============================================================================

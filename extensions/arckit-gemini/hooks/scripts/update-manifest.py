@@ -21,7 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
-    parse_hook_input, is_file, find_artefact_root, find_repo_root,
+    parse_hook_input, is_file, find_write_root,
     DOC_TYPES, SUBDIR_MAP, SUBDIR_TO_KEY, COMPOUND_TYPES, ARC_PATTERN,
 )
 
@@ -84,14 +84,14 @@ if not ARC_PATTERN.match(filename):
 # Guard: repo must have docs/manifest.json
 # Found from the file first, so a write into the parent repository's projects
 # from a session in a nested checkout updates the parent's manifest (#1259).
-repo_root = find_artefact_root(os.path.join(cwd, file_path)) or find_repo_root(cwd)
+repo_root = find_write_root(file_path, cwd)
 if not repo_root:
     sys.exit(0)
 
 # Guard: the file sits in one of the repository's project folders. The project
 # is read from the path below the root, never from the first /projects/ (#1259).
-_rel = os.path.relpath(os.path.abspath(os.path.join(cwd, file_path)), os.path.join(repo_root, "projects"))
-if _rel.startswith("..") or os.path.isabs(_rel) or len(_rel.split(os.sep)) < 2:
+_rel = os.path.relpath(os.path.realpath(os.path.join(cwd, file_path)), os.path.realpath(os.path.join(repo_root, "projects")))
+if _rel.startswith("..") or os.path.isabs(_rel) or not 2 <= len(_rel.split(os.sep)) <= 4:
     sys.exit(0)
 after_projects = "/".join(_rel.split(os.sep))
 

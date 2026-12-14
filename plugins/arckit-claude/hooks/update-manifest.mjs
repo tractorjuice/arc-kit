@@ -50,7 +50,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, basename, resolve } from 'node:path';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { isDir, isFile, findArtefactRoot, findRepoRoot, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
+import { isDir, isFile, findWriteRoot, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
 import { extractFirstHeading, parseFrontmatter } from './okf-frontmatter.mjs';
 
 // ── Static data (derived from central config) ──
@@ -149,7 +149,7 @@ if (!/^ARC-\d{3}-.+-v\d+(\.\d+)?\.md$/.test(filename)) process.exit(0);
 // ── Guard: repo must have docs/manifest.json ──
 // Found from the file first, so a write into the parent repository's projects
 // from a session in a nested checkout updates the parent's manifest (#1259).
-const repoRoot = findArtefactRoot(resolve(cwd, filePath)) || findRepoRoot(cwd);
+const repoRoot = findWriteRoot(filePath, cwd);
 if (!repoRoot) process.exit(0);
 
 // ── Guard: the file sits in one of the repository's project folders ──

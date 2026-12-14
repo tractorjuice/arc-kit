@@ -463,30 +463,37 @@ def in_arckit_projects_tree(path):
     """True when path is a checkout that belongs to the ArcKit repository above
     it: a projects/ folder kept as its own repository or submodule, a numbered
     project folder that is a submodule, or a checkout at or below a project's
-    external/ folder. Any other checkout stops the search (#1248, #1259)."""
+    external/ folder. In the first two cases the folder above projects/ must
+    itself be a checkout, so a client repository such as ~/projects/001-acme
+    never reaches the home folder. Any other checkout stops the search
+    (#1248, #1259)."""
     here = os.path.abspath(path)
-    if os.path.basename(here) == "projects":
-        return True
     parent = os.path.dirname(here)
-    if os.path.basename(parent) == "projects" and _PROJECT_DIR_RE.match(os.path.basename(here)):
-        return True
-    current = here
-    while os.path.dirname(current) != current:
-        project = os.path.dirname(current)
-        if (os.path.basename(current) == "external" and _PROJECT_DIR_RE.match(os.path.basename(project))
-                and os.path.basename(os.path.dirname(project)) == "projects"):
-            return True
-        current = project
-    return False
+    owner = None
+    if os.path.basename(here) == "projects":
+        owner = parent
+    elif os.path.basename(parent) == "projects" and _PROJECT_DIR_RE.match(os.path.basename(here)):
+        owner = os.path.dirname(parent)
+    else:
+        current = here
+        while os.path.dirname(current) != current:
+            project = os.path.dirname(current)
+            if (os.path.basename(current) == "external" and _PROJECT_DIR_RE.match(os.path.basename(project))
+                    and os.path.basename(os.path.dirname(project)) == "projects"):
+                return True
+            current = project
+    return owner is not None and os.path.exists(os.path.join(owner, ".git"))
 
 
 def find_artefact_root(file_path):
     """The repository an artefact belongs to, found from the file rather than
     from cwd (#1259). An artefact sits in projects/<NNN-name>/, one folder below
     it, or vendors/<vendor>/, so the search looks at most three folders up, the
-    project folder must be numbered, and projects/ must already hold one. A folder between the project and the
-    file that is its own checkout or ArcKit repository holds the file instead:
-    None, as for a path in no project folder."""
+    project folder must be numbered, and projects/ must already hold one. A
+    folder between the project and the file that is its own checkout or ArcKit
+    repository holds the file instead, and a project or projects/ folder that
+    is its own checkout belongs to the root only when the root is a checkout
+    too: None in those cases, as for a path in no project folder."""
     dirs = []
     current = os.path.dirname(os.path.abspath(file_path))
     while len(dirs) < 4 and os.path.dirname(current) != current:
@@ -497,14 +504,33 @@ def find_artefact_root(file_path):
             continue
         if not _is_arckit_projects_dir(dirs[i]):
             return None
+        root = os.path.dirname(dirs[i])
         for between in dirs[:i - 1]:
             if os.path.exists(os.path.join(between, ".git")) or _is_arckit_projects_dir(os.path.join(between, "projects")):
                 return None
-        return os.path.dirname(dirs[i])
+        own_checkout = os.path.exists(os.path.join(dirs[i - 1], ".git")) or os.path.exists(os.path.join(dirs[i], ".git"))
+        if own_checkout and not os.path.exists(os.path.join(root, ".git")):
+            return None
+        return root
     return None
 
 
-# ── Doc Type Extraction ──
+def _session_is_in(root, path):
+    rel = os.path.relpath(os.path.realpath(path), os.path.realpath(root))
+    return rel == "." or (rel != ".." and not rel.startswith(".." + os.sep) and not os.path.isabs(rel))
+
+
+def find_write_root(file_path, cwd):
+    """The repository a hook on a written ARC-* file works in: the one found
+    from the file when the session is inside it, otherwise the session's own.
+    An ArcKit-shaped tree elsewhere, such as a test fixture, is then left
+    alone (#1259)."""
+    here = os.path.abspath(cwd)
+    from_file = find_artefact_root(os.path.join(here, file_path))
+    if from_file and _session_is_in(from_file, here):
+        return from_file
+    return find_repo_root(here)
+
 
 def extract_doc_type(filename):
     """Extract the document type code from an ARC filename."""

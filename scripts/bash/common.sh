@@ -56,28 +56,34 @@ find_repo_root() {
 # True when $1 is a checkout that belongs to the ArcKit repository above it,
 # so find_repo_root carries on past its .git: a projects/ folder kept as its
 # own repository or submodule, a numbered project folder that is a submodule,
-# or a checkout at or below a project's external/ folder. Any other checkout
-# stops the search, including one under projects/ that is not a numbered
-# project folder, and a repository in a folder of client work such as
-# ~/projects/001-acme/myrepo (#1248, #1259).
+# or a checkout at or below a project's external/ folder. In the first two
+# cases the folder above projects/ must itself be a checkout: names alone
+# can't tell a client repository such as ~/projects/001-acme from a project
+# submodule, and a home folder is rarely a checkout. The external/ layout is
+# ArcKit's own, and the search still has to pass the project folder's own
+# checkout above it. Any other checkout stops the search (#1248, #1259).
 in_arckit_projects_tree() {
-    local dir="$1"
-    [[ "$(basename "$dir")" == "projects" ]] && return 0
-    if [[ "$(basename "$(dirname "$dir")")" == "projects" ]]; then
+    local dir="$1" owner="" current
+    if [[ "$(basename "$dir")" == "projects" ]]; then
+        owner="$(dirname "$dir")"
+    elif [[ "$(basename "$(dirname "$dir")")" == "projects" ]]; then
         case "$(basename "$dir")" in
-            [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
+            [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) owner="$(dirname "$(dirname "$dir")")" ;;
         esac
     fi
-    while [[ "$dir" != "/" ]]; do
-        if [[ "$(basename "$dir")" == "external" ]] \
-            && [[ "$(basename "$(dirname "$(dirname "$dir")")")" == "projects" ]]; then
-            case "$(basename "$(dirname "$dir")")" in
-                [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
-            esac
-        fi
-        dir="$(dirname "$dir")"
-    done
-    return 1
+    if [[ -z "$owner" ]]; then
+        current="$dir"
+        while [[ "$current" != "/" && "$current" != "." ]]; do
+            if [[ "$(basename "$current")" == "external" ]] \
+                && [[ "$(basename "$(dirname "$(dirname "$current")")")" == "projects" ]]; then
+                case "$(basename "$(dirname "$current")")" in
+                    [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
+                esac
+            fi
+            current="$(dirname "$current")"
+        done
+    fi
+    [[ -n "$owner" && -e "$owner/.git" ]]
 }
 
 # Get the next project number
