@@ -42,14 +42,43 @@ find_repo_root() {
             echo "$current_dir"
             return 0
         fi
-        # Stop at the checkout root, including worktrees with a .git file.
-        if [[ -e "$current_dir/.git" ]]; then
+        # Stop at the checkout root, including worktrees with a .git file,
+        # unless the checkout sits inside the ArcKit projects/ tree.
+        if [[ -e "$current_dir/.git" ]] && ! in_arckit_projects_tree "$current_dir"; then
             break
         fi
         current_dir="$(dirname "$current_dir")"
     done
     log_error "Not in an ArcKit project (no projects/ directory found)"
     exit 1
+}
+
+# True when $1 is an ArcKit projects/ folder or lies inside one of its numbered
+# project folders. A Git checkout there, such as projects/ kept as its own
+# repository or submodule, a project folder that is a submodule, or an
+# external/ document checkout, belongs to the repository above it, so
+# find_repo_root carries on past its .git. An unrelated checkout beside
+# projects/ stops the search (#1248, #1259).
+in_arckit_projects_tree() {
+    local dir="$1" child="" entry
+    while :; do
+        if [[ "$(basename "$dir")" == "projects" ]]; then
+            if [[ -z "$child" ]]; then
+                for entry in "$dir"/[0-9][0-9][0-9]*; do
+                    case "$(basename "$entry")" in
+                        [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
+                    esac
+                done
+            else
+                case "$child" in
+                    [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
+                esac
+            fi
+        fi
+        [[ "$dir" == "/" ]] && return 1
+        child="$(basename "$dir")"
+        dir="$(dirname "$dir")"
+    done
 }
 
 # Get the next project number

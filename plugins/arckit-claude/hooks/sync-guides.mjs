@@ -1087,15 +1087,34 @@ const optIn = (name) => new RegExp(`\\b${name}\\s*=\\s*(true|yes|on|1)\\b`, 'i')
 const includeLlmsTxt = optIn('LLMS');
 const includeVendorScores = optIn('VENDOR_SCORES');
 
+// Pages' command text tells the model the site is already written, so a run
+// that writes nothing has to say so, or the model reports a site that isn't
+// there (#1259).
+function nothingWritten(reason, fix) {
+  const message = [
+    `## ArcKit Pages: nothing written`,
+    ``,
+    `${reason} The Pages hook wrote nothing: no \`docs/index.html\`, no \`docs/manifest.json\` and no guides.`,
+    ``,
+    `### What to do`,
+    ``,
+    `**Do NOT call any tools, and do NOT write the site yourself.** Tell the user, in a sentence or two, that Pages wrote nothing and why, then: ${fix}`,
+  ].join('\n');
+  console.log(JSON.stringify({
+    hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: message },
+  }));
+  process.exit(0);
+}
+
 // Resolve roots
 const __dirname_hook = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname_hook, '..');
 const sourceDir = join(pluginRoot, 'docs', 'guides');
-if (!isDir(sourceDir)) process.exit(0);
+if (!isDir(sourceDir)) nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run /arckit:pages again.`);
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
-if (!repoRoot) process.exit(0);
+if (!repoRoot) nothingWritten(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, and stops at the root of the Git checkout it starts in, so a nested repository or worktree never writes its parent repository's site.`, `Run /arckit:pages from the repository that holds the projects, or create a project in this one first, for example with /arckit:init.`);
 
 // Codes the repository registers for /arckit:template-builder templates
 // (#1198): their documents show under their own name and category, not as
@@ -1120,7 +1139,7 @@ for (const dir of [sourceDir, ...overlayDirs]) {
     sourceFiles.push(file);
   }
 }
-if (sourceFiles.length === 0) process.exit(0);
+if (sourceFiles.length === 0) nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run /arckit:pages again.`);
 
 let copied = 0;
 let skipped = 0;

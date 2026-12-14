@@ -9,6 +9,10 @@ Releases before 6.18.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Fixed
+
+- **Pages and project creation stay inside the current Git checkout** (#1248, #1259). When a nested repository or linked worktree has no ArcKit project, Pages and project creation leave the parent repository's site and projects alone, and Pages says it wrote nothing instead of staying silent. A checkout inside the projects folder, such as an `external/` folder that is its own repository or a `projects/` folder kept as a submodule, still belongs to the repository above it. The filename check, the manifest update and the Build Provenance block find the repository from the file being written, so a write into the parent's projects from a nested checkout is still checked and recorded.
+
 ## [6.28.0] — 2026-12-14
 
 ### Added

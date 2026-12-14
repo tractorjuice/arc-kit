@@ -42,7 +42,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { KNOWN_TYPES, MULTI_INSTANCE_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { findRepoRoot, loadRepoDocTypes, preToolUseDeny, REPO_DOC_TYPES_PATH } from './hook-utils.mjs';
+import { findArtefactRoot, findRepoRoot, loadRepoDocTypes, preToolUseDeny, REPO_DOC_TYPES_PATH } from './hook-utils.mjs';
 
 // --- Main ---
 let raw = '';
@@ -77,7 +77,9 @@ if (!filename.endsWith('.md')) process.exit(0);
 
 // --- Confine to <repo>/projects/<project>/ ---
 // Path format: <repo>/projects/{NNN-name}/[subdir/]ARC-*.md
-const repoRoot = findRepoRoot(cwd) || cwd;
+// The repository is found from the file first: a session in a nested
+// checkout must still check a write into the parent's projects (#1259).
+const repoRoot = findArtefactRoot(filePath) || findRepoRoot(cwd) || cwd;
 const projectsBase = join(repoRoot, 'projects');
 const relToProjects = relative(projectsBase, filePath);
 if (!relToProjects || isAbsolute(relToProjects)) process.exit(0);

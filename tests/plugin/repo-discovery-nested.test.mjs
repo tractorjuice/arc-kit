@@ -1,0 +1,169 @@
+/**
+ * Discovery stops at the nearest Git checkout (#1248), but not when that
+ * checkout belongs to the ArcKit repository above it, and the hooks that act
+ * on a written file find the repository from the file (#1259).
+ *
+ * Run with: node --test tests/plugin/repo-discovery-nested.test.mjs
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+import { findArtefactRoot, findRepoRoot, isInArcKitProjects } from '../../plugins/arckit-claude/hooks/hook-utils.mjs';
+import { findRepoRoot as codexFindRepoRoot } from '../../extensions/arckit-codex/hooks/hook-utils.mjs';
+
+const HOOKS = resolve(dirname(fileURLToPath(import.meta.url)), '../../plugins/arckit-claude/hooks');
+
+/** An ArcKit repository `owner` (its own checkout) with one project. */
+function makeOwner() {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  const owner = join(base, 'owner');
+  const project = join(owner, 'projects', '001-demo');
+  mkdirSync(join(project, 'external', 'sub'), { recursive: true });
+  mkdirSync(join(owner, '.git'));
+  writeFileSync(join(project, 'ARC-001-REQ-v1.0.md'), '# Requirements\n');
+  return { base, owner, project };
+}
+
+function withOwner(fn) {
+  const box = makeOwner();
+  try {
+    fn(box);
+  } finally {
+    rmSync(box.base, { recursive: true, force: true });
+  }
+}
+
+function runHook(name, payload) {
+  const result = spawnSync(process.execPath, [join(HOOKS, name)], {
+    input: JSON.stringify(payload),
+    encoding: 'utf8',
+    env: { ...process.env, ARCKIT_OKF_FRONTMATTER: '' },
+  });
+  assert.equal(result.status, 0, result.stderr);
+  return result.stdout.trim() ? JSON.parse(result.stdout) : null;
+}
+
+// ── Finding 2: a checkout inside projects/ belongs to the repository above ──
+
+for (const [label, checkout] of [
+  ['projects/ is its own checkout or submodule', ['projects']],
+  ['a project folder is a submodule', ['projects', '001-demo']],
+  ['an external/ folder is its own checkout', ['projects', '001-demo', 'external']],
+]) {
+  test(`discovery carries on past a checkout inside the projects tree: ${label}`, () => {
+    withOwner(({ owner, project }) => {
+      mkdirSync(join(owner, ...checkout, '.git'), { recursive: true });
+      for (const cwd of [project, join(project, 'external', 'sub')]) {
+        assert.equal(findRepoRoot(cwd), owner, cwd);
+        assert.equal(codexFindRepoRoot(cwd), owner, cwd);
+      }
+    });
+  });
+}
+
+test('an unrelated nested checkout still stops discovery', () => {
+  withOwner(({ owner }) => {
+    const app = join(owner, 'app');
+    mkdirSync(join(app, '.git'), { recursive: true });
+    mkdirSync(join(app, 'src'));
+    assert.equal(findRepoRoot(join(app, 'src')), null);
+    assert.equal(codexFindRepoRoot(join(app, 'src')), null);
+    assert.equal(isInArcKitProjects(app), false);
+  });
+});
+
+test('a folder of ordinary repositories called projects is not an ArcKit tree', () => {
+  // Many people keep their clones in ~/projects. A repository there is not
+  // part of an ArcKit projects/ tree, so its .git still stops the search.
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-home-')));
+  try {
+    const repo = join(home, 'projects', 'myrepo');
+    mkdirSync(join(repo, '.git'), { recursive: true });
+    mkdirSync(join(repo, 'src'));
+    assert.equal(isInArcKitProjects(repo), false);
+    assert.equal(isInArcKitProjects(join(home, 'projects')), false);
+    assert.equal(findRepoRoot(join(repo, 'src')), null);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+// ── Finding 1: hooks that act on a written file find its repository ──
+
+test('findArtefactRoot finds the repository from the file, wherever cwd is', () => {
+  withOwner(({ owner, project }) => {
+    assert.equal(findArtefactRoot(join(project, 'ARC-001-REQ-v1.0.md')), owner);
+    assert.equal(findArtefactRoot(join(project, 'decisions', 'ARC-001-ADR-001-v1.0.md')), owner);
+    // A file directly in projects/, or outside it, belongs to no project.
+    assert.equal(findArtefactRoot(join(owner, 'projects', 'ARC-001-REQ-v1.0.md')), null);
+    assert.equal(findArtefactRoot(join(owner, 'docs', 'ARC-001-REQ-v1.0.md')), null);
+  });
+});
+
+test('the filename gate checks a write into the parent repository from a nested checkout', () => {
+  withOwner(({ owner, project }) => {
+    const app = join(owner, 'app');
+    mkdirSync(join(app, '.git'), { recursive: true });
+    const deny = runHook('validate-arc-filename.mjs', {
+      tool_name: 'Write',
+      tool_input: { file_path: join(project, 'ARC-001-BOGUSXYZ-v1.0.md'), content: '# x' },
+      cwd: app,
+    });
+    assert.equal(deny?.hookSpecificOutput?.permissionDecision, 'deny');
+    assert.match(deny.hookSpecificOutput.permissionDecisionReason, /Unknown document type code/);
+
+    const allow = runHook('validate-arc-filename.mjs', {
+      tool_name: 'Write',
+      tool_input: { file_path: join(project, 'ARC-001-STKE-v1.0.md'), content: '# x' },
+      cwd: app,
+    });
+    assert.notEqual(allow?.hookSpecificOutput?.permissionDecision, 'deny');
+  });
+});
+
+test('the manifest hook updates the parent repository from a nested checkout', () => {
+  withOwner(({ owner, project }) => {
+    const app = join(owner, 'app');
+    mkdirSync(join(app, '.git'), { recursive: true });
+    mkdirSync(join(owner, 'docs'));
+    writeFileSync(join(owner, 'docs', 'manifest.json'), JSON.stringify({ projects: [] }));
+    runHook('update-manifest.mjs', {
+      tool_name: 'Write',
+      tool_input: { file_path: join(project, 'ARC-001-REQ-v1.0.md'), content: '# Requirements\n' },
+      cwd: app,
+    });
+    const manifest = JSON.parse(readFileSync(join(owner, 'docs', 'manifest.json'), 'utf8'));
+    const docs = manifest.projects.flatMap((p) => p.documents || []);
+    assert.ok(docs.some((d) => d.documentId === 'ARC-001-REQ-v1.0'), JSON.stringify(manifest));
+  });
+});
+
+test('the provenance hook reads the parent repository settings from a nested checkout', () => {
+  withOwner(({ owner, project }) => {
+    const app = join(owner, 'app');
+    mkdirSync(join(app, '.git'), { recursive: true });
+    mkdirSync(join(owner, '.arckit'));
+    writeFileSync(join(owner, '.arckit', 'config.json'), JSON.stringify({ okfFrontmatter: true }));
+    const artefact = join(project, 'ARC-001-REQ-v1.0.md');
+    runHook('provenance-stamp.mjs', { tool_name: 'Write', tool_input: { file_path: artefact }, cwd: app });
+    assert.match(readFileSync(artefact, 'utf8'), /^---\n[\s\S]*resource: projects\/001-demo\/ARC-001-REQ-v1\.0\.md/);
+  });
+});
+
+// ── Finding 3: a session started in an external/ checkout watches its project ──
+
+test('SessionStart in an external/ checkout registers the project watch paths', () => {
+  withOwner(({ owner, project }) => {
+    const external = join(project, 'external');
+    mkdirSync(join(external, '.git'));
+    const output = runHook('arckit-session.mjs', { hook_event_name: 'SessionStart', cwd: external });
+    assert.ok(output.hookSpecificOutput.watchPaths.includes(external), JSON.stringify(output.hookSpecificOutput.watchPaths));
+    assert.equal(findRepoRoot(external), owner);
+  });
+});

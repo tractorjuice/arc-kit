@@ -441,13 +441,61 @@ def find_repo_root(cwd):
     while True:
         if is_dir(os.path.join(current, "projects")):
             return current
-        if os.path.exists(os.path.join(current, ".git")):
+        # A checkout inside the ArcKit projects/ tree belongs to the
+        # repository above it, so the search carries on past that one.
+        if os.path.exists(os.path.join(current, ".git")) and not in_arckit_projects_tree(current):
             break
         parent = os.path.dirname(current)
         if parent == current:
             break
         current = parent
     return None
+
+
+_PROJECT_DIR_RE = re.compile(r"^\d{3}(?:-|$)")
+
+
+def _is_arckit_projects_dir(path):
+    return is_dir(path) and any(_PROJECT_DIR_RE.match(entry) for entry in list_dir(path))
+
+
+def in_arckit_projects_tree(path):
+    """True when path is an ArcKit projects/ folder or lies inside one of its
+    numbered project folders. A Git checkout there, such as projects/ kept as
+    its own repository or submodule, a project folder that is a submodule, or
+    an external/ document checkout, belongs to the repository above it. An
+    unrelated checkout beside projects/ does not (#1248, #1259)."""
+    current = os.path.abspath(path)
+    child = None
+    while True:
+        if os.path.basename(current) == "projects":
+            if child is None:
+                if _is_arckit_projects_dir(current):
+                    return True
+            elif _PROJECT_DIR_RE.match(child):
+                return True
+        parent = os.path.dirname(current)
+        if parent == current:
+            return False
+        child = os.path.basename(current)
+        current = parent
+
+
+def find_artefact_root(file_path):
+    """The repository an artefact belongs to, found from the file rather than
+    from cwd: the folder holding the nearest ArcKit projects/ folder above the
+    file, with the file inside one of its project folders. None when the path
+    is in no ArcKit projects/ folder (#1259)."""
+    child = None
+    current = os.path.dirname(os.path.abspath(file_path))
+    while True:
+        parent = os.path.dirname(current)
+        if parent == current:
+            return None
+        if child is not None and os.path.basename(current) == "projects" and _is_arckit_projects_dir(current):
+            return parent
+        child = os.path.basename(current)
+        current = parent
 
 
 # ── Doc Type Extraction ──

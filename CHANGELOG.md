@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Pages and project creation stay inside the current Git checkout** (#1248, #1259). When a nested repository or linked worktree has no ArcKit project, Pages and project creation leave the parent repository's site and projects alone, and Pages now says it wrote nothing instead of staying silent. Discovery still works from subfolders and outside Git. A checkout inside the projects folder still belongs to the repository above it, so these keep working: a `projects/` folder kept as its own repository or submodule, a project folder that is a submodule, and an `external/` folder that is its own repository, including the watch on its documents from a session started there. The filename check, the manifest update and the Build Provenance block find the repository from the file being written, so a write into the parent repository's projects from a nested checkout is still checked and recorded. `findRepoRoot` (and its Bash, Python and Gemini copies) carries on past a `.git` inside the ArcKit projects tree, and the new `findArtefactRoot` finds a written file's repository; `tests/plugin/repo-discovery-nested.test.mjs` and `tests/plugin/test_repo_discovery.py` cover each case.
+
 - **A release no longer risks publishing a command file that no longer exists.** The converter now clears the Codex, OpenCode, Gemini CLI and GitHub Copilot command folders, and Codex's `commands/` copy, before it writes them, as it already did for Mistral Vibe, Kimi Code and Antigravity. These folders are gitignored and `push-extensions.sh` publishes the working tree, so a renamed or removed command's old file stayed behind: 6.28.0 nearly shipped the four pre-rename `wardley.*` files, and only the extension tests caught them. `tests/plugin/test_converter_clears_stale_output.py` requires every command folder to be cleared and to hold no tracked file.
 
 ## [6.28.0] — 2026-12-14
@@ -37,8 +39,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   The hyphens also mean their documents get a Build Provenance block. The hook that writes it reads the command's name from the document's footer and couldn't read a name with a dot in it, so documents from these four commands never had one.
 
 ### Fixed
-
-- **Pages and project creation stay inside the current Git checkout** (#1248). When a nested repository or worktree has no ArcKit project, these commands leave the parent repository’s site and projects untouched. Discovery still works from subdirectories and outside Git.
 
 - **In-place upgrades preserve existing project files** (#1241). `arckit init --here` and `arckit init .` keep your README, changelog, version, documentation index and assistant settings. They list differing files, install missing files and refresh ArcKit commands. Use `--replace PATH` for each starter file you want to overwrite.
 

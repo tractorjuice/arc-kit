@@ -6,7 +6,7 @@
  * ArcKit project context when a watched external document changes.
  */
 
-import { basename, dirname } from 'node:path';
+import { dirname } from 'node:path';
 import { findRepoRoot, isMainModule, parseHookInput, HOOK_CONTEXT_BUDGET } from './hook-utils.mjs';
 import { buildProjectContext, sanitizeContextValue } from './project-context-builder.mjs';
 import {
@@ -16,28 +16,15 @@ import {
 } from './external-context-utils.mjs';
 import { findConfigRoot } from './repo-config.mjs';
 
-// A watched projects/<name>/external/ folder can itself be a checkout.
-// Only a file event with that path can refer back to the owning project.
-// findExternalDocumentChange still checks the file against its watch list.
-function eventRepoRoot(filePath) {
-  const local = findRepoRoot(dirname(filePath));
-  if (local) return local;
-  for (let dir = dirname(filePath); dir !== dirname(dir); dir = dirname(dir)) {
-    if (basename(dir) !== 'external') continue;
-    const projects = dirname(dirname(dir));
-    if (basename(projects) !== 'projects') continue;
-    const owner = dirname(projects);
-    return findRepoRoot(owner) === owner ? owner : null;
-  }
-  return null;
-}
-
 export function runExternalContextWatch(data) {
   const eventName = data.hook_event_name || data.hookEventName || 'FileChanged';
   const eventPath = resolveEventPath(data.file_path || '', data.cwd || process.cwd());
   const cwd = data.cwd || (eventPath ? dirname(eventPath) : process.cwd());
   const cwdRepoRoot = findRepoRoot(cwd);
-  const repoRoot = cwdRepoRoot || (eventPath ? eventRepoRoot(eventPath) : null);
+  // A watched projects/<name>/external/ folder can itself be a checkout;
+  // findRepoRoot carries on past it to the owning repository (#1259).
+  // findExternalDocumentChange still checks the file against its watch list.
+  const repoRoot = cwdRepoRoot || (eventPath ? findRepoRoot(dirname(eventPath)) : null);
   // The options come from the same repository as the projects: searched from
   // cwd when it is inside it, otherwise from the folder that holds projects/.
   const optionsBase = cwdRepoRoot ? cwd : repoRoot;

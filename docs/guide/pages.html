@@ -472,7 +472,7 @@
 <h2 id="command">Command</h2>
 <pre><code class="language-bash">/arckit:pages Generate documentation site for this repository
 </code></pre>
-<p>You can run Pages from a subdirectory. It searches upwards for <code>projects/</code> with a numbered project, stopping at the nearest Git checkout root. If a nested repository or linked worktree has no ArcKit projects, Pages leaves the parent site untouched.</p>
+<p>You can run Pages from a subdirectory. It searches upwards for <code>projects/</code> with a numbered project, stopping at the nearest Git checkout root, unless that checkout is inside the projects folder itself, such as an <code>external/</code> folder that is its own repository. If a nested repository or linked worktree has no ArcKit projects, Pages writes nothing, leaves the parent site untouched and tells you so.</p>
 <p>Output:</p>
 <ul>
 <li><code>docs/index.html</code> - Main documentation site</li>

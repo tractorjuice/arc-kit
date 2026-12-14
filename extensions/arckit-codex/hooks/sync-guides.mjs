@@ -1025,6 +1025,24 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs:
   return manifest;
 }
 
+// Pages' command text tells the model the site is already written, so a run
+// that writes nothing has to say so, or the model reports a site that isn't
+// there (#1259).
+function nothingWritten(reason, fix) {
+  const message = [
+    `## ArcKit Pages: nothing written`,
+    ``,
+    `${reason} The Pages hook wrote nothing: no \`docs/index.html\`, no \`docs/manifest.json\` and no guides.`,
+    ``,
+    `### What to do`,
+    ``,
+    `**Do NOT call any tools, and do NOT write the site yourself.** Tell the user, in a sentence or two, that Pages wrote nothing and why, then: ${fix}`,
+  ].join('\n');
+  return {
+    hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: message },
+  };
+}
+
 // ── Hook runner ──
 
 export function runSyncGuidesHook(data = {}) {
@@ -1061,18 +1079,18 @@ const includeVendorScores = optIn('VENDOR_SCORES');
 const __dirname_hook = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = process.env.CODEX_PLUGIN_ROOT || process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname_hook, '..');
 const sourceDir = join(pluginRoot, 'docs', 'guides');
-if (!isDir(sourceDir)) return null;
+if (!isDir(sourceDir)) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
-if (!repoRoot) return null;
+if (!repoRoot) return nothingWritten(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, and stops at the root of the Git checkout it starts in, so a nested repository or worktree never writes its parent repository's site.`, `Run $arckit-pages from the repository that holds the projects, or create a project in this one first, for example with $arckit-init.`);
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
 // ── 1. Sync guides + extract titles ──
 
 const sourceFiles = walkMdFiles(sourceDir);
-if (sourceFiles.length === 0) return null;
+if (sourceFiles.length === 0) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 let copied = 0;
 let skipped = 0;

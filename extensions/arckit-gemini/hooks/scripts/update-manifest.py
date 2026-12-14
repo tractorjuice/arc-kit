@@ -21,7 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
-    parse_hook_input, is_file, find_repo_root,
+    parse_hook_input, is_file, find_artefact_root, find_repo_root,
     DOC_TYPES, SUBDIR_MAP, SUBDIR_TO_KEY, COMPOUND_TYPES, ARC_PATTERN,
 )
 
@@ -82,7 +82,9 @@ if not ARC_PATTERN.match(filename):
     sys.exit(0)
 
 # Guard: repo must have docs/manifest.json
-repo_root = find_repo_root(cwd)
+# Found from the file first, so a write into the parent repository's projects
+# from a session in a nested checkout updates the parent's manifest (#1259).
+repo_root = find_artefact_root(os.path.join(cwd, file_path)) or find_repo_root(cwd)
 if not repo_root:
     sys.exit(0)
 

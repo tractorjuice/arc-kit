@@ -50,12 +50,39 @@ def find_repo_root(start_dir=None):
     while current != current.parent:
         if (current / ".arckit").is_dir():
             return str(current)
-        # Stop at the checkout root, including worktrees with a .git file.
-        if (current / ".git").exists():
+        # Stop at the checkout root, including worktrees with a .git file,
+        # unless the checkout sits inside the ArcKit projects/ tree.
+        if (current / ".git").exists() and not in_arckit_projects_tree(current):
             break
         current = current.parent
     log_error("Not in an ArcKit project (no .arckit directory found)")
     sys.exit(1)
+
+
+def in_arckit_projects_tree(path):
+    """True when path is an ArcKit projects/ folder or lies inside one of its
+    numbered project folders. A Git checkout there, such as projects/ kept as
+    its own repository or submodule, a project folder that is a submodule, or
+    an external/ document checkout, belongs to the repository above it, so
+    find_repo_root carries on past its .git. An unrelated checkout beside
+    projects/ stops the search (#1248, #1259)."""
+    numbered = re.compile(r"^\d{3}(?:-|$)")
+    current = Path(path).resolve()
+    child = None
+    while True:
+        if current.name == "projects":
+            if child is None:
+                try:
+                    if any(numbered.match(entry.name) for entry in current.iterdir()):
+                        return True
+                except OSError:
+                    pass
+            elif numbered.match(child):
+                return True
+        if current == current.parent:
+            return False
+        child = current.name
+        current = current.parent
 
 
 # ============================================================================

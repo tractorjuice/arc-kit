@@ -22,7 +22,7 @@
 /arckit:pages Generate documentation site for this repository
 ```
 
-You can run Pages from a subdirectory. It searches upwards for `projects/` with a numbered project, stopping at the nearest Git checkout root. If a nested repository or linked worktree has no ArcKit projects, Pages leaves the parent site untouched.
+You can run Pages from a subdirectory. It searches upwards for `projects/` with a numbered project, stopping at the nearest Git checkout root, unless that checkout is inside the projects folder itself, such as an `external/` folder that is its own repository. If a nested repository or linked worktree has no ArcKit projects, Pages writes nothing, leaves the parent site untouched and tells you so.
 
 Output:
 

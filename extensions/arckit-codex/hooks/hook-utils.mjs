@@ -10,7 +10,7 @@
  */
 
 import { existsSync, lstatSync, readFileSync, statSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { DOC_TYPES } from '../config/doc-types.mjs';
 
 // ── File System ──
@@ -95,13 +95,35 @@ export function findRepoRoot(cwd) {
   let current = resolve(cwd);
   while (true) {
     if (isArcKitProjectsDir(join(current, 'projects'))) return current;
-    // Check the checkout itself, but never search its parent. Worktrees use a .git file.
-    if (existsSync(join(current, '.git'))) break;
+    // Check the checkout itself, but never search its parent. Worktrees use a
+    // .git file. A checkout inside the ArcKit projects/ tree belongs to the
+    // repository above it, so the search carries on past that one.
+    if (existsSync(join(current, '.git')) && !isInArcKitProjects(current)) break;
     const parent = resolve(current, '..');
     if (parent === current) break;
     current = parent;
   }
   return null;
+}
+
+const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
+
+/**
+ * True when `dir` is an ArcKit projects/ folder or lies inside one of its
+ * numbered project folders. A Git checkout there, such as projects/ kept as
+ * its own repository or submodule, a project folder that is a submodule, or
+ * an external/ document checkout, belongs to the ArcKit repository above it.
+ * An unrelated checkout beside projects/ does not (#1248, #1259).
+ */
+export function isInArcKitProjects(dir) {
+  let child = null;
+  for (let current = resolve(dir); ; current = dirname(current)) {
+    if (basename(current) === 'projects') {
+      if (child === null ? isArcKitProjectsDir(current) : PROJECT_DIR_RE.test(child)) return true;
+    }
+    if (current === dirname(current)) return false;
+    child = basename(current);
+  }
 }
 
 function isArcKitProjectsDir(projectsDir) {

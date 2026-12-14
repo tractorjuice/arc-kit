@@ -59,7 +59,7 @@
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { join, basename, dirname, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isFile, findRepoRoot, parseHookInput, emitUpdatedToolOutput } from './hook-utils.mjs';
+import { isFile, findArtefactRoot, findRepoRoot, parseHookInput, emitUpdatedToolOutput } from './hook-utils.mjs';
 import {
   buildOkfFieldsForArcArtifact,
   mergeOkfFrontmatter,
@@ -356,7 +356,9 @@ const fname = basename(filePath);
 if (!/^ARC-\d{3}-.+-v\d+(\.\d+)?\.md$/.test(fname)) process.exit(0);
 if (!isFile(filePath)) process.exit(0);
 
-const repoRoot = findRepoRoot(data.cwd) || dirname(filePath);
+// Found from the file first, as the filename gate does (#1259).
+const repoRoot = findArtefactRoot(resolve(data.cwd || process.cwd(), filePath))
+  || findRepoRoot(data.cwd || process.cwd()) || dirname(filePath);
 
 let content;
 try {
