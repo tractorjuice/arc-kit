@@ -22,6 +22,8 @@
 /arckit:pages Generate documentation site for this repository
 ```
 
+You can run Pages from a subdirectory. It searches upwards for `projects/` with a numbered project, stopping at the nearest Git checkout root. If a nested repository or linked worktree has no ArcKit projects, Pages leaves the parent site untouched.
+
 Output:
 
 - `docs/index.html` - Main documentation site

@@ -9,7 +9,7 @@
  * hook-utils.mjs module as the hook count grows."
  */
 
-import { lstatSync, readFileSync, statSync, readdirSync, writeSync, realpathSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, statSync, readdirSync, writeSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
@@ -97,6 +97,8 @@ export function findRepoRoot(cwd) {
   let current = resolve(cwd);
   while (true) {
     if (isArcKitProjectsDir(join(current, 'projects'))) return current;
+    // Check the checkout itself, but never search its parent. Worktrees use a .git file.
+    if (existsSync(join(current, '.git'))) break;
     const parent = resolve(current, '..');
     if (parent === current) break;
     current = parent;

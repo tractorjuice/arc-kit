@@ -50,6 +50,9 @@ def find_repo_root(start_dir=None):
     while current != current.parent:
         if (current / "projects").is_dir():
             return str(current)
+        # Stop at the checkout root, including worktrees with a .git file.
+        if (current / ".git").exists():
+            break
         current = current.parent
     log_error("Not in an ArcKit project (no projects/ directory found)")
     sys.exit(1)

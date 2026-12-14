@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Pages and project creation stay inside the current Git checkout** (#1248). When a nested repository or worktree has no ArcKit project, these commands leave the parent repository’s site and projects untouched. Discovery still works from subdirectories and outside Git.
+
 - **In-place upgrades preserve existing project files** (#1241). `arckit init --here` and `arckit init .` keep your README, changelog, version, documentation index and assistant settings. They list differing files, install missing files and refresh ArcKit commands. Use `--replace PATH` for each starter file you want to overwrite.
 
 - **The Pages Document Map now matches the full document ID** (#1252). In both Category and Timeline, a reference to `SECD` no longer points to `SECD-MOD`, and a reference to `PRIN` no longer points to `PRIN-COMP`. If the referenced document is missing, the map draws no line.

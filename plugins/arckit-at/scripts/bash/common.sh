@@ -42,6 +42,10 @@ find_repo_root() {
             echo "$current_dir"
             return 0
         fi
+        # Stop at the checkout root, including worktrees with a .git file.
+        if [[ -e "$current_dir/.git" ]]; then
+            break
+        fi
         current_dir="$(dirname "$current_dir")"
     done
     log_error "Not in an ArcKit project (no projects/ directory found)"

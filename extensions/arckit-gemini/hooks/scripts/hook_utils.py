@@ -427,11 +427,13 @@ def mtime_ms(path):
 # ── Repository Discovery ──
 
 def find_repo_root(cwd):
-    """Walk up from cwd until a directory containing projects/ is found."""
+    """Find projects/ at or below the nearest checkout root."""
     current = os.path.abspath(cwd)
     while True:
         if is_dir(os.path.join(current, "projects")):
             return current
+        if os.path.exists(os.path.join(current, ".git")):
+            break
         parent = os.path.dirname(current)
         if parent == current:
             break
