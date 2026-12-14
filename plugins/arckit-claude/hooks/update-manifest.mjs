@@ -9,7 +9,8 @@
  * Guards (exit silently if any fail):
  *   - docs/manifest.json doesn't exist (no pages setup yet)
  *   - File path doesn't contain /projects/
- *   - Filename doesn't match ARC-NNN-*-vN.N.md pattern
+ *   - Filename doesn't match ARC-NNN-*-vN.N.<ext>, with the extension the
+ *     type registers (.md by default, .html for DECK), as sync-guides.mjs does
  *   - The artefact is gitignored (a published index must not reference a
  *     file that will never be published)
  *
@@ -68,26 +69,35 @@ SUBDIR_TO_KEY['reviews'] = 'reviews';
 
 // ── Doc type extraction ──
 
+// Accept the same filenames as the full /arckit:pages scan in sync-guides.mjs:
+// the extension must be the one the type registers (issue #1254), so
+// ARC-001-DECK-v1.0.html is indexed and ARC-001-DECK-v1.0.md is not. Codes a
+// repository registers default to .md. Returns null for any other file.
 function extractDocType(filename) {
-  const m = filename.match(/^ARC-\d{3}-(.+)-v\d+(\.\d+)?\.md$/);
+  const m = filename.match(/^ARC-\d{3}-(.+)-v\d+(\.\d+)?\.([a-z0-9]+)$/i);
   if (!m) return null;
+  const fileExt = `.${m[3].toLowerCase()}`;
   let rest = m[1];
+
+  const matchesExt = (code) => ((DOC_TYPES[code] && DOC_TYPES[code].extension) || '.md') === fileExt;
 
   // Try compound types first (longest match)
   for (const code of Object.keys(DOC_TYPE_META)) {
     if (code.includes('-') && rest.startsWith(code)) {
-      return code;
+      return matchesExt(code) ? code : null;
     }
   }
 
   // Strip trailing -NNN for multi-instance types
   rest = rest.replace(/-\d{3}$/, '');
 
-  return rest;
+  // An unknown code is accepted only as legacy Markdown, as in sync-guides.mjs.
+  if (DOC_TYPE_META[rest]) return matchesExt(rest) ? rest : null;
+  return fileExt === '.md' ? rest : null;
 }
 
 function extractDocId(filename) {
-  return filename.replace(/\.md$/, '');
+  return filename.replace(/\.[a-z0-9]+$/i, '');
 }
 
 /** Strip version to get base ID for dedup: ARC-001-REQ-v1.0 → ARC-001-REQ */
@@ -126,7 +136,7 @@ const cwd = data.cwd || process.cwd();
 if (!filePath.includes('/projects/')) process.exit(0);
 
 const filename = basename(filePath);
-if (!/^ARC-\d{3}-.+-v\d+(\.\d+)?\.md$/.test(filename)) process.exit(0);
+if (!/^ARC-\d{3}-.+-v\d+(\.\d+)?\.[a-z0-9]+$/i.test(filename)) process.exit(0);
 
 // ── Guard: repo must have docs/manifest.json ──
 // Found from the file first, so a write into the parent repository's projects
@@ -179,6 +189,8 @@ try {
 
 // ── Extract file metadata ──
 const docType = extractDocType(filename);
+// A type/extension mismatch (or a non-ARC extension) is not indexed (issue #1254).
+if (!docType) process.exit(0);
 const meta = DOC_TYPE_META[docType] || { category: 'Other', title: docType || 'Unknown' };
 const documentId = extractDocId(filename);
 const newBaseId = baseId(documentId);
@@ -203,7 +215,8 @@ if (subdirName && fileContent) {
 }
 
 // Build the new entry
-const newEntry = { path: relPath, title, documentId };
+// The extension, as the full scan records it, so the site opens an .html deck as a page.
+const newEntry = { path: relPath, title, documentId, extension: (DOC_TYPES[docType] && DOC_TYPES[docType].extension) || '.md' };
 
 // ── Handle 000-global ──
 if (projectDirName === '000-global') {
