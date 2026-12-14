@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.28.0] — 2026-12-14
+
 ### Added
 
 - **A new overlay for Ministry of Justice teams.** `arckit-uk-moj` is built from the Ministry of Justice's public technical guidance on its Developer Portal, <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance>, under the MIT licence. It is experimental, community-maintained, switched off until you enable it, and not made or endorsed by the Ministry of Justice. Its nine commands:
