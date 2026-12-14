@@ -701,3 +701,31 @@ The maintainer asked for it to open with "Based on user feedback", and confirmed
 > Based on user feedback, ArcKit v6.27.1 fixes the Home Office and Defra overlays. When a document and the code disagree, the code now decides. Before, results could differ between runs. Both overlays are experimental and unofficial. Release notes:
 >
 > https://github.com/tractorjuice/arc-kit/releases/tag/v6.27.1
+
+### Q67. ArcKit 6.28.0 article: Medium, ArcKit publication — published 14 December
+
+Published: <https://medium.com/arckit/ministry-of-justice-technical-design-authority-tda-prepare-your-submission-with-arckit-v6-28-0-02daa800d21f>. The article on the nine Ministry of Justice commands went up on arckit.org first (pull request #1261), on the same day and before the release, at the maintainer's choice; Get started said the commands arrived in v6.28.0, which wasn't out yet. It was imported from the share page, so Medium's canonical link points there, and the body was pasted in fresh from the article. The hero is the maintainer's styled version without the royal crest and the "Ministry of Justice (MoJ)" name block the styling tool added, which rule 2 above rules out. Topics: Enterprise Architecture, Government, ArcKit, Claude Code and AI Governance. Search title "Ministry of Justice TDA Submission with ArcKit v6.28.0", with the card's description. It ends with Related Articles linking the Home Office, Defra and criminal justice case study stories, and each of those three now links to it in place of its third entry. Once 6.28.0 was released, the pre-release line was taken out here, on LinkedIn and on arckit.org (pull request #1262).
+
+### Q68. ArcKit 6.28.0 article: maintainer's own LinkedIn, as a LinkedIn article — published 14 December
+
+Published: <https://www.linkedin.com/pulse/ministry-justice-technical-design-authority-tda-prepare-mark-craddock-gghie/>. The article text without the byline or the Related Articles section, commands in bold, the styled hero as the cover, the same search title and description as on Medium, and no introduction text. The pre-release line was taken out after the release.
+
+### Q69. ArcKit 6.28.0 article: X, x.com/arckitorg (maintainer's voice) — posted 14 December
+
+Posted: <https://x.com/arckitorg/status/2132476379879153722>. 272 characters, where X allows 280 and counts the link as 23. The card shows the article's title and hero. Read against the checks in the marketing plugin's `brand-review` skill: the first draft invited MoJ teams to use Claude Code commands without saying Claude Code isn't on the MoJ's approved AI tools list, so it now ends with the article's own advice.
+
+> Coming in ArcKit v6.28.0: nine Claude Code commands to help Ministry of Justice teams draft their Technical Design Authority (TDA) submission and go live. Experimental, and not checked or endorsed by the MoJ. Ask your AI governance champion first.
+>
+> https://arckit.org/share/2026-12-14-arckit-v6-28-ministry-of-justice-technical-design-authority-tda.html
+
+### Q70. ArcKit 6.28.0 article: Discord #announcements — posted 14 December
+
+Posted: <https://discord.com/channels/1470672254831689893/1552141762754121738/1582034863802945606>. The arckit.org link and nothing else. The preview card shows the title, description and hero.
+
+### Q71. ArcKit 6.28.0 — X, x.com/arckitorg (maintainer's voice) — posted 14 December
+
+Posted: <https://x.com/arckitorg/status/2132500316629373156>, as a reply to Q69 so the Ministry of Justice text isn't posted twice. It covers the release's other changes and links to the GitHub release notes, which open with a plain "What changed" summary; the card shows that summary. 271 characters. Read against the checks in the marketing plugin's `brand-review` skill: a standalone version repeated Q69 almost word for word, the first reply draft had no room left at 280 characters, and "so every document's header matches" didn't say what it matched.
+
+> Now out in ArcKit v6.28.0. Also new: set your organisation and classification once per repository, so every document gets the right header. The Wardley analysis commands now use hyphens, like /arckit:wardley-climate. The old names no longer work.
+>
+> https://github.com/tractorjuice/arc-kit/releases/tag/v6.28.0
