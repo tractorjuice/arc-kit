@@ -113,3 +113,16 @@ test('FileChanged ignores events through symlinks but accepts removed documents'
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a file event in an unrelated nested checkout cannot register parent watches', () => {
+  const { root } = makeProject();
+  try {
+    const child = join(root, 'child');
+    mkdirSync(join(child, '.git'), { recursive: true });
+    const output = runExternalContextWatch({ cwd: child, file_path: join(child, 'notes.md') });
+    assert.deepEqual(output.hookSpecificOutput.watchPaths, []);
+    assert.equal(output.hookSpecificOutput.additionalContext, undefined);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
