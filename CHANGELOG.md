@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A release no longer risks publishing a command file that no longer exists.** The converter now clears the Codex, OpenCode, Gemini CLI and GitHub Copilot command folders, and Codex's `commands/` copy, before it writes them, as it already did for Mistral Vibe, Kimi Code and Antigravity. These folders are gitignored and `push-extensions.sh` publishes the working tree, so a renamed or removed command's old file stayed behind: 6.28.0 nearly shipped the four pre-rename `wardley.*` files, and only the extension tests caught them. `tests/plugin/test_converter_clears_stale_output.py` requires every command folder to be cleared and to hold no tracked file.
+
 ## [6.28.0] — 2026-12-14
 
 ### Added

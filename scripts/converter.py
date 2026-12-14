@@ -364,6 +364,7 @@ AGENT_CONFIG = {
         "output_dir": "extensions/arckit-codex/prompts",
         "filename_pattern": "arckit.{name}.md",
         "format": "markdown",
+        "clean_output_dir": True,
         "path_prefix": ".arckit",
         "extension_dir": "extensions/arckit-codex",
         "copy_commands_to_extension": True,
@@ -388,6 +389,7 @@ AGENT_CONFIG = {
         "output_dir": "extensions/arckit-opencode/commands",
         "filename_pattern": "arckit.{name}.md",
         "format": "markdown",
+        "clean_output_dir": True,
         "path_prefix": ".arckit",
         "extension_dir": "extensions/arckit-opencode",
         "copy_agents_to_extension": True,
@@ -399,6 +401,7 @@ AGENT_CONFIG = {
         "output_dir": "extensions/arckit-gemini/commands/arckit",
         "filename_pattern": "{name}.toml",
         "format": "toml",
+        "clean_output_dir": True,
         "path_prefix": "~/.gemini/extensions/arckit",
         "arg_placeholder": "{{args}}",
         "extension_dir": "extensions/arckit-gemini",
@@ -412,6 +415,7 @@ AGENT_CONFIG = {
         "output_dir": "extensions/arckit-copilot/prompts",
         "filename_pattern": "arckit-{name}.prompt.md",
         "format": "prompt",
+        "clean_output_dir": True,
         "path_prefix": ".arckit",
         "arg_placeholder": "${input:topic:Enter project name or topic}",
         "extension_dir": "extensions/arckit-copilot",
@@ -990,6 +994,23 @@ def convert(commands_dirs, agents_dir):
         print(f"  {'Paperclip:':14s}Generated {out_path} ({len(paperclip_entries)} commands)")
 
     return counts
+
+
+def replace_generated_commands(src_dir, dest_dir):
+    """Make dest_dir hold exactly the generated command files in src_dir.
+
+    dest_dir is rebuilt wholesale, so it is cleared first: a renamed or removed
+    command would otherwise leave its old file behind, and push-extensions.sh
+    publishes the working tree (6.28.0 nearly shipped the pre-rename
+    `wardley.*` files this way).
+    """
+    shutil.rmtree(dest_dir, ignore_errors=True)
+    os.makedirs(dest_dir, exist_ok=True)
+    if not os.path.isdir(src_dir):
+        return
+    for filename in sorted(os.listdir(src_dir)):
+        if filename.endswith(".md"):
+            shutil.copy2(os.path.join(src_dir, filename), os.path.join(dest_dir, filename))
 
 
 def copy_extension_files(plugin_sources):
@@ -3087,15 +3108,9 @@ if __name__ == "__main__":
 
         if config.get("copy_commands_to_extension"):
             ext_commands_dir = os.path.join(ext_dir, "commands")
-            os.makedirs(ext_commands_dir, exist_ok=True)
             src_dir = config["output_dir"]
+            replace_generated_commands(src_dir, ext_commands_dir)
             if os.path.isdir(src_dir):
-                for filename in sorted(os.listdir(src_dir)):
-                    if filename.endswith(".md"):
-                        shutil.copy2(
-                            os.path.join(src_dir, filename),
-                            os.path.join(ext_commands_dir, filename),
-                        )
                 print(
                     f"  Copied {counts[agent_id]} commands to {config['name']} extension: {ext_commands_dir}"
                 )
