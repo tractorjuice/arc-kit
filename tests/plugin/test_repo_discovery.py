@@ -182,3 +182,63 @@ def test_gemini_manifest_follows_the_file_from_a_nested_checkout(tmp_path: Path)
     manifest = json.loads((tmp_path / "docs/manifest.json").read_text())
     ids = [d.get("documentId") for p in manifest.get("projects", []) for d in p.get("documents", [])]
     assert "ARC-001-REQ-v1.0" in ids, manifest
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_first_project_from_a_projects_checkout(tmp_path: Path, base: Path, script: str) -> None:
+    """projects/ kept as its own repository, with no project in it yet (#1259 review)."""
+    (tmp_path / ".arckit").mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    projects = tmp_path / "projects"
+    projects.mkdir()
+    (projects / "README.md").write_text("# Projects\n")
+    subprocess.run(["git", "init", "-q"], cwd=projects, check=True)
+    result = subprocess.run(
+        ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+         "--name", "First", "--json", "--force"],
+        cwd=projects, capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == projects / "001-first"
+
+
+def test_gemini_artefact_root_follows_the_layouts(tmp_path: Path) -> None:
+    hook_utils = runpy.run_path(str(ROOT / "extensions/arckit-gemini/hooks/scripts/hook_utils.py"))
+    find_artefact_root = hook_utils["find_artefact_root"]
+    add_projects(tmp_path)
+    project = tmp_path / "projects/001-example"
+    assert find_artefact_root(project / "ARC-001-REQ-v1.0.md") == str(tmp_path)
+    assert find_artefact_root(project / "vendors/acme/ARC-001-HLDR-v1.0.md") == str(tmp_path)
+    assert find_artefact_root(tmp_path / "docs/ARC-001-REQ-v1.0.md") is None
+    child = project / "external/childrepo"
+    (child / "projects/001-y").mkdir(parents=True)
+    (child / ".git").mkdir()
+    assert find_artefact_root(child / "docs/ARC-001-ADR-001-v1.0.md") is None
+    client = tmp_path / "home/projects/001-acme/myrepo"
+    (client / ".git").mkdir(parents=True)
+    assert find_artefact_root(client / "docs/ARC-001-ADR-001-v1.0.md") is None
+    assert hook_utils["find_repo_root"](client) is None
+
+
+def test_gemini_manifest_skips_an_arc_file_outside_projects(tmp_path: Path) -> None:
+    repo = tmp_path / "projects/myrepo"
+    (repo / "projects/001-demo").mkdir(parents=True)
+    (repo / "docs").mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    manifest_path = repo / "docs/manifest.json"
+    manifest_path.write_text(json.dumps({"projects": []}))
+    script = ROOT / "extensions/arckit-gemini/hooks/scripts/update-manifest.py"
+
+    def write(path: Path) -> None:
+        subprocess.run(
+            [sys.executable, script],
+            input=json.dumps({"cwd": str(repo), "tool_name": "write_file",
+                              "tool_input": {"file_path": str(path), "content": "# Requirements\n"}}),
+            check=True, text=True, capture_output=True, timeout=30,
+        )
+
+    write(repo / "docs/ARC-001-REQ-v1.0.md")
+    assert json.loads(manifest_path.read_text()) == {"projects": []}
+    write(repo / "projects/001-demo/ARC-001-REQ-v1.0.md")
+    assert [p["id"] for p in json.loads(manifest_path.read_text())["projects"]] == ["001-demo"]

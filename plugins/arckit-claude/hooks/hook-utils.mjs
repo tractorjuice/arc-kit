@@ -12,7 +12,7 @@
 import { existsSync, lstatSync, readFileSync, statSync, readdirSync, writeSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { DOC_TYPES } from '../config/doc-types.mjs';
 
 // ── File System ──
@@ -111,40 +111,61 @@ export function findRepoRoot(cwd) {
 const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
 
 /**
- * True when `dir` is an ArcKit projects/ folder or lies inside one of its
- * numbered project folders. A Git checkout there, such as projects/ kept as
- * its own repository or submodule, a project folder that is a submodule, or
- * an external/ document checkout, belongs to the ArcKit repository above it.
- * An unrelated checkout beside projects/ does not (#1248, #1259).
+ * True when `dir` is a checkout that belongs to the ArcKit repository above
+ * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
+ * own repository or submodule, a numbered project folder that is a submodule,
+ * or a checkout at or below a project's external/ folder. Any other checkout
+ * stops the search, including one under projects/ that is not a numbered
+ * project folder, and a repository in a folder of client work such as
+ * ~/projects/001-acme/myrepo (#1248, #1259).
  */
 export function isInArcKitProjects(dir) {
-  let child = null;
-  for (let current = resolve(dir); ; current = dirname(current)) {
-    if (basename(current) === 'projects') {
-      if (child === null ? isArcKitProjectsDir(current) : PROJECT_DIR_RE.test(child)) return true;
-    }
-    if (current === dirname(current)) return false;
-    child = basename(current);
+  const here = resolve(dir);
+  if (basename(here) === 'projects') return true;
+  if (PROJECT_DIR_RE.test(basename(here)) && basename(dirname(here)) === 'projects') return true;
+  for (let current = here; current !== dirname(current); current = dirname(current)) {
+    if (basename(current) === 'external'
+      && PROJECT_DIR_RE.test(basename(dirname(current)))
+      && basename(dirname(dirname(current))) === 'projects') return true;
   }
+  return false;
 }
 
 /**
  * The repository an artefact belongs to, found from the file rather than from
- * cwd: the folder holding the nearest ArcKit projects/ folder above the file,
- * with the file inside one of its project folders. Hooks that check or record
- * a write use this first, so a session started in a nested checkout still
- * checks a write into the parent repository's projects (#1259). Null when the
- * path is in no ArcKit projects/ folder.
+ * cwd, so a session started in a nested checkout still checks and records a
+ * write into the parent repository's projects (#1259). An artefact sits in
+ * projects/<NNN-name>/, in one folder below it, or in vendors/<vendor>/, so
+ * the search looks at most three folders up, the project folder must be
+ * numbered, and projects/ must already hold a numbered project. A folder between the project and the file that is its own
+ * checkout or ArcKit repository holds the file instead: null, as for a path
+ * in no project folder.
  */
 export function findArtefactRoot(filePath) {
-  let child = null;
-  for (let current = dirname(resolve(filePath)); current !== dirname(current); current = dirname(current)) {
-    if (child !== null && basename(current) === 'projects' && isArcKitProjectsDir(current)) {
-      return dirname(current);
-    }
-    child = basename(current);
+  const dirs = [];
+  for (let current = dirname(resolve(filePath)); dirs.length < 4 && current !== dirname(current); current = dirname(current)) {
+    dirs.push(current);
+  }
+  for (let i = 1; i < dirs.length; i++) {
+    if (basename(dirs[i]) !== 'projects' || !PROJECT_DIR_RE.test(basename(dirs[i - 1]))) continue;
+    if (!isArcKitProjectsDir(dirs[i])) return null;
+    const between = dirs.slice(0, i - 1);
+    if (between.some((d) => existsSync(join(d, '.git')) || isArcKitProjectsDir(join(d, 'projects')))) return null;
+    return dirname(dirs[i]);
   }
   return null;
+}
+
+/**
+ * The path of `filePath` below `<root>/projects/`, with / separators, when it
+ * lies inside one of the project folders there; otherwise null. Hooks that
+ * start on any ARC-* name use it to leave files outside projects/ alone.
+ */
+export function projectRelPath(root, filePath) {
+  const rel = relative(join(root, 'projects'), resolve(filePath));
+  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return null;
+  const parts = rel.split(sep);
+  return parts.length >= 2 ? parts.join('/') : null;
 }
 
 function isArcKitProjectsDir(projectsDir) {

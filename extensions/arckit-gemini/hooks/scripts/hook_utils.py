@@ -460,42 +460,48 @@ def _is_arckit_projects_dir(path):
 
 
 def in_arckit_projects_tree(path):
-    """True when path is an ArcKit projects/ folder or lies inside one of its
-    numbered project folders. A Git checkout there, such as projects/ kept as
-    its own repository or submodule, a project folder that is a submodule, or
-    an external/ document checkout, belongs to the repository above it. An
-    unrelated checkout beside projects/ does not (#1248, #1259)."""
-    current = os.path.abspath(path)
-    child = None
-    while True:
-        if os.path.basename(current) == "projects":
-            if child is None:
-                if _is_arckit_projects_dir(current):
-                    return True
-            elif _PROJECT_DIR_RE.match(child):
-                return True
-        parent = os.path.dirname(current)
-        if parent == current:
-            return False
-        child = os.path.basename(current)
-        current = parent
+    """True when path is a checkout that belongs to the ArcKit repository above
+    it: a projects/ folder kept as its own repository or submodule, a numbered
+    project folder that is a submodule, or a checkout at or below a project's
+    external/ folder. Any other checkout stops the search (#1248, #1259)."""
+    here = os.path.abspath(path)
+    if os.path.basename(here) == "projects":
+        return True
+    parent = os.path.dirname(here)
+    if os.path.basename(parent) == "projects" and _PROJECT_DIR_RE.match(os.path.basename(here)):
+        return True
+    current = here
+    while os.path.dirname(current) != current:
+        project = os.path.dirname(current)
+        if (os.path.basename(current) == "external" and _PROJECT_DIR_RE.match(os.path.basename(project))
+                and os.path.basename(os.path.dirname(project)) == "projects"):
+            return True
+        current = project
+    return False
 
 
 def find_artefact_root(file_path):
     """The repository an artefact belongs to, found from the file rather than
-    from cwd: the folder holding the nearest ArcKit projects/ folder above the
-    file, with the file inside one of its project folders. None when the path
-    is in no ArcKit projects/ folder (#1259)."""
-    child = None
+    from cwd (#1259). An artefact sits in projects/<NNN-name>/, one folder below
+    it, or vendors/<vendor>/, so the search looks at most three folders up, the
+    project folder must be numbered, and projects/ must already hold one. A folder between the project and the
+    file that is its own checkout or ArcKit repository holds the file instead:
+    None, as for a path in no project folder."""
+    dirs = []
     current = os.path.dirname(os.path.abspath(file_path))
-    while True:
-        parent = os.path.dirname(current)
-        if parent == current:
+    while len(dirs) < 4 and os.path.dirname(current) != current:
+        dirs.append(current)
+        current = os.path.dirname(current)
+    for i in range(1, len(dirs)):
+        if os.path.basename(dirs[i]) != "projects" or not _PROJECT_DIR_RE.match(os.path.basename(dirs[i - 1])):
+            continue
+        if not _is_arckit_projects_dir(dirs[i]):
             return None
-        if child is not None and os.path.basename(current) == "projects" and _is_arckit_projects_dir(current):
-            return parent
-        child = os.path.basename(current)
-        current = parent
+        for between in dirs[:i - 1]:
+            if os.path.exists(os.path.join(between, ".git")) or _is_arckit_projects_dir(os.path.join(between, "projects")):
+                return None
+        return os.path.dirname(dirs[i])
+    return None
 
 
 # ── Doc Type Extraction ──

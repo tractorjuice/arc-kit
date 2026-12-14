@@ -109,21 +109,24 @@ export function findRepoRoot(cwd) {
 const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
 
 /**
- * True when `dir` is an ArcKit projects/ folder or lies inside one of its
- * numbered project folders. A Git checkout there, such as projects/ kept as
- * its own repository or submodule, a project folder that is a submodule, or
- * an external/ document checkout, belongs to the ArcKit repository above it.
- * An unrelated checkout beside projects/ does not (#1248, #1259).
+ * True when `dir` is a checkout that belongs to the ArcKit repository above
+ * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
+ * own repository or submodule, a numbered project folder that is a submodule,
+ * or a checkout at or below a project's external/ folder. Any other checkout
+ * stops the search, including one under projects/ that is not a numbered
+ * project folder, and a repository in a folder of client work such as
+ * ~/projects/001-acme/myrepo (#1248, #1259).
  */
 export function isInArcKitProjects(dir) {
-  let child = null;
-  for (let current = resolve(dir); ; current = dirname(current)) {
-    if (basename(current) === 'projects') {
-      if (child === null ? isArcKitProjectsDir(current) : PROJECT_DIR_RE.test(child)) return true;
-    }
-    if (current === dirname(current)) return false;
-    child = basename(current);
+  const here = resolve(dir);
+  if (basename(here) === 'projects') return true;
+  if (PROJECT_DIR_RE.test(basename(here)) && basename(dirname(here)) === 'projects') return true;
+  for (let current = here; current !== dirname(current); current = dirname(current)) {
+    if (basename(current) === 'external'
+      && PROJECT_DIR_RE.test(basename(dirname(current)))
+      && basename(dirname(dirname(current))) === 'projects') return true;
   }
+  return false;
 }
 
 function isArcKitProjectsDir(projectsDir) {

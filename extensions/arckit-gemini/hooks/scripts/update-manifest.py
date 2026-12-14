@@ -88,6 +88,13 @@ repo_root = find_artefact_root(os.path.join(cwd, file_path)) or find_repo_root(c
 if not repo_root:
     sys.exit(0)
 
+# Guard: the file sits in one of the repository's project folders. The project
+# is read from the path below the root, never from the first /projects/ (#1259).
+_rel = os.path.relpath(os.path.abspath(os.path.join(cwd, file_path)), os.path.join(repo_root, "projects"))
+if _rel.startswith("..") or os.path.isabs(_rel) or len(_rel.split(os.sep)) < 2:
+    sys.exit(0)
+after_projects = "/".join(_rel.split(os.sep))
+
 manifest_path = os.path.join(repo_root, "docs", "manifest.json")
 if not is_file(manifest_path):
     sys.exit(0)
@@ -107,7 +114,6 @@ new_base_id = base_id(document_id)
 
 # Determine project dir and subdirectory from path
 # Path: .../projects/{NNN-name}/[subdir/]ARC-*.md
-after_projects = file_path.split("/projects/", 1)[1]
 parts = after_projects.split("/")
 project_dir_name = parts[0]  # "001-foo" or "000-global"
 

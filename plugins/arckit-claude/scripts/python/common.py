@@ -60,29 +60,24 @@ def find_repo_root(start_dir=None):
 
 
 def in_arckit_projects_tree(path):
-    """True when path is an ArcKit projects/ folder or lies inside one of its
-    numbered project folders. A Git checkout there, such as projects/ kept as
-    its own repository or submodule, a project folder that is a submodule, or
-    an external/ document checkout, belongs to the repository above it, so
-    find_repo_root carries on past its .git. An unrelated checkout beside
-    projects/ stops the search (#1248, #1259)."""
+    """True when path is a checkout that belongs to the ArcKit repository above
+    it, so find_repo_root carries on past its .git: a projects/ folder kept as
+    its own repository or submodule, a numbered project folder that is a
+    submodule, or a checkout at or below a project's external/ folder. Any
+    other checkout stops the search, including one under projects/ that is not
+    a numbered project folder, and a repository in a folder of client work
+    such as ~/projects/001-acme/myrepo (#1248, #1259)."""
     numbered = re.compile(r"^\d{3}(?:-|$)")
-    current = Path(path).resolve()
-    child = None
-    while True:
-        if current.name == "projects":
-            if child is None:
-                try:
-                    if any(numbered.match(entry.name) for entry in current.iterdir()):
-                        return True
-                except OSError:
-                    pass
-            elif numbered.match(child):
-                return True
-        if current == current.parent:
-            return False
-        child = current.name
-        current = current.parent
+    here = Path(path).resolve()
+    if here.name == "projects":
+        return True
+    if here.parent.name == "projects" and numbered.match(here.name):
+        return True
+    for current in [here, *here.parents]:
+        if (current.name == "external" and current.parent.parent.name == "projects"
+                and numbered.match(current.parent.name)):
+            return True
+    return False
 
 
 # ============================================================================

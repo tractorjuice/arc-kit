@@ -99,7 +99,6 @@ test('a folder of ordinary repositories called projects is not an ArcKit tree', 
     mkdirSync(join(repo, '.git'), { recursive: true });
     mkdirSync(join(repo, 'src'));
     assert.equal(isInArcKitProjects(repo), false);
-    assert.equal(isInArcKitProjects(join(home, 'projects')), false);
     assert.equal(findRepoRoot(join(repo, 'src')), null);
   } finally {
     rmSync(home, { recursive: true, force: true });
@@ -178,4 +177,79 @@ test('SessionStart in an external/ checkout registers the project watch paths', 
     assert.ok(output.hookSpecificOutput.watchPaths.includes(external), JSON.stringify(output.hookSpecificOutput.watchPaths));
     assert.equal(findRepoRoot(external), owner);
   });
+});
+
+// ── Review of the fixes: limits on what counts as part of an ArcKit tree ──
+
+test('a repository in a numbered client folder is not part of an ArcKit tree', () => {
+  // ~/projects/001-acme/myrepo looks like a project folder above a checkout,
+  // but only projects/, a project folder itself and external/ checkouts count.
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-client-')));
+  try {
+    const repo = join(home, 'projects', '001-acme', 'myrepo');
+    mkdirSync(join(repo, '.git'), { recursive: true });
+    mkdirSync(join(repo, 'docs'));
+    assert.equal(isInArcKitProjects(repo), false);
+    assert.equal(findRepoRoot(join(repo, 'docs')), null);
+    assert.equal(codexFindRepoRoot(join(repo, 'docs')), null);
+    assert.equal(findArtefactRoot(join(repo, 'docs', 'ARC-001-ADR-001-v1.0.md')), null);
+    assert.equal(findArtefactRoot(join(repo, 'ARC-001-REQ-v1.0.md')), null);
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+test('findArtefactRoot only accepts the artefact layouts', () => {
+  withOwner(({ owner, project }) => {
+    assert.equal(findArtefactRoot(join(project, 'vendors', 'acme', 'ARC-001-HLDR-v1.0.md')), owner);
+    // Deeper than any artefact sits, or under a project folder that is not numbered.
+    assert.equal(findArtefactRoot(join(project, 'a', 'b', 'c', 'ARC-001-REQ-v1.0.md')), null);
+    mkdirSync(join(owner, 'projects', 'shared'));
+    assert.equal(findArtefactRoot(join(owner, 'projects', 'shared', 'ARC-001-REQ-v1.0.md')), null);
+  });
+});
+
+test('the filename gate leaves alone a nested ArcKit repository inside a project', () => {
+  withOwner(({ project }) => {
+    const child = join(project, 'external', 'childrepo');
+    mkdirSync(join(child, '.git'), { recursive: true });
+    mkdirSync(join(child, 'projects', '001-y'), { recursive: true });
+    mkdirSync(join(child, 'docs'));
+    assert.equal(findArtefactRoot(join(child, 'docs', 'ARC-001-ADR-001-v1.0.md')), null);
+    const out = runHook('validate-arc-filename.mjs', {
+      tool_name: 'Write',
+      tool_input: { file_path: join(child, 'docs', 'ARC-001-ADR-001-v1.0.md'), content: '# x' },
+      cwd: child,
+    });
+    assert.notEqual(out?.hookSpecificOutput?.permissionDecision, 'deny', JSON.stringify(out));
+  });
+});
+
+test('the manifest and provenance hooks leave alone an ARC file outside projects/ in a clone under ~/projects', () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-clone-')));
+  try {
+    const repo = join(home, 'projects', 'myrepo');
+    mkdirSync(join(repo, '.git'), { recursive: true });
+    mkdirSync(join(repo, 'projects', '001-demo'), { recursive: true });
+    mkdirSync(join(repo, 'docs'));
+    const manifestPath = join(repo, 'docs', 'manifest.json');
+    writeFileSync(manifestPath, JSON.stringify({ projects: [] }));
+
+    const stray = join(repo, 'docs', 'ARC-001-REQ-v1.0.md');
+    writeFileSync(stray, '# Requirements\n');
+    runHook('update-manifest.mjs', { tool_name: 'Write', tool_input: { file_path: stray, content: '# R\n' }, cwd: repo });
+    runHook('provenance-stamp.mjs', { tool_name: 'Write', tool_input: { file_path: stray }, cwd: repo });
+    assert.deepEqual(JSON.parse(readFileSync(manifestPath, 'utf8')), { projects: [] });
+    assert.equal(readFileSync(stray, 'utf8'), '# Requirements\n');
+
+    // A real artefact is indexed under its own project, not under "myrepo".
+    const artefact = join(repo, 'projects', '001-demo', 'ARC-001-REQ-v1.0.md');
+    writeFileSync(artefact, '# Requirements\n');
+    runHook('update-manifest.mjs', { tool_name: 'Write', tool_input: { file_path: artefact, content: '# R\n' }, cwd: repo });
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    assert.deepEqual(manifest.projects.map((p) => p.id), ['001-demo']);
+    assert.equal(manifest.projects[0].documents[0].path, 'projects/001-demo/ARC-001-REQ-v1.0.md');
+  } finally {
+    rmSync(home, { recursive: true, force: true });
+  }
 });

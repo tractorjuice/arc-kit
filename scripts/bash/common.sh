@@ -53,32 +53,31 @@ find_repo_root() {
     exit 1
 }
 
-# True when $1 is an ArcKit projects/ folder or lies inside one of its numbered
-# project folders. A Git checkout there, such as projects/ kept as its own
-# repository or submodule, a project folder that is a submodule, or an
-# external/ document checkout, belongs to the repository above it, so
-# find_repo_root carries on past its .git. An unrelated checkout beside
-# projects/ stops the search (#1248, #1259).
+# True when $1 is a checkout that belongs to the ArcKit repository above it,
+# so find_repo_root carries on past its .git: a projects/ folder kept as its
+# own repository or submodule, a numbered project folder that is a submodule,
+# or a checkout at or below a project's external/ folder. Any other checkout
+# stops the search, including one under projects/ that is not a numbered
+# project folder, and a repository in a folder of client work such as
+# ~/projects/001-acme/myrepo (#1248, #1259).
 in_arckit_projects_tree() {
-    local dir="$1" child="" entry
-    while :; do
-        if [[ "$(basename "$dir")" == "projects" ]]; then
-            if [[ -z "$child" ]]; then
-                for entry in "$dir"/[0-9][0-9][0-9]*; do
-                    case "$(basename "$entry")" in
-                        [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
-                    esac
-                done
-            else
-                case "$child" in
-                    [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
-                esac
-            fi
+    local dir="$1"
+    [[ "$(basename "$dir")" == "projects" ]] && return 0
+    if [[ "$(basename "$(dirname "$dir")")" == "projects" ]]; then
+        case "$(basename "$dir")" in
+            [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
+        esac
+    fi
+    while [[ "$dir" != "/" ]]; do
+        if [[ "$(basename "$dir")" == "external" ]] \
+            && [[ "$(basename "$(dirname "$(dirname "$dir")")")" == "projects" ]]; then
+            case "$(basename "$(dirname "$dir")")" in
+                [0-9][0-9][0-9]|[0-9][0-9][0-9]-*) return 0 ;;
+            esac
         fi
-        [[ "$dir" == "/" ]] && return 1
-        child="$(basename "$dir")"
         dir="$(dirname "$dir")"
     done
+    return 1
 }
 
 # Get the next project number

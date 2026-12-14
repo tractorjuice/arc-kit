@@ -50,7 +50,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, basename, resolve } from 'node:path';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { isDir, isFile, findArtefactRoot, findRepoRoot, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput } from './hook-utils.mjs';
+import { isDir, isFile, findArtefactRoot, findRepoRoot, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
 import { extractFirstHeading, parseFrontmatter } from './okf-frontmatter.mjs';
 
 // ── Static data (derived from central config) ──
@@ -152,6 +152,13 @@ if (!/^ARC-\d{3}-.+-v\d+(\.\d+)?\.md$/.test(filename)) process.exit(0);
 const repoRoot = findArtefactRoot(resolve(cwd, filePath)) || findRepoRoot(cwd);
 if (!repoRoot) process.exit(0);
 
+// ── Guard: the file sits in one of the repository's project folders ──
+// The hook starts on any ARC-* name, so a document elsewhere, such as docs/
+// in a clone under ~/projects, is left alone. The project is read from the
+// path below the root, never from the first /projects/ in it (#1259).
+const afterProjects = projectRelPath(repoRoot, resolve(cwd, filePath)); // "001-foo/ARC-..." or "001-foo/decisions/ARC-..."
+if (!afterProjects) process.exit(0);
+
 // Codes the repository registers for /arckit:template-builder templates (#1198).
 for (const [code, { name, category }] of Object.entries(loadRepoDocTypes(repoRoot))) {
   DOC_TYPE_META[code] = { category, title: name };
@@ -194,7 +201,6 @@ const newBaseId = baseId(documentId);
 
 // ── Determine project dir and subdirectory from path ──
 // Path: .../projects/{NNN-name}/[subdir/]ARC-*.md
-const afterProjects = filePath.split('/projects/')[1]; // "001-foo/ARC-..." or "001-foo/decisions/ARC-..."
 const parts = afterProjects.split('/');
 const projectDirName = parts[0]; // "001-foo" or "000-global"
 
