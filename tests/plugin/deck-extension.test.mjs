@@ -78,6 +78,9 @@ test('the incremental hook accepts a deck as .html and a document as .md, and re
     writeAndIndex(dir, 'ARC-001-REQ-v1.0.md', '# Requirements\n');
     writeAndIndex(dir, 'ARC-001-DECK-v2.0.md', '# A deck with the wrong extension\n');
     writeAndIndex(dir, 'ARC-001-REQ-v2.0.html', '<html></html>');
+    // The full rebuild matches the prefix and the extension case-sensitively, so these are skipped too.
+    writeAndIndex(dir, 'arc-001-req-v3.0.md', '# A lowercase prefix\n');
+    writeAndIndex(dir, 'ARC-001-DECK-v3.0.HTML', '<html><body>An uppercase extension</body></html>');
     assert.deepEqual(indexedPaths(dir), [
       'projects/001-demo/ARC-001-DECK-v1.0.html',
       'projects/001-demo/ARC-001-REQ-v1.0.md',

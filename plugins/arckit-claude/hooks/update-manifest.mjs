@@ -72,11 +72,14 @@ SUBDIR_TO_KEY['reviews'] = 'reviews';
 // Accept the same filenames as the full /arckit:pages scan in sync-guides.mjs:
 // the extension must be the one the type registers (issue #1254), so
 // ARC-001-DECK-v1.0.html is indexed and ARC-001-DECK-v1.0.md is not. Codes a
-// repository registers default to .md. Returns null for any other file.
+// repository registers default to .md. Returns null for any other file. Like
+// the full scan (`f.startsWith('ARC-') && hasArcExt(f)`), the prefix and the
+// extension are case-sensitive: arc-001-req-v1.0.md or ARC-001-DECK-v1.0.HTML
+// would be dropped again by the next rebuild, so they are not indexed here.
 function extractDocType(filename) {
-  const m = filename.match(/^ARC-\d{3}-(.+)-v\d+(\.\d+)?\.([a-z0-9]+)$/i);
+  const m = filename.match(/^ARC-\d{3}-(.+)-v\d+(\.\d+)?\.([a-z0-9]+)$/);
   if (!m) return null;
-  const fileExt = `.${m[3].toLowerCase()}`;
+  const fileExt = `.${m[3]}`;
   let rest = m[1];
 
   const matchesExt = (code) => ((DOC_TYPES[code] && DOC_TYPES[code].extension) || '.md') === fileExt;
@@ -97,7 +100,7 @@ function extractDocType(filename) {
 }
 
 function extractDocId(filename) {
-  return filename.replace(/\.[a-z0-9]+$/i, '');
+  return filename.replace(/\.[a-z0-9]+$/, '');
 }
 
 /** Strip version to get base ID for dedup: ARC-001-REQ-v1.0 → ARC-001-REQ */
@@ -136,7 +139,7 @@ const cwd = data.cwd || process.cwd();
 if (!filePath.includes('/projects/')) process.exit(0);
 
 const filename = basename(filePath);
-if (!/^ARC-\d{3}-.+-v\d+(\.\d+)?\.[a-z0-9]+$/i.test(filename)) process.exit(0);
+if (!/^ARC-\d{3}-.+-v\d+(\.\d+)?\.[a-z0-9]+$/.test(filename)) process.exit(0);
 
 // ── Guard: repo must have docs/manifest.json ──
 // Found from the file first, so a write into the parent repository's projects
