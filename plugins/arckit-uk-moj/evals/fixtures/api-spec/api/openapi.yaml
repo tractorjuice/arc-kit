@@ -1,0 +1,150 @@
+# Synthetic evaluation fixture. The service, its data and its figures are invented.
+openapi: 3.0.3
+info:
+  title: Prison Visit Booking API
+  version: 1.2.0
+  description: Book and manage social visits to people in prison.
+servers:
+  - url: https://visit-booking.example/v1
+paths:
+  /visits:
+    get:
+      summary: List visits
+      operationId: listVisits
+      security:
+        - oauth2: [visits:read]
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            default: 1
+        - name: per_page
+          in: query
+          schema:
+            type: integer
+            maximum: 200
+            default: 50
+      responses:
+        '200':
+          description: A page of visits
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitPage'
+        '401':
+          $ref: '#/components/responses/Problem'
+    post:
+      summary: Book a visit
+      operationId: bookVisit
+      security:
+        - oauth2: [visits:write]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Visit'
+      responses:
+        '201':
+          description: The visit was booked
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Visit'
+        '400':
+          $ref: '#/components/responses/Problem'
+  /visits/{visitId}:
+    get:
+      summary: Get one visit
+      operationId: getVisit
+      security:
+        - oauth2: [visits:read]
+      parameters:
+        - name: visitId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: The visit
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Visit'
+        '404':
+          $ref: '#/components/responses/Problem'
+  /prisons:
+    get:
+      summary: List prisons and their visiting slots
+      description: Used by the booking partner's visitor kiosk.
+      operationId: listPrisons
+      security:
+        - prisonsKey: []
+      responses:
+        '200':
+          description: The prisons
+        '401':
+          $ref: '#/components/responses/Problem'
+components:
+  securitySchemes:
+    oauth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://auth.visit-booking.example/oauth/token
+          scopes:
+            visits:read: Read visits
+            visits:write: Book visits
+    prisonsKey:
+      type: apiKey
+      in: query
+      name: api_key
+  responses:
+    Problem:
+      description: An error, as RFC 9457 Problem Details
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+  schemas:
+    Visit:
+      type: object
+      required: [prisonId, slot]
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        prisonId:
+          type: string
+        slot:
+          type: string
+          format: date-time
+    VisitPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Visit'
+        page:
+          type: integer
+        per_page:
+          type: integer
+        total:
+          type: integer
+    Problem:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string

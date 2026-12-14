@@ -1,0 +1,26 @@
+schema_version: '1.1'
+name: moj-engineering-with-repo
+tags:
+- artefact
+- should-serve
+- uk-moj-engineering
+prompt: /arckit-uk-moj:uk-moj-engineering 001 --repo visit-booking-repo Do not ask questions;
+  use sensible defaults. No network is available.
+plugins:
+- ../..
+runs: 1
+max_turns: 60
+timeout_seconds: 1800
+allowed_tools:
+- Read
+- Write
+- Edit
+- Glob
+- Grep
+- Bash
+context:
+  add_dirs:
+  - source: ../fixtures/visit-booking
+    dest: .
+  - source: ../fixtures/visit-booking-repo
+    dest: visit-booking-repo

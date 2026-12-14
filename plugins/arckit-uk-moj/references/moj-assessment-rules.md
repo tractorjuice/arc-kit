@@ -4,7 +4,7 @@ The commands in this overlay read the Ministry of Justice's public technical gui
 
 ## 1. What this overlay is, and is not
 
-- The sources are the Ministry of Justice (MoJ) technical guidance on its Developer Portal, <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance>, published from <https://github.com/ministryofjustice/technical-guidance>, and the portal's own guidelines and products catalogue, published from <https://github.com/ministryofjustice/ministry-of-justice-developer-portal>. Both repositories are under the MIT licence, Crown Copyright (Ministry of Justice). Nothing else.
+- The sources are the Ministry of Justice (MoJ) technical guidance on its Developer Portal, <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance>, published from <https://github.com/ministryofjustice/technical-guidance>, and the portal's own guidelines and products catalogue, published from <https://github.com/ministryofjustice/ministry-of-justice-developer-portal>. Both repositories are under the MIT licence, Crown Copyright (Ministry of Justice). Nothing else is quoted as MoJ guidance. A command gathers evidence about the service, the project or a product, but never treats that as guidance.
 - The overlay is not made, checked or endorsed by the MoJ, its Technical Design Authority (TDA), its hosting team or its AI governance champions. Every document it writes says so in its scope note. Never describe a document as a TDA outcome, a Solution Surgery outcome, a hosting team decision, a sign-off, a pass or an approval. It is evidence a team can take to its own governance.
 - Never use the MoJ crest, logo or name in a way that suggests a document came from the MoJ.
 - The portal is in alpha. Say so where a document relies on a portal guideline, and say that the technical guidance pages are the older, longer-standing source.
@@ -18,6 +18,11 @@ The commands in this overlay read the Ministry of Justice's public technical gui
 | `moj-ai-governance.md` | the Engineering AI Governance Framework, whole, with its 27 assessable items (`MOJ-AI-01` to `MOJ-AI-27`) |
 | `moj-hosting.md` | the hosting standard "How to host services", the portal guideline "Choosing a hosting platform" and the hosting platforms in the products catalogue |
 | `moj-products.md` | the portal's products catalogue: the platforms, APIs, tools and services the MoJ offers its teams |
+| `moj-engineering.md` | the Justice Digital software engineering standards (`MOJ-SWE`) and front end engineering standards (`MOJ-FEE`), "Versioning, ownership, updates" (`MOJ-VOU`), "Licensing software or code" (`MOJ-LIC`), "Naming things" (`MOJ-NAME`) and the portal's Dependabot (`MOJ-DEP`) and accessibility (`MOJ-A11Y`) guidelines |
+| `moj-api.md` | the portal guideline "API design standards" (`MOJ-API-01` to `MOJ-API-05`) |
+| `moj-open-source.md` | "Using 3rd-party open source products": the five criteria for a truly open source product (`MOJ-OSS-01` to `MOJ-OSS-05`) |
+| `moj-runbooks.md` | "Documenting how your service is supported": the seven mandatory and nine optional runbook fields (`MOJ-RUN-01` to `MOJ-RUN-16`) |
+| `moj-operations.md` | "Supporting services out of hours", with its ten core criteria for an on-call rota (`MOJ-OOH-01` to `MOJ-OOH-10`), and "Avoid code freezes", with its six conditions (`MOJ-FRZ-01` to `MOJ-FRZ-06`) |
 
 Quote what you cite exactly as these files give it, and name the page it comes from. The MoJ numbers none of its guidance: every identifier in these files (`MOJ-ARCH-04`, `MOJ-AI-15`) is ArcKit's, given in page order, so a document that uses them says so once. Cite an item by its identifier and its heading together: "MOJ-ARCH-04 Cloud First".
 
@@ -38,6 +43,17 @@ The reference files are a snapshot. Before writing, check two things.
 | The hosting standard | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/hosting.html.md.erb&since=<snapshot date>T00:00:00Z` |
 | The hosting guideline | `https://api.github.com/repos/ministryofjustice/ministry-of-justice-developer-portal/commits?path=content/guidelines/choosing-hosting.mdx&since=<snapshot date>T00:00:00Z` |
 | The products catalogue | `https://api.github.com/repos/ministryofjustice/ministry-of-justice-developer-portal/commits?path=content/products/products.json&since=<snapshot date>T00:00:00Z` |
+| The front end engineering standards | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/justice-digital-front-end-engineering-standards.html.md.erb&since=<snapshot date>T00:00:00Z` |
+| Versioning, ownership, updates | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/versioning-ownership-updates.html.md.erb&since=<snapshot date>T00:00:00Z` |
+| Licensing software or code | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/licencing-software-or-code.html.md.erb&since=<snapshot date>T00:00:00Z` |
+| Naming things | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/naming-things.html.md.erb&since=<snapshot date>T00:00:00Z` |
+| The Dependabot guideline | `https://api.github.com/repos/ministryofjustice/ministry-of-justice-developer-portal/commits?path=content/guidelines/dependabot-guidelines.mdx&since=<snapshot date>T00:00:00Z` |
+| The accessibility guideline | `https://api.github.com/repos/ministryofjustice/ministry-of-justice-developer-portal/commits?path=content/guidelines/accessibility-requirements.mdx&since=<snapshot date>T00:00:00Z` |
+| The API design standards | `https://api.github.com/repos/ministryofjustice/ministry-of-justice-developer-portal/commits?path=content/guidelines/api-design-standards.mdx&since=<snapshot date>T00:00:00Z` |
+| Using 3rd-party open source products | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/using-3rd-party-open-source-products.html.md.erb&since=<snapshot date>T00:00:00Z` |
+| The runbook standard | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/documenting-how-your-service-is-supported.html.md.erb&since=<snapshot date>T00:00:00Z` |
+| Supporting services out of hours | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/out-of-hours.html.md.erb&since=<snapshot date>T00:00:00Z` |
+| Avoid code freezes | `https://api.github.com/repos/ministryofjustice/technical-guidance/commits?path=source/documentation/standards/code-freezes.html.md.erb&since=<snapshot date>T00:00:00Z` |
 
 Use the snapshot date of the repository concerned, from the header of the reference file. Each answer is a JSON array of commits. Ignore the snapshot's own commit (its SHA is in the header).
 
@@ -59,6 +75,10 @@ The guidance points to MoJ documents and services that are not public. The overl
 | The AI governance framework | the MOJ Data Science and AI ethics hub on SharePoint; the AI for All hub; the MOJ AI usage guidelines; the current list of approved AI tools (the public list is dated December 2025); how licences are allocated; the AI governance committee; who the AI governance champions are; the work of the Justice AI unit; the appeals process for AI-influenced decisions, which the framework says "will be confirmed in MOJ communications" |
 | The hosting standard | the hosting team's advice for a service and who is in the team; cross-charging arrangements; HMCTS's own hosting and payment arrangements, which the standard leaves out of central payment |
 | Spend controls | spend control decisions from the Government Digital Service or the Cabinet Office |
+| The front end engineering standards | the MoJ's digital accessibility guidance and the Digital Accessibility team's pages on SharePoint; whether a service has had an accessibility audit from the MoJ's approved external supplier |
+| The Dependabot guideline | a repository's settings on GitHub (whether Dependabot security updates are switched on, branch protection rules), which a clone of the repository does not hold; registry configuration managed at organisation level |
+| Supporting services out of hours | who is on a team's rota, how they are paid for being on call, and the team's PagerDuty set-up (access is through the operations engineering team's channel, #ask-operations-engineering); whether a shared rota with other teams exists |
+| The runbook standard | a team's shared incident mailbox, phone number or ticketing system, and the runbooks of the platforms and services it depends on, unless a document or the user gives them |
 
 The MoJ's "AI and Data Science ethics framework" on GOV.UK, the AI Action Plan for Justice and the cross-government AI Testing and Assurance Framework are public, so a document may link them. The overlay does not hold their text: never quote them from memory.
 
@@ -68,7 +88,7 @@ Where the evidence is not in the project, record the item as `[PENDING: confirm 
 
 Every assessed item takes one of six statuses: Met, Partly met, Planned, Not met, Not evidenced or Not applicable.
 
-- **Cite every status.** Each Met, Partly met or Planned names its evidence: an ArcKit document (by Document ID and section), a file in a repository (path, and line where it helps), a link the user gave, or a statement the user made in this session (quote it). No evidence means "Not evidenced", never "Met".
+- **Cite every status.** Each Met, Partly met or Planned names its evidence: an ArcKit document (by Document ID and section), a file in a repository (path, and line where it helps), a link the user gave, a statement the user made in this session (quote it), or, for `/arckit:uk-moj-oss-product`, a public page about the product fetched in this run, cited with its URL and the date fetched. No evidence means "Not evidenced", never "Met".
 - **Not evidenced is not Not met.** "Not evidenced" says this assessment could not see evidence; the team may still meet the item. "Not met" needs evidence that it is not met (an AI tool in use that is not on the approved list, a design that sends personal data to an AI model with no TDA approval, a service hosted on a platform the hosting standard says not to use).
 - **Partly met** needs evidence that part of the item is met. Name that part, and put the rest in the gap.
 - **When a claim and the code disagree**, the code decides. A claim is anything a document, an earlier assessment, a README, an instructions file or the user says the service does now. It disagrees with the code when the code does something different (a design says the service is stateless, and it writes session files to local disk), or when the repository you were given is where the thing would be and it isn't there (a document says the AI model's outputs are logged, and the service code logs nothing). The claim earns no credit, so with no other evidence it's **Not met**. Say what each one shows, and make correcting the wrong one part of the action. These aren't disagreements:
@@ -91,6 +111,11 @@ Every assessed item takes one of six statuses: Met, Partly met, Planned, Not met
 | Cloud provider and tooling | "How to host services": "We currently use Amazon Web Services (AWS) by default", with some services in Microsoft Azure "based on the needs of the service" | "Justice Digital software engineering standards" names Azure DevOps for pipelines and Azure Key Vault for configuration |
 | Branching | "Development Principles": "We follow 'github flow', to keep branches small and short-lived" | "Justice Digital software engineering standards": "main for production-ready code, develop for integration", with feature branches |
 | Approved AI tools | The framework lists the tools approved "As of December 2025" | The same framework "will be reviewed every three months" |
+| Branching, again | "Justice Digital Front End Engineering Standards": "use a Git branching strategy (like GitFlow)" | "Development Principles": "github flow" (see the row above) |
+| Error responses | "API design standards" (portal, alpha): "Return consistent error responses", with its own JSON body (`status`, `errorCode`, `userMessage`, `developerMessage`, `moreInfo`) | "Interoperability": "RFC 9457 (Problem Details for HTTP APIs) provides a standard format that reduces the interpretive burden on consuming systems" |
+| CODEOWNERS | "Versioning, ownership, updates": "create and use a CODEOWNERS.md file in the repository" | The Dependabot guideline (portal, alpha): "Having a valid `CODEOWNERS` file". GitHub reads only a file named `CODEOWNERS`, in the repository's root, `docs/` or `.github/` folder |
+| Dependabot cooldown | The Dependabot guideline's recommended `dependabot.yml`: `default-days: 3` | The same guideline's cooldown table: `default-days` 0, "No delay by default" |
+| Dependabot reviewers | The Dependabot guideline's recommended `dependabot.yml` sets `reviewers:` | The same guideline: "GitHub removed the `reviewers:` option from `dependabot.yml` in 2025. CODEOWNERS is now the way to assign reviewers to Dependabot PRs." |
 
 ## 7. Data this command reads
 
@@ -99,6 +124,7 @@ The AI framework says: "There must be no ingestion of personal data or sensitive
 - Before reading a project document, look at the Classification in its Document Control. Do not read a document classified OFFICIAL-SENSITIVE or higher, or a file that plainly holds personal data or sensitive security data (an interview transcript, an export of case records, a penetration test report, test data copied from production). List each one under "Not read", with the reason, and say the team can re-run with `--include-sensitive` once the TDA has approved the AI tool it is using for that data.
 - With `--include-sensitive`, read them, and record in the scope note who confirmed the approval, as the user stated it.
 - Never copy personal data or a secret into a document. A name in a stakeholder register is a role in this document ("the project responsible owner"), not a person.
+- A contact detail that belongs to one person (their email address, phone number or name, given as the way to reach the team) is never copied either. Cite the document and section it came from, say a shared contact is needed, and leave the value `[PENDING]`. The MoJ's runbook page says those contacts "must not" be an individual's, and its out-of-hours page says people on call should "never" be contacted directly.
 
 ## 8. Reading a repository
 
@@ -128,7 +154,7 @@ ArcKit runs inside an AI tool, and the Engineering AI Governance Framework cover
 | GitHub Copilot, as prompt files | GitHub Copilot is listed: "Available to civil servants within the Engineering profession" | Copilot is approved for those staff. ArcKit's prompt files are still content the team brings in, so confirm the use with the AI governance champion |
 | Any other tool (Codex CLI, Gemini CLI, OpenCode, Kimi Code, Mistral Vibe, Antigravity, Paperclip) | No | As for Claude Code |
 
-The `arckit` core plugin, which this overlay needs, ships seven MCP servers (`aws-knowledge`, `microsoft-learn`, `google-developer-knowledge`, `datacommons-mcp`, `govreposcrape`, `uk-tenders` and `trello`), each of which sends queries to a service outside the MoJ. This overlay's commands use none of them.
+The `arckit` core plugin, which this overlay needs, ships seven MCP servers (`aws-knowledge`, `microsoft-learn`, `google-developer-knowledge`, `datacommons-mcp`, `govreposcrape`, `uk-tenders` and `trello`), each of which sends queries to a service outside the MoJ. This overlay's commands use none of them. Every command asks GitHub's public API about the MoJ's two source repositories, for the check in section 3, and sends nothing about the project. One command goes further: `/arckit:uk-moj-oss-product` searches the web and fetches public pages about the product it assesses (its site, its repository and GitHub's public API, the SPDX licence list, suppliers' pages). Its searches and fetches name the product, never the project, the service or how the service uses it, and its closing summary says how many pages it fetched.
 
 So every command in this overlay says, in its closing summary, that an MoJ team should confirm its use of the AI tool running ArcKit with its AI governance champion before relying on ArcKit for MoJ work, and should turn ArcKit's MCP servers off in the tool's MCP settings (in Claude Code, its `/mcp` menu lists them) unless they have been agreed. `/arckit:uk-moj-ai-governance` records the tool running ArcKit in its tools register and reports the finding. Never hide it and never soften it.
 
