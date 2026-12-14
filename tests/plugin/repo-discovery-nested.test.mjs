@@ -337,3 +337,28 @@ test('the manifest and provenance hooks record an artefact in a linked project f
     rmSync(base, { recursive: true, force: true });
   }
 });
+
+// ── Fourth review: a workspace outside Git with a .arckit folder owns its project clones ──
+
+test('a project clone in a workspace outside Git with a .arckit folder belongs to the workspace', () => {
+  for (const inside of ['projects', join('projects', '001-team')]) {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-arch-')));
+    try {
+      const arch = join(base, 'arch');
+      const team = join(arch, 'projects', '001-team');
+      mkdirSync(join(team, 'src'), { recursive: true });
+      mkdirSync(join(arch, '.arckit'));
+      mkdirSync(join(arch, inside, '.git'));
+      assert.equal(findRepoRoot(join(team, 'src')), arch, inside);
+      assert.equal(codexFindRepoRoot(join(team, 'src')), arch, inside);
+      const bogus = join(team, 'ARC-001-BOGUSXYZ-v1.0.md');
+      assert.equal(findArtefactRoot(bogus), arch, inside);
+      const out = runHook('validate-arc-filename.mjs', {
+        tool_name: 'Write', tool_input: { file_path: bogus, content: '# x' }, cwd: team,
+      });
+      assert.equal(out?.hookSpecificOutput?.permissionDecision, 'deny', `${inside}: ${JSON.stringify(out)}`);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  }
+});

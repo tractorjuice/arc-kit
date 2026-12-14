@@ -134,15 +134,16 @@ function projectsTreeOwner(dir) {
  * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
  * own repository or submodule, a numbered project folder that is a submodule,
  * or a checkout at or below a project's external/ folder. In the first two
- * cases the folder above projects/ must itself be a checkout: names alone
- * can't tell a client repository such as ~/projects/001-acme from a project
- * submodule, and a home folder is rarely a checkout. The external/ layout is
+ * cases the folder above projects/ must be a checkout or hold a .arckit
+ * folder: names alone can't tell a client repository such as
+ * ~/projects/001-acme from a project submodule, and a home folder is rarely
+ * either. The external/ layout is
  * ArcKit's own, and the search still has to pass the project folder's own
  * checkout above it. Any other checkout stops the search (#1248, #1259).
  */
 export function isInArcKitProjects(dir) {
   const owner = projectsTreeOwner(dir);
-  return owner === EXTERNAL || (owner !== null && existsSync(join(owner, '.git')));
+  return owner === EXTERNAL || (owner !== null && (existsSync(join(owner, '.git')) || isDir(join(owner, '.arckit'))));
 }
 
 /**
@@ -155,7 +156,7 @@ export function isInArcKitProjects(dir) {
  * between the project and the file that is its own checkout or ArcKit
  * repository holds the file instead, and a project or projects/ folder that
  * is its own checkout belongs to the root only when the root is a checkout
- * too, as in findRepoRoot: null in those cases, as for a path in no project.
+ * or holds a .arckit folder, as in findRepoRoot: null in those cases, as for a path in no project.
  */
 export function findArtefactRoot(filePath) {
   const dirs = [];
@@ -169,7 +170,7 @@ export function findArtefactRoot(filePath) {
     const between = dirs.slice(0, i - 1);
     if (between.some((d) => existsSync(join(d, '.git')) || isArcKitProjectsDir(join(d, 'projects')))) return null;
     const ownCheckout = existsSync(join(dirs[i - 1], '.git')) || existsSync(join(dirs[i], '.git'));
-    if (ownCheckout && !existsSync(join(root, '.git'))) return null;
+    if (ownCheckout && !existsSync(join(root, '.git')) && !isDir(join(root, '.arckit'))) return null;
     return root;
   }
   return null;

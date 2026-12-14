@@ -313,3 +313,23 @@ def test_gemini_manifest_records_a_linked_project_folder(tmp_path: Path) -> None
         check=True, text=True, capture_output=True, timeout=30,
     )
     assert "projects/000-global/ARC-000-PRIN-v1.0.md" in manifest_path.read_text()
+
+
+@pytest.mark.parametrize("inside", ["projects", "projects/001-team"])
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_a_project_clone_in_a_workspace_outside_git(tmp_path: Path, base: Path, script: str, inside: str) -> None:
+    """arch/ has .arckit and no .git; its projects/ or project folder is its own clone (#1259 fourth review)."""
+    team = tmp_path / "projects/001-team"
+    (team / "src").mkdir(parents=True)
+    (tmp_path / ".arckit").mkdir()
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path / inside, check=True)
+    result = subprocess.run(
+        ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+         "--name", "New", "--json", "--force"],
+        cwd=team / "src", capture_output=True, text=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == tmp_path / "projects/002-new"
+    hook_utils = runpy.run_path(str(ROOT / "extensions/arckit-gemini/hooks/scripts/hook_utils.py"))
+    assert hook_utils["find_repo_root"](str(team / "src")) == str(tmp_path)

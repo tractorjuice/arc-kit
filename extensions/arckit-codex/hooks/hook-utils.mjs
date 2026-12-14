@@ -127,13 +127,14 @@ function projectsTreeOwner(dir) {
  * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
  * own repository or submodule, a numbered project folder that is a submodule,
  * or a checkout at or below a project's external/ folder. In the first two
- * cases the folder above projects/ must itself be a checkout, so a client
+ * cases the folder above projects/ must be a checkout or hold a .arckit
+ * folder, so a client
  * repository such as ~/projects/001-acme never reaches the home folder. Any
  * other checkout stops the search (#1248, #1259).
  */
 export function isInArcKitProjects(dir) {
   const owner = projectsTreeOwner(dir);
-  return owner === EXTERNAL || (owner !== null && existsSync(join(owner, '.git')));
+  return owner === EXTERNAL || (owner !== null && (existsSync(join(owner, '.git')) || isDir(join(owner, '.arckit'))));
 }
 
 function isArcKitProjectsDir(projectsDir) {

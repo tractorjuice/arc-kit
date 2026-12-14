@@ -57,9 +57,10 @@ find_repo_root() {
 # so find_repo_root carries on past its .git: a projects/ folder kept as its
 # own repository or submodule, a numbered project folder that is a submodule,
 # or a checkout at or below a project's external/ folder. In the first two
-# cases the folder above projects/ must itself be a checkout: names alone
-# can't tell a client repository such as ~/projects/001-acme from a project
-# submodule, and a home folder is rarely a checkout. The external/ layout is
+# cases the folder above projects/ must be a checkout or hold a .arckit
+# folder: names alone can't tell a client repository such as
+# ~/projects/001-acme from a project submodule, and a home folder is rarely
+# either. The external/ layout is
 # ArcKit's own, and the search still has to pass the project folder's own
 # checkout above it. Any other checkout stops the search (#1248, #1259).
 in_arckit_projects_tree() {
@@ -83,7 +84,7 @@ in_arckit_projects_tree() {
             current="$(dirname "$current")"
         done
     fi
-    [[ -n "$owner" && -e "$owner/.git" ]]
+    [[ -n "$owner" ]] && { [[ -e "$owner/.git" ]] || [[ -d "$owner/.arckit" ]]; }
 }
 
 # Get the next project number
