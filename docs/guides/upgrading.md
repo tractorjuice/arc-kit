@@ -35,21 +35,21 @@ arckit init --here --ai codex
 |---------|-----------|
 | Skills (`.agents/skills/`) | Project data (`projects/`) |
 | Default templates (`.arckit/templates/`) | Custom templates (`.arckit/templates-custom/`) |
-| Helper scripts (`.arckit/scripts/`) | |
-| Documentation and guides (`docs/`) | |
-| `VERSION`, `CHANGELOG.md` | |
+| Helper scripts (`.arckit/scripts/`) | `README.md`, `VERSION` and `CHANGELOG.md` |
+| ArcKit command guides (`docs/guides/`) | `docs/README.md`, `docs/DEPENDENCY-MATRIX.md` and `docs/WORKFLOW-DIAGRAMS.md` |
+| ArcKit agents and hooks | Assistant settings and instructions |
+
+Both `arckit init --here` and `arckit init .` install missing files and list any starter files that differ from your copies. This includes `.codex/config.toml`, `.github/copilot-instructions.md`, `.envrc` and the OpenCode settings in `.opencode/`. Review your settings after upgrading. If you keep your own `.envrc`, check that it sets `OPENCODE_HOME` to `$PWD/.opencode`.
+
+To replace a file, back up your edits first. Use the path shown by the CLI and repeat `--replace` for each file you want to replace. For example, to refresh only the starter version and changelog alongside the usual command updates, run
+
+```bash
+arckit init --here --ai codex --replace VERSION --replace CHANGELOG.md
+```
 
 > **Note:** For Claude Code users, commands and agents are provided by the ArcKit plugin, so no `arckit init` is needed. Claude Code updates plugins from the `arckit-claude` marketplace automatically only when auto-update is on for it: turn it on in `/plugin` under the **Marketplaces** tab, or set `"autoUpdate": true` in the marketplace's settings entry (see the [plugin setup guide](mcp-servers.md#auto-enabling-for-team-repos)). To update by hand, run `claude plugin update arckit@arckit-claude`, then `/reload-plugins`. Update each installed overlay the same way, for example `claude plugin update arckit-uae@arckit-claude`.
 
 > **Note:** For Gemini CLI users, use the ArcKit extension (`gemini extensions install https://github.com/tractorjuice/arckit-gemini`). Updates via `gemini extensions update arckit`.
-
-> **Note:** `README.md` will be overwritten. If you've customized it, back it up first:
->
-> ```bash
-> cp README.md README.md.bak
-> arckit init --here --ai codex
-> mv README.md.bak README.md
-> ```
 
 ### Options
 
@@ -61,6 +61,7 @@ arckit init --here --ai codex
 | `--here` | Update the project in the current directory |
 | `--no-git` | Skip git repository initialisation |
 | `--minimal` | Skip updating docs and guides |
+| `--replace PATH` | Replace a named starter file with the ArcKit copy, discarding local edits |
 
 ---
 

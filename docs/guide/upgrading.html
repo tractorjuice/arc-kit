@@ -473,30 +473,27 @@ arckit init --here --ai codex
 </tr>
 <tr>
 <td>Helper scripts (<code>.arckit/scripts/</code>)</td>
-<td></td>
+<td><code>README.md</code>, <code>VERSION</code> and <code>CHANGELOG.md</code></td>
 </tr>
 <tr>
-<td>Documentation and guides (<code>docs/</code>)</td>
-<td></td>
+<td>ArcKit command guides (<code>docs/guides/</code>)</td>
+<td><code>docs/README.md</code>, <code>docs/DEPENDENCY-MATRIX.md</code> and <code>docs/WORKFLOW-DIAGRAMS.md</code></td>
 </tr>
 <tr>
-<td><code>VERSION</code>, <code>CHANGELOG.md</code></td>
-<td></td>
+<td>ArcKit agents and hooks</td>
+<td>Assistant settings and instructions</td>
 </tr>
 </tbody>
 </table>
+<p>Both <code>arckit init --here</code> and <code>arckit init .</code> install missing files and list any starter files that differ from your copies. This includes <code>.codex/config.toml</code>, <code>.github/copilot-instructions.md</code>, <code>.envrc</code> and the OpenCode settings in <code>.opencode/</code>. Review your settings after upgrading. If you keep your own <code>.envrc</code>, check that it sets <code>OPENCODE_HOME</code> to <code>$PWD/.opencode</code>.</p>
+<p>To replace a file, back up your edits first. Use the path shown by the CLI and repeat <code>--replace</code> for each file you want to replace. For example, to refresh only the starter version and changelog alongside the usual command updates, run</p>
+<pre><code class="language-bash">arckit init --here --ai codex --replace VERSION --replace CHANGELOG.md
+</code></pre>
 <blockquote>
 <p><strong>Note:</strong> For Claude Code users, commands and agents are provided by the ArcKit plugin, so no <code>arckit init</code> is needed. Claude Code updates plugins from the <code>arckit-claude</code> marketplace automatically only when auto-update is on for it: turn it on in <code>/plugin</code> under the <strong>Marketplaces</strong> tab, or set <code>&quot;autoUpdate&quot;: true</code> in the marketplace's settings entry (see the <a href="mcp-servers.html#auto-enabling-for-team-repos">plugin setup guide</a>). To update by hand, run <code>claude plugin update arckit@arckit-claude</code>, then <code>/reload-plugins</code>. Update each installed overlay the same way, for example <code>claude plugin update arckit-uae@arckit-claude</code>.</p>
 </blockquote>
 <blockquote>
 <p><strong>Note:</strong> For Gemini CLI users, use the ArcKit extension (<code>gemini extensions install https://github.com/tractorjuice/arckit-gemini</code>). Updates via <code>gemini extensions update arckit</code>.</p>
-</blockquote>
-<blockquote>
-<p><strong>Note:</strong> <code>README.md</code> will be overwritten. If you've customized it, back it up first:</p>
-<pre><code class="language-bash">cp README.md README.md.bak
-arckit init --here --ai codex
-mv README.md.bak README.md
-</code></pre>
 </blockquote>
 <h3 id="options">Options</h3>
 <table>
@@ -530,6 +527,10 @@ mv README.md.bak README.md
 <tr>
 <td><code>--minimal</code></td>
 <td>Skip updating docs and guides</td>
+</tr>
+<tr>
+<td><code>--replace PATH</code></td>
+<td>Replace a named starter file with the ArcKit copy, discarding local edits</td>
 </tr>
 </tbody>
 </table>

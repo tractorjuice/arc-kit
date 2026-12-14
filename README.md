@@ -250,7 +250,7 @@ cd payment-modernization && code .
 /arckit-requirements Build a payment processing system...
 ```
 
-**Updating:** re-run `arckit init --here --ai copilot` to update prompt files, agents, and instructions.
+**Updating:** re-run `arckit init --here --ai copilot` to update prompt files and agents. ArcKit preserves existing `.github/copilot-instructions.md`.
 
 </details>
 
@@ -304,7 +304,7 @@ cd /path/to/your-existing-project
 arckit init --here --ai codex
 ```
 
-This updates commands, templates, scripts, and agents while **preserving** your project data (`projects/`) and custom templates (`.arckit/templates-custom/`).
+This updates commands, default templates, scripts and agents while preserving your project data, custom templates, README, changelog, version and assistant settings. ArcKit lists files that differ from its starter copies. To replace one, back it up and add `--replace` with its path, for example `--replace .codex/config.toml`. See the [upgrade guide](docs/guides/upgrading.md).
 
 </details>
 
@@ -321,7 +321,7 @@ arckit init payment-modernization --ai opencode
 arckit init . --ai opencode
 ```
 
-Commands are invoked as `/arckit.<command>`: OpenCode names each command after its file, so `arckit.requirements.md` is the requirements command. To update, upgrade the CLI and re-run `arckit init --here --ai opencode`.
+Commands are invoked as `/arckit.<command>`: OpenCode names each command after its file, so `arckit.requirements.md` is the requirements command. To update, upgrade the CLI and re-run `arckit init --here --ai opencode`. ArcKit preserves your existing `.envrc` and `.opencode/opencode.json`.
 
 </details>
 
