@@ -88,8 +88,10 @@ function parseRepoInfo(repoRoot) {
   if (!remoteMatch) return info;
 
   const rawUrl = remoteMatch[1].trim();
-  let m = rawUrl.match(/https?:\/\/github\.com\/([^/]+)\/([^/.]+)/);
-  if (!m) m = rawUrl.match(/git@github\.com:([^/]+)\/([^/.]+)/);
+  // A repository name may contain dots (team.github.io, service.v2): keep them
+  // and drop only an optional trailing .git (issue #1256).
+  let m = rawUrl.match(/https?:\/\/github\.com\/([^/]+)\/([^/\s]+?)(?:\.git)?\/?$/);
+  if (!m) m = rawUrl.match(/git@github\.com:([^/]+)\/([^/\s]+?)(?:\.git)?\/?$/);
   if (m) {
     info.owner = m[1];
     info.repo = m[2];
