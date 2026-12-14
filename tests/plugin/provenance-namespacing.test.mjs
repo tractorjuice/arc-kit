@@ -166,3 +166,20 @@ test('published repo checkout: overlay two levels deep beside plugins/arckit res
   assert.match(out, /## Build Provenance/);
   assert.equal(requestedEffort(out), 'high');
 });
+
+test('the four Wardley analysis commands stamp their documents', async () => {
+  // The footer pattern reads a command name of letters, digits and hyphens.
+  // Until the four Wardley analysis commands lost their dots (wardley.climate
+  // became wardley-climate), their footers matched nothing and the documents
+  // they wrote never got a Build Provenance block.
+  const { readdirSync } = await import('node:fs');
+  const names = readdirSync(resolve('plugins/arckit-claude/commands'))
+    .filter((f) => f.endsWith('.md'))
+    .map((f) => f.slice(0, -3));
+  for (const name of ['wardley-climate', 'wardley-doctrine', 'wardley-gameplay', 'wardley-value-chain']) {
+    assert.ok(names.includes(name), `${name} is missing from commands/`);
+    const out = stamp(`/arckit:${name}`);
+    assert.match(out, /## Build Provenance/, `${name} was not stamped`);
+    assert.equal(requestedEffort(out), 'max', `${name} effort`);
+  }
+});

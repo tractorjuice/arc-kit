@@ -2,7 +2,7 @@
 
 > **Guide Origin**: Official | **ArcKit Version**: [VERSION]
 
-`/arckit:wardley.value-chain` decomposes user needs into value chains for Wardley Mapping.
+`/arckit:wardley-value-chain` decomposes user needs into value chains for Wardley Mapping.
 
 ---
 
@@ -25,7 +25,7 @@ Run this command **before** creating a Wardley Map when you need to decompose a 
 ## Command
 
 ```bash
-/arckit:wardley.value-chain Decompose value chain for <initiative>
+/arckit:wardley-value-chain Decompose value chain for <initiative>
 ```
 
 Output: `projects/<id>/wardley-maps/ARC-<id>-WVCH-<NNN>-v1.0.md` (uses multi-instance numbering)
@@ -89,9 +89,9 @@ Components sit on a visibility spectrum:
 | Phase | Key Activities | ArcKit Commands |
 |-------|----------------|-----------------|
 | Requirements | Define user needs and capabilities | `/arckit:requirements` |
-| Decomposition | Break needs into value chains | `/arckit:wardley.value-chain` |
+| Decomposition | Break needs into value chains | `/arckit:wardley-value-chain` |
 | Mapping | Position components on evolution axis | `/arckit:wardley` |
-| Analysis | Assess doctrine, climate, gameplay | `/arckit:wardley.doctrine`, `/arckit:wardley.climate`, `/arckit:wardley.gameplay` |
+| Analysis | Assess doctrine, climate, gameplay | `/arckit:wardley-doctrine`, `/arckit:wardley-climate`, `/arckit:wardley-gameplay` |
 
 ---
 

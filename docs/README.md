@@ -70,10 +70,10 @@ See the [full articles index](articles.html) for all ArcKit release notes, analy
 - [Framework Design](guides/framework.md) - `/arckit:framework`
 - [Platform Design](guides/platform-design.md) - `/arckit:platform-design`
 - [Wardley Mapping](guides/wardley.md) - `/arckit:wardley`
-- [Value Chain Decomposition](guides/wardley-value-chain.md) - `/arckit:wardley.value-chain`
-- [Doctrine Assessment](guides/wardley-doctrine.md) - `/arckit:wardley.doctrine`
-- [Gameplay Analysis](guides/wardley-gameplay.md) - `/arckit:wardley.gameplay`
-- [Climate Assessment](guides/wardley-climate.md) - `/arckit:wardley.climate`
+- [Value Chain Decomposition](guides/wardley-value-chain.md) - `/arckit:wardley-value-chain`
+- [Doctrine Assessment](guides/wardley-doctrine.md) - `/arckit:wardley-doctrine`
+- [Gameplay Analysis](guides/wardley-gameplay.md) - `/arckit:wardley-gameplay`
+- [Climate Assessment](guides/wardley-climate.md) - `/arckit:wardley-climate`
 - [Data Mesh Contract](guides/data-mesh-contract.md) - `/arckit:data-mesh-contract`
 - [C4 Layout Science](guides/c4-layout-science.md) - Research-backed diagram layout
 
@@ -466,10 +466,10 @@ See the [full index](guides/roles/README.md) for details.
 | `/arckit:gov-landscape` | [gov-landscape.md](guides/gov-landscape.md) | ✅ Complete |
 | `/arckit:gov-reuse` | [gov-reuse.md](guides/gov-reuse.md) | ✅ Complete |
 | `/arckit:wardley` | [wardley.md](guides/wardley.md) | ✅ Complete |
-| `/arckit:wardley.value-chain` | [wardley-value-chain.md](guides/wardley-value-chain.md) | ✅ Complete |
-| `/arckit:wardley.doctrine` | [wardley-doctrine.md](guides/wardley-doctrine.md) | ✅ Complete |
-| `/arckit:wardley.gameplay` | [wardley-gameplay.md](guides/wardley-gameplay.md) | ✅ Complete |
-| `/arckit:wardley.climate` | [wardley-climate.md](guides/wardley-climate.md) | ✅ Complete |
+| `/arckit:wardley-value-chain` | [wardley-value-chain.md](guides/wardley-value-chain.md) | ✅ Complete |
+| `/arckit:wardley-doctrine` | [wardley-doctrine.md](guides/wardley-doctrine.md) | ✅ Complete |
+| `/arckit:wardley-gameplay` | [wardley-gameplay.md](guides/wardley-gameplay.md) | ✅ Complete |
+| `/arckit:wardley-climate` | [wardley-climate.md](guides/wardley-climate.md) | ✅ Complete |
 | `/arckit:roadmap` | [roadmap.md](guides/roadmap.md) | ✅ Complete |
 | `/arckit:strategy` | [strategy.md](guides/strategy.md) | ✅ Complete |
 | `/arckit:adr` | [adr.md](guides/adr.md) | ✅ Complete |

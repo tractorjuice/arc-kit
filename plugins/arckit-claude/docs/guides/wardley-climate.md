@@ -2,7 +2,7 @@
 
 > **Guide Origin**: Official | **ArcKit Version**: [VERSION]
 
-`/arckit:wardley.climate` assesses 32 climatic patterns affecting mapped components.
+`/arckit:wardley-climate` assesses 32 climatic patterns affecting mapped components.
 
 ---
 
@@ -25,7 +25,7 @@ Run this command **after** creating a Wardley Map to understand the external for
 ## Command
 
 ```bash
-/arckit:wardley.climate Assess climate for <initiative>
+/arckit:wardley-climate Assess climate for <initiative>
 ```
 
 Output: `projects/<id>/wardley-maps/ARC-<id>-WCLM-<NNN>-v1.0.md` (uses multi-instance numbering)
@@ -96,8 +96,8 @@ Not all climate effects are equally predictable:
 | Phase | Key Activities | ArcKit Commands |
 |-------|----------------|-----------------|
 | Mapping | Create Wardley Map | `/arckit:wardley` |
-| Climate | Assess external forces | `/arckit:wardley.climate` |
-| Gameplay | Identify strategic plays | `/arckit:wardley.gameplay` |
+| Climate | Assess external forces | `/arckit:wardley-climate` |
+| Gameplay | Identify strategic plays | `/arckit:wardley-gameplay` |
 | Strategy | Synthesise into strategy | `/arckit:strategy`, `/arckit:roadmap` |
 
 ---

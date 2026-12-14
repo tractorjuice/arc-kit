@@ -32,7 +32,7 @@ Choose a scope, such as a service, a system or a whole organisation, and list th
 
 For each need, ask what components you need to meet it. Then ask the same question of each component, until you reach things outside your scope, such as power bought from a utility. Write each component once. Put the components the user sees at the top and draw lines to the components they depend on.
 
-Wardley uses "value chain" to mean a chain of needs, ordered by what the user values. He also warns that a value chain on its own has no movement, so it says little about strategy until you add evolution. In ArcKit, `/arckit:wardley.value-chain` does this step ([guide](wardley-value-chain.md)).
+Wardley uses "value chain" to mean a chain of needs, ordered by what the user values. He also warns that a value chain on its own has no movement, so it says little about strategy until you add evolution. In ArcKit, `/arckit:wardley-value-chain` does this step ([guide](wardley-value-chain.md)).
 
 ### 3. Place each component on the evolution axis
 
@@ -68,7 +68,7 @@ Wardley built his [strategy cycle](https://medium.com/wardleymaps/on-being-lost-
 - **Doctrine**: "the universal principles, the set of beliefs that appear to work regardless of the landscape that is faced".
 - **Leadership**: the strategy you choose for your context. Wardley calls these context-specific moves gameplay.
 
-ArcKit has a command for each: `/arckit:wardley.climate`, `/arckit:wardley.doctrine` and `/arckit:wardley.gameplay`.
+ArcKit has a command for each: `/arckit:wardley-climate`, `/arckit:wardley-doctrine` and `/arckit:wardley-gameplay`.
 
 ---
 
@@ -82,11 +82,11 @@ ArcKit provides a full suite of Wardley Mapping commands that work together as a
 
 | Command | Purpose | Output |
 |---------|---------|--------|
-| `/arckit:wardley.value-chain` | Decompose user needs into value chains | WVCH |
+| `/arckit:wardley-value-chain` | Decompose user needs into value chains | WVCH |
 | `/arckit:wardley` | Create positioned Wardley Maps | WARD |
-| `/arckit:wardley.doctrine` | Assess organizational doctrine maturity | WDOC |
-| `/arckit:wardley.climate` | Assess 32 climatic patterns | WCLM |
-| `/arckit:wardley.gameplay` | Analyze 60+ strategic gameplay patterns | WGAM |
+| `/arckit:wardley-doctrine` | Assess organizational doctrine maturity | WDOC |
+| `/arckit:wardley-climate` | Assess 32 climatic patterns | WCLM |
+| `/arckit:wardley-gameplay` | Analyze 60+ strategic gameplay patterns | WGAM |
 
 **Recommended workflow order:**
 
@@ -176,7 +176,7 @@ rather than manufacture a citation.
 **Visibility is owned by the value chain.** Where a component's Source is a WVCH
 artefact, its visibility must be that value chain's own number. Two documents that
 disagree about how visible something is are a governance problem, not a rounding
-difference. If the value chain is wrong, correct it with `/arckit:wardley.value-chain`
+difference. If the value chain is wrong, correct it with `/arckit:wardley-value-chain`
 and re-run the map.
 
 Components sourced anywhere else are not joined against the value chain, so a map

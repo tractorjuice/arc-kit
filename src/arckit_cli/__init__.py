@@ -182,6 +182,32 @@ REQUIRED_ASSETS_BY_AI = {
 }
 
 
+# Command files an earlier ArcKit installed under a name it no longer ships.
+# `arckit init --here` copies the current files over the project's but never
+# deletes one, so without this a project that updates keeps the old command
+# beside the new one. Codex was left out on purpose: its skills already had the
+# hyphenated names.
+_WARDLEY_ANALYSES = ("climate", "doctrine", "gameplay", "value-chain")
+RENAMED_COMMAND_FILES = {
+    "opencode": tuple(f"arckit.wardley.{name}.md" for name in _WARDLEY_ANALYSES),
+    "copilot": tuple(f"arckit-wardley.{name}.prompt.md" for name in _WARDLEY_ANALYSES),
+}
+
+
+def remove_renamed_command_files(directory, ai_assistant):
+    """Delete the command files `ai_assistant` once shipped under an old name.
+
+    Returns the names removed. A name that isn't there is skipped.
+    """
+    removed = []
+    for name in RENAMED_COMMAND_FILES.get(ai_assistant, ()):
+        old_file = Path(directory) / name
+        if old_file.is_file():
+            old_file.unlink()
+            removed.append(name)
+    return removed
+
+
 def missing_required_assets(data_paths, ai_assistant, all_ai=False):
     """Return [(key, path)] for each required asset that is not on disk.
 
@@ -838,6 +864,12 @@ def init(
                 shutil.copy2(command_file, target_cmd_dst / command_file.name)
                 command_count += 1
             console.print(f"[green]✓[/green] Copied {command_count} OpenCode commands")
+            removed = remove_renamed_command_files(target_cmd_dst, "opencode")
+            if removed:
+                console.print(
+                    f"[green]✓[/green] Removed {len(removed)} OpenCode commands "
+                    "that have new names"
+                )
         else:
             console.print(
                 f"[yellow]Warning: OpenCode commands not found at {commands_src}[/yellow]"
@@ -872,6 +904,12 @@ def init(
                 shutil.copy2(prompt_file, prompts_dst / prompt_file.name)
                 prompt_count += 1
             console.print(f"[green]✓[/green] Copied {prompt_count} prompt files to .github/prompts/")
+            removed = remove_renamed_command_files(prompts_dst, "copilot")
+            if removed:
+                console.print(
+                    f"[green]✓[/green] Removed {len(removed)} prompt files "
+                    "that have new names"
+                )
         else:
             console.print(
                 f"[yellow]Warning: Copilot prompts not found at {copilot_prompts_src}[/yellow]"

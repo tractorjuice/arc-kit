@@ -20,8 +20,8 @@
     "text_sha256": "64fd8e054a7088a6eb401418cf41a3209988523f7456fdb75ff9ee81f282a37b"
   },
   "commands.html": {
-    "lastmod": "2026-12-12",
-    "text_sha256": "e0304481362c2ecf2408ff7237ffcafc3558d69450c92aaa17fc0e7cc5c504d1"
+    "lastmod": "2026-12-13",
+    "text_sha256": "e4d8167ea4abda20cc4279cb740e0b27e266414d196e31e3730195608bdd5251"
   },
   "contributors.html": {
     "lastmod": "2026-12-12",
@@ -1200,24 +1200,24 @@
     "text_sha256": "c58572edf0225e4a3615b283bbc8ecf9878d15189ecb2fcf8dff547875464171"
   },
   "guide/wardley-climate.html": {
-    "lastmod": "2026-06-04",
-    "text_sha256": "711fbd93e72fe8c0fdf4929a6751a4923bd5735c315ce97d826a9c02b8e8a198"
+    "lastmod": "2026-12-13",
+    "text_sha256": "604b083d7a3463b3db4a1230174d3cf8ed0e0eeda21d8bc179e0e3d2549955e5"
   },
   "guide/wardley-doctrine.html": {
-    "lastmod": "2026-06-04",
-    "text_sha256": "1266b339e07827d521de1496dc3d8b6aaa24b9ba8d53f2a93ffe7c611e69e245"
+    "lastmod": "2026-12-13",
+    "text_sha256": "f3a388fd6d0cdf9cceda5ab0085bfd9028e05bbd592929e55f1db5cd8724f03d"
   },
   "guide/wardley-gameplay.html": {
-    "lastmod": "2026-06-04",
-    "text_sha256": "246f03d9ceea4743bdbb6fe4bad34914c3477e40d3c7fd99f0def5b42d722f77"
+    "lastmod": "2026-12-13",
+    "text_sha256": "3b15c22773067cd8b96578132ca2620f53a1e68210b6bd7480ab7e6ea33ac1f3"
   },
   "guide/wardley-value-chain.html": {
-    "lastmod": "2026-06-04",
-    "text_sha256": "c489c8aec64d1b4509089e5bea93a2e7cfa7b66efeaa1819505eb4aefc99d3d5"
+    "lastmod": "2026-12-13",
+    "text_sha256": "edbeab44cb156b1ab6cd9b08185ba68933fc3555244718310436f8ec81d093d2"
   },
   "guide/wardley.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "26c008bf0ff958ebef4f6da7cd74bf62bd1f624abc6b2bbaa24c749c59cce45f"
+    "lastmod": "2026-12-13",
+    "text_sha256": "b231d69f3038bf3536b567dbfe1650d3183bc7f55377a9d32d4f4305bb01781d"
   },
   "guide/workflow.html": {
     "lastmod": "2026-11-19",
@@ -1232,8 +1232,8 @@
     "text_sha256": "8b3193d6991b08228411455b9f0dbe0349fd030c7632a1538a668fe7c71867d5"
   },
   "llms.txt": {
-    "lastmod": "2026-12-12",
-    "text_sha256": "8b72343fe6291c0931c2851c0be2ef9abd63f817857f015811582cff6ad195ed"
+    "lastmod": "2026-12-13",
+    "text_sha256": "0d2de1c98be0fd49362b685cc640000d9f3caac7323ed9ae5a4664555acd2f22"
   },
   "on-github.html": {
     "lastmod": "2026-12-07",

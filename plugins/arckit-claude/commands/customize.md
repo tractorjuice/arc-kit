@@ -122,11 +122,11 @@ Then display the core templates as a table:
 | `ukgov-secure-by-design` | `/arckit:secure` | UK Gov Secure by Design |
 | `vendor-profile` | `/arckit:research` | Per-vendor profile (multi-instance) |
 | `vendor-scoring` | `/arckit:evaluate` | Vendor scoring matrix |
-| `wardley-climate` | `/arckit:wardley.climate` | Wardley climatic patterns assessment |
-| `wardley-doctrine` | `/arckit:wardley.doctrine` | Wardley doctrine maturity assessment |
-| `wardley-gameplay` | `/arckit:wardley.gameplay` | Wardley gameplay analysis |
+| `wardley-climate` | `/arckit:wardley-climate` | Wardley climatic patterns assessment |
+| `wardley-doctrine` | `/arckit:wardley-doctrine` | Wardley doctrine maturity assessment |
+| `wardley-gameplay` | `/arckit:wardley-gameplay` | Wardley gameplay analysis |
 | `wardley-map` | `/arckit:wardley` | Wardley Map documentation |
-| `wardley-value-chain` | `/arckit:wardley.value-chain` | Wardley value chain decomposition |
+| `wardley-value-chain` | `/arckit:wardley-value-chain` | Wardley value chain decomposition |
 
 Then list the overlay templates, grouped by owning plugin, ordered by descending count. Render these from the glob results, not from a hardcoded list, so a newly added overlay appears without this file changing:
 

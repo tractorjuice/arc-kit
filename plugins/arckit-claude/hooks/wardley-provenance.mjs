@@ -482,7 +482,7 @@ export function checkProvenance({
       provenanceErrors.push(
         `- Line ${row.line}: '${row.name}' is sourced to ${chainId}, but that value ` +
           'chain has no components yet (its inventory is still the template). ' +
-          'Fill in the value chain with `/arckit:wardley.value-chain` first, or ' +
+          'Fill in the value chain with `/arckit:wardley-value-chain` first, or ' +
           'change the Source to where this component actually came from.'
       );
       continue;
@@ -493,7 +493,7 @@ export function checkProvenance({
       provenanceErrors.push(
         `- Line ${row.line}: '${row.name}' is sourced to ${chainId}, but no ` +
           'component of that name is in that value chain. ' +
-          'Add it to the value chain first with `/arckit:wardley.value-chain`, or ' +
+          'Add it to the value chain first with `/arckit:wardley-value-chain`, or ' +
           'change the Source to where this component actually came from.'
       );
       continue;

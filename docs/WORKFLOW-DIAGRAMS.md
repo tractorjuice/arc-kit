@@ -862,11 +862,11 @@ graph TD
     roadmap[roadmap]
     strategy[strategy]
     %% Tier 6
-    wardley_value_chain[wardley.value-chain]
+    wardley_value_chain[wardley-value-chain]
     wardley[wardley]
-    wardley_doctrine[wardley.doctrine]
-    wardley_gameplay[wardley.gameplay]
-    wardley_climate[wardley.climate]
+    wardley_doctrine[wardley-doctrine]
+    wardley_gameplay[wardley-gameplay]
+    wardley_climate[wardley-climate]
 
     principles -.-> stakeholders
     stakeholders --> requirements
@@ -1204,7 +1204,7 @@ graph TD
 | 3 | Business Justification | sobc |
 | 4 | Requirements | requirements |
 | 5 | Strategic Planning & Synthesis | platform-design, roadmap, strategy, framework, glossary |
-| 6 | Detailed Design | data-model, archify, data-mesh-contract, dpia, research, azure-research*, aws-research*, gcp-research*, datascout, gov-reuse†, gov-code-search†, gov-landscape†, grants, dfd, wardley, wardley.value-chain, wardley.doctrine, wardley.gameplay, wardley.climate, diagram, adr |
+| 6 | Detailed Design | data-model, archify, data-mesh-contract, dpia, research, azure-research*, aws-research*, gcp-research*, datascout, gov-reuse†, gov-code-search†, gov-landscape†, grants, dfd, wardley, wardley-value-chain, wardley-doctrine, wardley-gameplay, wardley-climate, diagram, adr |
 | 7 | Procurement | sow, dos, gcloud-search, gcloud-clarify, evaluate, score, tenders, competitors |
 | 8 | Design Reviews | hld-review, dld-review |
 | 9 | Implementation | backlog |
@@ -1412,7 +1412,7 @@ graph LR
   - Gantt chart reordered so no task starts before a document it needs or recommends (apart from plan, stakeholders and risk); adds adr and diagram
   - Tier table adds start, archify, grants, tenders and competitors
 - **Earlier Changes (1.3.0, 2026-03-16)**:
-  - Added Wardley Mapping Suite workflow diagram (wardley.value-chain, wardley.doctrine, wardley.climate, wardley.gameplay)
+  - Added Wardley Mapping Suite workflow diagram (wardley-value-chain, wardley-doctrine, wardley-climate, wardley-gameplay)
   - Updated Tier 6 Detailed Design to include 4 new Wardley suite commands
   - Previous: Added conformance node to all 5 workflow paths (between principles-compliance and analyze)
   - Added conformance to Compliance-Only Path and Gantt chart

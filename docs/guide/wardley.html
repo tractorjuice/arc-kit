@@ -461,7 +461,7 @@
 <p>Choose a scope, such as a service, a system or a whole organisation, and list the needs of its users. Wardley warns against a common trap: describing your own needs, such as making a profit, instead of your users' needs.</p>
 <h3 id="2-map-the-value-chain">2. Map the value chain</h3>
 <p>For each need, ask what components you need to meet it. Then ask the same question of each component, until you reach things outside your scope, such as power bought from a utility. Write each component once. Put the components the user sees at the top and draw lines to the components they depend on.</p>
-<p>Wardley uses &quot;value chain&quot; to mean a chain of needs, ordered by what the user values. He also warns that a value chain on its own has no movement, so it says little about strategy until you add evolution. In ArcKit, <code>/arckit:wardley.value-chain</code> does this step (<a href="wardley-value-chain.html">guide</a>).</p>
+<p>Wardley uses &quot;value chain&quot; to mean a chain of needs, ordered by what the user values. He also warns that a value chain on its own has no movement, so it says little about strategy until you add evolution. In ArcKit, <code>/arckit:wardley-value-chain</code> does this step (<a href="wardley-value-chain.html">guide</a>).</p>
 <h3 id="3-place-each-component-on-the-evolution-axis">3. Place each component on the evolution axis</h3>
 <p>Wardley names four stages of evolution:</p>
 <table>
@@ -513,7 +513,7 @@
 <li><strong>Doctrine</strong>: &quot;the universal principles, the set of beliefs that appear to work regardless of the landscape that is faced&quot;.</li>
 <li><strong>Leadership</strong>: the strategy you choose for your context. Wardley calls these context-specific moves gameplay.</li>
 </ul>
-<p>ArcKit has a command for each: <code>/arckit:wardley.climate</code>, <code>/arckit:wardley.doctrine</code> and <code>/arckit:wardley.gameplay</code>.</p>
+<p>ArcKit has a command for each: <code>/arckit:wardley-climate</code>, <code>/arckit:wardley-doctrine</code> and <code>/arckit:wardley-gameplay</code>.</p>
 <hr />
 <h2 id="using-arckitwardley">Using /arckit:wardley</h2>
 <p><code>/arckit:wardley</code> creates strategic Wardley Maps for architecture decisions and build vs buy analysis.</p>
@@ -529,7 +529,7 @@
 </thead>
 <tbody>
 <tr>
-<td><code>/arckit:wardley.value-chain</code></td>
+<td><code>/arckit:wardley-value-chain</code></td>
 <td>Decompose user needs into value chains</td>
 <td>WVCH</td>
 </tr>
@@ -539,17 +539,17 @@
 <td>WARD</td>
 </tr>
 <tr>
-<td><code>/arckit:wardley.doctrine</code></td>
+<td><code>/arckit:wardley-doctrine</code></td>
 <td>Assess organizational doctrine maturity</td>
 <td>WDOC</td>
 </tr>
 <tr>
-<td><code>/arckit:wardley.climate</code></td>
+<td><code>/arckit:wardley-climate</code></td>
 <td>Assess 32 climatic patterns</td>
 <td>WCLM</td>
 </tr>
 <tr>
-<td><code>/arckit:wardley.gameplay</code></td>
+<td><code>/arckit:wardley-gameplay</code></td>
 <td>Analyze 60+ strategic gameplay patterns</td>
 <td>WGAM</td>
 </tr>
@@ -732,7 +732,7 @@ rather than manufacture a citation.</p>
 <p><strong>Visibility is owned by the value chain.</strong> Where a component's Source is a WVCH
 artefact, its visibility must be that value chain's own number. Two documents that
 disagree about how visible something is are a governance problem, not a rounding
-difference. If the value chain is wrong, correct it with <code>/arckit:wardley.value-chain</code>
+difference. If the value chain is wrong, correct it with <code>/arckit:wardley-value-chain</code>
 and re-run the map.</p>
 <p>Components sourced anywhere else are not joined against the value chain, so a map
 deliberately anchored on a different user need is free to position them differently.</p>
