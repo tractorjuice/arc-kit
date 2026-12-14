@@ -419,6 +419,11 @@ add(GUIDE_SECTIONS.OVERLAY, 'UK Ministry of Justice Overlay', 'community', [
   'uk-moj-ai-governance',
   'uk-moj-hosting',
   'uk-moj-principles',
+  'uk-moj-engineering',
+  'uk-moj-api',
+  'uk-moj-oss-product',
+  'uk-moj-runbook',
+  'uk-moj-operations',
 ], 'UK Ministry of Justice Overlay');
 
 add(GUIDE_SECTIONS.OVERLAY, 'UK Home Office Engineering Overlay', 'community', [

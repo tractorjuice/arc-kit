@@ -2595,6 +2595,36 @@
                         <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
                         <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
                     </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-engineering</code></td>
+                        <td class="description">[COMMUNITY] Check a Ministry of Justice repository against the MoJ&#x27;s engineering standards: the Justice Digital software and front end engineering standards, versioning, ownership and updates, the MIT licence and Crown Copyright notice, naming, the Developer Portal&#x27;s Dependabot and accessibility guidelines, and GitHub Actions pinned to a full commit SHA, with every finding cited to a file and the code deciding where a document disagrees</td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-api</code></td>
+                        <td class="description">[COMMUNITY] Assess a service&#x27;s API against the Ministry of Justice&#x27;s API design standards (RESTful conventions, versioning, error handling, cursor pagination, authentication, no credentials in query strings), the interoperability page&#x27;s best practices (OpenAPI 3.x, RFC 9457 error responses, OAuth 2.0 with PKCE, rate limiting, AsyncAPI for events, infrastructure as code) and the software engineering standards&#x27; API design bullets, with the evidence it gives the TDA</td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-oss-product</code></td>
+                        <td class="description">[COMMUNITY] Assess a third-party open source product against the Ministry of Justice&#x27;s standard &quot;Using 3rd-party open source products&quot;: its five criteria for a truly open source product (a mature, diverse community; security responsiveness suited to how the product will be used; community support outside official forums; independent commercial support; no closed source extras needed to run at scale) and the licensing page&#x27;s rule on reusing others&#x27; work, from the product&#x27;s own public sources fetched in the run, with the risk of each gap for the team to accept or not</td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-runbook</code></td>
+                        <td class="description">[COMMUNITY] Draft a Ministry of Justice service&#x27;s runbook in the format of the MoJ&#x27;s standard &quot;Documenting how your service is supported&quot;: its seven mandatory and nine optional fields, short and clear, with shared contacts only, ready for the team to check and publish</td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
+                    <tr data-status="experimental" data-category="uk-moj-overlay" data-jurisdiction="uk-moj" data-tier="community">
+                        <td><code>/arckit-uk-moj:uk-moj-operations</code></td>
+                        <td class="description">[COMMUNITY] Assess a service against the Ministry of Justice&#x27;s standards on out-of-hours support and code freezes: whether the service needs people on call, whether the team can run a rota sustainably (at least six people, ideally eight, or a third party), the ten core criteria for the rota, how people on call are contacted, and the six conditions under which a code freeze may still be appropriate</td>
+                        <td>UK Ministry of Justice Overlay</td><td>UK Ministry of Justice</td><td>Community</td>
+                        <td class="examples">—</td><td><span class="app-status-tag app-status-experimental">Experimental</span></td>
+                    </tr>
                     <tr data-status="experimental" data-category="uk-legacy-overlay" data-jurisdiction="uk-legacy" data-tier="community">
                         <td><code>/arckit-uk-legacy:uk-legacy-assessment</code><br><a href="https://youtu.be/YRvCL0wxkFo" class="govuk-link app-film-link" target="_blank" rel="noopener" aria-label="Watch the film for /arckit-uk-legacy:uk-legacy-assessment on YouTube (opens in a new tab)">&#9654; Film</a></td>
                         <td class="description">Assess existing systems and dependencies against the updated UK legacy definition, independently calculate published numerical risk, and plan remediation. Optional overlay with offline framework sources. <a href="guide/legacy-assessment.html" class="govuk-link">Guide</a></td>
@@ -6460,16 +6490,21 @@
             </div>
         </details>
         <details class="govuk-details">
-            <summary class="govuk-details__summary"><span class="govuk-details__summary-text">UK Ministry of Justice Overlay (4 commands)</span></summary>
+            <summary class="govuk-details__summary"><span class="govuk-details__summary-text">UK Ministry of Justice Overlay (9 commands)</span></summary>
             <div class="govuk-details__text">
-                <p class="govuk-body">No command needs another document. Each records a missing document as a gap. <code>uk-moj-tda</code> reuses the hosting decision for its Cloud First item and the AI governance assessment for AI-enabled work.</p>
+                <p class="govuk-body">No command needs another document. Each records a missing document as a gap. <code>uk-moj-tda</code> reuses the hosting decision for its Cloud First item and the AI governance assessment for AI-enabled work, and reads the engineering, API and open source product assessments where they exist. <code>uk-moj-runbook</code> takes its incident hours from the out-of-hours assessment.</p>
                 <table class="govuk-table">
                     <thead class="govuk-table__head"><tr class="govuk-table__row"><th scope="col" class="govuk-table__header">Command</th><th scope="col" class="govuk-table__header">Needs (mandatory)</th><th scope="col" class="govuk-table__header">Recommended</th><th scope="col" class="govuk-table__header">Optional</th></tr></thead>
                     <tbody class="govuk-table__body">
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-principles</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">principles</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-hosting</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements</td><td class="govuk-table__cell">adr, aws-research, azure-research, devops, diagram, dld-review, finops, hld-review, sobc, stakeholders</td></tr>
                         <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-ai-governance</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">dpia, requirements, stakeholders</td><td class="govuk-table__cell">adr, ai-playbook, atrs, data-model, diagram, dld-review, hld-review, mlops, operationalize, risk, secure, sobc, uk-moj-tda</td></tr>
-                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-tda</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements, secure, uk-moj-hosting</td><td class="govuk-table__cell">adr, data-model, diagram, dld-review, dpia, gov-reuse, hld-review, principles, research, risk, sobc, stakeholders, tcop, uk-moj-ai-governance, wardley</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-oss-product</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">adr, diagram, dld-review, hld-review, requirements, research, secure, stakeholders, uk-moj-tda</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-engineering</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements</td><td class="govuk-table__cell">adr, devops, dld-review, hld-review, secure, stakeholders, uk-moj-hosting, uk-moj-tda</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-api</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements</td><td class="govuk-table__cell">adr, data-model, diagram, dld-review, dos, hld-review, secure, sow, stakeholders, uk-moj-engineering, uk-moj-hosting, uk-moj-tda</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-tda</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements, secure, uk-moj-hosting</td><td class="govuk-table__cell">adr, data-model, diagram, dld-review, dpia, gov-reuse, hld-review, principles, research, risk, sobc, stakeholders, tcop, uk-moj-ai-governance, uk-moj-api, uk-moj-engineering, uk-moj-oss-product, wardley</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-operations</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">requirements</td><td class="govuk-table__cell">adr, devops, diagram, dld-review, finops, hld-review, operationalize, plan, risk, sobc, stakeholders, uk-moj-runbook</td></tr>
+                        <tr class="govuk-table__row"><td class="govuk-table__cell"><code>/arckit-uk-moj:uk-moj-runbook</code></td><td class="govuk-table__cell">&mdash;</td><td class="govuk-table__cell">operationalize, requirements, uk-moj-operations</td><td class="govuk-table__cell">devops, diagram, risk, servicenow, stakeholders, uk-moj-hosting</td></tr>
                     </tbody>
                 </table>
             </div>

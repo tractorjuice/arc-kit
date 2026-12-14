@@ -2,13 +2,13 @@
 
 > **Overlay Origin**: Community-contributed, experimental | **Domain co-maintainer**: recruiting | **ArcKit Version**: [VERSION]
 
-The UK Ministry of Justice Overlay adds four commands built from the Ministry of Justice's public **technical guidance**, <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance>, published on its Developer Portal. The guidance sets out how the MoJ's Technical Design Authority (TDA) looks at a proposal, how AI is governed in engineering, where services are hosted, and the principles its engineers work to.
+The UK Ministry of Justice Overlay adds nine commands built from the Ministry of Justice's public **technical guidance**, <https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance>, published on its Developer Portal. The guidance sets out how the MoJ's Technical Design Authority (TDA) looks at a proposal, how AI is governed in engineering, where services are hosted, the principles and standards its engineers work to, and how services are supported once they are live.
 
 The overlay turns these into ArcKit documents. It is not made or endorsed by the Ministry of Justice.
 
 ---
 
-## The four commands
+## The nine commands
 
 | Command | What it does | Document |
 |---|---|---|
@@ -16,15 +16,23 @@ The overlay turns these into ArcKit documents. It is not made or endorsed by the
 | [`/arckit:uk-moj-ai-governance`](uk-moj-ai-governance.md) | Assesses an AI system, model or engineering tool against the Engineering AI Governance Framework | `ARC-{NNN}-MOJAIGOV` |
 | [`/arckit:uk-moj-hosting`](uk-moj-hosting.md) | Records where a service should be hosted under the hosting standard | `ARC-{NNN}-MOJHOST` |
 | [`/arckit:uk-moj-principles`](uk-moj-principles.md) | Adopts the MoJ's principles as the principles every project is checked against | `ARC-000-PRIN` |
+| [`/arckit:uk-moj-engineering`](uk-moj-engineering.md) | Checks a repository against the engineering standards, licensing, versioning, naming, Dependabot and accessibility | `ARC-{NNN}-MOJENG` |
+| [`/arckit:uk-moj-api`](uk-moj-api.md) | Checks an API against the API design standards and the interoperability page's best practices | `ARC-{NNN}-MOJAPI` |
+| [`/arckit:uk-moj-oss-product`](uk-moj-oss-product.md) | Rates a third-party open source product on the five criteria for a truly open source product | `ARC-{NNN}-MOJOSS-{NNN}` |
+| [`/arckit:uk-moj-runbook`](uk-moj-runbook.md) | Drafts the service's runbook in the standard's format | `ARC-{NNN}-MOJRUN` |
+| [`/arckit:uk-moj-operations`](uk-moj-operations.md) | Decides whether a service needs support out of hours, checks the rota, and tests any planned code freeze | `ARC-{NNN}-MOJOPS` |
 
 ## Where to start
 
 1. Run `/arckit:uk-moj-principles` once for the repository. ArcKit's design reviews then check against the MoJ's principles.
 2. For a new service, run `/arckit:uk-moj-hosting` early. The Cloud Platform is the default, and the decision feeds the TDA's Cloud First item.
 3. If the work uses AI in any form, run `/arckit:uk-moj-ai-governance`. The framework says AI-enabled work goes to the Solution Surgery and then the TDA, which must sign it off before launch.
-4. Before the TDA, run `/arckit:uk-moj-tda`. It drafts the answer to each of the 17 items in the submission template's three alignment sections, for you to copy into the MoJ's own template.
+4. Before you adopt an open source product, run `/arckit:uk-moj-oss-product` on it. The TDA's re-use item asks what you considered.
+5. While you build, run `/arckit:uk-moj-engineering` on the repository and `/arckit:uk-moj-api` on each API.
+6. Before the TDA, run `/arckit:uk-moj-tda`. It drafts the answer to each of the 17 items in the submission template's three alignment sections, for you to copy into the MoJ's own template.
+7. Before you go live, run `/arckit:uk-moj-operations` to decide on out-of-hours support, then `/arckit:uk-moj-runbook` to write the runbook.
 
-The core ArcKit commands fill most gaps these find: `/arckit:tcop`, `/arckit:secure`, `/arckit:dpia`, `/arckit:ai-playbook`, `/arckit:atrs`, `/arckit:adr` and `/arckit:diagram`.
+The core ArcKit commands fill most gaps these find: `/arckit:tcop`, `/arckit:secure`, `/arckit:dpia`, `/arckit:ai-playbook`, `/arckit:atrs`, `/arckit:adr`, `/arckit:diagram`, `/arckit:devops`, `/arckit:operationalize` and `/arckit:risk`.
 
 ## Before an MoJ team uses ArcKit
 
@@ -50,9 +58,9 @@ The MoJ doesn't number its guidance. The identifiers the overlay uses, such as `
 
 ## What it cannot see
 
-The guidance points to MoJ material that isn't public: the TDA Submission Template itself, TDA and Solution Surgery outcomes, the MoJ data catalogue, data sharing agreements, the Security Operations Centre's onboarding, the AI ethics hub, the AI usage guidelines, the current list of approved AI tools, who the AI governance champions are, the hosting team's advice and spend control decisions. The overlay never says what these contain or that a service complies with them. It records each such item as pending, with the role who can confirm it.
+The guidance points to MoJ material that isn't public: the TDA Submission Template itself, TDA and Solution Surgery outcomes, the MoJ data catalogue, data sharing agreements, the Security Operations Centre's onboarding, the AI ethics hub, the AI usage guidelines, the current list of approved AI tools, who the AI governance champions are, the hosting team's advice, spend control decisions, the Digital Accessibility team's pages, a repository's settings on GitHub, and a team's on-call rota, pay and shared contacts. The overlay never says what these contain or that a service complies with them. It records each such item as pending, with the role who can confirm it.
 
-Where the MoJ's own pages disagree, the overlay quotes both and leaves the question to whoever owns the guidance. The hosting standard and the portal's newer hosting guideline, for example, say different things about where a legacy service should end up.
+Where the MoJ's own pages disagree, the overlay quotes both and leaves the question to whoever owns the guidance. The hosting standard and the portal's newer hosting guideline, for example, say different things about where a legacy service should end up, and the API design standards give their own error format where the interoperability page recommends RFC 9457.
 
 ## Status
 

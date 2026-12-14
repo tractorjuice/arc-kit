@@ -575,7 +575,7 @@ Commands on this page are written as Claude Code names them, with the overlay's 
 | UK food safety (England and Wales) | `arckit-uk-food` | Sector | 9 | [Below](#uk-food-safety-overlay) |
 | UK Home Office engineering | `arckit-uk-homeoffice` | Sector | 7 | [Below](#uk-home-office-engineering-overlay) |
 | UK Defra | `arckit-uk-defra` | Sector | 8 | [Below](#uk-defra-overlay) |
-| UK Ministry of Justice | `arckit-uk-moj` | Sector | 4 | [Below](#uk-ministry-of-justice-overlay) |
+| UK Ministry of Justice | `arckit-uk-moj` | Sector | 9 | [Below](#uk-ministry-of-justice-overlay) |
 | Australian energy | `arckit-au-energy` | Sector | 2 | [README](plugins/arckit-au-energy/README.md) |
 | TOGAF ADM | `arckit-togaf-adm` | Method | 9 | [Below](#togaf-adm-overlay) |
 | Open Agile Architecture (O-AA) | `arckit-oaa` | Method | 5 | [Below](#o-aa-overlay) |
@@ -768,7 +768,7 @@ Contains public sector information licensed under the Open Government Licence v3
 
 ### UK Ministry of Justice overlay
 
-> ⚠️ **Community-contributed and experimental. Not made or endorsed by the Ministry of Justice.** The optional `arckit-uk-moj` overlay adds four commands built from the MoJ's public [technical guidance](https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance) on its Developer Portal, quoted from its two repositories under the MIT licence. Anything that rests on internal MoJ material (the TDA Submission Template itself, TDA outcomes, the current list of approved AI tools, the hosting team's advice) is recorded as pending, never stated. The TDA draft is content for the team to present; ArcKit sends nothing. The MoJ's Engineering AI Governance Framework permits only approved AI tools on MoJ devices, and Claude Code is not on its public list, so an MoJ team should confirm its use of ArcKit with its AI governance champion and turn ArcKit's MCP servers off first: the [overview guide](docs/guides/uk-moj-overlay.md) says how.
+> ⚠️ **Community-contributed and experimental. Not made or endorsed by the Ministry of Justice.** The optional `arckit-uk-moj` overlay adds nine commands built from the MoJ's public [technical guidance](https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance) on its Developer Portal, quoted from its two repositories under the MIT licence. Anything that rests on internal MoJ material (the TDA Submission Template itself, TDA outcomes, the current list of approved AI tools, the hosting team's advice, a team's on-call rota and contacts) is recorded as pending, never stated. The TDA draft is content for the team to present; ArcKit sends nothing. The MoJ's Engineering AI Governance Framework permits only approved AI tools on MoJ devices, and Claude Code is not on its public list, so an MoJ team should confirm its use of ArcKit with its AI governance champion and turn ArcKit's MCP servers off first: the [overview guide](docs/guides/uk-moj-overlay.md) says how.
 
 ```bash
 claude plugin install arckit-uk-moj@arckit-claude
@@ -781,6 +781,11 @@ claude plugin enable arckit-uk-moj
 | `/arckit-uk-moj:uk-moj-ai-governance` | Assess an AI system, model or engineering tool against the 27 items of the Engineering AI Governance Framework, with a tools register against the approved list and the route to the TDA's sign-off | [Guide](docs/guides/uk-moj-ai-governance.md) | Experimental |
 | `/arckit-uk-moj:uk-moj-hosting` | Record where a service should be hosted under the hosting standard: the Cloud Platform by default, the Modernisation Platform for legacy, with the questions for the hosting team | [Guide](docs/guides/uk-moj-hosting.md) | Experimental |
 | `/arckit-uk-moj:uk-moj-principles` | Adopt the MoJ's architecture, development, frontend, interoperability, engineering and responsible AI principles as the principles every project is checked against | [Guide](docs/guides/uk-moj-principles.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-engineering` | Check a repository against the software and front end engineering standards, licensing, versioning and ownership, naming, Dependabot and accessibility, including GitHub Actions pinned to a commit | [Guide](docs/guides/uk-moj-engineering.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-api` | Check an API against the API design standards and the interoperability page's best practices: versions in the URL, cursor pagination, OAuth 2.0, no credentials in query strings, AsyncAPI for events | [Guide](docs/guides/uk-moj-api.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-oss-product` | Rate a third-party open source product on the five criteria for a truly open source product, from its own public sources, with the risk of each criterion it misses | [Guide](docs/guides/uk-moj-oss-product.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-runbook` | Draft the service's runbook in the standard's format: seven mandatory and nine optional fields, shared contacts only, ready to publish | [Guide](docs/guides/uk-moj-runbook.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-operations` | Decide whether a service needs support out of hours, check the rota can be sustained, and test any planned code freeze against the six conditions | [Guide](docs/guides/uk-moj-operations.md) | Experimental |
 
 Overview: [UK Ministry of Justice Overlay guide](docs/guides/uk-moj-overlay.md).
 

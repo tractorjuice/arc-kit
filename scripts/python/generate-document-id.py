@@ -38,6 +38,7 @@ MULTI_INSTANCE_TYPES = {
     "ACHG",
     "AASE",
     "DEFEXC",
+    "MOJOSS",
 }
 
 

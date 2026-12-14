@@ -480,14 +480,19 @@ No command needs another document: each reads the documents it lists if they exi
 
 ### ArcKit UK Ministry of Justice Overlay (`arckit-uk-moj`)
 
-No command needs another document: each reads the documents it lists if they exist and records a missing one as a gap. `uk-moj-tda` reuses the hosting decision for its Cloud First item and the AI governance assessment for AI-enabled work, so the hosting decision is recommended.
+No command needs another document: each reads the documents it lists if they exist and records a missing one as a gap. `uk-moj-tda` reuses the hosting decision for its Cloud First item and the AI governance assessment for AI-enabled work, so the hosting decision is recommended; it also reads the engineering, API and open source product assessments where they exist. `uk-moj-runbook` takes its incident hours and out-of-hours response from the out-of-hours assessment and links the operational readiness pack, so both are recommended.
 
 | Command | Needs (M) | Recommended (R) | Optional (O) |
 |---------|-----------|-----------------|--------------|
 | `/arckit-uk-moj:uk-moj-principles` | — | — | principles |
 | `/arckit-uk-moj:uk-moj-hosting` | — | requirements | adr, aws-research, azure-research, devops, diagram, dld-review, finops, hld-review, sobc, stakeholders |
 | `/arckit-uk-moj:uk-moj-ai-governance` | — | dpia, requirements, stakeholders | adr, ai-playbook, atrs, data-model, diagram, dld-review, hld-review, mlops, operationalize, risk, secure, sobc, uk-moj-tda |
-| `/arckit-uk-moj:uk-moj-tda` | — | requirements, secure, uk-moj-hosting | adr, data-model, diagram, dld-review, dpia, gov-reuse, hld-review, principles, research, risk, sobc, stakeholders, tcop, uk-moj-ai-governance, wardley |
+| `/arckit-uk-moj:uk-moj-oss-product` | — | — | adr, diagram, dld-review, hld-review, requirements, research, secure, stakeholders, uk-moj-tda |
+| `/arckit-uk-moj:uk-moj-engineering` | — | requirements | adr, devops, dld-review, hld-review, secure, stakeholders, uk-moj-hosting, uk-moj-tda |
+| `/arckit-uk-moj:uk-moj-api` | — | requirements | adr, data-model, diagram, dld-review, dos, hld-review, secure, sow, stakeholders, uk-moj-engineering, uk-moj-hosting, uk-moj-tda |
+| `/arckit-uk-moj:uk-moj-tda` | — | requirements, secure, uk-moj-hosting | adr, data-model, diagram, dld-review, dpia, gov-reuse, hld-review, principles, research, risk, sobc, stakeholders, tcop, uk-moj-ai-governance, uk-moj-api, uk-moj-engineering, uk-moj-oss-product, wardley |
+| `/arckit-uk-moj:uk-moj-operations` | — | requirements | adr, devops, diagram, dld-review, finops, hld-review, operationalize, plan, risk, sobc, stakeholders, uk-moj-runbook |
+| `/arckit-uk-moj:uk-moj-runbook` | — | operationalize, requirements, uk-moj-operations | devops, diagram, risk, servicenow, stakeholders, uk-moj-hosting |
 
 ### ArcKit UK Legacy IT Assessment Overlay (`arckit-uk-legacy`)
 
@@ -721,12 +726,18 @@ principles-compliance → conformance → analyze → service-assessment → sto
 ## Version
 
 - **ArcKit Version**: 6.26.3
-- **Matrix Date**: 2026-12-12
-- **Commands Documented**: 76 core commands in the matrix; 156 community overlay and tooling commands in Community Overlay Dependencies
+- **Matrix Date**: 2026-12-14
+- **Commands Documented**: 76 core commands in the matrix; 161 community overlay and tooling commands in Community Overlay Dependencies
 - **Matrix Rows**: 65 (63 commands + 2 external documents)
 - **Note**: `/arckit:build`, `/arckit:customize`, `/arckit:export-okf`, `/arckit:graph-report`, `/arckit:health`, `/arckit:impact`, `/arckit:import-okf`, `/arckit:init`, `/arckit:navigator`, `/arckit:pages`, `/arckit:search`, `/arckit:start`, `/arckit:template-builder` are not in the matrix. They need no earlier documents, or they work across whatever the project already holds rather than on particular documents, and no other command reads their output
 
 ## Changelog
+
+### 2026-12-14 - UK Ministry of Justice Overlay: five more commands (Community, Sector)
+
+- **Added**: `uk-moj-oss-product`, `uk-moj-engineering`, `uk-moj-api`, `uk-moj-operations` and `uk-moj-runbook` to the `arckit-uk-moj` table
+- **Dependencies**: no command needs another document. `uk-moj-runbook` recommends the out-of-hours assessment and the operational readiness pack; `uk-moj-tda` gains the engineering, API and open source product assessments as optional
+- **Updated**: Commands Documented from 156 to 161 community overlay and tooling commands
 
 ### 2026-12-12 - UK Ministry of Justice Overlay (Community, Sector)
 

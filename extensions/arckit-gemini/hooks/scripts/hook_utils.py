@@ -257,6 +257,11 @@ DOC_TYPES = {
     "MOJTDA":    {"name": "MoJ TDA Submission", "category": "Governance"},
     "MOJAIGOV":  {"name": "MoJ Engineering AI Governance Assessment", "category": "Compliance"},
     "MOJHOST":   {"name": "MoJ Hosting Decision", "category": "Architecture"},
+    "MOJENG":    {"name": "MoJ Engineering Standards Assessment", "category": "Compliance"},
+    "MOJAPI":    {"name": "MoJ API Standards Assessment", "category": "Compliance"},
+    "MOJOSS":    {"name": "MoJ Open Source Product Assessment", "category": "Research"},
+    "MOJRUN":    {"name": "MoJ Service Runbook", "category": "Operations"},
+    "MOJOPS":    {"name": "MoJ Out-of-Hours Support Assessment", "category": "Operations"},
     "MMOD":       {"name": "Maturity Model Assessment",                                     "category": "Governance"},
 }
 
@@ -267,7 +272,7 @@ KNOWN_TYPES = set(DOC_TYPES.keys())
 MULTI_INSTANCE_TYPES = {
     "ADR", "DIAG", "DFD", "WARD", "DMC", "RSCH", "AWRS", "AZRS",
     "GCRS", "DSCT", "TNDR", "CMPT", "WGAM", "WCLM", "WVCH", "GOVR",
-    "GCSR", "GLND", "GRNT", "CDAU", "ACHG", "AASE", "DEFEXC",
+    "GCSR", "GLND", "GRNT", "CDAU", "ACHG", "AASE", "DEFEXC", "MOJOSS",
 }
 
 # Type code -> required subdirectory
@@ -297,6 +302,7 @@ SUBDIR_MAP = {
     "ACHG":  "changes",
     "AASE":  "agent-security",
     "DEFEXC": "exceptions",
+    "MOJOSS": "research",
     "GCLD":  "procurement",
     "DOS":   "procurement",
     "GCLC":  "procurement",

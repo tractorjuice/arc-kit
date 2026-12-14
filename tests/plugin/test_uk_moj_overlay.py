@@ -1,6 +1,6 @@
 """The UK Ministry of Justice overlay quotes the MoJ's text exactly.
 
-Its five reference files are built from the MoJ's two public repositories by
+Its ten reference files are built from the MoJ's two public repositories by
 scripts/uk-moj/build-references.py, which needs clones to run, so CI cannot
 rebuild them. These tests check what can be checked without them: that the
 files hold what their own headers say, that the templates and commands quote
@@ -28,10 +28,17 @@ AI = REFS / "moj-ai-governance.md"
 HOSTING = REFS / "moj-hosting.md"
 PRODUCTS = REFS / "moj-products.md"
 RULES = REFS / "moj-assessment-rules.md"
-BUILT = (TDA, PRINCIPLES, AI, HOSTING, PRODUCTS)
+ENGINEERING = REFS / "moj-engineering.md"
+API = REFS / "moj-api.md"
+OPEN_SOURCE = REFS / "moj-open-source.md"
+RUNBOOKS = REFS / "moj-runbooks.md"
+OPERATIONS = REFS / "moj-operations.md"
+BUILT = (TDA, PRINCIPLES, AI, HOSTING, PRODUCTS, ENGINEERING, API, OPEN_SOURCE, RUNBOOKS, OPERATIONS)
 TEMPLATES = OVERLAY / "templates"
 COMMANDS = OVERLAY / "commands"
-GUIDES = [ROOT / "docs" / "guides" / f"uk-moj-{n}.md" for n in ("overlay", "tda", "ai-governance", "hosting", "principles")]
+GUIDES = [ROOT / "docs" / "guides" / f"uk-moj-{n}.md"
+          for n in ("overlay", "tda", "ai-governance", "hosting", "principles",
+                    "engineering", "api", "oss-product", "runbook", "operations")]
 
 
 def builder():
@@ -55,11 +62,11 @@ def frontmatter(path: Path) -> dict:
 def index(path: Path) -> list[tuple[str, str]]:
     """The (ID, heading) rows of a reference file's Index table."""
     table = read(path).split("## Index", 1)[1].split("\n## ", 1)[0]
-    return re.findall(r"^\| (MOJ-[A-Z]+-\d\d) \| (.+?) \|", table, re.M)
+    return re.findall(r"^\| (MOJ-[A-Z][A-Z0-9]*-\d\d) \| (.+?) \|", table, re.M)
 
 
 def sections(path: Path) -> list[tuple[str, str]]:
-    return re.findall(r"^### (MOJ-[A-Z]+-\d\d): (.+)$", read(path), re.M)
+    return re.findall(r"^### (MOJ-[A-Z][A-Z0-9]*-\d\d): (.+)$", read(path), re.M)
 
 
 # ---------------------------------------------------------------------------
@@ -127,6 +134,54 @@ def test_numbering_is_said_to_be_arckits():
     for path in (TDA, PRINCIPLES, AI):
         assert "are ArcKit's, in page order" in read(path), path.name
         assert "does not number" in read(path), path.name
+
+
+def prefixes(path: Path) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for pid, _ in index(path):
+        prefix = pid.rsplit("-", 1)[0]
+        counts[prefix] = counts.get(prefix, 0) + 1
+    return counts
+
+
+def test_engineering_file_indexes_every_page_it_quotes():
+    assert prefixes(ENGINEERING) == {"MOJ-SWE": 11, "MOJ-FEE": 22, "MOJ-VOU": 4, "MOJ-LIC": 3,
+                                     "MOJ-NAME": 1, "MOJ-DEP": 12, "MOJ-A11Y": 4}
+    for prefix, count in prefixes(ENGINEERING).items():
+        ids = [pid for pid, _ in index(ENGINEERING) if pid.startswith(prefix + "-")]
+        assert ids == [f"{prefix}-{i:02d}" for i in range(1, count + 1)], prefix
+    titles = dict(index(ENGINEERING))
+    assert titles["MOJ-VOU-04"] == "GitHub Actions"
+    assert titles["MOJ-LIC-01"] == "Each repository should include a licence file"
+
+
+def test_new_files_index_what_their_pages_number():
+    assert prefixes(API) == {"MOJ-API": 5}
+    assert prefixes(OPEN_SOURCE) == {"MOJ-OSS": 5}
+    assert prefixes(RUNBOOKS) == {"MOJ-RUN": 16}
+    assert prefixes(OPERATIONS) == {"MOJ-OOH": 10, "MOJ-FRZ": 6}
+    runbook = read(RUNBOOKS)
+    # Seven mandatory fields, then nine optional ones, labelled where the page gives them.
+    for i in range(1, 17):
+        assert f"**MOJ-RUN-{i:02d} " in runbook, i
+
+
+def test_labelled_headings_match_the_index():
+    for path in (ENGINEERING, API, OPEN_SOURCE):
+        labelled = set(re.findall(r"^#{2,5} (MOJ-[A-Z0-9]+-\d\d): ", read(path), re.M))
+        indexed = {pid for pid, _ in index(path)}
+        headed = {pid for pid in indexed if pid.split("-")[1] in
+                  {"SWE", "FEE", "VOU", "LIC", "NAME", "API", "OSS"}}
+        assert headed and headed <= labelled, path.name
+
+
+def test_new_files_keep_the_mojs_own_formatting_and_say_so():
+    # The MoJ's pages use asterisk bullets, tabs and bare fences; the files
+    # quote them as they are and switch those lint rules off, nothing else.
+    for path in (ENGINEERING, API, OPEN_SOURCE):
+        assert re.search(r"<!-- markdownlint-disable [A-Z0-9 ]*MD004[A-Z0-9 ]*MD049", read(path)), path.name
+    for path in (RUNBOOKS, OPERATIONS):
+        assert "MD004" not in read(path).split("\n", 4)[2], path.name
 
 
 # ---------------------------------------------------------------------------
@@ -295,6 +350,11 @@ def test_commands_are_labelled_community_and_declare_their_doc_type():
         "uk-moj-ai-governance.md": "MOJAIGOV",
         "uk-moj-hosting.md": "MOJHOST",
         "uk-moj-principles.md": "PRIN",
+        "uk-moj-engineering.md": "MOJENG",
+        "uk-moj-api.md": "MOJAPI",
+        "uk-moj-oss-product.md": "MOJOSS",
+        "uk-moj-runbook.md": "MOJRUN",
+        "uk-moj-operations.md": "MOJOPS",
     }
     found = {p.name: frontmatter(p) for p in sorted(COMMANDS.glob("*.md"))}
     assert set(found) == set(expected)
@@ -304,13 +364,19 @@ def test_commands_are_labelled_community_and_declare_their_doc_type():
         assert "not made or endorsed by the Ministry of Justice" in read(COMMANDS / name), name
 
 
+NEW_CODES = ("MOJTDA", "MOJAIGOV", "MOJHOST", "MOJENG", "MOJAPI", "MOJOSS", "MOJRUN", "MOJOPS")
+
+
 def test_new_doc_types_are_registered_in_core():
     core = read(ROOT / "plugins" / "arckit-claude" / "config" / "doc-types.mjs")
-    for code in ("MOJTDA", "MOJAIGOV", "MOJHOST"):
+    for code in NEW_CODES:
         assert re.search(rf"^  '{code}':\s+\{{ name: 'MoJ [^']+',\s+category: '\w+',\s+regime: 'UK' \}},$", core, re.M), code
     checklist = read(ROOT / "plugins" / "arckit-claude" / "references" / "quality-checklist.md")
-    for code in ("MOJTDA", "MOJAIGOV", "MOJHOST"):
+    for code in NEW_CODES:
         assert re.search(rf"^### {code} -- ", checklist, re.M), code
+    # One open source assessment per product, kept with the other research.
+    assert re.search(r"MULTI_INSTANCE_TYPES = new Set\(\[[^\]]*'MOJOSS'", core, re.S)
+    assert "'MOJOSS': 'research'" in core
 
 
 def test_overlay_is_off_by_default_and_says_it_is_unofficial():
@@ -466,3 +532,25 @@ def test_builder_puts_blank_lines_around_headings_and_lists():
         "Intro:\n\n- one\n- two\n  more\n\n#### Heading\n\nBody\n\n"
         "```\n#### not a heading\n- not a list\n```\n"
     )
+
+
+def test_label_headings_prefixes_assessed_headings_and_skips_the_rest():
+    b = builder()
+    page = "## Introduction\n\nWords.\n\n## Versioning\n\nUse semver.\n\n```\n## not a heading\n```\n\n## Ownership\n\nOwn it.\n"
+    text, rows = b.label_headings(page, "MOJ-X", ("Versioning", "Ownership"), ("Introduction",), "test page")
+    assert "## MOJ-X-01: Versioning" in text and "## MOJ-X-02: Ownership" in text
+    assert "## Introduction" in text and "## not a heading" in text
+    assert [r[0] for r in rows] == ["MOJ-X-01", "MOJ-X-02"]
+
+
+def test_label_headings_stops_on_a_new_or_missing_heading():
+    b = builder()
+    with pytest.raises(SystemExit):
+        b.label_headings("## Versioning\n\n## Something new\n", "MOJ-X", ("Versioning",), (), "test page")
+    with pytest.raises(SystemExit):
+        b.label_headings("## Versioning\n", "MOJ-X", ("Versioning", "Ownership"), (), "test page")
+
+
+def test_bullets_joins_continuation_lines():
+    b = builder()
+    assert b.bullets("- one\n  carries on\n- two\n\nAfter.\n") == ["one carries on", "two"]

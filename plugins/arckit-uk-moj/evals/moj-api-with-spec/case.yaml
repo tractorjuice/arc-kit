@@ -1,0 +1,28 @@
+schema_version: '1.1'
+name: moj-api-with-spec
+tags:
+- artefact
+- should-serve
+- uk-moj-api
+prompt: /arckit-uk-moj:uk-moj-api 001 --repo visit-booking-repo --spec visit-booking-repo/api/openapi.yaml
+  Do not ask questions; use sensible defaults. No network is available.
+plugins:
+- ../..
+runs: 1
+max_turns: 50
+timeout_seconds: 1500
+allowed_tools:
+- Read
+- Write
+- Edit
+- Glob
+- Grep
+- Bash
+context:
+  add_dirs:
+  - source: ../fixtures/visit-booking
+    dest: .
+  - source: ../fixtures/visit-booking-repo
+    dest: visit-booking-repo
+  - source: ../fixtures/api-spec
+    dest: visit-booking-repo

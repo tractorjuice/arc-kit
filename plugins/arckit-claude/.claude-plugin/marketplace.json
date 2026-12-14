@@ -363,7 +363,7 @@
     {
       "name": "arckit-uk-moj",
       "source": "./plugins/uk/moj",
-      "description": "UK Ministry of Justice Overlay — 4 commands built from the Ministry of Justice's public technical guidance on its Developer Portal: draft the architectural, data and security alignment sections of a Technical Design Authority submission, item by item against the MoJ's guidance and the Technology Code of Practice; assess an AI system, model or engineering tool against the Engineering AI Governance Framework; record a hosting decision against the MoJ's hosting standard (Cloud Platform by default, Modernisation Platform for legacy); and adopt the MoJ's architecture, development, frontend, interoperability, engineering and responsible AI principles as the project's principles. Unofficial: not made or endorsed by the Ministry of Justice. Experimental. Requires arckit core plugin.",
+      "description": "UK Ministry of Justice Overlay — 9 commands built from the Ministry of Justice's public technical guidance on its Developer Portal: draft the architectural, data and security alignment sections of a Technical Design Authority submission, item by item against the MoJ's guidance and the Technology Code of Practice; assess an AI system, model or engineering tool against the Engineering AI Governance Framework; record a hosting decision against the MoJ's hosting standard (Cloud Platform by default, Modernisation Platform for legacy); adopt the MoJ's architecture, development, frontend, interoperability, engineering and responsible AI principles as the project's principles; check a repository against the engineering standards (licensing, versioning, naming, Dependabot, accessibility, pinned GitHub Actions) and an API against the API design standards; rate a third-party open source product on the MoJ's five criteria; draft the service's runbook in the standard's format; and decide on out-of-hours support and test any code freeze against the six conditions. Unofficial: not made or endorsed by the Ministry of Justice. Experimental. Requires arckit core plugin.",
       "version": "6.27.1",
       "author": {
         "name": "TractorJuice"
@@ -381,7 +381,12 @@
         "ai-governance",
         "hosting",
         "architecture-principles",
-        "technology-code-of-practice"
+        "technology-code-of-practice",
+        "engineering-standards",
+        "api-design",
+        "open-source",
+        "runbook",
+        "on-call"
       ],
       "category": "productivity"
     },

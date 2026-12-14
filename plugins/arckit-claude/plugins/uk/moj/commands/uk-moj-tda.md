@@ -62,6 +62,7 @@ Follow section 7 of the rules file for anything classified OFFICIAL-SENSITIVE or
 - `ARC-{PID}-STKE-*`, `ARC-{PID}-REQ-*`, `ARC-{PID}-SOBC-*` (users and their needs, for `MOJ-ARCH-03`; what the team is proposing and why)
 - `research/ARC-{PID}-RSCH-*`, `research/ARC-{PID}-GOVR-*`, `wardley-maps/ARC-{PID}-WARD-*` (re-use, buy or build, for `MOJ-ARCH-01`; commodity and configuration, for `MOJ-ARCH-02`)
 - `ARC-{PID}-MOJHOST-*` (the hosting decision, for `MOJ-ARCH-04`) and `ARC-{PID}-MOJAIGOV-*` (the AI governance assessment)
+- `research/ARC-{PID}-MOJOSS-*` (open source products rated against the MoJ's criteria, for `MOJ-ARCH-01`), `ARC-{PID}-MOJENG-*` (the engineering standards assessment, for `MOJ-ARCH-06` and `MOJ-SEC-06`) and `ARC-{PID}-MOJAPI-*` (the API assessment, for `MOJ-ARCH-07`, `MOJ-DATA-02` and `MOJ-DATA-03`). Where one of these and the repository disagree, the code decides, as section 5 of the rules file says
 - `diagrams/ARC-{PID}-DIAG-*`, `vendors/*/ARC-{PID}-HLDR-*` and `vendors/*/ARC-{PID}-DLDR-*` (the design; design reviews: older locations, which version and which vendor's review counts are in section 5 of the rules file)
 - `ARC-{PID}-DATA-*` (data model), `ARC-{PID}-DPIA-*`, `ARC-{PID}-TCOP-*`
 - `ARC-{PID}-SECD-*` (Secure by Design), `ARC-{PID}-RISK-*` and any threat model, for `MOJ-SEC-01` to `MOJ-SEC-06`
