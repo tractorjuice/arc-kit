@@ -158,8 +158,6 @@ ArcKit quotes both and leaves the question to whoever owns the guidance. For exa
 
 ## Get started
 
-**The Ministry of Justice commands arrive in ArcKit v6.28.0, which isn't released yet.** Until it is, the lines below won't find them. The [releases page](https://github.com/tractorjuice/arc-kit/releases) shows when it's out.
-
 New to ArcKit? Run these two lines:
 
 ```bash
