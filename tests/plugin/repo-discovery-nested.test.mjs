@@ -8,16 +8,28 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
+import {
+  copyFileSync, mkdtempSync, mkdirSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 import { findArtefactRoot, findRepoRoot, isInArcKitProjects } from '../../plugins/arckit-claude/hooks/hook-utils.mjs';
-import { findRepoRoot as codexFindRepoRoot } from '../../extensions/arckit-codex/hooks/hook-utils.mjs';
 
-const HOOKS = resolve(dirname(fileURLToPath(import.meta.url)), '../../plugins/arckit-claude/hooks');
+const REPO = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+const HOOKS = join(REPO, 'plugins', 'arckit-claude', 'hooks');
+
+// The Codex copy imports ../config/doc-types.mjs, which only the converter
+// writes (it is gitignored), so load it from a temporary folder whose config/
+// links to the plugin's, as sync-guides-codex-parity.test.mjs does.
+const codexDir = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-codex-utils-')));
+mkdirSync(join(codexDir, 'hooks'));
+copyFileSync(join(REPO, 'extensions', 'arckit-codex', 'hooks', 'hook-utils.mjs'), join(codexDir, 'hooks', 'hook-utils.mjs'));
+symlinkSync(join(REPO, 'plugins', 'arckit-claude', 'config'), join(codexDir, 'config'), 'dir');
+const { findRepoRoot: codexFindRepoRoot } = await import(pathToFileURL(join(codexDir, 'hooks', 'hook-utils.mjs')).href);
+test.after(() => rmSync(codexDir, { recursive: true, force: true }));
 
 /** An ArcKit repository `owner` (its own checkout) with one project. */
 function makeOwner() {
