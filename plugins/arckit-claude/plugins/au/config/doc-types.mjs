@@ -335,6 +335,11 @@ export const DOC_TYPES = {
   'MOJTDA':    { name: 'MoJ TDA Submission',                              category: 'Governance', regime: 'UK' },
   'MOJAIGOV':  { name: 'MoJ Engineering AI Governance Assessment',        category: 'Compliance', regime: 'UK' },
   'MOJHOST':   { name: 'MoJ Hosting Decision',                            category: 'Architecture', regime: 'UK' },
+  'MOJENG':    { name: 'MoJ Engineering Standards Assessment',            category: 'Compliance', regime: 'UK' },
+  'MOJAPI':    { name: 'MoJ API Standards Assessment',                    category: 'Compliance', regime: 'UK' },
+  'MOJOSS':    { name: 'MoJ Open Source Product Assessment',              category: 'Research', regime: 'UK' },
+  'MOJRUN':    { name: 'MoJ Service Runbook',                             category: 'Operations', regime: 'UK' },
+  'MOJOPS':    { name: 'MoJ Out-of-Hours Support Assessment',             category: 'Operations', regime: 'UK' },
   'MMOD':      { name: 'Maturity Model Assessment',       category: 'Governance', severity: 'HIGH' },
 };
 
@@ -446,6 +451,14 @@ export const MULTI_INSTANCE_TYPES = new Set([
   // arckit-uk-defra: /arckit-uk-defra:uk-defra-exception drafts one exception
   // request per guardrail (ARC-001-DEFEXC-001-v1.0.md in exceptions/).
   'DEFEXC',
+  // arckit-uk-moj: /arckit-uk-moj:uk-moj-oss-product rates one third-party open
+  // source product per run (ARC-001-MOJOSS-001-v1.0.md in research/).
+  'MOJOSS',
+  // arckit-uk-moj: /arckit-uk-moj:uk-moj-engineering and uk-moj-api assess one
+  // repository or one API per run, so a second never replaces the first
+  // (ARC-001-MOJENG-001-v1.0.md, ARC-001-MOJAPI-001-v1.0.md in audits/).
+  'MOJENG',
+  'MOJAPI',
 ]);
 
 // Type code -> required subdirectory
@@ -477,6 +490,9 @@ export const SUBDIR_MAP = {
   'ACHG': 'changes',
   'AASE': 'agent-security',
   'DEFEXC': 'exceptions',
+  'MOJOSS': 'research',
+  'MOJENG': 'audits',
+  'MOJAPI': 'audits',
   // /arckit:gcloud-search writes procurement/ARC-001-GCLD-v1.0.md, and
   // /arckit:evaluate and /arckit:gcloud-clarify look for it there. Unmapped,
   // the context hook and the manifest never scanned procurement/.

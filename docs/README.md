@@ -335,6 +335,11 @@ G-Cloud 15 (RM1557.15). Proprietary, Claude Code only.
 - [Engineering AI Governance Assessment](guides/uk-moj-ai-governance.md) - `/arckit-uk-moj:uk-moj-ai-governance`
 - [Hosting Decision](guides/uk-moj-hosting.md) - `/arckit-uk-moj:uk-moj-hosting`
 - [Principles](guides/uk-moj-principles.md) - `/arckit-uk-moj:uk-moj-principles`
+- [Engineering Standards Assessment](guides/uk-moj-engineering.md) - `/arckit-uk-moj:uk-moj-engineering`
+- [API Standards Assessment](guides/uk-moj-api.md) - `/arckit-uk-moj:uk-moj-api`
+- [Open Source Product Assessment](guides/uk-moj-oss-product.md) - `/arckit-uk-moj:uk-moj-oss-product`
+- [Service Runbook](guides/uk-moj-runbook.md) - `/arckit-uk-moj:uk-moj-runbook`
+- [Out-of-Hours Support Assessment](guides/uk-moj-operations.md) - `/arckit-uk-moj:uk-moj-operations`
 
 ### UK Legacy IT Assessment Overlay
 
@@ -535,4 +540,4 @@ Found a gap or want to improve documentation?
 ---
 
 **Last updated**: 2026-11-25
-**ArcKit Version**: 6.27.1
+**ArcKit Version**: 6.28.0

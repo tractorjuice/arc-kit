@@ -126,11 +126,15 @@ def test_guard_fails_if_phrasing_stops_matching(tmp_path, capsys):
         ("plus the **FIPS199** per-type checks pass", ["FIPS199"]),
         ("plus the **NHS-DTAC** per-type checks pass", ["NHS-DTAC"]),
         ("all **Common Checks** pass", []),
+        # The Home Office, Defra and MoJ overlays' wording, which the guard
+        # missed until the MoJ overlay's second batch of commands.
+        ("check the **Common Checks** and the **MOJHOST** checks. Fix any failure first.", ["MOJHOST"]),
+        ("check the **Common Checks** and the **DEFAIGR** checks.", ["DEFAIGR"]),
     ],
 )
 def test_ref_regex_handles_every_phrasing_in_the_tree(text, expected):
-    # All five shapes occur in plugins/ today; the last is the Common-Checks-only
-    # form that must NOT be read as a per-type reference.
+    # Every shape occurs in plugins/ today; "all **Common Checks** pass" is the
+    # Common-Checks-only form that must NOT be read as a per-type reference.
     assert load_guard().REF_RE.findall(text) == expected
 
 

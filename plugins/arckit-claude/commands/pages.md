@@ -478,8 +478,15 @@ Only include these known artifact types. Match by type code pattern `ARC-{PID}-{
 | | DEFTDA | `ARC-*-DEFTDA-*.md` | Defra TDA Submission |
 | **Architecture (Community-contributed — UK Ministry of Justice Overlay)** | | | |
 | | MOJHOST | `ARC-*-MOJHOST-*.md` | MoJ Hosting Decision |
+| **Research (Community-contributed — UK Ministry of Justice Overlay)** | | | |
+| | MOJOSS | `ARC-*-MOJOSS-*.md` | MoJ Open Source Product Assessment |
+| **Operations (Community-contributed — UK Ministry of Justice Overlay)** | | | |
+| | MOJRUN | `ARC-*-MOJRUN-*.md` | MoJ Service Runbook |
+| | MOJOPS | `ARC-*-MOJOPS-*.md` | MoJ Out-of-Hours Support Assessment |
 | **Compliance (Community-contributed — UK Ministry of Justice Overlay)** | | | |
 | | MOJAIGOV | `ARC-*-MOJAIGOV-*.md` | MoJ Engineering AI Governance Assessment |
+| | MOJENG | `ARC-*-MOJENG-*.md` | MoJ Engineering Standards Assessment |
+| | MOJAPI | `ARC-*-MOJAPI-*.md` | MoJ API Standards Assessment |
 | **Governance (Community-contributed — UK Ministry of Justice Overlay)** | | | |
 | | MOJTDA | `ARC-*-MOJTDA-*.md` | MoJ TDA Submission |
 

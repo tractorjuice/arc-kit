@@ -51,8 +51,10 @@ CHECKLIST_REL = Path("references/quality-checklist.md")
 
 # "**GAPA** per-type checks" — the code is bold, hyphens allowed (e.g. FIPS199,
 # two-part codes). Matches every phrasing in the tree: "plus the **X**",
-# "plus **X**", and "plus any applicable **X**".
-REF_RE = re.compile(r"\*\*([A-Z0-9][A-Z0-9-]*)\*\*\s+per-type checks")
+# "plus **X**", "plus any applicable **X**", and the Home Office, Defra and MoJ
+# overlays' "check the **Common Checks** and the **X** checks". "Common Checks"
+# itself never matches: the code must be capitals, digits and hyphens.
+REF_RE = re.compile(r"\*\*([A-Z0-9][A-Z0-9-]*)\*\*\s+(?:per-type\s+)?checks")
 
 SECTION_RE = re.compile(r"^### ([A-Z0-9][A-Z0-9-]*)\s", re.M)
 

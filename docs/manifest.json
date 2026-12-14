@@ -1,5 +1,5 @@
 {
-  "generated": "2026-12-12T12:00:00.000Z",
+  "generated": "2026-12-14T12:00:00.000Z",
   "repository": {
     "name": "arc-kit"
   },
@@ -1847,6 +1847,22 @@
       "pack": "UK Ministry of Justice Overlay"
     },
     {
+      "path": "docs/guides/uk-moj-api.md",
+      "title": "MoJ API Standards Assessment Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
+      "path": "docs/guides/uk-moj-engineering.md",
+      "title": "MoJ Engineering Standards Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
       "path": "docs/guides/uk-moj-hosting.md",
       "title": "MoJ Hosting Decision Guide",
       "category": "UK Ministry of Justice Overlay",
@@ -1855,8 +1871,32 @@
       "pack": "UK Ministry of Justice Overlay"
     },
     {
+      "path": "docs/guides/uk-moj-operations.md",
+      "title": "MoJ Out-of-Hours Support Assessment Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
+      "path": "docs/guides/uk-moj-oss-product.md",
+      "title": "MoJ Open Source Product Assessment Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
       "path": "docs/guides/uk-moj-principles.md",
       "title": "MoJ Principles Guide",
+      "category": "UK Ministry of Justice Overlay",
+      "status": "community",
+      "section": "Overlay Packs",
+      "pack": "UK Ministry of Justice Overlay"
+    },
+    {
+      "path": "docs/guides/uk-moj-runbook.md",
+      "title": "MoJ Service Runbook Guide",
       "category": "UK Ministry of Justice Overlay",
       "status": "community",
       "section": "Overlay Packs",

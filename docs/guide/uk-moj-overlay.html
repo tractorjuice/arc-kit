@@ -14,18 +14,18 @@
     </script>
     <script>(function(){var t=localStorage.getItem('arckit-theme');if(t==='dark')document.documentElement.classList.add('dark-mode');else if(t==='light')document.documentElement.classList.add('light-mode');else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark-mode')})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="The UK Ministry of Justice Overlay adds four commands built from the Ministry of Justice&#x27;s public technical guidance…">
+    <meta name="description" content="The UK Ministry of Justice Overlay adds nine commands built from the Ministry of Justice&#x27;s public technical guidance…">
     <meta name="author" content="ArcKit">
     <title>UK Ministry of Justice Overlay Guide | ArcKit</title>
     <meta property="og:title" content="UK Ministry of Justice Overlay Guide">
-    <meta property="og:description" content="The UK Ministry of Justice Overlay adds four commands built from the Ministry of Justice&#x27;s public technical guidance, https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance…">
+    <meta property="og:description" content="The UK Ministry of Justice Overlay adds nine commands built from the Ministry of Justice&#x27;s public technical guidance, https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance…">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://arckit.org/guide/uk-moj-overlay.html">
     <meta property="og:site_name" content="ArcKit">
     <meta property="og:image" content="https://arckit.org/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="UK Ministry of Justice Overlay Guide">
-    <meta name="twitter:description" content="The UK Ministry of Justice Overlay adds four commands built from the Ministry of Justice&#x27;s public technical guidance, https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance…">
+    <meta name="twitter:description" content="The UK Ministry of Justice Overlay adds nine commands built from the Ministry of Justice&#x27;s public technical guidance, https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance…">
     <meta name="twitter:image" content="https://arckit.org/og-image.png">
     <link rel="canonical" href="https://arckit.org/guide/uk-moj-overlay.html">
     <link rel="alternate" type="text/markdown" href="https://arckit.org/guides/uk-moj-overlay.md">
@@ -339,7 +339,7 @@
                 "@type": "TechArticle",
                 "@id": "https://arckit.org/guide/uk-moj-overlay.html",
                 "headline": "UK Ministry of Justice Overlay Guide",
-                "description": "The UK Ministry of Justice Overlay adds four commands built from the Ministry of Justice's public technical guidance, https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance…",
+                "description": "The UK Ministry of Justice Overlay adds nine commands built from the Ministry of Justice's public technical guidance, https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance…",
                 "url": "https://arckit.org/guide/uk-moj-overlay.html",
                 "inLanguage": "en-GB",
                 "author": {
@@ -426,7 +426,7 @@
         <div class="govuk-width-container app-page-hero__content">
             <span class="app-page-hero__stat">Guide</span>
             <h1 class="app-page-hero__title">UK Ministry of Justice Overlay Guide</h1>
-            <p class="app-page-hero__description">The UK Ministry of Justice Overlay adds four commands built from the Ministry of Justice&#x27;s public technical guidance, https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance…</p>
+            <p class="app-page-hero__description">The UK Ministry of Justice Overlay adds nine commands built from the Ministry of Justice&#x27;s public technical guidance, https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance…</p>
         </div>
     </div>
 
@@ -437,10 +437,10 @@
 <blockquote>
 <p><strong>Overlay Origin</strong>: Community-contributed, experimental | <strong>Domain co-maintainer</strong>: recruiting</p>
 </blockquote>
-<p>The UK Ministry of Justice Overlay adds four commands built from the Ministry of Justice's public <strong>technical guidance</strong>, <a href="https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance">https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance</a>, published on its Developer Portal. The guidance sets out how the MoJ's Technical Design Authority (TDA) looks at a proposal, how AI is governed in engineering, where services are hosted, and the principles its engineers work to.</p>
+<p>The UK Ministry of Justice Overlay adds nine commands built from the Ministry of Justice's public <strong>technical guidance</strong>, <a href="https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance">https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance</a>, published on its Developer Portal. The guidance sets out how the MoJ's Technical Design Authority (TDA) looks at a proposal, how AI is governed in engineering, where services are hosted, the principles and standards its engineers work to, and how services are supported once they are live.</p>
 <p>The overlay turns these into ArcKit documents. It is not made or endorsed by the Ministry of Justice.</p>
 <hr />
-<h2 id="the-four-commands">The four commands</h2>
+<h2 id="the-nine-commands">The nine commands</h2>
 <table>
 <thead>
 <tr>
@@ -470,6 +470,31 @@
 <td>Adopts the MoJ's principles as the principles every project is checked against</td>
 <td><code>ARC-000-PRIN</code></td>
 </tr>
+<tr>
+<td><a href="uk-moj-engineering.html"><code>/arckit-uk-moj:uk-moj-engineering</code></a></td>
+<td>Checks a repository against the engineering standards, licensing, versioning, naming, Dependabot and accessibility</td>
+<td><code>audits/ARC-{NNN}-MOJENG-{NNN}</code></td>
+</tr>
+<tr>
+<td><a href="uk-moj-api.html"><code>/arckit-uk-moj:uk-moj-api</code></a></td>
+<td>Checks an API against the API design standards and the interoperability page's best practices</td>
+<td><code>audits/ARC-{NNN}-MOJAPI-{NNN}</code></td>
+</tr>
+<tr>
+<td><a href="uk-moj-oss-product.html"><code>/arckit-uk-moj:uk-moj-oss-product</code></a></td>
+<td>Rates a third-party open source product on the five criteria for a truly open source product</td>
+<td><code>ARC-{NNN}-MOJOSS-{NNN}</code></td>
+</tr>
+<tr>
+<td><a href="uk-moj-runbook.html"><code>/arckit-uk-moj:uk-moj-runbook</code></a></td>
+<td>Drafts the service's runbook in the standard's format</td>
+<td><code>ARC-{NNN}-MOJRUN</code></td>
+</tr>
+<tr>
+<td><a href="uk-moj-operations.html"><code>/arckit-uk-moj:uk-moj-operations</code></a></td>
+<td>Decides whether a service needs support out of hours, checks the rota, and tests any planned code freeze</td>
+<td><code>ARC-{NNN}-MOJOPS</code></td>
+</tr>
 </tbody>
 </table>
 <h2 id="where-to-start">Where to start</h2>
@@ -477,9 +502,12 @@
 <li>Run <code>/arckit-uk-moj:uk-moj-principles</code> once for the repository. ArcKit's design reviews then check against the MoJ's principles.</li>
 <li>For a new service, run <code>/arckit-uk-moj:uk-moj-hosting</code> early. The Cloud Platform is the default, and the decision feeds the TDA's Cloud First item.</li>
 <li>If the work uses AI in any form, run <code>/arckit-uk-moj:uk-moj-ai-governance</code>. The framework says AI-enabled work goes to the Solution Surgery and then the TDA, which must sign it off before launch.</li>
+<li>Before you adopt an open source product, run <code>/arckit-uk-moj:uk-moj-oss-product</code> on it. The TDA's re-use item asks what you considered.</li>
+<li>While you build, run <code>/arckit-uk-moj:uk-moj-engineering</code> on each repository and <code>/arckit-uk-moj:uk-moj-api</code> on each API. Each gets its own numbered document, so a second one never replaces the first.</li>
 <li>Before the TDA, run <code>/arckit-uk-moj:uk-moj-tda</code>. It drafts the answer to each of the 17 items in the submission template's three alignment sections, for you to copy into the MoJ's own template.</li>
+<li>Before you go live, run <code>/arckit-uk-moj:uk-moj-operations</code> to decide on out-of-hours support, then <code>/arckit-uk-moj:uk-moj-runbook</code> to write the runbook.</li>
 </ol>
-<p>The core ArcKit commands fill most gaps these find: <code>/arckit:tcop</code>, <code>/arckit:secure</code>, <code>/arckit:dpia</code>, <code>/arckit:ai-playbook</code>, <code>/arckit:atrs</code>, <code>/arckit:adr</code> and <code>/arckit:diagram</code>.</p>
+<p>The core ArcKit commands fill most gaps these find: <code>/arckit:tcop</code>, <code>/arckit:secure</code>, <code>/arckit:dpia</code>, <code>/arckit:ai-playbook</code>, <code>/arckit:atrs</code>, <code>/arckit:adr</code>, <code>/arckit:diagram</code>, <code>/arckit:devops</code>, <code>/arckit:operationalize</code> and <code>/arckit:risk</code>.</p>
 <h2 id="before-an-moj-team-uses-arckit">Before an MoJ team uses ArcKit</h2>
 <p>The MoJ's Engineering AI Governance Framework says: &quot;As of December 2025, only MOJ-approved AI tools are permitted on MOJ devices&quot;, and lists Copilot Chat (secure version), Microsoft Copilot 365, ChatGPT Enterprise and GitHub Copilot. Claude Code, which runs ArcKit as a plugin, is not on that list. ArcKit's core plugin also ships seven MCP servers, each of which sends queries to a service outside the MoJ.</p>
 <p>So before using ArcKit for MoJ work, confirm the use with the AI governance champion for your area, turn ArcKit's MCP servers off in the tool's MCP settings (<code>/mcp</code> in Claude Code), and put no personal data or sensitive security data in. None of this overlay's commands needs the MCP servers. <code>/arckit-uk-moj:uk-moj-ai-governance</code> reports the point in its tools register until it is done.</p>
@@ -492,8 +520,8 @@
 <p>The overlay quotes the MoJ's text from two public repositories, both under the MIT licence, Crown Copyright (Ministry of Justice): <a href="https://github.com/ministryofjustice/technical-guidance">https://github.com/ministryofjustice/technical-guidance</a> (the governance, principles and standards pages, snapshot of 30 October 2026) and <a href="https://github.com/ministryofjustice/ministry-of-justice-developer-portal">https://github.com/ministryofjustice/ministry-of-justice-developer-portal</a> (the portal's guidelines and products catalogue, snapshot of 10 November 2026). Before writing, each command asks GitHub which commits have touched those sources since the snapshot, and a document records anything that has changed and any page past the review date the MoJ set for it.</p>
 <p>The MoJ doesn't number its guidance. The identifiers the overlay uses, such as <code>MOJ-ARCH-04</code> for &quot;Cloud First&quot;, are ArcKit's, given in page order, and every document says so.</p>
 <h2 id="what-it-cannot-see">What it cannot see</h2>
-<p>The guidance points to MoJ material that isn't public: the TDA Submission Template itself, TDA and Solution Surgery outcomes, the MoJ data catalogue, data sharing agreements, the Security Operations Centre's onboarding, the AI ethics hub, the AI usage guidelines, the current list of approved AI tools, who the AI governance champions are, the hosting team's advice and spend control decisions. The overlay never says what these contain or that a service complies with them. It records each such item as pending, with the role who can confirm it.</p>
-<p>Where the MoJ's own pages disagree, the overlay quotes both and leaves the question to whoever owns the guidance. The hosting standard and the portal's newer hosting guideline, for example, say different things about where a legacy service should end up.</p>
+<p>The guidance points to MoJ material that isn't public: the TDA Submission Template itself, TDA and Solution Surgery outcomes, the MoJ data catalogue, data sharing agreements, the Security Operations Centre's onboarding, the AI ethics hub, the AI usage guidelines, the current list of approved AI tools, who the AI governance champions are, the hosting team's advice, spend control decisions, the Digital Accessibility team's pages, a repository's settings on GitHub, and a team's on-call rota, pay and shared contacts. The overlay never says what these contain or that a service complies with them. It records each such item as pending, with the role who can confirm it.</p>
+<p>Where the MoJ's own pages disagree, the overlay quotes both and leaves the question to whoever owns the guidance. The hosting standard and the portal's newer hosting guideline, for example, say different things about where a legacy service should end up, and the API design standards give their own error format where the interoperability page recommends RFC 9457.</p>
 <h2 id="status">Status</h2>
 <p>Every document the overlay writes is AI-assisted. The MoJ's framework says &quot;Users must carefully review AI-generated outputs for accuracy&quot;, so documents stay in DRAFT until someone reviews and approves them. The TDA draft is content for the team to present: ArcKit sends nothing and never fills in an outcome.</p>
 <p>The overlay is experimental and looking for a co-maintainer from the Ministry of Justice's digital and technology community. Raise issues at <a href="https://github.com/tractorjuice/arc-kit/issues">https://github.com/tractorjuice/arc-kit/issues</a>.</p>

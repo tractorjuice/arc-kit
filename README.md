@@ -422,7 +422,7 @@ Using Gemini CLI as well, or instead? ArcKit's established extension for it is u
 
 </details>
 
-**Latest Release**: [v6.27.1](https://github.com/tractorjuice/arc-kit/releases/tag/v6.27.1)
+**Latest Release**: [v6.28.0](https://github.com/tractorjuice/arc-kit/releases/tag/v6.28.0)
 
 If upgrading from v0.x, you may also need to migrate legacy filenames — see the [upgrading guide](docs/guides/upgrading.md) for full details.
 
@@ -575,7 +575,7 @@ Commands on this page are written as Claude Code names them, with the overlay's 
 | UK food safety (England and Wales) | `arckit-uk-food` | Sector | 9 | [Below](#uk-food-safety-overlay) |
 | UK Home Office engineering | `arckit-uk-homeoffice` | Sector | 7 | [Below](#uk-home-office-engineering-overlay) |
 | UK Defra | `arckit-uk-defra` | Sector | 8 | [Below](#uk-defra-overlay) |
-| UK Ministry of Justice | `arckit-uk-moj` | Sector | 4 | [Below](#uk-ministry-of-justice-overlay) |
+| UK Ministry of Justice | `arckit-uk-moj` | Sector | 9 | [Below](#uk-ministry-of-justice-overlay) |
 | Australian energy | `arckit-au-energy` | Sector | 2 | [README](plugins/arckit-au-energy/README.md) |
 | TOGAF ADM | `arckit-togaf-adm` | Method | 9 | [Below](#togaf-adm-overlay) |
 | Open Agile Architecture (O-AA) | `arckit-oaa` | Method | 5 | [Below](#o-aa-overlay) |
@@ -768,7 +768,7 @@ Contains public sector information licensed under the Open Government Licence v3
 
 ### UK Ministry of Justice overlay
 
-> ⚠️ **Community-contributed and experimental. Not made or endorsed by the Ministry of Justice.** The optional `arckit-uk-moj` overlay adds four commands built from the MoJ's public [technical guidance](https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance) on its Developer Portal, quoted from its two repositories under the MIT licence. Anything that rests on internal MoJ material (the TDA Submission Template itself, TDA outcomes, the current list of approved AI tools, the hosting team's advice) is recorded as pending, never stated. The TDA draft is content for the team to present; ArcKit sends nothing. The MoJ's Engineering AI Governance Framework permits only approved AI tools on MoJ devices, and Claude Code is not on its public list, so an MoJ team should confirm its use of ArcKit with its AI governance champion and turn ArcKit's MCP servers off first: the [overview guide](docs/guides/uk-moj-overlay.md) says how.
+> ⚠️ **Community-contributed and experimental. Not made or endorsed by the Ministry of Justice.** The optional `arckit-uk-moj` overlay adds nine commands built from the MoJ's public [technical guidance](https://developer-portal.service.justice.gov.uk/docs/ministry-of-justice-technical-guidance) on its Developer Portal, quoted from its two repositories under the MIT licence. Anything that rests on internal MoJ material (the TDA Submission Template itself, TDA outcomes, the current list of approved AI tools, the hosting team's advice, a team's on-call rota and contacts) is recorded as pending, never stated. The TDA draft is content for the team to present; ArcKit sends nothing. The MoJ's Engineering AI Governance Framework permits only approved AI tools on MoJ devices, and Claude Code is not on its public list, so an MoJ team should confirm its use of ArcKit with its AI governance champion and turn ArcKit's MCP servers off first: the [overview guide](docs/guides/uk-moj-overlay.md) says how.
 
 ```bash
 claude plugin install arckit-uk-moj@arckit-claude
@@ -781,6 +781,11 @@ claude plugin enable arckit-uk-moj
 | `/arckit-uk-moj:uk-moj-ai-governance` | Assess an AI system, model or engineering tool against the 27 items of the Engineering AI Governance Framework, with a tools register against the approved list and the route to the TDA's sign-off | [Guide](docs/guides/uk-moj-ai-governance.md) | Experimental |
 | `/arckit-uk-moj:uk-moj-hosting` | Record where a service should be hosted under the hosting standard: the Cloud Platform by default, the Modernisation Platform for legacy, with the questions for the hosting team | [Guide](docs/guides/uk-moj-hosting.md) | Experimental |
 | `/arckit-uk-moj:uk-moj-principles` | Adopt the MoJ's architecture, development, frontend, interoperability, engineering and responsible AI principles as the principles every project is checked against | [Guide](docs/guides/uk-moj-principles.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-engineering` | Check a repository against the software and front end engineering standards, licensing, versioning and ownership, naming, Dependabot and accessibility, including GitHub Actions pinned to a commit | [Guide](docs/guides/uk-moj-engineering.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-api` | Check an API against the API design standards and the interoperability page's best practices: versions in the URL, cursor pagination, OAuth 2.0, no credentials in query strings, AsyncAPI for events | [Guide](docs/guides/uk-moj-api.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-oss-product` | Rate a third-party open source product on the five criteria for a truly open source product, from its own public sources, with the risk of each criterion it misses | [Guide](docs/guides/uk-moj-oss-product.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-runbook` | Draft the service's runbook in the standard's format: seven mandatory and nine optional fields, shared contacts only, ready to publish | [Guide](docs/guides/uk-moj-runbook.md) | Experimental |
+| `/arckit-uk-moj:uk-moj-operations` | Decide whether a service needs support out of hours, check the rota can be sustained, and test any planned code freeze against the six conditions | [Guide](docs/guides/uk-moj-operations.md) | Experimental |
 
 Overview: [UK Ministry of Justice Overlay guide](docs/guides/uk-moj-overlay.md).
 
@@ -928,7 +933,7 @@ Handoff chain: `oaa-adm-lite` → `product-architecture` → `agile-strategy` �
 
 ### Using TOGAF ADM and O-AA together
 
-The two overlays are **complementary, not competitors**. Each depends only on the `arckit` core (`=6.27.1` pin) — neither depends on the other. O-AA maps the ADM cycle onto sprints within a 4–8 week engagement; `arckit-togaf-adm` keeps the full document-centric ADM. Decision guide: [O-AA vs TOGAF ADM](plugins/arckit-oaa/README.md#oaa-vs-togaf-adm).
+The two overlays are **complementary, not competitors**. Each depends only on the `arckit` core (`=6.28.0` pin) — neither depends on the other. O-AA maps the ADM cycle onto sprints within a 4–8 week engagement; `arckit-togaf-adm` keeps the full document-centric ADM. Decision guide: [O-AA vs TOGAF ADM](plugins/arckit-oaa/README.md#oaa-vs-togaf-adm).
 
 | Pattern | When to use | Sequence |
 |---------|-------------|----------|
@@ -946,7 +951,7 @@ claude plugin install arckit-oaa@arckit-claude && claude plugin enable arckit-oa
 
 **Running both in the same project:**
 
-- No collisions: separate namespaces (`/arckit-togaf-adm:` vs `/arckit-oaa:`) and doc-type codes; one core install satisfies both `=6.27.1` pins.
+- No collisions: separate namespaces (`/arckit-togaf-adm:` vs `/arckit-oaa:`) and doc-type codes; one core install satisfies both `=6.28.0` pins.
 - No schema files are shared between the overlays. The O-AA YAML sprint artefacts are defined in the O-AA templates and kept consistent with the matching TOGAF documents: `vision.yaml` with the ADM Preliminary, which `oaa-adm-lite` reads, and `implementation-strategy.yaml` with the transition architecture. `oaa-adm-lite` sends Sprint 4+ architecture change requests through `/arckit-togaf-adm:architecture-change`. `agile-governance` defines its own `change-request.yaml` and `compliance-evidence.yaml` (the latter shared with `agile-security`) and does not read `architecture-change` output.
 - Order: run the TOGAF baseline first, then let O-AA sprints execute it at sprint velocity. O-AA commands read TOGAF outputs when they exist (ADM Preliminary, business capability map, transition architecture) but do not require them, so the reverse order works mechanically — you just lose the "sprints execute the baseline" benefit.
 
@@ -1582,7 +1587,7 @@ We welcome contributions! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guid
 - **Issues**: [GitHub Issues](https://github.com/tractorjuice/arc-kit/issues)
 - **Community**: the [ArcKit LinkedIn group](https://www.linkedin.com/groups/17641034/) for worked examples, office hours and questions, and [Discord](https://discord.gg/HsA4Y3hQ4) for chat with other users
 - **Releases**: [GitHub Releases](https://github.com/tractorjuice/arc-kit/releases); follow [@arckitorg on X](https://x.com/arckitorg) for a notice of each one
-- **Latest Version**: [v6.27.1](https://github.com/tractorjuice/arc-kit/releases/tag/v6.27.1)
+- **Latest Version**: [v6.28.0](https://github.com/tractorjuice/arc-kit/releases/tag/v6.28.0)
 
 ---
 

@@ -328,11 +328,16 @@ French government (apply on top of EU baseline):
 
 > ⚠️ EXPERIMENTAL sector overlay built from the Ministry of Justice's public technical guidance on its Developer Portal (MIT licence). Not made or endorsed by the Ministry of Justice. Anything that rests on internal MoJ material is recorded as pending, never stated.
 
-- [UK Ministry of Justice Overlay](https://arckit.org/guides/uk-moj-overlay.md): overview: the four commands, the order to run them, what an MoJ team should do before using ArcKit, where the text comes from, and what the overlay cannot see
+- [UK Ministry of Justice Overlay](https://arckit.org/guides/uk-moj-overlay.md): overview: the nine commands, the order to run them, what an MoJ team should do before using ArcKit, where the text comes from, and what the overlay cannot see
 - [TDA submission](https://arckit.org/guides/uk-moj-tda.md): `/arckit-uk-moj:uk-moj-tda` a draft of the architectural, data and security alignment sections of a Technical Design Authority submission, item by item against the MoJ's guidance and the TCoP points each shows
 - [Engineering AI governance assessment](https://arckit.org/guides/uk-moj-ai-governance.md): `/arckit-uk-moj:uk-moj-ai-governance` an AI system, model or engineering tool against the 27 items of the Engineering AI Governance Framework, with a tools register against the approved list
 - [Hosting decision](https://arckit.org/guides/uk-moj-hosting.md): `/arckit-uk-moj:uk-moj-hosting` where a service should be hosted under the hosting standard: the Cloud Platform by default, the Modernisation Platform for legacy, and the questions for the hosting team
 - [Principles](https://arckit.org/guides/uk-moj-principles.md): `/arckit-uk-moj:uk-moj-principles` the MoJ's architecture, development, frontend, interoperability, engineering and responsible AI principles adopted as the principles every project is checked against
+- [Engineering standards assessment](https://arckit.org/guides/uk-moj-engineering.md): `/arckit-uk-moj:uk-moj-engineering` a repository checked against the software and front end engineering standards, licensing, versioning and ownership, naming, Dependabot and accessibility, including GitHub Actions pinned to a commit
+- [API standards assessment](https://arckit.org/guides/uk-moj-api.md): `/arckit-uk-moj:uk-moj-api` an API checked against the API design standards and the interoperability page's best practices: versions in the URL, cursor pagination, OAuth 2.0, no credentials in query strings, AsyncAPI for events
+- [Open source product assessment](https://arckit.org/guides/uk-moj-oss-product.md): `/arckit-uk-moj:uk-moj-oss-product` a third-party open source product rated on the five criteria for a truly open source product, from its own public sources, with the risk of each criterion it misses
+- [Service runbook](https://arckit.org/guides/uk-moj-runbook.md): `/arckit-uk-moj:uk-moj-runbook` the service's runbook in the standard's format, seven mandatory and nine optional fields, shared contacts only
+- [Out-of-hours support assessment](https://arckit.org/guides/uk-moj-operations.md): `/arckit-uk-moj:uk-moj-operations` whether a service needs support out of hours, whether the rota can be sustained, and any planned code freeze against the six conditions
 
 ### UK Legacy IT assessment (community-contributed, optional overlay)
 

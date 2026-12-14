@@ -1,7 +1,7 @@
 {
   "articles.html": {
-    "lastmod": "2026-12-11",
-    "text_sha256": "d796da4921d6a50309aa4d55bca144adb9c1a7f92ec53a4e5ec1367d27662fac"
+    "lastmod": "2026-12-14",
+    "text_sha256": "e02494bd6b3ee46d54c80da5e15cc7bf447f132761b24e4c54e381b32c527eff"
   },
   "certification/awareness.html": {
     "lastmod": "2026-10-14",
@@ -20,8 +20,8 @@
     "text_sha256": "64fd8e054a7088a6eb401418cf41a3209988523f7456fdb75ff9ee81f282a37b"
   },
   "commands.html": {
-    "lastmod": "2026-12-13",
-    "text_sha256": "e4d8167ea4abda20cc4279cb740e0b27e266414d196e31e3730195608bdd5251"
+    "lastmod": "2026-12-14",
+    "text_sha256": "4679f178fcfe2a2e3ee9ec7eac05efce7c2aa2761c03c0c7bc7d5645e37223ba"
   },
   "contributors.html": {
     "lastmod": "2026-12-12",
@@ -1119,17 +1119,37 @@
     "lastmod": "2026-12-12",
     "text_sha256": "562d176fc23f853033329c012187fd581160b405a577d00fb19a0b74e70e33f1"
   },
+  "guide/uk-moj-api.html": {
+    "lastmod": "2026-12-14",
+    "text_sha256": "87b79a00c2b757fb5abaa822bebbf76e4ad9d0018ec1422801bdee7eaa876ad9"
+  },
+  "guide/uk-moj-engineering.html": {
+    "lastmod": "2026-12-14",
+    "text_sha256": "3196c3515cb0e34bdcfbd92185a2e5ed3e705ba4d5bd00663900a1fea0346a76"
+  },
   "guide/uk-moj-hosting.html": {
     "lastmod": "2026-12-12",
     "text_sha256": "93bd840ff1a5cdab7892539219dea5605137d956d23380898ca844f4f15cc86b"
   },
+  "guide/uk-moj-operations.html": {
+    "lastmod": "2026-12-14",
+    "text_sha256": "a55c8a95dab1e18ded8a100703dff71f649dd73f03eaa08cd782bfd85c8ac125"
+  },
+  "guide/uk-moj-oss-product.html": {
+    "lastmod": "2026-12-14",
+    "text_sha256": "68701b493c4a5ad82db0858796370bbb891cf4ed1f03d52ae20377cb030435ad"
+  },
   "guide/uk-moj-overlay.html": {
-    "lastmod": "2026-12-12",
-    "text_sha256": "8c91efb7a31b72e773229b8b5227efe42dde9ddc057694dd6edada6541d89ab7"
+    "lastmod": "2026-12-14",
+    "text_sha256": "7c57da1577e2d64527627821bcdf09821c2da77dacb387fec4b40298cf2cb92d"
   },
   "guide/uk-moj-principles.html": {
     "lastmod": "2026-12-12",
     "text_sha256": "8c1654975421cfb7e929543be33d089eea9aceff5c2fadebfbcbae0a19474b00"
+  },
+  "guide/uk-moj-runbook.html": {
+    "lastmod": "2026-12-14",
+    "text_sha256": "80f684cfc4c453eadef306ca7ae22fb3868576017a9505c96fac500be1a16267"
   },
   "guide/uk-moj-tda.html": {
     "lastmod": "2026-12-12",
@@ -1224,16 +1244,16 @@
     "text_sha256": "be6b6290becf0a78637c292145655bc8bc9ec5fa61253f32b2cd0939330a008e"
   },
   "guides.html": {
-    "lastmod": "2026-12-12",
-    "text_sha256": "6ae7c068a73b4f5d0e752d2829cdd10ed3cbf35c3e35be32889a70160a52020f"
+    "lastmod": "2026-12-14",
+    "text_sha256": "60bc3f6c27164fcb24ebcf18c2c09ee366288d8e79c2f5be84827f84bd595f61"
   },
   "index.html": {
-    "lastmod": "2026-12-12",
-    "text_sha256": "8b3193d6991b08228411455b9f0dbe0349fd030c7632a1538a668fe7c71867d5"
+    "lastmod": "2026-12-14",
+    "text_sha256": "6121111417ce375003b923bc09f280b2b696354365a3a64137aee568f10b1538"
   },
   "llms.txt": {
-    "lastmod": "2026-12-13",
-    "text_sha256": "0d2de1c98be0fd49362b685cc640000d9f3caac7323ed9ae5a4664555acd2f22"
+    "lastmod": "2026-12-14",
+    "text_sha256": "96ce9b5bd5519abb94b785eb03d992d0a5ce0bcec6e6c4c3141b00f6221d4ed0"
   },
   "on-github.html": {
     "lastmod": "2026-12-14",

@@ -416,7 +416,7 @@
                 "applicationSubCategory": "Enterprise Architecture Governance",
                 "operatingSystem": "macOS, Linux, Windows",
                 "description": "ArcKit is The Enterprise Architecture Governance Harness: open-source, covering strategy, architecture, delivery, and assurance, distributed as a plugin or extension for AI coding assistants — Claude Code, Gemini CLI, GitHub Copilot, OpenAI Codex CLI, OpenCode CLI, Mistral Vibe, Kimi Code CLI and Paperclip, with an experimental plugin for Google Antigravity. It wraps the assistant with slash commands across an official UK Government baseline plus community-contributed jurisdiction and sector overlays (EU, France, Netherlands, Austria, Canada, UAE, Australia, USA, UK Finance, UK NHS, UK Legacy IT, UK Food Safety, UK Home Office, UK Defra, UK G-Cloud) that generate architecture artefacts using versioned templates with full traceability.",
-                "softwareVersion": "6.27.1",
+                "softwareVersion": "6.28.0",
                 "license": "https://github.com/tractorjuice/arc-kit/blob/main/LICENSE",
                 "codeRepository": "https://github.com/tractorjuice/arc-kit",
                 "offers": {
@@ -441,7 +441,7 @@
                     "UK Food Safety (sector overlay, England and Wales): a small caterer's Safer food, better business documents from the Food Standards Agency's pack, in the business's own confirmed words: its profile, safe methods, own methods, allergen information, cleaning schedule, suppliers and contacts, and the pack's blank diary and record sheets, with the finished documents signed off by a named person at the business",
                     "UK Home Office Engineering (sector overlay, not made or endorsed by the Home Office): the Home Office's public engineering principles adopted as architecture principles, a requirement-by-requirement SEGAS standards assessment with evidence, an AI-assisted engineering assessment against the Use AI standard, a minimal documentation set review, an API standards review, a service reliability assessment and plan, and a test strategy",
                     "UK Defra (sector overlay, not made or endorsed by Defra): whether AI is right for an idea against the AI Capability and Enablement team's five questions and eight scoring criteria, how a delivery team uses AI tools against the AI digital toolkit's rules, a service assessed against the eleven AI guardrails and its AI agents' design, a service assessed against all of Defra's architecture guardrails with the self-assurance checklist, draft exception requests and Technical Design Authority submissions in Defra's templates, and the DDTS doctrine and Strategic Architecture Principles adopted as architecture principles",
-                    "UK Ministry of Justice (sector overlay, not made or endorsed by the Ministry of Justice): the architectural, data and security alignment sections of a Technical Design Authority submission drafted item by item against the MoJ's guidance, an AI system, model or engineering tool assessed against the Engineering AI Governance Framework, a hosting decision against the hosting standard, and the MoJ's principles adopted as architecture principles",
+                    "UK Ministry of Justice (sector overlay, not made or endorsed by the Ministry of Justice): the architectural, data and security alignment sections of a Technical Design Authority submission drafted item by item against the MoJ's guidance, an AI system, model or engineering tool assessed against the Engineering AI Governance Framework, a hosting decision against the hosting standard, the MoJ's principles adopted as architecture principles, a repository checked against the engineering standards, an API against the API design standards, a third-party open source product rated on the five criteria, a runbook in the standard's format, and out-of-hours support and code freezes checked against the MoJ's conditions",
                     "UK Legacy IT Assessment (optional overlay): evidence-led classification, independent numerical risk and remediation with bundled offline framework sources",
                     "UK NHS Clinical Safety: NHS DCB0129 (manufacturer) and DCB0160 (deployer) Clinical Safety Case + Hazard Log (adopting Marcus Baw's SAFETY.md spec), NHS DTAC (form v2.0), UK MDR 2002 + EU MDR 2017/745 SaMD/AIaMD classification",
                     "UK G-Cloud 15 Supplier Bid Authoring (proprietary, Claude Code only): supplier profile, social value, lot questions, Procurement Act 2023 supplier declaration, service design, Service Definition Documents for Lots 1a, 1b, 2a, 2b and 3, pricing and DDaT rate card, security evidence, competitor benchmark, submission review, submission pack"
@@ -768,8 +768,8 @@
                 <a href="commands.html?jurisdiction=uk-moj" class="app-jurisdiction-card govuk-link--no-visited-state">
                     <div class="app-jurisdiction-card__flag">⚖️</div>
                     <div class="app-jurisdiction-card__title">UK Ministry of Justice (sector)</div>
-                    <span class="app-jurisdiction-card__badge app-jurisdiction-card__badge--community">Community · 4 commands · sector overlay · experimental</span>
-                    <p class="app-jurisdiction-card__desc">Built from the Ministry of Justice's public technical guidance on its Developer Portal: draft the architectural, data and security alignment sections of a Technical Design Authority submission item by item, assess an AI system, model or engineering tool against the Engineering AI Governance Framework and its approved tools, record a hosting decision against the hosting standard (the Cloud Platform by default), and adopt the MoJ's principles as your architecture principles. Anything that rests on internal MoJ material is recorded as pending. Not made or endorsed by the Ministry of Justice. Install: <code>claude plugin install arckit-uk-moj@arckit-claude</code>, then <code>claude plugin enable arckit-uk-moj</code>.</p>
+                    <span class="app-jurisdiction-card__badge app-jurisdiction-card__badge--community">Community · 9 commands · sector overlay · experimental</span>
+                    <p class="app-jurisdiction-card__desc">Built from the Ministry of Justice's public technical guidance on its Developer Portal: draft the architectural, data and security alignment sections of a Technical Design Authority submission item by item, assess an AI system, model or engineering tool against the Engineering AI Governance Framework and its approved tools, record a hosting decision against the hosting standard (the Cloud Platform by default), adopt the MoJ's principles as your architecture principles, check a repository against the engineering standards and an API against the API design standards, rate an open source product on the five criteria, draft the service's runbook, and decide on out-of-hours support. Anything that rests on internal MoJ material is recorded as pending. Not made or endorsed by the Ministry of Justice. Install: <code>claude plugin install arckit-uk-moj@arckit-claude</code>, then <code>claude plugin enable arckit-uk-moj</code>.</p>
                 </a>
                 <a href="commands.html?jurisdiction=uk-legacy" class="app-jurisdiction-card govuk-link--no-visited-state">
                     <div class="app-jurisdiction-card__flag">🇬🇧</div>
@@ -938,6 +938,20 @@
             </div>
             <div class="app-article-teaser-grid">
                 <article class="app-article-teaser">
+                    <a class="app-article-teaser__media" href="share/2026-12-14-arckit-v6-28-ministry-of-justice-technical-design-authority-tda.html">
+                        <img src="articles/2026-12-14-arckit-v6-28-ministry-of-justice-technical-design-authority-tda-hero.png" alt="Prepare your Ministry of Justice Technical Design Authority (TDA) submission with ArcKit v6.28.0. Steps: adopt the MoJ principles and decide where to host; check your AI, code, APIs and any open source; draft your TDA submission, 17 items ready to copy across; get ready to go live: runbook and out-of-hours support. Shows the evidence for each answer. Decisions stay with your team and the TDA. Nine commands. Experimental. Unofficial: not made, checked or endorsed by the Ministry of Justice." loading="lazy">
+                    </a>
+                    <div class="app-article-teaser__body">
+                        <div class="app-article-teaser__meta">
+                            <span class="app-article-teaser__tag app-article-teaser__tag--release">Release</span>
+                            <span class="app-article-teaser__date">14 December 2026</span>
+                        </div>
+                        <h3 class="govuk-heading-s app-article-teaser__title">Ministry of Justice Technical Design Authority (TDA): Prepare Your Submission with ArcKit v6.28.0</h3>
+                        <p class="app-article-teaser__summary">Ministry of Justice Technical Design Authority (TDA): draft your submission and check AI, hosting, code, APIs and open source with nine ArcKit commands.</p>
+                        <a href="share/2026-12-14-arckit-v6-28-ministry-of-justice-technical-design-authority-tda.html" class="govuk-link app-article-teaser__link">Read article &rarr;</a>
+                    </div>
+                </article>
+                <article class="app-article-teaser">
                     <a class="app-article-teaser__media" href="share/2026-12-11-arckit-v6-27-home-office-engineering-standards-segas.html">
                         <img src="articles/2026-12-11-arckit-v6-27-home-office-engineering-standards-segas-hero.png" alt="Home Office engineering standards (SEGAS): check your product with ArcKit v6.27.0. Steps: adopt the principles; find your documents; check the product; check how you build with AI; work on the gaps. Shows the evidence for each result. Reads your code without running it. Seven commands. Experimental. Unofficial: not made, checked or endorsed by the Home Office." loading="lazy">
                     </a>
@@ -1033,20 +1047,6 @@
                         <h3 class="govuk-heading-s app-article-teaser__title">High-Level Design Review: A Second Look from Three AI Reviewers in ArcKit v6.21.0</h3>
                         <p class="app-article-teaser__summary">High-level and detailed design reviews get a second look from three AI reviewers. Vendor scores get a second AI scorer and an AI moderator.</p>
                         <a href="share/2026-11-09-arckit-v6-21-a-second-look.html" class="govuk-link app-article-teaser__link">Read article &rarr;</a>
-                    </div>
-                </article>
-                <article class="app-article-teaser">
-                    <a class="app-article-teaser__media" href="share/2026-11-07-arckit-v6-20-a-bid-cant-mark-its-own-homework.html">
-                        <img src="articles/2026-11-07-arckit-v6-20-a-bid-cant-mark-its-own-homework-hero.png" alt="Tender evaluation in ArcKit v6.20.0: keep a bid&rsquo;s hidden instructions out of the score. Five steps: export each bid to PDF, one folder for each supplier; an AI reader opens one bid, read-only, one supplier at a time; short claims come back, each with its file and location; ArcKit scores the claims while the bid stays with the AI reader; your panel decides, and the scores are a draft. Planted text is reported, with where it is, and every score traces to its source." loading="lazy">
-                    </a>
-                    <div class="app-article-teaser__body">
-                        <div class="app-article-teaser__meta">
-                            <span class="app-article-teaser__tag app-article-teaser__tag--release">Release</span>
-                            <span class="app-article-teaser__date">7 November 2026</span>
-                        </div>
-                        <h3 class="govuk-heading-s app-article-teaser__title">Tender Evaluation with AI: Keep a Bid&rsquo;s Hidden Instructions Out of the Score in ArcKit v6.20.0</h3>
-                        <p class="app-article-teaser__summary">Tender evaluation with AI: a supplier&rsquo;s bid no longer reaches the part of ArcKit that scores it. Plus arc42, and NORA and GEMMA for Dutch government.</p>
-                        <a href="share/2026-11-07-arckit-v6-20-a-bid-cant-mark-its-own-homework.html" class="govuk-link app-article-teaser__link">Read article &rarr;</a>
                     </div>
                 </article>
             </div>
