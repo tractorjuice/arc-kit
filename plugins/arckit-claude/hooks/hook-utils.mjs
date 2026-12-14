@@ -94,31 +94,60 @@ export function mtimeMs(p) {
 // ── Repository Discovery ──
 
 export function findRepoRoot(cwd) {
-  const found = searchRepoRoot(cwd);
-  if (found) return found;
+  const { root, stop } = searchRepoRoot(cwd);
+  if (root) return root;
   // A hook's cwd follows Claude's `cd`, so after a cd into a nested checkout
   // (a code submodule, say) the search stops there. CLAUDE_PROJECT_DIR stays
   // the folder the session started in: search from it when cwd lies inside
-  // it. A session started in a nested checkout still never reaches the
-  // parent repository (#1248, #1259).
+  // it. Not from a linked worktree, which is a checkout of its own although
+  // Claude Code keeps it inside the repository, and never the home folder. A
+  // session started in a nested checkout still never reaches the parent
+  // repository (#1248, #1259).
   const start = process.env.CLAUDE_PROJECT_DIR;
-  if (start && pathBelow(start, cwd)) return searchRepoRoot(start);
-  return null;
+  if (!start || !pathBelow(start, cwd) || (stop && isLinkedWorktree(stop))) return null;
+  const fromStart = searchRepoRoot(start).root;
+  return fromStart && !samePath(fromStart, homedir()) ? fromStart : null;
 }
 
+/**
+ * Search up from `cwd` for the folder whose projects/ holds a numbered
+ * project. The search ends at a Git checkout (worktrees use a .git file),
+ * unless the checkout belongs to the ArcKit repository above it: then that
+ * repository is the answer, or nothing is, and the search goes no higher.
+ * `stop` is the folder where it ended without an answer, if any.
+ */
 function searchRepoRoot(cwd) {
   let current = resolve(cwd);
   while (true) {
-    if (isArcKitProjectsDir(join(current, 'projects'))) return current;
-    // Check the checkout itself, but never search its parent. Worktrees use a
-    // .git file. A checkout inside the ArcKit projects/ tree belongs to the
-    // repository above it, so the search carries on past that one.
-    if (existsSync(join(current, '.git')) && !isInArcKitProjects(current)) break;
+    if (isArcKitProjectsDir(join(current, 'projects'))) return { root: current, stop: null };
+    if (existsSync(join(current, '.git'))) {
+      const owner = checkoutOwner(current);
+      if (owner === null) return { root: null, stop: current };
+      return isArcKitProjectsDir(join(owner, 'projects')) ? { root: owner, stop: null } : { root: null, stop: owner };
+    }
     const parent = resolve(current, '..');
-    if (parent === current) break;
+    if (parent === current) return { root: null, stop: null };
     current = parent;
   }
-  return null;
+}
+
+// A linked worktree: its .git file points into the worktrees/ folder of the
+// repository's Git directory, where a submodule's points into modules/.
+function isLinkedWorktree(dir) {
+  try {
+    const gitFile = join(dir, '.git');
+    if (!statSync(gitFile).isFile()) return false;
+    const match = /^gitdir:\s*(.+?)\s*$/m.exec(readFileSync(gitFile, 'utf8'));
+    return match !== null && basename(dirname(resolve(dir, match[1]))) === 'worktrees';
+  } catch {
+    return false;
+  }
+}
+
+// Whether two paths name the same folder. relative() ignores case on
+// Windows, where a drive letter can arrive in either case.
+function samePath(a, b) {
+  return relative(realOrResolved(a), realOrResolved(b)) === '';
 }
 
 const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
@@ -142,28 +171,37 @@ function projectsTreeOwner(dir) {
 
 /**
  * True when `dir` can own the checkouts in its projects/ tree: it is a Git
- * checkout or holds a .arckit folder, and it is not the home folder. ArcKit's
- * session hooks create ~/.arckit when a session starts in ~ with ~/projects
- * there, so the home folder never counts (#1259).
+ * checkout, holds a .arckit folder with more in it than ArcKit's own memory/
+ * folder (templates, options, custom codes), or holds projects/000-global,
+ * which /arckit:init creates. ArcKit's session hooks create .arckit/memory in
+ * any folder they treat as a repository, so that alone is no sign, and the
+ * home folder never counts (#1259).
  */
 function ownsProjectCheckouts(dir) {
-  if (realOrResolved(dir) === realOrResolved(homedir())) return false;
-  return existsSync(join(dir, '.git')) || isDir(join(dir, '.arckit'));
+  if (samePath(dir, homedir())) return false;
+  if (existsSync(join(dir, '.git')) || isDir(join(dir, 'projects', '000-global'))) return true;
+  return listDir(join(dir, '.arckit')).some((name) => name !== 'memory' && !name.startsWith('.'));
+}
+
+// The repository above `dir` that owns it, when `dir` is a checkout inside
+// that repository's projects/ tree; otherwise null.
+function checkoutOwner(dir) {
+  const owner = projectsTreeOwner(dir);
+  return owner !== null && ownsProjectCheckouts(owner) ? owner : null;
 }
 
 /**
  * True when `dir` is a checkout that belongs to the ArcKit repository above
- * it, so findRepoRoot carries on past its .git: a projects/ folder kept as its
- * own repository or submodule, a numbered project folder that is a submodule,
- * or a checkout at or below a project's external/ folder. In each case the
- * folder above projects/ must be a checkout or hold a .arckit folder, and must
- * not be the home folder: names alone can't tell a client repository such as
+ * it, so findRepoRoot takes that repository instead of stopping at its .git:
+ * a projects/ folder kept as its own repository or submodule, a numbered
+ * project folder that is a submodule, or a checkout at or below a project's
+ * external/ folder. In each case the folder above projects/ must pass
+ * ownsProjectCheckouts: names alone can't tell a client repository such as
  * ~/projects/001-acme from a project submodule. Any other checkout stops the
  * search (#1248, #1259).
  */
 export function isInArcKitProjects(dir) {
-  const owner = projectsTreeOwner(dir);
-  return owner !== null && ownsProjectCheckouts(owner);
+  return checkoutOwner(dir) !== null;
 }
 
 /**
@@ -236,15 +274,15 @@ export function findWriteRoot(filePath, cwd) {
 
 /**
  * The path of `filePath` below `<root>/projects/`, with / separators, when it
- * lies where an artefact sits in one of the project folders there: the
- * project folder, one folder below it, or vendors/<vendor>/. Otherwise null.
- * Hooks that start on any ARC-* name use it to leave other files alone.
+ * lies in one of the project folders there, at any depth, as the filename
+ * gate checks it. Otherwise null. Hooks that start on any ARC-* name use it
+ * to leave other files alone.
  */
 export function projectRelPath(root, filePath) {
   const rel = pathBelow(join(root, 'projects'), filePath);
   if (!rel) return null;
   const parts = rel.split(sep);
-  return parts.length >= 2 && parts.length <= 4 ? parts.join('/') : null;
+  return parts.length >= 2 ? parts.join('/') : null;
 }
 
 function isArcKitProjectsDir(projectsDir) {

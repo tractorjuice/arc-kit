@@ -46,45 +46,150 @@ def log_error(msg):
 
 def find_repo_root(start_dir=None):
     """Find the repository root by looking for projects/ directory."""
-    current = Path(start_dir or os.getcwd()).resolve()
-    while current != current.parent:
-        if (current / "projects").is_dir():
-            return str(current)
-        # Stop at the checkout root, including worktrees with a .git file,
-        # unless the checkout sits inside the ArcKit projects/ tree.
-        if (current / ".git").exists() and not in_arckit_projects_tree(current):
-            break
-        current = current.parent
-    log_error("Not in an ArcKit project (no projects/ directory found)")
+    root, stop = _locate_repo_root(start_dir, "projects")
+    if root:
+        return root
+    if stop:
+        log_error("Not in an ArcKit project (no projects/ directory found). "
+                  f"The search stopped at {stop}: ArcKit doesn't look above a Git checkout's root.")
+    else:
+        log_error("Not in an ArcKit project (no projects/ directory found)")
     sys.exit(1)
+
+
+def _locate_repo_root(start_dir, marker):
+    """Shared by both copies of find_repo_root, which differ only in the folder
+    that marks the root and in their message. Returns (root, None), or (None,
+    the folder where the search stopped, if any)."""
+    here = Path(start_dir or os.getcwd()).resolve()
+    root, stop = _search_repo_root(here, marker)
+    if root:
+        return root, None
+    # Claude Code keeps the shell's cd between commands, so after a cd into a
+    # nested checkout (a code submodule, say) the search stops there. ArcKit's
+    # session hook passes the folder the session started in as
+    # ARCKIT_SESSION_DIR: search from it when the working folder lies inside
+    # it. Not from a linked worktree, which is a checkout of its own although
+    # Claude Code keeps it inside the repository, and never the home folder. A
+    # session started in a nested checkout still never reaches the parent
+    # (#1248, #1259).
+    start = os.environ.get("CLAUDE_PROJECT_DIR") or os.environ.get("ARCKIT_SESSION_DIR")
+    if start and _path_is_below(start, here) and not (stop and _is_linked_worktree(stop)):
+        root, _ = _search_repo_root(Path(start).resolve(), marker)
+        if root and not _same_dir(root, _home()):
+            return root, None
+    return None, stop
+
+
+def _search_repo_root(start, marker):
+    """Search up from start for a folder holding marker. The search ends at a
+    Git checkout's root (worktrees use a .git file), unless the checkout
+    belongs to the ArcKit repository above it: then that repository is the
+    answer, or nothing is, and the search goes no higher (#1259). Returns
+    (root, None), or (None, the folder where the search ended, if any)."""
+    current = start
+    while current != current.parent:
+        if (current / marker).is_dir():
+            return str(current), None
+        if (current / ".git").exists():
+            owner = _projects_tree_owner(current)
+            if owner is not None and _owns_project_checkouts(owner):
+                return (str(owner), None) if (owner / marker).is_dir() else (None, str(owner))
+            return None, str(current)
+        current = current.parent
+    return None, None
+
+
+def _projects_tree_owner(here):
+    """The folder whose projects/ tree holds here, by name alone: the parent of
+    a projects/ folder or of a numbered project folder, or of the projects/
+    folder above a project's external/ folder. None for any other folder."""
+    numbered = re.compile(r"^\d{3}(?:-|$)")
+    if here.name == "projects":
+        return here.parent
+    if here.parent.name == "projects" and numbered.match(here.name):
+        return here.parent.parent
+    for current in [here, *here.parents]:
+        if (current.name == "external" and current.parent.parent.name == "projects"
+                and numbered.match(current.parent.name)):
+            return current.parent.parent.parent
+    return None
+
+
+def _owns_project_checkouts(owner):
+    """True when owner can own the checkouts in its projects/ tree: it is a Git
+    checkout, holds a .arckit folder with more in it than ArcKit's own memory/
+    folder (templates, options, custom codes), or holds projects/000-global,
+    which /arckit:init creates. ArcKit's session hooks create .arckit/memory
+    in any folder they treat as a repository, so that alone is no sign, and
+    the home folder never counts (#1259)."""
+    if _same_dir(owner, _home()):
+        return False
+    if (owner / ".git").exists() or (owner / "projects" / "000-global").is_dir():
+        return True
+    try:
+        return any(entry.name != "memory" and not entry.name.startswith(".")
+                   for entry in (owner / ".arckit").iterdir())
+    except OSError:
+        return False
 
 
 def in_arckit_projects_tree(path):
     """True when path is a checkout that belongs to the ArcKit repository above
-    it, so find_repo_root carries on past its .git: a projects/ folder kept as
-    its own repository or submodule, a numbered project folder that is a
-    submodule, or a checkout at or below a project's external/ folder. In each
-    case the folder above projects/ must be a checkout or hold a .arckit
-    folder, and must not be the home folder, where ArcKit's session hooks
-    create .arckit when ~/projects exists: names alone can't tell a client
-    repository such as ~/projects/001-acme from a project submodule. Any other
-    checkout stops the search (#1248, #1259)."""
-    numbered = re.compile(r"^\d{3}(?:-|$)")
-    here = Path(path).resolve()
-    owner = None
-    if here.name == "projects":
-        owner = here.parent
-    elif here.parent.name == "projects" and numbered.match(here.name):
-        owner = here.parent.parent
-    else:
-        for current in [here, *here.parents]:
-            if (current.name == "external" and current.parent.parent.name == "projects"
-                    and numbered.match(current.parent.name)):
-                owner = current.parent.parent.parent
-                break
-    if owner is None or owner.resolve() == Path.home().resolve():
+    it, so find_repo_root takes that repository instead of stopping at its
+    .git: a projects/ folder kept as its own repository or submodule, a
+    numbered project folder that is a submodule, or a checkout at or below a
+    project's external/ folder. In each case the folder above projects/ must
+    pass _owns_project_checkouts: names alone can't tell a client repository
+    such as ~/projects/001-acme from a project submodule. Any other checkout
+    stops the search (#1248, #1259)."""
+    owner = _projects_tree_owner(Path(path).resolve())
+    return owner is not None and _owns_project_checkouts(owner)
+
+
+def _is_linked_worktree(path):
+    """True when path is a linked worktree: its .git file points into the
+    worktrees/ folder of the repository's Git directory, where a submodule's
+    points into modules/."""
+    git_file = Path(path) / ".git"
+    try:
+        if not git_file.is_file():
+            return False
+        for line in git_file.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("gitdir:"):
+                return (Path(path) / line[len("gitdir:"):].strip()).parent.name == "worktrees"
+    except OSError:
+        pass
+    return False
+
+
+def _path_is_below(root, path):
+    """True when path is root or lies inside it, by the paths as given or by
+    their real paths."""
+    for a, b in ((os.path.abspath(root), os.path.abspath(path)),
+                 (os.path.realpath(root), os.path.realpath(path))):
+        a, b = os.path.normcase(a), os.path.normcase(b)
+        if b == a or b.startswith(a.rstrip(os.sep) + os.sep):
+            return True
+    return False
+
+
+def _same_dir(a, b):
+    """True when a and b are the same folder."""
+    if a is None or b is None:
         return False
-    return (owner / ".git").exists() or (owner / ".arckit").is_dir()
+    try:
+        return os.path.normcase(str(Path(a).resolve())) == os.path.normcase(str(Path(b).resolve()))
+    except OSError:
+        return False
+
+
+def _home():
+    """The home folder, or None when it can't be found."""
+    try:
+        return Path.home()
+    except RuntimeError:
+        return None
 
 
 # ============================================================================

@@ -3,6 +3,7 @@
 import json
 import os
 import runpy
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -280,12 +281,20 @@ def test_gemini_write_root_stays_in_the_session_repository(tmp_path: Path) -> No
 @pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
 @pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
 def test_an_external_checkout_belongs_to_an_arckit_repository_outside_git(tmp_path: Path, base: Path, script: str) -> None:
-    """The external/ layout is ArcKit's own, so its owner need not be a checkout."""
+    """The external/ layout is ArcKit's own, so its owner need not be a checkout:
+    a .arckit folder set up by arckit init will do, but not ArcKit's own
+    memory/ folder alone, which the session hooks create anywhere (#1259)."""
     add_projects(tmp_path)
-    (tmp_path / ".arckit").mkdir()
+    (tmp_path / ".arckit/memory").mkdir(parents=True)
     external = tmp_path / "projects/001-example/external"
     (external / "sub").mkdir(parents=True)
     subprocess.run(["git", "init", "-q"], cwd=external, check=True)
+    command = ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+               "--name", "Second", "--json", "--force"]
+    refused = subprocess.run(command, cwd=external / "sub", capture_output=True, text=True, timeout=30)
+    assert refused.returncode != 0, refused.stdout
+    assert f"stopped at {external}" in refused.stderr, refused.stderr
+    (tmp_path / ".arckit/templates").mkdir()
     result = subprocess.run(
         ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
          "--name", "Second", "--json", "--force"],
@@ -319,10 +328,10 @@ def test_gemini_manifest_records_a_linked_project_folder(tmp_path: Path) -> None
 @pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
 @pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
 def test_a_project_clone_in_a_workspace_outside_git(tmp_path: Path, base: Path, script: str, inside: str) -> None:
-    """arch/ has .arckit and no .git; its projects/ or project folder is its own clone (#1259 fourth review)."""
+    """arch/ has a set-up .arckit and no .git; its projects/ or project folder is its own clone (#1259)."""
     team = tmp_path / "projects/001-team"
     (team / "src").mkdir(parents=True)
-    (tmp_path / ".arckit").mkdir()
+    (tmp_path / ".arckit/templates").mkdir(parents=True)
     subprocess.run(["git", "init", "-q"], cwd=tmp_path / inside, check=True)
     result = subprocess.run(
         ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
@@ -402,7 +411,130 @@ def test_gemini_never_takes_the_home_folder_as_owner(tmp_path: Path, monkeypatch
     (home / ".arckit/memory").mkdir(parents=True)
     repo = home / "projects/001-acme"
     (repo / ".git").mkdir(parents=True)
+    # ArcKit's own memory/ folder is no sign of an owner; options are.
+    assert hook_utils["in_arckit_projects_tree"](str(repo)) is False
+    (home / ".arckit/config.json").write_text("{}")
     assert hook_utils["in_arckit_projects_tree"](str(repo)) is True
     monkeypatch.setenv("HOME", str(home))
     assert hook_utils["in_arckit_projects_tree"](str(repo)) is False
     assert hook_utils["find_artefact_root"](str(repo / "ARC-001-REQ-v1.0.md")) is None
+
+
+# ── Sixth review: shell commands after a cd, client folders, worktrees, Git Bash ──
+
+
+def _git(cwd: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                   cwd=cwd, check=True, capture_output=True)
+
+
+def _repo_with_worktree(repo: Path) -> Path:
+    """A repository whose projects aren't committed, with a worktree inside it,
+    where Claude Code keeps them."""
+    add_projects(repo)
+    (repo / ".arckit/templates").mkdir(parents=True)
+    _git(repo, "init", "-q")
+    (repo / ".gitignore").write_text("projects/\n.arckit/\n.claude/\ndocs/\n")
+    _git(repo, "add", ".gitignore")
+    _git(repo, "commit", "-q", "-m", "init")
+    worktree = repo / ".claude/worktrees/feat"
+    _git(repo, "worktree", "add", "-q", "-b", "feat", str(worktree))
+    return worktree
+
+
+def _no_session_env() -> dict:
+    return {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "ARCKIT_SESSION_DIR")}
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_scripts_after_a_cd_use_the_session_folder(tmp_path: Path, base: Path, script: str) -> None:
+    repo = tmp_path / "repo"
+    worktree = _repo_with_worktree(repo)
+    code = repo / "code"
+    code.mkdir()
+    _git(code, "init", "-q")
+    command = ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+               "--name", "Second", "--json", "--force"]
+    env = _no_session_env()
+
+    def run(cwd: Path, **extra: str) -> subprocess.CompletedProcess:
+        return subprocess.run(command, cwd=cwd, env={**env, **extra}, capture_output=True, text=True, timeout=30)
+
+    # Without the session folder the search stops at the nested checkout and says where.
+    refused = run(code)
+    assert refused.returncode != 0, refused.stdout
+    assert f"stopped at {code}" in refused.stderr, refused.stderr
+    # A worktree of the repository is a checkout of its own.
+    assert run(worktree, ARCKIT_SESSION_DIR=str(repo)).returncode != 0
+    assert sorted(p.name for p in (repo / "projects").iterdir()) == ["001-example"]
+    # After Claude runs cd into the nested checkout, the session folder leads back.
+    result = run(code, ARCKIT_SESSION_DIR=str(repo))
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == repo / "projects/002-second"
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_a_folder_of_client_repositories_is_not_their_owner(tmp_path: Path, base: Path, script: str) -> None:
+    """ArcKit's session hooks create .arckit/memory in a folder whose projects/
+    holds numbered client repositories; that doesn't make it their owner, and a
+    projects/000-global folder, which /arckit:init creates, does (#1259)."""
+    work = tmp_path / "work"
+    (work / ".arckit/memory").mkdir(parents=True)
+    for name in ("001-acme", "002-beta"):
+        (work / "projects" / name / "src").mkdir(parents=True)
+        _git(work / "projects" / name, "init", "-q")
+    src = work / "projects/001-acme/src"
+    command = ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+               "--name", "Third", "--json", "--force"]
+    env = _no_session_env()
+    refused = subprocess.run(command, cwd=src, env=env, capture_output=True, text=True, timeout=30)
+    assert refused.returncode != 0, refused.stdout
+    assert sorted(p.name for p in (work / "projects").iterdir()) == ["001-acme", "002-beta"]
+    hook_utils = runpy.run_path(str(ROOT / "extensions/arckit-gemini/hooks/scripts/hook_utils.py"))
+    assert hook_utils["find_repo_root"](str(src)) is None
+
+    (work / "projects/000-global").mkdir()
+    result = subprocess.run(command, cwd=src, env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == work / "projects/003-third"
+    assert hook_utils["find_repo_root"](str(src)) == str(work)
+
+
+def test_pages_in_a_worktree_leaves_the_main_checkout_alone(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    worktree = _repo_with_worktree(repo)
+    (repo / "docs").mkdir()
+    (repo / "docs/index.html").write_text("parent site")
+    env = dict(_no_session_env(), CLAUDE_PLUGIN_ROOT=str(PLUGIN), CLAUDE_PROJECT_DIR=str(repo))
+    result = subprocess.run(
+        ["node", PLUGIN / "hooks/sync-guides.mjs"],
+        cwd=worktree, input=json.dumps({"cwd": str(worktree), "prompt": "/arckit:pages"}),
+        env=env, check=True, text=True, capture_output=True, timeout=60,
+    )
+    context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+    assert context.startswith("## ArcKit Pages: nothing written"), context
+    assert (repo / "docs/index.html").read_text() == "parent site"
+    assert not (repo / "docs/manifest.json").exists()
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+def test_bash_search_ends_at_a_root_that_is_its_own_parent(tmp_path: Path, base: Path) -> None:
+    """Git Bash treats // as a root of its own, so dirname // gives //: the
+    search must end there rather than loop (#1259)."""
+    real = shutil.which("dirname")
+    shim = tmp_path / "bin"
+    shim.mkdir()
+    (shim / "dirname").write_text(
+        f'#!/bin/bash\nr="$({real} "$1")"\n[[ "$r" == "/" ]] && r=//\nprintf "%s\\n" "$r"\n')
+    (shim / "dirname").chmod(0o755)
+    code = tmp_path / "code"
+    code.mkdir()
+    _git(code, "init", "-q")
+    env = dict(_no_session_env(), PATH=f"{shim}{os.pathsep}{os.environ['PATH']}")
+    result = subprocess.run(
+        ["bash", base / "scripts/bash/create-project.sh", "--name", "x", "--json", "--force"],
+        cwd=code, env=env, capture_output=True, text=True, timeout=20,
+    )
+    assert result.returncode != 0, result.stdout

@@ -442,9 +442,11 @@ def find_repo_root(cwd):
         if is_dir(os.path.join(current, "projects")):
             return current
         # A checkout inside the ArcKit projects/ tree belongs to the
-        # repository above it, so the search carries on past that one.
-        if os.path.exists(os.path.join(current, ".git")) and not in_arckit_projects_tree(current):
-            break
+        # repository above it: that repository is the answer, or nothing is,
+        # and the search goes no higher (#1259).
+        if os.path.exists(os.path.join(current, ".git")):
+            owner = _checkout_owner(current)
+            return owner if owner is not None and is_dir(os.path.join(owner, "projects")) else None
         parent = os.path.dirname(current)
         if parent == current:
             break
@@ -460,38 +462,53 @@ def _is_arckit_projects_dir(path):
 
 
 def _owns_project_checkouts(path):
-    """A Git checkout or a folder holding .arckit, and never the home folder,
-    where ArcKit's session hooks create .arckit when ~/projects exists (#1259)."""
-    if os.path.realpath(path) == os.path.realpath(os.path.expanduser("~")):
+    """A Git checkout, a .arckit folder with more in it than ArcKit's own
+    memory/ folder, or a folder holding projects/000-global, which
+    /arckit:init creates; never the home folder. ArcKit's session hooks create
+    .arckit/memory in any folder they treat as a repository, so that alone is
+    no sign (#1259)."""
+    home = os.path.normcase(os.path.realpath(os.path.expanduser("~")))
+    if os.path.normcase(os.path.realpath(path)) == home:
         return False
-    return os.path.exists(os.path.join(path, ".git")) or os.path.isdir(os.path.join(path, ".arckit"))
+    if os.path.exists(os.path.join(path, ".git")) or is_dir(os.path.join(path, "projects", "000-global")):
+        return True
+    return any(name != "memory" and not name.startswith(".") for name in list_dir(os.path.join(path, ".arckit")))
+
+
+def _projects_tree_owner(path):
+    """The folder whose projects/ tree holds path, by name alone: the parent
+    of a projects/ folder or of a numbered project folder, or of the projects/
+    folder above a project's external/ folder. None for any other folder."""
+    here = os.path.abspath(path)
+    parent = os.path.dirname(here)
+    if os.path.basename(here) == "projects":
+        return parent
+    if os.path.basename(parent) == "projects" and _PROJECT_DIR_RE.match(os.path.basename(here)):
+        return os.path.dirname(parent)
+    current = here
+    while os.path.dirname(current) != current:
+        project = os.path.dirname(current)
+        if (os.path.basename(current) == "external" and _PROJECT_DIR_RE.match(os.path.basename(project))
+                and os.path.basename(os.path.dirname(project)) == "projects"):
+            return os.path.dirname(os.path.dirname(project))
+        current = project
+    return None
+
+
+def _checkout_owner(path):
+    owner = _projects_tree_owner(path)
+    return owner if owner is not None and _owns_project_checkouts(owner) else None
 
 
 def in_arckit_projects_tree(path):
     """True when path is a checkout that belongs to the ArcKit repository above
     it: a projects/ folder kept as its own repository or submodule, a numbered
     project folder that is a submodule, or a checkout at or below a project's
-    external/ folder. In each case the folder above projects/ must be a
-    checkout or hold a .arckit folder, and must not be the home folder, so a
-    client repository such as ~/projects/001-acme never reaches it. Any other
-    checkout stops the search (#1248, #1259)."""
-    here = os.path.abspath(path)
-    parent = os.path.dirname(here)
-    owner = None
-    if os.path.basename(here) == "projects":
-        owner = parent
-    elif os.path.basename(parent) == "projects" and _PROJECT_DIR_RE.match(os.path.basename(here)):
-        owner = os.path.dirname(parent)
-    else:
-        current = here
-        while os.path.dirname(current) != current:
-            project = os.path.dirname(current)
-            if (os.path.basename(current) == "external" and _PROJECT_DIR_RE.match(os.path.basename(project))
-                    and os.path.basename(os.path.dirname(project)) == "projects"):
-                owner = os.path.dirname(os.path.dirname(project))
-                break
-            current = project
-    return owner is not None and _owns_project_checkouts(owner)
+    external/ folder. In each case the folder above projects/ must pass
+    _owns_project_checkouts, so a client repository such as
+    ~/projects/001-acme never reaches it. Any other checkout stops the search
+    (#1248, #1259)."""
+    return _checkout_owner(path) is not None
 
 
 def find_artefact_root(file_path):
@@ -501,8 +518,9 @@ def find_artefact_root(file_path):
     project folder must be numbered, and projects/ must already hold one. A
     folder between the project and the file that is its own checkout or ArcKit
     repository holds the file instead, and a project or projects/ folder that
-    is its own checkout belongs to the root only when the root is a checkout
-    too: None in those cases, as for a path in no project folder."""
+    is its own checkout belongs to the root only when the root can own it, as
+    in find_repo_root: None in those cases, as for a path in no project
+    folder."""
     dirs = []
     current = os.path.dirname(os.path.abspath(file_path))
     while len(dirs) < 4 and os.path.dirname(current) != current:

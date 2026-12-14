@@ -91,7 +91,7 @@ if not repo_root:
 # Guard: the file sits in one of the repository's project folders. The project
 # is read from the path below the root, never from the first /projects/ (#1259).
 _rel = path_below(os.path.join(repo_root, "projects"), os.path.join(cwd, file_path))
-if not _rel or _rel == "." or not 2 <= len(_rel.split(os.sep)) <= 4:
+if not _rel or _rel == "." or len(_rel.split(os.sep)) < 2:
     sys.exit(0)
 after_projects = "/".join(_rel.split(os.sep))
 
