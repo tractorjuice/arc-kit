@@ -27,6 +27,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **In-place upgrades preserve existing project files** (#1241). `arckit init --here` and `arckit init .` keep your README, changelog, version, documentation index and assistant settings. They list differing files, install missing files and refresh ArcKit commands. Use `--replace PATH` for each starter file you want to overwrite.
+
 - **The Pages Document Map now matches the full document ID** (#1252). In both Category and Timeline, a reference to `SECD` no longer points to `SECD-MOD`, and a reference to `PRIN` no longer points to `PRIN-COMP`. If the referenced document is missing, the map draws no line.
 
 - **A reference to an MOD Secure by Design or principles compliance document links to that document.** A mention of `ARC-001-SECD-MOD-v1.0` or `ARC-001-PRIN-COMP-v1.0` was recorded as a link to `ARC-001-SECD` or `ARC-001-PRIN`, so `/arckit:impact`, the navigator's orphan list and the `/arckit:pages` graph pointed at the wrong document. (#1235, from @cleoanka)

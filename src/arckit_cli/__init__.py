@@ -467,11 +467,12 @@ def create_project_structure(
         if not gitkeep.exists():
             gitkeep.touch()
 
-    # Create README for templates-custom directory
-    templates_custom_readme = (
-        project_path / ".arckit" / "templates-custom" / "README.md"
-    )
-    templates_custom_readme.write_text("""# Custom Templates
+    console.print("[green]✓[/green] Project structure created")
+
+    return project_path
+
+
+CUSTOM_TEMPLATES_README = """# Custom Templates
 
 This directory is for your customized ArcKit templates.
 
@@ -503,11 +504,7 @@ Use the `/arckit:customize` command to copy templates for editing:
 - Include mandatory compliance sections (ISO 27001, PCI-DSS)
 - Add department-specific approval workflows
 - Customize UK Government classification banners
-""", encoding='utf-8')
-
-    console.print("[green]✓[/green] Project structure created")
-
-    return project_path
+"""
 
 
 @app.command()
@@ -530,6 +527,10 @@ def init(
     ),
     minimal: bool = typer.Option(
         False, "--minimal", help="Minimal install: skip docs and guides"
+    ),
+    replace: list[str] = typer.Option(
+        None, "--replace", metavar="PATH",
+        help="Replace one existing project file with ArcKit's copy. Repeat for each project-relative path.",
     ),
 ):
     """
@@ -679,8 +680,35 @@ def init(
         )
         raise typer.Exit(1)
 
-    # Create project structure
+    # Only destinations chosen by init are writable. A --replace value is a
+    # permission for one of those destinations, never a path to write directly.
+    replacements = set(replace or ())
+    preserved = []
+
+    def install_project_file(name: str, source: Path | str) -> None:
+        """Install a starter file, leaving project-owned content alone by default."""
+        destination = project_path / name
+        content = source.read_bytes() if isinstance(source, Path) else source.encode("utf-8")
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        overwrite = name in replacements
+        replacements.discard(name)
+        if destination.is_symlink() or (destination.exists() and not destination.is_file()):
+            console.print(f"[yellow]Skipped {name} (not a regular file)[/yellow]")
+            return
+        if destination.exists() and not overwrite:
+            try:
+                if destination.stat().st_size == len(content) and destination.read_bytes() == content:
+                    return
+            except OSError:
+                pass  # An unreadable file also belongs to the project.
+            preserved.append(name)
+            return
+        with destination.open("wb" if overwrite else "xb") as output:
+            output.write(content)
+        console.print(f"[green]✓[/green] Installed {name}")
+
     create_project_structure(project_path, ai_assistant, all_ai)
+    install_project_file(".arckit/templates-custom/README.md", CUSTOM_TEMPLATES_README)
 
     # Copy templates from installed package or source
     console.print("[cyan]Setting up templates...[/cyan]")
@@ -808,9 +836,7 @@ def init(
         # Copy Codex config.toml (MCP servers + agent roles)
         codex_config_src = data_paths.get("codex_config")
         if codex_config_src and codex_config_src.exists():
-            config_dst = project_path / ".codex" / "config.toml"
-            shutil.copy2(codex_config_src, config_dst)
-            console.print(f"[green]✓[/green] Copied config.toml (MCP servers + hooks + agent roles)")
+            install_project_file(".codex/config.toml", codex_config_src)
 
         # Copy Codex lifecycle hooks
         codex_hooks_src = data_paths.get("codex_hooks")
@@ -929,9 +955,7 @@ def init(
         # Copy copilot-instructions.md
         copilot_instructions_src = data_paths.get("copilot_instructions")
         if copilot_instructions_src and copilot_instructions_src.exists():
-            instructions_dst = project_path / ".github" / "copilot-instructions.md"
-            shutil.copy2(copilot_instructions_src, instructions_dst)
-            console.print(f"[green]✓[/green] Copied copilot-instructions.md")
+            install_project_file(".github/copilot-instructions.md", copilot_instructions_src)
 
         console.print("[green]✓[/green] Copilot environment configured")
 
@@ -950,38 +974,20 @@ def init(
             guide_count = len(list(docs_guides_dst.glob("*.md")))
             console.print(f"[green]✓[/green] Copied {guide_count} command guides")
 
-        # Copy docs/README.md
-        docs_readme_src = data_paths["docs_readme"]
-        if docs_readme_src.exists():
-            docs_readme_dst = project_path / "docs" / "README.md"
-            docs_readme_dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(docs_readme_src, docs_readme_dst)
-            console.print(f"[green]✓[/green] Copied docs/README.md")
-
-        # Copy DEPENDENCY-MATRIX.md
-        dep_matrix_src = data_paths["dependency_matrix"]
-        if dep_matrix_src.exists():
-            shutil.copy2(dep_matrix_src, project_path / "docs" / "DEPENDENCY-MATRIX.md")
-            console.print(f"[green]✓[/green] Copied docs/DEPENDENCY-MATRIX.md")
-
-        # Copy WORKFLOW-DIAGRAMS.md
-        workflow_src = data_paths["workflow_diagrams"]
-        if workflow_src.exists():
-            shutil.copy2(workflow_src, project_path / "docs" / "WORKFLOW-DIAGRAMS.md")
-            console.print(f"[green]✓[/green] Copied docs/WORKFLOW-DIAGRAMS.md")
+        for key, name in (
+            ("docs_readme", "docs/README.md"),
+            ("dependency_matrix", "docs/DEPENDENCY-MATRIX.md"),
+            ("workflow_diagrams", "docs/WORKFLOW-DIAGRAMS.md"),
+        ):
+            if data_paths[key].exists():
+                install_project_file(name, data_paths[key])
 
         console.print("[green]✓[/green] Documentation configured")
 
     # Copy VERSION and CHANGELOG.md (always, not gated by --minimal)
-    version_src = data_paths["version"]
-    if version_src.exists():
-        shutil.copy2(version_src, project_path / "VERSION")
-        console.print(f"[green]✓[/green] Copied VERSION")
-
-    changelog_src = data_paths["changelog"]
-    if changelog_src.exists():
-        shutil.copy2(changelog_src, project_path / "CHANGELOG.md")
-        console.print(f"[green]✓[/green] Copied CHANGELOG.md")
+    for key, name in (("version", "VERSION"), ("changelog", "CHANGELOG.md")):
+        if data_paths[key].exists():
+            install_project_file(name, data_paths[key])
 
     # Determine command prefix based on AI assistant
     if ai_assistant == "codex":
@@ -1105,8 +1111,7 @@ Example:
 - [Vendor Procurement Guide](https://github.com/github/arc-kit/docs/procurement.md)
 """
 
-    (project_path / "README.md").write_text(readme_content, encoding='utf-8')
-    console.print("[green]✓[/green] README created")
+    install_project_file("README.md", readme_content)
 
     # Initialize git if requested
     if should_init_git and not is_git_repo(project_path):
@@ -1140,13 +1145,12 @@ Example:
         console.print("[cyan]Setting up OpenCode environment...[/cyan]")
 
         # Create .envrc
-        envrc_path = project_path / ".envrc"
         envrc_content = f"""# Auto-generated by arckit CLI for OpenCode CLI support
 # This file sets OPENCODE_HOME so OpenCode can discover project-specific commands
 
 export OPENCODE_HOME="$PWD/.opencode"
 """
-        envrc_path.write_text(envrc_content, encoding="utf-8")
+        install_project_file(".envrc", envrc_content)
 
         # Copy .opencode/README.md if it exists
         opencode_src = data_paths.get("opencode_root")
@@ -1157,16 +1161,13 @@ export OPENCODE_HOME="$PWD/.opencode"
             opencode_dst.mkdir(parents=True, exist_ok=True)
 
             if opencode_readme_src.exists():
-                shutil.copy2(opencode_readme_src, opencode_dst / "README.md")
-                console.print(f"[green]✓[/green] Copied .opencode/README.md")
+                install_project_file(".opencode/README.md", opencode_readme_src)
 
             if opencode_gitignore_src.exists():
-                shutil.copy2(opencode_gitignore_src, opencode_dst / ".gitignore")
-                console.print(f"[green]✓[/green] Copied .opencode/.gitignore")
+                install_project_file(".opencode/.gitignore", opencode_gitignore_src)
 
             # Create opencode.json with MCP configuration (workspace config)
             # Using dictionary format with type="remote" matching SDK McpRemoteConfig
-            opencode_json_path = opencode_dst / "opencode.json"
             opencode_json_content = """{
   "$schema": "https://opencode.ai/config.json",
   "mcp": {
@@ -1191,10 +1192,7 @@ export OPENCODE_HOME="$PWD/.opencode"
   }
 }
 """
-            opencode_json_path.write_text(opencode_json_content, encoding="utf-8")
-            console.print(
-                f"[green]✓[/green] Created .opencode/opencode.json with MCP servers"
-            )
+            install_project_file(".opencode/opencode.json", opencode_json_content)
 
             # Copy skills if they exist
             opencode_skills_src = opencode_src / "skills"
@@ -1227,9 +1225,14 @@ export OPENCODE_HOME="$PWD/.opencode"
         else:
             gitignore_path.write_text("\n".join(opencode_ignore_entries) + "\n", encoding="utf-8")
 
-        console.print(
-            "[green]✓[/green] OpenCode environment configured (.envrc created)"
-        )
+        console.print("[green]✓[/green] OpenCode environment configured")
+
+    if preserved:
+        for name in preserved:
+            console.print(f"[yellow]Preserved {name}[/yellow]")
+        console.print("To replace a file with ArcKit's copy, re-run with --replace PATH for each file.")
+    for name in sorted(replacements):
+        console.print(f"Unused --replace path: {name}", markup=False)
 
     # Success message
     console.print(
@@ -1251,7 +1254,7 @@ export OPENCODE_HOME="$PWD/.opencode"
     elif ai_assistant == "opencode":
         next_steps.append("2. Set up OPENCODE_HOME environment variable:")
         next_steps.append(
-            "   [cyan]RECOMMENDED[/cyan]: Install direnv and run [cyan]direnv allow[/cyan]"
+            "   Check .envrc sets OPENCODE_HOME before running [cyan]direnv allow[/cyan]"
         )
         next_steps.append(
             '   Alternative: Run [cyan]export OPENCODE_HOME="$PWD/.opencode"[/cyan]'
