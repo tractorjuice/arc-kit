@@ -293,3 +293,23 @@ def test_an_external_checkout_belongs_to_an_arckit_repository_outside_git(tmp_pa
     )
     assert result.returncode == 0, result.stderr
     assert Path(json.loads(result.stdout)["project_dir"]) == tmp_path / "projects/002-second"
+
+
+def test_gemini_manifest_records_a_linked_project_folder(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "projects").mkdir(parents=True)
+    (repo / "docs").mkdir()
+    (tmp_path / "shared/000-global").mkdir(parents=True)
+    (repo / "projects/000-global").symlink_to(Path("../../shared/000-global"))
+    subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+    manifest_path = repo / "docs/manifest.json"
+    manifest_path.write_text(json.dumps({"projects": []}))
+    artefact = repo / "projects/000-global/ARC-000-PRIN-v1.0.md"
+    artefact.write_text("# Principles\n")
+    subprocess.run(
+        [sys.executable, ROOT / "extensions/arckit-gemini/hooks/scripts/update-manifest.py"],
+        input=json.dumps({"cwd": str(repo), "tool_name": "write_file",
+                          "tool_input": {"file_path": str(artefact), "content": "# P\n"}}),
+        check=True, text=True, capture_output=True, timeout=30,
+    )
+    assert "projects/000-global/ARC-000-PRIN-v1.0.md" in manifest_path.read_text()

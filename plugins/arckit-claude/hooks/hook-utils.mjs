@@ -179,9 +179,19 @@ function realOrResolved(p) {
   try { return realpathSync(p); } catch { return resolve(p); }
 }
 
+// The path of `p` below `root`, or null when it is outside. Plain resolved
+// paths first, so a project folder linked in from elsewhere still counts as
+// inside; real paths second, for a session started through a link.
+function pathBelow(root, p) {
+  for (const [a, b] of [[resolve(root), resolve(p)], [realOrResolved(root), realOrResolved(p)]]) {
+    const rel = relative(a, b);
+    if (rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel))) return rel;
+  }
+  return null;
+}
+
 function sessionIsIn(root, p) {
-  const rel = relative(realOrResolved(root), realOrResolved(p));
-  return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
+  return pathBelow(root, p) !== null;
 }
 
 /**
@@ -205,8 +215,8 @@ export function findWriteRoot(filePath, cwd) {
  * Hooks that start on any ARC-* name use it to leave other files alone.
  */
 export function projectRelPath(root, filePath) {
-  const rel = relative(realOrResolved(join(root, 'projects')), realOrResolved(filePath));
-  if (!rel || rel.startsWith('..') || isAbsolute(rel)) return null;
+  const rel = pathBelow(join(root, 'projects'), filePath);
+  if (!rel) return null;
   const parts = rel.split(sep);
   return parts.length >= 2 && parts.length <= 4 ? parts.join('/') : null;
 }

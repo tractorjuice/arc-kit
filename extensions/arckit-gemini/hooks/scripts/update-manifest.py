@@ -21,7 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
-    parse_hook_input, is_file, find_write_root,
+    parse_hook_input, is_file, find_write_root, path_below,
     DOC_TYPES, SUBDIR_MAP, SUBDIR_TO_KEY, COMPOUND_TYPES, ARC_PATTERN,
 )
 
@@ -90,8 +90,8 @@ if not repo_root:
 
 # Guard: the file sits in one of the repository's project folders. The project
 # is read from the path below the root, never from the first /projects/ (#1259).
-_rel = os.path.relpath(os.path.realpath(os.path.join(cwd, file_path)), os.path.realpath(os.path.join(repo_root, "projects")))
-if _rel.startswith("..") or os.path.isabs(_rel) or not 2 <= len(_rel.split(os.sep)) <= 4:
+_rel = path_below(os.path.join(repo_root, "projects"), os.path.join(cwd, file_path))
+if not _rel or _rel == "." or not 2 <= len(_rel.split(os.sep)) <= 4:
     sys.exit(0)
 after_projects = "/".join(_rel.split(os.sep))
 

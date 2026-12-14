@@ -515,9 +515,20 @@ def find_artefact_root(file_path):
     return None
 
 
+def path_below(root, path):
+    """The path of path below root, or None when it is outside. Plain absolute
+    paths first, so a project folder linked in from elsewhere still counts as
+    inside; real paths second, for a session started through a link."""
+    for a, b in ((os.path.abspath(root), os.path.abspath(path)),
+                 (os.path.realpath(root), os.path.realpath(path))):
+        rel = os.path.relpath(b, a)
+        if rel == "." or (rel != ".." and not rel.startswith(".." + os.sep) and not os.path.isabs(rel)):
+            return rel
+    return None
+
+
 def _session_is_in(root, path):
-    rel = os.path.relpath(os.path.realpath(path), os.path.realpath(root))
-    return rel == "." or (rel != ".." and not rel.startswith(".." + os.sep) and not os.path.isabs(rel))
+    return path_below(root, path) is not None
 
 
 def find_write_root(file_path, cwd):
