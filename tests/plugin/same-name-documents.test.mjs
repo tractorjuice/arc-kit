@@ -174,14 +174,60 @@ test('two projects that share a number keep their own edges', () => {
   }
 });
 
-test('the pages template matches an edge\'s target against a key\'s last segment', () => {
-  for (const rel of ['plugins/arckit-claude/templates/pages-template.html', '.arckit/templates/pages-template.html']) {
-    const src = readFileSync(join(REPO, rel), 'utf8');
-    const uses = src.match(/[\w.()'/]*startsWith\(e\.to\)/g) || [];
-    assert.ok(uses.length > 0, `${rel}: no edge matching found`);
-    for (const u of uses) assert.match(u, /\.split\('\/'\)\.pop\(\)\.startsWith\(e\.to\)$/, `${rel}: ${u}`);
+// Exercise the viewer's SVG output, including path-qualified keys (#1174)
+// and document codes that share a prefix (#1252).
+function renderMap(html, layout, dependencyGraph) {
+  const elements = [];
+  function element() {
+    const el = {
+      style: {}, dataset: {}, appendChild() {}, addEventListener() {}, scrollTo() {},
+      setAttribute(name, value) { this[name] = value; },
+    };
+    elements.push(el);
+    return el;
   }
-});
+  const document = {
+    body: element(), createElement: element, createElementNS: element,
+    createTextNode: element, getElementById: element, querySelectorAll: () => [],
+  };
+  const functions = ['baseDocId', 'showDependencyMap'].map(name => {
+    const start = html.indexOf('        function ' + name + '(');
+    assert.ok(start >= 0, name);
+    return html.slice(start, html.indexOf('\n        }', start) + 10);
+  });
+  const show = new Function('manifest', 'document', 'localStorage', 'TYPE_CATEGORIES', 'CATEGORY_COLORS',
+    functions.join('\n') + '\nshowDependencyMap();');
+  show({ dependencyGraph }, document, { getItem: () => layout }, {}, { Other: '#555' });
+  return {
+    targets: elements.filter(el => el.class === 'app-depmap-edge').map(el => el.dataset.to),
+    orphans: elements.filter(el => el.class?.includes('orphan')).map(el => el.dataset.id),
+  };
+}
+
+for (const rel of ['plugins/arckit-claude/templates/pages-template.html', '.arckit/templates/pages-template.html']) {
+  const html = readFileSync(join(REPO, rel), 'utf8');
+  for (const layout of ['category', 'timeline']) {
+    test(`${rel}: ${layout} links only the exact target, even under a directory`, () => {
+      for (const [short, longer] of [['SECD', 'SECD-MOD'], ['PRIN', 'PRIN-COMP'], ['ADR-001', 'ADR-002']]) {
+        const from = 'ARC-001-REQ-v1.0';
+        const to = 'ARC-001-' + short;
+        const other = 'ARC-001-' + longer + '-v1.0';
+        const target = (short === 'SECD' ? '001-demo/reviews/' : '') + to + '-v1.10';
+        const node = type => ({ type, project: '001-demo', createdDate: '2026-01-05' });
+        const nodes = { [from]: node('REQ'), [other]: node(longer), [target]: node(short) };
+        const edges = [{ from, to }];
+        const map = renderMap(html, layout, { nodes, edges });
+        assert.deepEqual(map.targets, [target]);
+        assert.deepEqual(map.orphans, [other]);
+
+        delete nodes[target];
+        const missing = renderMap(html, layout, { nodes, edges });
+        assert.deepEqual(missing.targets, []);
+        assert.ok(missing.orphans.includes(other));
+      }
+    });
+  }
+}
 
 test('the Codex hooks read the second review too', async () => {
   // The Codex extension keeps hand-maintained copies of graph-inject and

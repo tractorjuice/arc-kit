@@ -213,7 +213,7 @@ A project with 4 of 6 types = 67% coverage.
 
 ## Document Map
 
-Open **Document Map** in the site's header (`#dependency-map`) to see every ArcKit document as a box and every cross-reference as a line. A line means one document mentions another by its document ID, such as `ARC-001-REQ`, anywhere in its text.
+Open **Document Map** in the site's header (`#dependency-map`) to see every ArcKit document as a box and every cross-reference as a line. The map matches the full document ID, including any sequence number, and ignores the version suffix. For example, a reference to `ARC-001-SECD` links to `ARC-001-SECD-v1.0`. If only `ARC-001-SECD-MOD-v1.0` is present, the map draws no line.
 
 - **Point at a document** to light up its links and fade the rest. A tooltip gives its title, type, project and status, and says if it's stale or a draft.
 - **A document with no links** lights nothing up: it mentions no other document, and no document in its own project mentions it.
