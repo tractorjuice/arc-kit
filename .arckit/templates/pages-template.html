@@ -2214,18 +2214,20 @@
         // Mermaid Configuration
         // ============================================
         // Mermaid 12 lays out, colours and sizes diagrams differently by default.
-        // These settings keep the look documents had before it. A mindmap needs
-        // its own layout: the global one spreads it into one very wide row.
+        // These settings keep the look documents had before it. Dagre is set for
+        // each type that used it, not for all of them: a global layout replaces
+        // the one a mindmap or a swimlane diagram has of its own.
         function mermaidSettings(dark) {
             return {
                 startOnLoad: false,
-                layout: 'dagre',
                 look: 'classic',
                 theme: dark ? 'dark' : 'default',
                 securityLevel: 'strict',
-                flowchart: { useMaxWidth: true, wrappingWidth: 200, minNodeWidth: 0 },
-                state: { wrappingWidth: 200, minNodeWidth: 0 },
-                mindmap: { layout: 'cose-bilkent' },
+                flowchart: { layout: 'dagre', useMaxWidth: true, wrappingWidth: 200, minNodeWidth: 0 },
+                state: { layout: 'dagre', wrappingWidth: 200, minNodeWidth: 0 },
+                class: { layout: 'dagre' },
+                er: { layout: 'dagre' },
+                requirement: { layout: 'dagre' },
                 sequence: { useMaxWidth: true }
             };
         }

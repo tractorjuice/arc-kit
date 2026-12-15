@@ -5,12 +5,14 @@
  * new colours, a narrower wrapping width and a minimum box width. The pages
  * set the old values, so a document looks the same after the upgrade.
  *
- * `layout: 'dagre'` alone isn't enough. A global layout also replaces a
- * mindmap's radial one, which spread the agent security template's threat
- * model from 1,017 pixels wide to 5,218, too small to read once it was scaled
- * to the page. And at Mermaid 12's wrapping width of 120, a file name such as
- * ARC-000-PRIN-v1.0.md broke across two lines. Both were found by drawing
- * every diagram in the repository on 11.15.0 and 12.4.1.
+ * The `dagre` layout is set for the five types that used it, never for every
+ * diagram. A global layout also replaces the one a type has of its own: it
+ * spread a mindmap, the agent security template's threat model, from 1,017
+ * pixels wide to 5,218, too small to read once scaled to the page, and it
+ * drew a swimlane diagram without its lanes. And at Mermaid 12's wrapping
+ * width of 120, a file name such as ARC-000-PRIN-v1.0.md broke across two
+ * lines. The first and last were found by drawing every diagram in the
+ * repository on 11.15.0 and 12.4.1.
  *
  * NOTE the filename: CI runs `tests/plugin/*.test.mjs`.
  */
@@ -26,11 +28,19 @@ const TEMPLATES = [
   '.arckit/templates/pages-template.html',
 ];
 
+// The types Mermaid 11 laid out with dagre.
+const DAGRE_TYPES = ['flowchart', 'state', 'class', 'er', 'requirement'];
+
 function assertOldLook(settings, theme, where) {
   assert.equal(settings.theme, theme, `${where}: theme`);
   assert.equal(settings.look, 'classic', `${where}: look`);
-  assert.equal(settings.layout, 'dagre', `${where}: layout`);
-  assert.equal(settings.mindmap?.layout, 'cose-bilkent', `${where}: a mindmap keeps its radial layout`);
+  assert.equal(settings.layout, undefined, `${where}: a global layout overrides a mindmap's and a swimlane's own`);
+  for (const type of DAGRE_TYPES) {
+    assert.equal(settings[type]?.layout, 'dagre', `${where}: ${type} keeps the dagre layout`);
+  }
+  for (const type of ['mindmap', 'swimlane']) {
+    assert.equal(settings[type]?.layout, undefined, `${where}: ${type} keeps its own layout`);
+  }
   for (const type of ['flowchart', 'state']) {
     assert.equal(settings[type]?.wrappingWidth, 200, `${where}: ${type} labels wrap where they did`);
     assert.equal(settings[type]?.minNodeWidth, 0, `${where}: ${type} boxes have no minimum width`);

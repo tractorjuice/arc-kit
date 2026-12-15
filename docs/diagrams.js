@@ -20,16 +20,18 @@
             block.textContent = sources[i];
         });
         // Mermaid 12 lays out, colours and sizes diagrams differently by
-        // default; these settings keep the earlier look. A mindmap needs its
-        // own layout: the global one spreads it into one very wide row.
+        // default; these settings keep the earlier look. Dagre is set for each
+        // type that used it, not for all of them: a global layout replaces the
+        // one a mindmap or a swimlane diagram has of its own.
         mermaid.initialize({
             startOnLoad: false,
-            layout: 'dagre',
             look: 'classic',
             theme: theme,
-            flowchart: { wrappingWidth: 200, minNodeWidth: 0 },
-            state: { wrappingWidth: 200, minNodeWidth: 0 },
-            mindmap: { layout: 'cose-bilkent' }
+            flowchart: { layout: 'dagre', wrappingWidth: 200, minNodeWidth: 0 },
+            state: { layout: 'dagre', wrappingWidth: 200, minNodeWidth: 0 },
+            class: { layout: 'dagre' },
+            er: { layout: 'dagre' },
+            requirement: { layout: 'dagre' }
         });
         mermaid.run({ nodes: blocks }).catch(function (err) { console.warn('Mermaid:', err); });
     }
