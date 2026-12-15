@@ -90,14 +90,17 @@ if (envFile) {
 // ARCKIT_SESSION_DIR, so ArcKit's scripts still find the repository after
 // Claude runs cd into a nested checkout, as the hooks do with
 // CLAUDE_PROJECT_DIR (#1259). Claude Code names the file in CLAUDE_ENV_FILE
-// and sources it before each shell command; a path with a control character
-// is left out rather than quoted.
+// and sources it before each shell command, so its last line wins: a session
+// resumed from another folder and then from this one needs the line again. An
+// apostrophe is written as '"'"' because PowerShell gets none of the file's
+// variables when a line has a bare backslash, as the shorter '\'' does. A path
+// with a control character is left out rather than quoted.
 const shellEnvFile = process.env.CLAUDE_ENV_FILE;
 const startDir = process.env.CLAUDE_PROJECT_DIR;
 if (shellEnvFile && startDir && !/[\u0000-\u001f\u007f]/.test(startDir)) {
   try {
-    const line = `export ARCKIT_SESSION_DIR='${startDir.replace(/'/g, `'\\''`)}'\n`;
-    if (!(readText(shellEnvFile) || '').includes(line)) appendFileSync(shellEnvFile, line);
+    const line = `export ARCKIT_SESSION_DIR='${startDir.replaceAll("'", `'"'"'`)}'\n`;
+    if (!(readText(shellEnvFile) || '').endsWith(line)) appendFileSync(shellEnvFile, line);
   } catch { /* ignore */ }
 }
 

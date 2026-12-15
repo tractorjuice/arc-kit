@@ -1,0 +1,335 @@
+{
+  "about": [
+    "Folder layouts, and the ArcKit repository each copy of the search must find in them (#1248, #1259).",
+    "repo-discovery-cases.test.mjs runs them against the Claude and Codex hooks, and test_repo_discovery.py against the Gemini hooks and the Bash and Python scripts.",
+    "projects: project folders. git: folders holding a .git folder. submodules, worktrees: folders holding the .git file of a submodule or of a linked worktree. dirs, files, links: anything else to make. home: the folder that stands in for the home folder.",
+    "start: the folder the session started in. cwd: where the search starts from.",
+    "with_start: the answer when the start folder is known, as in Claude Code. without_start: the answer when it is not, as in Codex and Gemini. null: nothing is found.",
+    "any_projects_folder: the answer, where it differs, from the copies that accept a projects/ folder with no project in it yet (the scripts, which create the first one, and the Gemini hooks).",
+    "ignores_case: the layout needs a disk that ignores letter case, as macOS has."
+  ],
+  "cases": [
+    {
+      "name": "a subfolder of the repository",
+      "projects": ["R/projects/001-demo"], "git": ["R"],
+      "start": "R/docs/sub", "cwd": "R/docs/sub",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a folder outside Git",
+      "projects": ["R/projects/001-demo"],
+      "start": "R/docs", "cwd": "R/docs",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "no ArcKit project anywhere",
+      "git": ["R"],
+      "start": "R", "cwd": "R",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "a projects/ folder with no project in it yet",
+      "dirs": ["R/projects"], "git": ["R"],
+      "start": "R/docs", "cwd": "R/docs",
+      "with_start": null, "without_start": null, "any_projects_folder": "R"
+    },
+
+    {
+      "name": "started in a nested checkout",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"],
+      "start": "R/child", "cwd": "R/child/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "started in a worktree that holds no projects",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "worktrees": ["R/.claude/worktrees/feat"],
+      "start": "R/.claude/worktrees/feat", "cwd": "R/.claude/worktrees/feat",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "started in a worktree that holds no projects, then moved to a checkout inside it",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/.claude/worktrees/feat/lib"], "worktrees": ["R/.claude/worktrees/feat"],
+      "start": "R/.claude/worktrees/feat", "cwd": "R/.claude/worktrees/feat/lib",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "started in an ordinary repository kept in projects/",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/projects/tool"],
+      "start": "R/projects/tool", "cwd": "R/projects/tool/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "an ordinary repository in a folder that happens to be called projects",
+      "git": ["code/projects/tool"],
+      "start": "code/projects/tool", "cwd": "code/projects/tool/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "an ordinary repository that happens to be called projects",
+      "projects": ["code/projects/001-tool"], "git": ["code/projects"],
+      "start": "code/projects", "cwd": "code/projects/001-tool/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "started in a code checkout kept in a project folder",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/projects/001-demo/code"],
+      "start": "R/projects/001-demo/code", "cwd": "R/projects/001-demo/code",
+      "with_start": null, "without_start": null
+    },
+
+    {
+      "name": "moved to a nested checkout",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"],
+      "start": "R", "cwd": "R/child/src",
+      "with_start": "R", "without_start": null
+    },
+    {
+      "name": "started in a nested checkout, then moved to the repository around it",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"],
+      "start": "R/child", "cwd": "R/docs",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "started in a subfolder, then moved to a nested checkout",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"], "dirs": ["R/docs"],
+      "start": "R/docs", "cwd": "R/child",
+      "with_start": "R", "without_start": null
+    },
+    {
+      "name": "started in a subfolder outside Git, then moved to a checkout beside it",
+      "projects": ["arch/projects/001-demo"], "git": ["arch/app"], "dirs": ["arch/docs"],
+      "start": "arch/docs", "cwd": "arch/app",
+      "with_start": "arch", "without_start": null
+    },
+    {
+      "name": "moved to a nested ArcKit repository",
+      "projects": ["R/projects/001-demo", "R/child/projects/001-demo"], "git": ["R", "R/child"],
+      "start": "R", "cwd": "R/child/src",
+      "with_start": "R/child", "without_start": "R/child"
+    },
+    {
+      "name": "moved to a checkout inside a nested ArcKit repository",
+      "projects": ["R/projects/001-demo", "R/child/projects/001-demo"], "git": ["R", "R/child", "R/child/libs/x"],
+      "start": "R", "cwd": "R/child/libs/x",
+      "with_start": "R/child", "without_start": null
+    },
+    {
+      "name": "moved to a repository elsewhere",
+      "projects": ["R/projects/001-demo"], "git": ["R", "X"],
+      "start": "R", "cwd": "X",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "moved to a worktree of another repository",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "worktrees": ["R/code/svc"],
+      "start": "R", "cwd": "R/code/svc",
+      "with_start": "R", "without_start": null
+    },
+    {
+      "name": "moved to a worktree that holds the projects too",
+      "projects": ["R/projects/001-demo", "R/.claude/worktrees/feat/projects/001-demo"], "git": ["R"], "worktrees": ["R/.claude/worktrees/feat"],
+      "start": "R", "cwd": "R/.claude/worktrees/feat/docs",
+      "with_start": "R/.claude/worktrees/feat", "without_start": "R/.claude/worktrees/feat"
+    },
+    {
+      "name": "moved to a checkout inside a worktree that holds the projects too",
+      "projects": ["R/projects/001-demo", "R/.claude/worktrees/feat/projects/001-demo"], "git": ["R", "R/.claude/worktrees/feat/lib"], "worktrees": ["R/.claude/worktrees/feat"],
+      "start": "R", "cwd": "R/.claude/worktrees/feat/lib",
+      "with_start": "R/.claude/worktrees/feat", "without_start": null
+    },
+    {
+      "name": "moved to a worktree that holds no projects: the main checkout, as before #1259",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "worktrees": ["R/.claude/worktrees/feat"],
+      "start": "R", "cwd": "R/.claude/worktrees/feat",
+      "with_start": "R", "without_start": null
+    },
+    {
+      "name": "started above the ArcKit folder in one Git repository, then moved to a checkout inside it",
+      "projects": ["mono/arch/projects/001-demo"], "git": ["mono", "mono/arch/app"],
+      "start": "mono", "cwd": "mono/arch/app",
+      "with_start": "mono/arch", "without_start": null
+    },
+    {
+      "name": "started in a plain folder above the repository, then moved to its nested checkout",
+      "projects": ["work/R/projects/001-demo"], "git": ["work/R", "work/R/child"],
+      "start": "work", "cwd": "work/R/child",
+      "with_start": "work/R", "without_start": null
+    },
+    {
+      "name": "the start folder named by a link",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"], "links": {"link": "R"},
+      "start": "link", "cwd": "R/child",
+      "with_start": "R", "without_start": null
+    },
+    {
+      "name": "the start folder named in other letter case",
+      "ignores_case": true,
+      "projects": ["Repo/projects/001-demo"], "git": ["Repo", "Repo/child"],
+      "start": "repo", "cwd": "Repo/child",
+      "with_start": "Repo", "without_start": null
+    },
+
+    {
+      "name": "projects/ kept as its own repository",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/projects"],
+      "start": "R/projects", "cwd": "R/projects/001-demo",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a project folder that is a submodule",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "submodules": ["R/projects/001-demo"],
+      "start": "R/projects/001-demo", "cwd": "R/projects/001-demo/decisions",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a checkout under a project's external/ folder",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/projects/001-demo/external/lib"],
+      "start": "R/projects/001-demo/external/lib", "cwd": "R/projects/001-demo/external/lib/src",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "an external/ folder that is a checkout itself",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/projects/001-demo/external"],
+      "start": "R/projects/001-demo/external", "cwd": "R/projects/001-demo/external/sub",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a Projects/ folder in capitals with a project submodule",
+      "ignores_case": true,
+      "projects": ["R/Projects/001-demo"], "git": ["R", "R/Projects/001-demo"],
+      "start": "R/Projects/001-demo", "cwd": "R/Projects/001-demo",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a project submodule of an ArcKit folder in a larger repository",
+      "projects": ["mono/arch/projects/001-demo"], "git": ["mono", "mono/arch/projects/001-demo"],
+      "start": "mono/arch/projects/001-demo", "cwd": "mono/arch/projects/001-demo",
+      "with_start": "mono/arch", "without_start": "mono/arch"
+    },
+    {
+      "name": "projects/ as a submodule of an ArcKit folder in a larger repository",
+      "projects": ["mono/arch/projects/001-demo"], "git": ["mono", "mono/arch/projects"],
+      "start": "mono/arch/projects", "cwd": "mono/arch/projects",
+      "with_start": "mono/arch", "without_start": "mono/arch"
+    },
+    {
+      "name": "started in a project submodule, then moved to a nested checkout of the repository",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/projects/001-demo", "R/app"],
+      "start": "R/projects/001-demo", "cwd": "R/app",
+      "with_start": "R", "without_start": null
+    },
+    {
+      "name": "projects/ linked in from its own repository",
+      "projects": ["store/projects/001-demo"], "git": ["R", "store/projects"], "links": {"R/projects": "store/projects"},
+      "start": "R/projects/001-demo", "cwd": "R/projects/001-demo",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "projects/ kept as its own repository with no project in it: no search above its owner",
+      "projects": ["outer/projects/001-other"], "git": ["outer/arch/projects"], "files": ["outer/arch/.arckit/config.json"],
+      "start": "outer/arch/projects", "cwd": "outer/arch/projects",
+      "with_start": null, "without_start": null, "any_projects_folder": "outer/arch"
+    },
+
+    {
+      "name": "an ArcKit repository that is a numbered folder itself, after a move to its external/ checkout",
+      "projects": ["work/projects/001-acme/projects/001-demo"],
+      "git": ["work", "work/projects/001-acme", "work/projects/001-acme/external/lib"],
+      "start": "work/projects/001-acme", "cwd": "work/projects/001-acme/external/lib",
+      "with_start": "work/projects/001-acme", "without_start": null
+    },
+    {
+      "name": "started in that external/ checkout: nothing, and never the repository further up",
+      "projects": ["work/projects/001-acme/projects/001-demo"],
+      "git": ["work", "work/projects/001-acme", "work/projects/001-acme/external/lib"],
+      "start": "work/projects/001-acme/external/lib", "cwd": "work/projects/001-acme/external/lib",
+      "with_start": null, "without_start": null
+    },
+
+    {
+      "name": "a plain ArcKit folder, after a move to projects/ kept as its own repository",
+      "projects": ["arch/projects/001-demo"], "git": ["arch/projects"],
+      "start": "arch", "cwd": "arch/projects",
+      "with_start": "arch", "without_start": null
+    },
+    {
+      "name": "a plain ArcKit folder, after a move to a supplier's clone under external/",
+      "projects": ["arch/projects/001-demo"], "git": ["arch/projects/001-demo/external/lib"],
+      "start": "arch", "cwd": "arch/projects/001-demo/external/lib",
+      "with_start": "arch", "without_start": null
+    },
+    {
+      "name": "a client's repository in a plain folder",
+      "projects": ["work/projects/001-acme"], "git": ["work/projects/001-acme"], "dirs": ["work/.arckit/memory"],
+      "start": "work/projects/001-acme", "cwd": "work/projects/001-acme/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "the same, with the session started in the plain folder",
+      "projects": ["work/projects/001-acme"], "git": ["work/projects/001-acme"], "dirs": ["work/.arckit/memory"],
+      "start": "work", "cwd": "work/projects/001-acme/src",
+      "with_start": "work", "without_start": null
+    },
+    {
+      "name": "a project clone in a workspace outside Git that has ArcKit options",
+      "projects": ["work/projects/001-acme"], "git": ["work/projects/001-acme"], "files": ["work/.arckit/config.json"],
+      "start": "work/projects/001-acme", "cwd": "work/projects/001-acme/src",
+      "with_start": "work", "without_start": "work"
+    },
+    {
+      "name": "projects/ kept as its own repository in a workspace outside Git that has ArcKit options",
+      "projects": ["work/projects/001-acme"], "git": ["work/projects"], "files": ["work/.arckit/config.json"],
+      "start": "work/projects", "cwd": "work/projects/001-acme/src",
+      "with_start": "work", "without_start": "work"
+    },
+    {
+      "name": "a project clone in a workspace outside Git that has projects/000-global",
+      "projects": ["work/projects/001-acme", "work/projects/000-global"], "git": ["work/projects/001-acme"],
+      "start": "work/projects/001-acme", "cwd": "work/projects/001-acme/src",
+      "with_start": "work", "without_start": "work"
+    },
+
+    {
+      "name": "the home folder itself",
+      "home": "home",
+      "projects": ["home/projects/001-acme"],
+      "start": "home", "cwd": "home",
+      "with_start": "home", "without_start": "home"
+    },
+    {
+      "name": "a client's repository in the home folder's projects/",
+      "home": "home",
+      "projects": ["home/projects/001-acme"], "git": ["home/projects/001-acme"], "files": ["home/.arckit/config.json"],
+      "start": "home/projects/001-acme", "cwd": "home/projects/001-acme/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "a checkout under external/ in a client's repository there",
+      "home": "home",
+      "projects": ["home/projects/001-acme"], "git": ["home/projects/001-acme", "home/projects/001-acme/external/lib"],
+      "start": "home/projects/001-acme/external/lib", "cwd": "home/projects/001-acme/external/lib",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "the same, with the session started in the home folder, itself a Git checkout",
+      "home": "home",
+      "projects": ["home/projects/001-acme"], "git": ["home", "home/projects/001-acme"],
+      "start": "home", "cwd": "home/projects/001-acme/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "the same, with the session started in the projects/ folder",
+      "home": "home",
+      "projects": ["home/projects/001-acme"], "git": ["home/projects/001-acme"],
+      "start": "home/projects", "cwd": "home/projects/001-acme/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "started in the home folder, then moved to a nested checkout of a repository",
+      "home": "home",
+      "projects": ["home/projects/001-acme", "home/R/projects/001-demo"], "git": ["home/R", "home/R/child"],
+      "start": "home", "cwd": "home/R/child",
+      "with_start": "home/R", "without_start": null
+    }
+  ]
+}

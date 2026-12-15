@@ -21,7 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
-    parse_hook_input, is_file, find_write_root, path_below,
+    parse_hook_input, is_file, find_write_root, project_rel_path,
     DOC_TYPES, SUBDIR_MAP, SUBDIR_TO_KEY, COMPOUND_TYPES, ARC_PATTERN,
 )
 
@@ -90,10 +90,9 @@ if not repo_root:
 
 # Guard: the file sits in one of the repository's project folders. The project
 # is read from the path below the root, never from the first /projects/ (#1259).
-_rel = path_below(os.path.join(repo_root, "projects"), os.path.join(cwd, file_path))
-if not _rel or _rel == "." or len(_rel.split(os.sep)) < 2:
+after_projects = project_rel_path(repo_root, os.path.join(cwd, file_path))
+if not after_projects:
     sys.exit(0)
-after_projects = "/".join(_rel.split(os.sep))
 
 manifest_path = os.path.join(repo_root, "docs", "manifest.json")
 if not is_file(manifest_path):

@@ -26,6 +26,8 @@ $ARGUMENTS
 ```
 
 > **Note**: The ArcKit Search hook has already indexed all project artifacts and provided them as structured JSON in the context. Use that data — do NOT scan directories manually.
+>
+> If the hook data is not present, nothing has been searched yet, so never report that as "no results". Where this repository has a `projects/` folder, read the `ARC-*` documents in it and search those instead. Otherwise tell the user that no ArcKit project was found from this folder, and to run the command in the repository that holds `projects/`.
 
 ## Instructions
 

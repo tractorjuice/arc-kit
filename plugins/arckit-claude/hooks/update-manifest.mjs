@@ -21,9 +21,9 @@
  *     current without a full rebuild. That is the product behaviour in a
  *     user's repo.
  *
- *   Both apply the same gitignore guard, so neither can publish an index entry
- *   for a file git will never serve. sync-guides.mjs got its copy in #727;
- *   this hook has had one since #690.
+ *   Both use the same gitignore guard, gitIgnoredPaths() in hook-utils.mjs, so
+ *   neither can publish an index entry for a file git will never serve.
+ *   sync-guides.mjs has had one since #727, this hook since #690.
  *
  *   (An earlier version of this comment named scripts/generate-docs-manifest.py
  *   as the other owner and claimed the two could not overlap "because ArcKit
@@ -47,10 +47,9 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { join, basename, resolve } from 'node:path';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { isDir, isFile, findWriteRoot, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
+import { isFile, findWriteRoot, gitIgnoredPaths, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
 import { extractFirstHeading, parseFrontmatter } from './okf-frontmatter.mjs';
 
 // ── Static data (derived from central config) ──
@@ -68,23 +67,6 @@ for (const dir of new Set(Object.values(SUBDIR_MAP))) {
 SUBDIR_TO_KEY['reviews'] = 'reviews';
 
 // ── Doc type extraction ──
-
-// True only when git actively ignores the path. Untracked-but-not-ignored
-// returns false, which is the case for any newly written artefact in a repo
-// that tracks projects/. Fail open on any error: no git, not a repo, or git
-// unavailable all mean "cannot prove it is ignored", so index it.
-function isGitIgnored(filePath, repoRoot) {
-  try {
-    const r = spawnSync('git', ['check-ignore', '-q', '--', filePath], {
-      cwd: repoRoot,
-      timeout: 2000,
-      stdio: 'ignore',
-    });
-    return r.status === 0;
-  } catch {
-    return false;
-  }
-}
 
 function extractDocType(filename) {
   const m = filename.match(/^ARC-\d{3}-(.+)-v\d+(\.\d+)?\.md$/);
@@ -183,7 +165,8 @@ if (!isFile(manifestPath)) process.exit(0);
 // projects/ is untracked until committed and must still be indexed; only an
 // ignored path can never be published. Fail open: if git is unavailable or
 // this is not a repo, index as before.
-if (isGitIgnored(filePath, repoRoot)) process.exit(0);
+const relPath = `projects/${afterProjects}`;
+if (gitIgnoredPaths(repoRoot, [relPath]).has(relPath)) process.exit(0);
 
 // ── Parse manifest ──
 let manifest;
@@ -210,9 +193,6 @@ if (parts.length === 3) {
   // projects/001-foo/decisions/ARC-*.md
   subdirName = parts[1];
 }
-
-// Build the relative path for manifest
-const relPath = `projects/${afterProjects}`;
 
 // Determine title: for multi-instance types in subdirs, use first heading
 let title = meta.title;

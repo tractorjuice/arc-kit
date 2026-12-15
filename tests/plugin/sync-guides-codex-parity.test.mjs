@@ -7,7 +7,8 @@
  *    directory. A gitignored `vendors/` (or a single gitignored artefact) inside
  *    a published project still reached docs/manifest.json: path, H1 title,
  *    vendor names, and in dependencyGraph the full Document Control. Every
- *    candidate path now goes through one `git check-ignore --stdin` call.
+ *    candidate path now goes through `git check-ignore`, also in a project
+ *    kept as a submodule, as a clone or behind a link (#1259).
  *
  * 2. extensions/arckit-codex/hooks/sync-guides.mjs is hand-maintained and never
  *    received the confidentiality defaults (gitignore guard, LLMS=true and
@@ -132,14 +133,17 @@ const manifestOf = (dir) => JSON.parse(readFileSync(join(dir, 'docs/manifest.jso
 const graphOf = (m) => m.dependencyGraph || { nodes: {}, edges: [] };
 
 const GUARD_RE = /\/\/ ── Guard: never publish an index entry[\s\S]*?\/\/ ── END publish guard ──/;
+const IGNORED_RE = /\/\/ ── Ignored files ──[\s\S]*?\/\/ ── END of ignored files ──/;
 
-test('the publish guard block is identical in the Claude and Codex hooks', () => {
-  const claude = readFileSync(join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'), 'utf8').match(GUARD_RE);
-  const codex = readFileSync(join(CODEX_HOOKS, 'sync-guides.mjs'), 'utf8').match(GUARD_RE);
-  assert.ok(claude, 'guard block missing from the Claude hook');
-  assert.ok(codex, 'guard block missing from the Codex hook');
-  assert.equal(codex[0], claude[0], 'Codex guard has drifted from the canonical hook');
-});
+for (const [file, block] of [['sync-guides.mjs', GUARD_RE], ['hook-utils.mjs', IGNORED_RE]]) {
+  test(`the publish guard in ${file} is identical in the Claude and Codex hooks`, () => {
+    const claude = readFileSync(join(CLAUDE_ROOT, 'hooks', file), 'utf8').match(block);
+    const codex = readFileSync(join(CODEX_HOOKS, file), 'utf8').match(block);
+    assert.ok(claude, 'guard block missing from the Claude hook');
+    assert.ok(codex, 'guard block missing from the Codex hook');
+    assert.equal(codex[0], claude[0], 'Codex guard has drifted from the canonical hook');
+  });
+}
 
 test('both hooks call buildManifest with the omission counter', () => {
   for (const file of [join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'), join(CODEX_HOOKS, 'sync-guides.mjs')]) {
@@ -239,6 +243,85 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       assert.doesNotMatch(JSON.stringify(m), /002-secret|ARC-002/, 'ignored project leaked (projects[], dependencyGraph or projectHealth)');
       assert.match(ctx, /\*\*1\*\* gitignored project director/);
     }, { ignore: 'projects/002-secret/\n' });
+  });
+
+  // Git answers for a path from the checkout it is in, and stops at the first
+  // path in a submodule or past a link, so one such project used to switch the
+  // guard off for every other.
+  test(`${name}: ignored documents stay out beside a project kept as a submodule`, () => {
+    withRepo((dir) => {
+      const global = join(dir, 'projects/000-global');
+      mkdirSync(global);
+      writeFileSync(join(global, '.gitignore'), '*-RISK-*\n');
+      writeFileSync(join(global, 'ARC-000-PRIN-v1.0.md'), doc('ARC-000-PRIN-v1.0', 'OFFICIAL'));
+      writeFileSync(join(global, 'ARC-000-RISK-v1.0.md'), doc('ARC-000-RISK-v1.0', 'OFFICIAL-SENSITIVE'));
+      git(global, 'init', '-q');
+      git(global, 'add', '-A');
+      git(global, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init');
+      git(dir, 'add', 'projects/000-global');
+
+      runHook(hook, dir);
+      const m = manifestOf(dir);
+      assert.deepEqual(m.projects.map((p) => p.id), ['001-tender']);
+      assert.deepEqual(m.global.map((d) => d.documentId), ['ARC-000-PRIN-v1.0']);
+      assert.doesNotMatch(JSON.stringify(m), /002-secret|ARC-002|ARC-000-RISK/);
+    }, { ignore: 'projects/002-secret/\n' });
+  });
+
+  test(`${name}: ignored documents stay out beside a project folder linked in from elsewhere`, () => {
+    const shared = mkdtempSync(join(tmpdir(), 'arckit-shared-'));
+    try {
+      writeFileSync(join(shared, 'ARC-000-PRIN-v1.0.md'), doc('ARC-000-PRIN-v1.0', 'OFFICIAL'));
+      withRepo((dir) => {
+        symlinkSync(shared, join(dir, 'projects/000-global'), 'dir');
+        runHook(hook, dir);
+        const m = manifestOf(dir);
+        assert.deepEqual(m.projects.map((p) => p.id), ['001-tender']);
+        assert.deepEqual(m.global.map((d) => d.documentId), ['ARC-000-PRIN-v1.0']);
+      }, { ignore: 'projects/002-secret/\n' });
+    } finally {
+      rmSync(shared, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name}: a clone in an ignored projects/ folder is not indexed`, () => {
+    withRepo((dir) => {
+      git(join(dir, 'projects/001-tender'), 'init', '-q');
+      runHook(hook, dir);
+      assert.deepEqual(manifestOf(dir).projects, []);
+    }, { ignore: 'projects/\n' });
+  });
+
+  // The repository's own rules reach into a clone that isn't a submodule, and
+  // a link inside that clone must not switch them off.
+  test(`${name}: the repository's ignore rules apply inside a project kept as a clone`, () => {
+    const shared = mkdtempSync(join(tmpdir(), 'arckit-shared-'));
+    try {
+      writeFileSync(join(shared, 'shared-pack.pdf'), 'pdf');
+      withRepo((dir) => {
+        const project = join(dir, 'projects/001-tender');
+        rmSync(join(project, 'external'), { recursive: true });
+        symlinkSync(shared, join(project, 'external'), 'dir');
+        git(project, 'init', '-q');
+        runHook(hook, dir);
+        const raw = JSON.stringify(manifestOf(dir).projects);
+        assert.match(raw, /ARC-001-REQ-v1\.0/);
+        assert.match(raw, /shared-pack/);
+        assert.doesNotMatch(raw, /acme/i);
+      }, { ignore: 'projects/*/vendors/\n' });
+    } finally {
+      rmSync(shared, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name}: an ignored vendor folder kept as a clone is not indexed`, () => {
+    withRepo((dir) => {
+      git(join(dir, 'projects/001-tender/vendors/acme'), 'init', '-q');
+      runHook(hook, dir);
+      const raw = JSON.stringify(manifestOf(dir));
+      assert.match(raw, /ARC-001-REQ-v1\.0/);
+      assert.doesNotMatch(raw, /vendors\/acme\//);
+    }, { ignore: 'projects/001-tender/vendors/acme\n' });
   });
 
   test(`${name}: an untracked but not ignored tree is fully indexed`, () => {

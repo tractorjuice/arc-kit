@@ -49,190 +49,178 @@ find_repo_root() {
     exit 1
 }
 
-# Shared by both copies of find_repo_root, which differ only in the folder
-# that marks the root ($1) and in their message. Prints the root and
-# succeeds, or prints the folder where the search stopped, if any, and fails.
+# ── Finding the repository ──
+#
+# The same search as in the plugin's hooks/hook-utils.mjs, function by function.
+# tests/plugin/test_repo_discovery.py runs every copy over the same layouts.
+# This one goes by a folder name ($marker), so it also accepts a repository with
+# no project in it yet and create-project.sh can make the first.
+
+# The repository the shell is in: the nearest folder from PWD up holding $1, no
+# higher than the Git checkout the session started in. Shared by both copies of
+# find_repo_root, which differ only in $1 and in their message. Prints the root
+# and succeeds, or prints the folder the search went no higher than, if any, and
+# fails.
+#
+# So in a session started in a checkout nested in an ArcKit repository, the
+# scripts leave that repository alone (#1248). Claude Code keeps the shell's cd
+# between commands, and ArcKit's session hook passes the folder the session
+# started in as ARCKIT_SESSION_DIR: after a cd from the repository into the
+# nested checkout, the repository is still found (#1259).
 locate_repo_root() {
-    local marker="$1" found="" root
-    if found="$(search_repo_root "$PWD" "$marker")"; then
-        echo "$found"
-        return 0
-    fi
-    if root="$(root_from_session_start "$marker")"; then
+    local marker="$1" limit root
+    limit="$(search_limit "$marker")"
+    if root="$(search_up "$PWD" "$marker" "$limit")"; then
         echo "$root"
         return 0
     fi
-    echo "$found"
+    echo "$limit"
     return 1
 }
 
-# Claude Code keeps the shell's cd between commands, so after a cd into a
-# nested checkout (a code submodule, say) the search stops there. ArcKit's
-# session hook passes the folder the session started in as
-# ARCKIT_SESSION_DIR. When PWD lies inside the repository found from it, the
-# search carries on up from PWD to that repository and takes the first folder
-# holding $1 on the way. It finds nothing when it meets a linked worktree,
-# which is a checkout of its own although Claude Code keeps it inside the
-# repository, or the home folder, and a checkout in a projects/ tree ends it
-# as in search_repo_root. A session started in a nested checkout still never
-# reaches the parent (#1248, #1259). Prints the root and succeeds, or fails.
-root_from_session_start() {
-    local marker="$1" start repo base dir parent owner
+# The highest folder to search: the checkout the session started in while PWD is
+# inside it, otherwise PWD's own. Prints nothing when there is no limit: outside
+# Git, and for a session started outside Git while PWD is inside the ArcKit
+# folder it started in or, when there was none, inside the start folder.
+search_limit() {
+    local marker="$1" start checkout base
     start="${CLAUDE_PROJECT_DIR:-${ARCKIT_SESSION_DIR:-}}"
-    [[ -n "$start" ]] || return 1
     # The shell's own form of the folder: on Windows the variable holds C:\...
-    start="$(cd "$start" 2>/dev/null && pwd)" || return 1
-    repo="$(search_repo_root "$start" "$marker")" || return 1
-    if same_dir "$repo" "${HOME:-}"; then
-        return 1
-    fi
-    # PWD as given when it lies inside the repository, else its physical path.
-    if [[ "$PWD" == "$repo" || "$PWD" == "$repo"/* ]]; then
-        base="$repo"
-        dir="$PWD"
-    else
-        base="$(cd "$repo" 2>/dev/null && pwd -P)" || return 1
-        dir="$(pwd -P)"
-        [[ "$dir" == "$base" || "$dir" == "$base"/* ]] || return 1
-    fi
-    while [[ "$dir" != "$base" ]]; do
-        if same_dir "$dir" "${HOME:-}"; then
-            return 1
+    if [[ -n "$start" ]] && start="$(cd "$start" 2>/dev/null && pwd)"; then
+        checkout="$(checkout_of "$start" "$marker")"
+        base="$checkout"
+        if [[ -z "$base" ]]; then
+            base="$(search_up "$start" "$marker" "")" || base="$start"
         fi
+        if is_inside "$PWD" "$base"; then
+            echo "$checkout"
+            return 0
+        fi
+    fi
+    checkout_of "$PWD" "$marker"
+}
+
+# The nearest folder holding $2 from $1 up to $3, or all the way up when $3 is
+# empty; never / itself. People keep clones in ~/projects, so the home folder is
+# never the answer for a folder in a Git checkout. Prints the folder and
+# succeeds, or fails.
+search_up() {
+    local from="$1" marker="$2" limit="$3" dir="$1"
+    while [[ "$dir" != "/" ]]; do
         if [[ -d "$dir/$marker" ]]; then
+            if is_home "$dir" && [[ -n "$(git_root "$from")" ]]; then
+                return 1
+            fi
             echo "$dir"
             return 0
         fi
-        if [[ -e "$dir/.git" ]]; then
-            if is_linked_worktree "$dir"; then
-                return 1
-            fi
-            owner="$(projects_tree_owner "$dir")"
-            if [[ -n "$owner" ]]; then
-                if owns_project_checkouts "$owner" && [[ -d "$owner/$marker" ]]; then
-                    echo "$owner"
-                    return 0
-                fi
-                return 1
-            fi
-        fi
-        parent="$(dirname "$dir")"
-        [[ "$parent" != "$dir" ]] || return 1
-        dir="$parent"
-    done
-    echo "$repo"
-}
-
-# Search up from $1 for a folder holding $2. The search ends at a Git
-# checkout's root (worktrees use a .git file), unless the checkout belongs to
-# the ArcKit repository above it: then that repository is the answer, or
-# nothing is, and the search goes no higher (#1259). Prints the folder found
-# and succeeds, or prints the folder where the search ended and fails.
-search_repo_root() {
-    local current_dir="$1" marker="$2" owner parent
-    while [[ "$current_dir" != "/" ]]; do
-        if [[ -d "$current_dir/$marker" ]]; then
-            echo "$current_dir"
-            return 0
-        fi
-        if [[ -e "$current_dir/.git" ]]; then
-            owner="$(projects_tree_owner "$current_dir")"
-            if [[ -n "$owner" ]] && owns_project_checkouts "$owner"; then
-                echo "$owner"
-                [[ -d "$owner/$marker" ]]
-                return
-            fi
-            echo "$current_dir"
+        if [[ "$dir" -ef "$limit" ]]; then
             return 1
         fi
-        parent="$(dirname "$current_dir")"
-        # Git Bash treats // as a root of its own: dirname // gives //.
-        [[ "$parent" != "$current_dir" ]] || return 1
-        current_dir="$parent"
+        dir="${dir%/*}"
+        dir="${dir:-/}"
     done
     return 1
 }
 
-# The folder whose projects/ tree holds $1, by name alone: the parent of a
-# projects/ folder or of a numbered project folder, or of the projects/ folder
-# above a project's external/ folder. Prints nothing for any other folder.
-projects_tree_owner() {
-    local dir="$1" current parent
-    if [[ "$(basename "$dir")" == "projects" ]]; then
-        dirname "$dir"
-        return 0
+# The Git checkout $1 is in; prints nothing outside Git. One that belongs to an
+# ArcKit repository above it counts as part of that repository. $2 is the marker.
+checkout_of() {
+    local checkout owner=""
+    checkout="$(git_root "$1")"
+    if [[ -n "$checkout" ]]; then
+        owner="$(checkout_owner "$checkout" "$2")"
     fi
-    if [[ "$(basename "$(dirname "$dir")")" == "projects" ]]; then
-        case "$(basename "$dir")" in
-            [0-9][0-9][0-9]|[0-9][0-9][0-9]-*)
-                dirname "$(dirname "$dir")"
-                return 0
-                ;;
-        esac
+    if [[ -n "$owner" ]]; then
+        checkout_of "$owner" "$2"
+    else
+        echo "$checkout"
     fi
-    current="$dir"
-    while [[ "$current" != "/" && "$current" != "." ]]; do
-        if [[ "$(basename "$current")" == "external" ]] \
-            && [[ "$(basename "$(dirname "$(dirname "$current")")")" == "projects" ]]; then
-            case "$(basename "$(dirname "$current")")" in
-                [0-9][0-9][0-9]|[0-9][0-9][0-9]-*)
-                    dirname "$(dirname "$(dirname "$current")")"
-                    return 0
-                    ;;
-            esac
+}
+
+# The nearest folder from $1 up that is a checkout: it has a .git folder, or the
+# .git file of a linked worktree or submodule. A .git in the home folder, kept
+# for settings files, doesn't make everything below it one. Prints nothing
+# outside Git.
+git_root() {
+    local dir="$1"
+    while [[ ! -e "$dir/.git" ]] || is_home "$dir"; do
+        if [[ "$dir" == "/" ]]; then
+            return 0
         fi
-        parent="$(dirname "$current")"
-        # Git Bash treats // as a root of its own: dirname // gives //.
-        [[ "$parent" != "$current" ]] || return 0
-        current="$parent"
+        dir="${dir%/*}"
+        dir="${dir:-/}"
+    done
+    echo "$dir"
+}
+
+# The ArcKit repository above the checkout $1 that the checkout is part of;
+# prints nothing when there is none. It is part of one when it is the
+# repository's projects/ folder, a numbered project folder in it, or at or below
+# a project's external/ folder. Names alone can't tell a project kept as a
+# submodule from a client's clone in ~/projects/001-acme, so the repository must
+# pass can_own_checkouts (#1259). $2 is the marker.
+checkout_owner() {
+    local dir="$1" marker="$2" root project="" folder=""
+    while [[ "$dir" != "/" ]]; do
+        root="${dir%/*}"
+        root="${root:-/}"
+        if [[ "$dir" -ef "$root/projects" ]]; then
+            if [[ -n "$project" && ! "${project##*/}" =~ ^[0-9]{3}(-|$) ]]; then
+                return 0
+            fi
+            if [[ -n "$folder" && ! "$folder" -ef "$project/external" ]]; then
+                return 0
+            fi
+            if can_own_checkouts "$root"; then
+                echo "$root"
+            fi
+            return 0
+        fi
+        # An ArcKit repository comes first, and the checkout isn't in its projects/.
+        if [[ -d "$dir/$marker" ]]; then
+            return 0
+        fi
+        folder="$project"
+        project="$dir"
+        dir="$root"
     done
 }
 
-# True when $1 can own the checkouts in its projects/ tree: it is a Git
-# checkout, holds a .arckit folder with more in it than ArcKit's own memory/
-# folder (templates, options, custom codes), or holds projects/000-global,
-# which /arckit:init creates. ArcKit's session hooks create .arckit/memory in
-# any folder they treat as a repository, so that alone is no sign, and the
-# home folder never counts (#1259).
-owns_project_checkouts() {
-    local dir="$1" entry
-    if same_dir "$dir" "${HOME:-}"; then
+# Whether a folder with projects/ is an ArcKit repository rather than a folder
+# of clones: it is in Git, or it has projects/000-global, which /arckit:init
+# creates, or ArcKit settings. ArcKit's session hooks create .arckit/memory in
+# any folder, so that is no sign, and the home folder never counts.
+can_own_checkouts() {
+    local entry
+    if is_home "$1"; then
         return 1
     fi
-    if [[ -e "$dir/.git" || -d "$dir/projects/000-global" ]]; then
+    if [[ -n "$(git_root "$1")" || -d "$1/projects/000-global" ]]; then
         return 0
     fi
-    for entry in "$dir/.arckit"/*; do
-        if [[ -e "$entry" && "$(basename "$entry")" != "memory" ]]; then
+    for entry in "$1/.arckit"/*; do
+        if [[ -e "$entry" && "${entry##*/}" != "memory" ]]; then
             return 0
         fi
     done
     return 1
 }
 
-# True when $1 is a linked worktree: its .git file points to a Git directory
-# holding a commondir file, which only a linked worktree's has. A submodule's
-# points to a repository of its own, whatever its folder is called.
-is_linked_worktree() {
-    local gitdir
-    [[ -f "$1/.git" ]] || return 1
-    gitdir="$(sed -n 's/^gitdir:[[:space:]]*//p' "$1/.git" | head -n 1)"
-    gitdir="${gitdir%$'\r'}"
-    [[ -n "$gitdir" ]] || return 1
-    case "$gitdir" in
-        /* | [A-Za-z]:*) ;;
-        *) gitdir="$1/$gitdir" ;;
-    esac
-    [[ -f "$gitdir/commondir" ]]
+is_home() {
+    [[ "$1" -ef "${HOME:-}" ]]
 }
 
-# True when $1 and $2 are the same folder.
-same_dir() {
-    local a b
-    [[ -n "$1" && -n "$2" ]] || return 1
-    a="$(cd "$1" 2>/dev/null && pwd -P)" || return 1
-    b="$(cd "$2" 2>/dev/null && pwd -P)" || return 1
-    [[ "$a" == "$b" ]]
+# Whether $1 is $2 or inside it, going by the folders named in $1.
+is_inside() {
+    local dir="$1"
+    until [[ "$dir" -ef "$2" ]]; do
+        if [[ "$dir" == "/" ]]; then
+            return 1
+        fi
+        dir="${dir%/*}"
+        dir="${dir:-/}"
+    done
 }
 
 # Get the next project number

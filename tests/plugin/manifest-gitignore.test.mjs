@@ -88,6 +88,32 @@ test('non-git directory fails open and indexes as before', () => {
   assert.equal(m.projects.length, 1, 'no git means the ignore state is unknowable');
 });
 
+test("a project kept as a submodule goes by the submodule's own ignore rules", () => {
+  const root = makeRepo();
+  const project = join(root, 'projects', '002-sub');
+  mkdirSync(project);
+  const write = (name) => {
+    writeFileSync(join(project, name), '# Document\n');
+    execFileSync('node', [HOOK], {
+      input: JSON.stringify({
+        tool_name: 'Write', cwd: root, tool_input: { file_path: join(project, name), content: '# Document' },
+      }),
+      encoding: 'utf8',
+    });
+  };
+  writeFileSync(join(project, '.gitignore'), '*-RISK-*\n');
+  const commit = ['-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init'];
+  for (const [cwd, args] of [
+    [project, ['init', '-q', '.']], [project, ['add', '-A']], [project, commit],
+    [root, ['add', 'projects/002-sub']], [root, commit],
+  ]) execFileSync('git', args, { cwd, stdio: 'ignore' });
+
+  write('ARC-002-RISK-v1.0.md');
+  write('ARC-002-REQ-v1.0.md');
+  const m = JSON.parse(readFileSync(join(root, 'docs', 'manifest.json'), 'utf8'));
+  assert.deepEqual(m.projects.map((x) => x.documents.map((d) => d.documentId)), [['ARC-002-REQ-v1.0']]);
+});
+
 test('ArcKit own repo: projects/ is gitignored, so nothing is indexed from it', () => {
   const ignored = spawnSync('git', ['check-ignore', '-q', '--', 'projects/'], {
     cwd: resolve('.'),

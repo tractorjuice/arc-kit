@@ -57,169 +57,157 @@ def find_repo_root(start_dir=None):
     sys.exit(1)
 
 
+# The same search as in common.sh and in the plugin's hooks/hook-utils.mjs,
+# function by function. tests/plugin/test_repo_discovery.py runs every copy over
+# the same layouts. This one goes by a folder name (marker), so it also accepts a
+# repository with no project in it yet and create-project.py can make the first.
+
 def _locate_repo_root(start_dir, marker):
-    """Shared by both copies of find_repo_root, which differ only in the folder
-    that marks the root and in their message. Returns (root, None), or (None,
-    the folder where the search stopped, if any)."""
-    here = Path(os.path.abspath(start_dir)) if start_dir else _working_dir()
-    root, stop = _search_repo_root(here, marker)
-    if root:
-        return root, None
-    root = _root_from_session_start(here, marker)
-    return (root, None) if root else (None, stop)
+    """The repository a command works in: the nearest folder from the working
+    folder up holding marker, no higher than the Git checkout the session
+    started in. Shared by both copies of find_repo_root, which differ only in
+    marker and in their message. Returns (root, None), or (None, the folder the
+    search went no higher than, if any).
+
+    So in a session started in a checkout nested in an ArcKit repository, the
+    scripts leave that repository alone (#1248). Claude Code keeps the shell's
+    cd between commands, and ArcKit's session hook passes the folder the session
+    started in as ARCKIT_SESSION_DIR: after a cd from the repository into the
+    nested checkout, the repository is still found (#1259).
+
+    The search goes by the folder's real path, then by the path the shell shows,
+    links kept, which finds a projects/ folder linked in from its own checkout
+    where it appears. A link into the middle of a checkout shows a path that
+    isn't in that checkout, so that path is left alone."""
+    here = os.path.abspath(start_dir or os.getcwd())
+    real = os.path.realpath(here)
+    limit = _search_limit(real, marker)
+    root = _search_up(real, marker, limit)
+    if root is None:
+        shown = here if start_dir else _shell_dir(here)
+        checkout = _git_root(real)
+        if checkout is None or _same_dir(_git_root(shown) or "", checkout):
+            root = _search_up(shown, marker, _search_limit(shown, marker))
+    return (None, limit) if root is None else (root, None)
 
 
-def _working_dir():
-    """The working folder as the shell names it, links kept, as the Bash copy
-    walks it, so a projects/ folder linked in from its own checkout is
-    searched where it appears; the real path when PWD names another folder."""
-    cwd = os.getcwd()
-    pwd = os.environ.get("PWD")
-    try:
-        if pwd and os.path.isabs(pwd) and os.path.samefile(pwd, cwd):
-            return Path(pwd)
-    except OSError:
-        pass
-    return Path(cwd)
+def _shell_dir(cwd):
+    """The working folder as the shell shows it, when PWD still names it."""
+    pwd = os.environ.get("PWD", "")
+    return os.path.normpath(pwd) if os.path.isabs(pwd) and _same_dir(pwd, cwd) else cwd
 
 
-def _root_from_session_start(here, marker):
-    """Claude Code keeps the shell's cd between commands, so after a cd into a
-    nested checkout (a code submodule, say) the search stops there. ArcKit's
-    session hook passes the folder the session started in as
-    ARCKIT_SESSION_DIR. When here lies inside the repository found from it,
-    the search carries on up from here to that repository and takes the first
-    folder holding marker on the way. It finds nothing when it meets a linked
-    worktree, which is a checkout of its own although Claude Code keeps it
-    inside the repository, or the home folder, and a checkout in a projects/
-    tree ends it as in _search_repo_root. A session started in a nested
-    checkout still never reaches the parent (#1248, #1259)."""
+def _search_limit(here, marker):
+    """The highest folder to search: the checkout the session started in while
+    here is inside it, otherwise here's own. None when there is no limit:
+    outside Git, and for a session started outside Git while here is inside the
+    ArcKit folder it started in or, when there was none, inside the start
+    folder."""
     start = os.environ.get("CLAUDE_PROJECT_DIR") or os.environ.get("ARCKIT_SESSION_DIR")
-    if not start:
-        return None
-    home = _home()
-    repo, _ = _search_repo_root(Path(os.path.abspath(start)), marker)
-    if not repo or _same_dir(repo, home):
-        return None
-    folders = _folders_below(repo, here)
-    if folders is None:
-        return None
-    for folder in folders:
-        if _same_dir(folder, home):
-            return None
-        if (folder / marker).is_dir():
-            return str(folder)
-        if not (folder / ".git").exists():
-            continue
-        if _is_linked_worktree(folder):
-            return None
-        owner = _projects_tree_owner(folder)
-        if owner is not None:
-            return str(owner) if _owns_project_checkouts(owner) and (owner / marker).is_dir() else None
-    return repo
+    if start and os.path.isdir(start):
+        start = os.path.abspath(start)
+        checkout = _checkout_of(start, marker)
+        if _is_inside(here, checkout or _search_up(start, marker, None) or start):
+            return checkout
+    return _checkout_of(here, marker)
 
 
-def _folders_below(root, path):
-    """The folders from path up to, but not including, root, nearest first,
-    when path is root or lies inside it, by the paths as given or by their
-    real paths; otherwise None."""
-    for a, b in ((os.path.abspath(root), os.path.abspath(path)),
-                 (os.path.realpath(root), os.path.realpath(path))):
-        if os.path.normcase(b) == os.path.normcase(a):
-            return []
-        prefix = os.path.normcase(a).rstrip(os.sep) + os.sep
-        if os.path.normcase(b).startswith(prefix):
-            parts = b[len(prefix):].split(os.sep)
-            return [Path(a, *parts[:k]) for k in range(len(parts), 0, -1)]
-    return None
-
-
-def _search_repo_root(start, marker):
-    """Search up from start for a folder holding marker. The search ends at a
-    Git checkout's root (worktrees use a .git file), unless the checkout
-    belongs to the ArcKit repository above it: then that repository is the
-    answer, or nothing is, and the search goes no higher (#1259). Returns
-    (root, None), or (None, the folder where the search ended, if any)."""
+def _search_up(start, marker, limit):
+    """The nearest folder holding marker from start up to limit, or all the way
+    up when limit is None; never the root of the disk itself. People keep clones
+    in ~/projects, so the home folder is never the answer for a folder in a Git
+    checkout. None when there is no such folder."""
     current = start
-    while current != current.parent:
-        if (current / marker).is_dir():
-            return str(current), None
-        if (current / ".git").exists():
-            owner = _projects_tree_owner(current)
-            if owner is not None and _owns_project_checkouts(owner):
-                return (str(owner), None) if (owner / marker).is_dir() else (None, str(owner))
-            return None, str(current)
-        current = current.parent
-    return None, None
-
-
-def _projects_tree_owner(here):
-    """The folder whose projects/ tree holds here, by name alone: the parent of
-    a projects/ folder or of a numbered project folder, or of the projects/
-    folder above a project's external/ folder. None for any other folder."""
-    numbered = re.compile(r"^\d{3}(?:-|$)")
-    if here.name == "projects":
-        return here.parent
-    if here.parent.name == "projects" and numbered.match(here.name):
-        return here.parent.parent
-    for current in [here, *here.parents]:
-        if (current.name == "external" and current.parent.parent.name == "projects"
-                and numbered.match(current.parent.name)):
-            return current.parent.parent.parent
+    while os.path.dirname(current) != current:
+        if os.path.isdir(os.path.join(current, marker)):
+            return None if _is_home(current) and _git_root(start) else current
+        if limit is not None and _same_dir(current, limit):
+            return None
+        current = os.path.dirname(current)
     return None
 
 
-def _owns_project_checkouts(owner):
-    """True when owner can own the checkouts in its projects/ tree: it is a Git
-    checkout, holds a .arckit folder with more in it than ArcKit's own memory/
-    folder (templates, options, custom codes), or holds projects/000-global,
-    which /arckit:init creates. ArcKit's session hooks create .arckit/memory
-    in any folder they treat as a repository, so that alone is no sign, and
-    the home folder never counts (#1259)."""
-    if _same_dir(owner, _home()):
+def _checkout_of(path, marker):
+    """The Git checkout path is in, or None outside Git. One that belongs to an
+    ArcKit repository above it counts as part of that repository."""
+    checkout = _git_root(path)
+    owner = _checkout_owner(checkout, marker) if checkout else None
+    return _checkout_of(owner, marker) if owner else checkout
+
+
+def _git_root(path):
+    """The nearest folder from path up that is a checkout: it has a .git folder,
+    or the .git file of a linked worktree or submodule. A .git in the home
+    folder, kept for settings files, doesn't make everything below it one."""
+    current = path
+    while not os.path.exists(os.path.join(current, ".git")) or _is_home(current):
+        if os.path.dirname(current) == current:
+            return None
+        current = os.path.dirname(current)
+    return current
+
+
+def _checkout_owner(checkout, marker):
+    """The ArcKit repository above a checkout that the checkout is part of, or
+    None. It is part of one when it is the repository's projects/ folder, a
+    numbered project folder in it, or at or below a project's external/ folder.
+    Names alone can't tell a project kept as a submodule from a client's clone
+    in ~/projects/001-acme, so the repository must pass _can_own_checkouts
+    (#1259)."""
+    inside = []  # the folders between projects/ and the checkout, highest first
+    current = checkout
+    while os.path.dirname(current) != current:
+        root = os.path.dirname(current)
+        if _same_dir(current, os.path.join(root, "projects")):
+            is_part = not inside or (
+                re.match(r"\d{3}(?:-|$)", os.path.basename(inside[0]))
+                and (len(inside) == 1 or _same_dir(inside[1], os.path.join(inside[0], "external"))))
+            return root if is_part and _can_own_checkouts(root) else None
+        # An ArcKit repository comes first, and the checkout isn't in its projects/.
+        if os.path.isdir(os.path.join(current, marker)):
+            return None
+        inside.insert(0, current)
+        current = root
+    return None
+
+
+def _can_own_checkouts(path):
+    """Whether a folder with projects/ is an ArcKit repository rather than a
+    folder of clones: it is in Git, or it has projects/000-global, which
+    /arckit:init creates, or ArcKit settings. ArcKit's session hooks create
+    .arckit/memory in any folder, so that is no sign, and the home folder never
+    counts."""
+    if _is_home(path):
         return False
-    if (owner / ".git").exists() or (owner / "projects" / "000-global").is_dir():
+    if _git_root(path) or os.path.isdir(os.path.join(path, "projects", "000-global")):
         return True
     try:
-        return any(entry.name != "memory" and not entry.name.startswith(".")
-                   for entry in (owner / ".arckit").iterdir())
+        names = os.listdir(os.path.join(path, ".arckit"))
     except OSError:
         return False
-
-
-def _is_linked_worktree(path):
-    """True when path is a linked worktree: its .git file points to a Git
-    directory holding a commondir file, which only a linked worktree's has. A
-    submodule's points to a repository of its own, whatever its folder is
-    called."""
-    git_file = Path(path) / ".git"
-    try:
-        if not git_file.is_file():
-            return False
-        for line in git_file.read_text(encoding="utf-8", errors="replace").splitlines():
-            if line.startswith("gitdir:"):
-                return (Path(path) / line[len("gitdir:"):].strip() / "commondir").is_file()
-    except OSError:
-        pass
-    return False
+    return any(name != "memory" and not name.startswith(".") for name in names)
 
 
 def _same_dir(a, b):
-    """True when a and b are the same folder."""
-    if a is None or b is None:
-        return False
+    """Whether two paths name one folder, links and letter case aside."""
     try:
-        return os.path.normcase(str(Path(a).resolve())) == os.path.normcase(str(Path(b).resolve()))
+        return os.path.samefile(a, b)
     except OSError:
         return False
 
 
-def _home():
-    """The home folder, or None when it can't be found."""
-    try:
-        return Path.home()
-    except RuntimeError:
-        return None
+def _is_home(path):
+    return _same_dir(path, os.path.expanduser("~"))
+
+
+def _is_inside(path, folder):
+    """Whether path is folder or inside it, going by the folders named in path."""
+    current = path
+    while not _same_dir(current, folder):
+        if os.path.dirname(current) == current:
+            return False
+        current = os.path.dirname(current)
+    return True
 
 
 # ============================================================================

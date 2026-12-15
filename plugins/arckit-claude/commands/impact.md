@@ -29,6 +29,8 @@ $ARGUMENTS
 ```
 
 > **Note**: The ArcKit Impact hook has already built a dependency graph from all project artifacts and provided it as structured JSON in the context. Use that data — do NOT scan directories manually.
+>
+> If the hook data is not present, no dependencies have been traced yet, so never report that as "no impact". Where this repository has a `projects/` folder, read the `ARC-*` documents in it and trace their references instead. Otherwise tell the user that no ArcKit project was found from this folder, and to run the command in the repository that holds `projects/`.
 
 ## Instructions
 

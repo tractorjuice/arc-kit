@@ -31,10 +31,9 @@ import {
   ROLE_FAMILIES,
   guideMetadataForStem,
 } from '../config/guide-groups.mjs';
-import { spawnSync } from 'node:child_process';
 import {
   isDir, isFile, mtimeMs, readText, listDir,
-  findRepoRoot, parseHookInput,
+  findRepoRoot, gitIgnoredPaths, parseHookInput,
 } from './hook-utils.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
 import {
@@ -339,40 +338,13 @@ const SUBDIR_KEYS = [...new Set(Object.values(SUBDIR_MAP))].map(subdirKey);
 // Every candidate path is now asked about: the `projects` tree, each project
 // directory, every {path} in global[], globalExternal[], globalPolicies[] and
 // projects[] (vendor documents included), each project's vendors/scores.json,
-// and every dependencyGraph node. One `git check-ignore -z --stdin` call
-// answers for all of them; git reports a path inside an ignored directory as
-// ignored, so a directory rule such as `projects/*/vendors/` is honoured.
-// dependencyGraph.nodes is an object keyed by document ID from a separate
-// scanAllArtifacts() walk, so it is pruned explicitly, and edges are dropped
-// when either endpoint goes, leaving no dangling references.
-//
-// Fails OPEN on any error -- no git, not a repo, git unavailable all mean
-// "cannot prove it is ignored", so nothing is skipped. Note this asks about
-// IGNORED, not merely untracked: an artefact written moments ago in a repo that
-// tracks projects/ is untracked and must still be published. A TRACKED file is
-// never reported by `git check-ignore`, which is right: git publishes it.
-function gitIgnoredPaths(repoRoot, candidates) {
-  const ignored = new Set();
-  if (candidates.length === 0) return ignored;
-  try {
-    const r = spawnSync('git', ['check-ignore', '-z', '--stdin'], {
-      cwd: repoRoot,
-      input: candidates.join('\0') + '\0',
-      encoding: 'utf8',
-      timeout: 10000,
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    // 0 = some ignored, 1 = none ignored, anything else = error.
-    if (r.error || (r.status !== 0 && r.status !== 1)) return ignored;
-    for (const p of (r.stdout || '').split('\0')) {
-      if (p) ignored.add(p.replace(/\/$/, ''));
-    }
-  } catch {
-    ignored.clear();
-  }
-  return ignored;
-}
-
+// and every dependencyGraph node. gitIgnoredPaths() in hook-utils.mjs answers
+// for all of them, also in a project kept as a submodule (#1259); git reports
+// a path inside an ignored directory as ignored, so a directory rule such as
+// `projects/*/vendors/` is honoured. dependencyGraph.nodes is an object keyed
+// by document ID from a separate scanAllArtifacts() walk, so it is pruned
+// explicitly, and edges are dropped when either endpoint goes, leaving no
+// dangling references.
 function collectIndexedPaths(node, out) {
   if (Array.isArray(node)) {
     for (const item of node) collectIndexedPaths(item, out);
@@ -1092,7 +1064,7 @@ if (!isDir(sourceDir)) return pagesNotice(`The ArcKit plugin's guides folder was
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
-if (!repoRoot) return pagesNotice(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, and stops at the root of the Git checkout it starts in, so a nested repository or worktree never writes its parent repository's site.`, `Run $arckit-pages from the repository that holds the projects, or create a project in this one first, for example with $arckit-init.`);
+if (!repoRoot) return pagesNotice(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, but no higher than the Git checkout the session started in, so a nested repository or worktree never writes its parent repository's site.`, `Run $arckit-pages from the repository that holds the projects, or create a project in this one first, for example with $arckit-init.`);
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
