@@ -241,8 +241,8 @@ After writing the file, show a concise summary (NOT the full document):
 
 ### Key Findings
 - **Highest Priority Gaps**: [Top 3 capabilities needing most improvement]
-- **Strategic Investment Areas**: [Quadrant 1 capabilities — high importance, low maturity]
-- **Competitive Advantages**: [Quadrant 2 capabilities — high importance, high maturity]
+- **Strategic Investment Areas**: [Invest capabilities — high importance, low maturity]
+- **Competitive Advantages**: [Maintain capabilities — high importance, high maturity]
 
 ### Requirement Coverage
 - **Fully Covered**: [N] requirements

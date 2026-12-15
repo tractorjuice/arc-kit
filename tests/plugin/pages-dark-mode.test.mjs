@@ -203,12 +203,20 @@ for (const template of TEMPLATES) {
     // Mermaid's dark theme writes pale text on whatever box colour an author
     // chose, and draws C4 relationships in dark grey.
     assert.equal(settings.theme, 'default');
-    const flip = rules.filter((r) => /invert\(1\)/.test(r.set.get('filter') ?? ''));
-    const selectors = flip.flatMap((r) => r.selectors);
-    for (const diagram of ['.mermaid svg', '.plantuml-diagram img']) {
-      assert.ok(selectors.some((s) => s.startsWith('[data-theme="dark"]') && s.endsWith(diagram)), `${diagram} isn't flipped`);
-    }
-    for (const rule of flip) assert.ok(rule.media.some((m) => /\bscreen\b/.test(m)), 'a flipped diagram would print as a negative');
+    assert.equal(themes.light.get('--diagram-filter'), 'none');
+    assert.match(themes.dark.get('--diagram-filter'), /^invert\(1\) hue-rotate\(180deg\)$/);
+    // The whole picture and nothing inside it: an icon in a Mermaid diagram is
+    // an svg of its own, and flipping that as well would turn it back.
+    const flipped = rules.filter((r) => r.set.get('filter') === 'var(--diagram-filter)').flatMap((r) => r.selectors);
+    assert.deepEqual(flipped, ['.app-markdown .mermaid > svg', '.app-markdown .plantuml-diagram img']);
+  });
+
+  test(`${template}: only the palettes and the theme button name the theme`, () => {
+    // A rule for [data-theme="dark"] alone misses a reader whose system is dark
+    // but whose browser blocks storage: their page never gets the attribute.
+    const named = rules.flatMap((r) => r.selectors).filter((s) => s.includes('data-theme'));
+    const expected = /^(\[data-theme="dark"\]|:root:not\(\[data-theme="light"\]\))( \.theme-(sun|moon))?$/;
+    assert.deepEqual(named.filter((s) => !expected.test(s)), []);
   });
 }
 

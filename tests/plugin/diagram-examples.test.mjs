@@ -111,8 +111,9 @@ for (const [command, template] of [
 ]) {
   test(`${command}: the chart puts each label in the corner the command describes`, () => {
     const dir = join(REPO_ROOT, 'plugins/arckit-togaf-adm');
-    const described = [...readFileSync(join(dir, `commands/${command}.md`), 'utf8')
-      .matchAll(/^ *- `quadrant-(\d)`: \*\*(.+?)\*\* \((\w+) [\w ]+, (\w+) [\w ]+\)/gm)];
+    const text = readFileSync(join(dir, `commands/${command}.md`), 'utf8');
+    assert.doesNotMatch(text, /\bquadrant [1-4]\b/i, 'say "Invest capabilities", not "Quadrant 4 capabilities"');
+    const described = [...text.matchAll(/^ *- `quadrant-(\d)`: \*\*(.+?)\*\* \((\w+) [\w ]+, (\w+) [\w ]+\)/gm)];
     const level = (word) => ({ large: 'high', small: 'low' })[word.toLowerCase()] ?? word.toLowerCase();
     assert.deepEqual(described.map(([, n]) => n), ['1', '2', '3', '4']);
     for (const [line, n, , x, y] of described) assert.deepEqual([level(x), level(y)], CORNERS[n], line.trim());

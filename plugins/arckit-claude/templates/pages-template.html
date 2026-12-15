@@ -131,6 +131,10 @@
             /* How much white to mix into a category's colour */
             --category-tint: 0%;
 
+            /* An empty search box, and what dark mode does to a drawn diagram */
+            --text-placeholder: #757575;
+            --diagram-filter: none;
+
             /* Legacy aliases (used throughout) */
             --primary-color: var(--text-link);
             --primary-dark: var(--text-link-hover);
@@ -170,6 +174,8 @@
                 --color-focus: #ffdd00;
 
                 --category-tint: 50%;
+                --text-placeholder: #a0a0a0;
+                --diagram-filter: invert(1) hue-rotate(180deg);
             }
         }
 
@@ -202,6 +208,8 @@
                 --color-focus: #ffdd00;
 
                 --category-tint: 50%;
+                --text-placeholder: #a0a0a0;
+                --diagram-filter: invert(1) hue-rotate(180deg);
             }
         }
 
@@ -304,8 +312,8 @@
             color: var(--text-primary);
         }
 
-        [data-theme="dark"] .app-search-input::placeholder {
-            color: var(--text-secondary);
+        .app-search-input::placeholder {
+            color: var(--text-placeholder);
             opacity: 1;
         }
 
@@ -1179,12 +1187,12 @@
         /* Diagrams are drawn in their light colours, and dark mode flips the
            finished picture. Mermaid's own dark theme can't be used instead: it
            writes pale text on the pale boxes an author has chosen, and a drawn
-           diagram keeps its theme when the reader changes theirs. */
-        @media screen {
-            [data-theme="dark"] .app-markdown .mermaid svg,
-            [data-theme="dark"] .app-markdown .plantuml-diagram img {
-                filter: invert(1) hue-rotate(180deg);
-            }
+           diagram keeps its theme when the reader changes theirs. Only the whole
+           picture is flipped: an icon inside it is an svg too, and flipping that
+           as well would turn it back. */
+        .app-markdown .mermaid > svg,
+        .app-markdown .plantuml-diagram img {
+            filter: var(--diagram-filter);
         }
 
         /* Interactive Diagram Containers (svg-pan-zoom) */
