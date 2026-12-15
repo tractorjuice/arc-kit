@@ -20,6 +20,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import mermaid from 'mermaid';
 
 const REPO_ROOT = resolve(import.meta.dirname, '../..');
 const TEMPLATES = [
@@ -27,6 +28,10 @@ const TEMPLATES = [
   '.arckit/templates/pages-template.html',
 ];
 const AA_TEXT = 4.5;
+const MERMAID_THEMES = [
+  'default', 'base', 'forest', 'neutral', 'neo', 'redux', 'redux-color',
+  'dark', 'neo-dark', 'redux-dark', 'redux-dark-color',
+];
 
 // What govuk-frontend 5.13.0 sets on the two classes the template puts on
 // <html> and <body>. Its stylesheet loads before the template's own styles.
@@ -208,7 +213,38 @@ for (const template of TEMPLATES) {
     // The whole picture and nothing inside it: an icon in a Mermaid diagram is
     // an svg of its own, and flipping that as well would turn it back.
     const flipped = rules.filter((r) => r.set.get('filter') === 'var(--diagram-filter)').flatMap((r) => r.selectors);
-    assert.deepEqual(flipped, ['.app-markdown .mermaid > svg', '.app-markdown .plantuml-diagram img']);
+    assert.deepEqual(flipped, ['.app-markdown .mermaid > svg:not(.app-diagram-dark)', '.app-markdown .plantuml-diagram img']);
+  });
+
+  test(`${template}: a diagram with a dark theme of its own isn't flipped`, () => {
+    // Its lines are pale already: flipped, they vanish into the dark page.
+    assert.ok(html.includes("mermaid.run({ querySelector: '.mermaid', postRenderCallback: markDarkDiagram })"), 'nothing marks them');
+    const start = html.indexOf('        function markDarkDiagram(');
+    assert.ok(start > 0, 'markDarkDiagram not found');
+    const source = html.slice(start, html.indexOf('\n        }\n', start) + 10);
+    const isMarked = (fill) => {
+      const classes = new Set();
+      new Function('document', 'getComputedStyle', `${source}\nmarkDarkDiagram('mermaid-1');`)(
+        { getElementById: () => ({ classList: classes }) }, () => ({ fill }),
+      );
+      return classes.has('app-diagram-dark');
+    };
+    for (const theme of MERMAID_THEMES) {
+      mermaid.initialize({ theme });
+      const text = toRgb(mermaid.mermaidAPI.getConfig().themeVariables.textColor, new Map());
+      assert.equal(isMarked(`rgb(${text.join(', ')})`), theme.includes('dark'), `the ${theme} theme writes in ${text}`);
+    }
+    assert.equal(isMarked('none'), false);
+  });
+
+  test(`${template}: a picture in a document keeps a white backing in dark mode`, () => {
+    // Line drawings often have no background, and black lines need a pale one.
+    const picture = rules.find((r) => r.selectors.includes('.app-markdown img')).set;
+    assert.equal(resolveValue(background(picture), themes.light), 'transparent');
+    assert.deepEqual(toRgb(background(picture), themes.dark), [255, 255, 255]);
+    // A missing picture shows its description there instead.
+    const words = toRgb(picture.get('color'), themes.dark);
+    assert.ok(contrast(words, [255, 255, 255]) >= AA_TEXT);
   });
 
   test(`${template}: only the palettes and the theme button name the theme`, () => {

@@ -131,9 +131,12 @@
             /* How much white to mix into a category's colour */
             --category-tint: 0%;
 
-            /* An empty search box, and what dark mode does to a drawn diagram */
+            /* An empty search box, what dark mode does to a drawn diagram, and
+               what goes behind a picture or its description */
             --text-placeholder: #757575;
             --diagram-filter: none;
+            --image-backing: transparent;
+            --image-text: currentcolor;
 
             /* Legacy aliases (used throughout) */
             --primary-color: var(--text-link);
@@ -176,6 +179,8 @@
                 --category-tint: 50%;
                 --text-placeholder: #a0a0a0;
                 --diagram-filter: invert(1) hue-rotate(180deg);
+                --image-backing: #ffffff;
+                --image-text: #0b0c0c;
             }
         }
 
@@ -210,6 +215,8 @@
                 --category-tint: 50%;
                 --text-placeholder: #a0a0a0;
                 --diagram-filter: invert(1) hue-rotate(180deg);
+                --image-backing: #ffffff;
+                --image-text: #0b0c0c;
             }
         }
 
@@ -1075,9 +1082,13 @@
             color: var(--primary-color);
         }
 
+        /* A line drawing often has no background of its own, and black lines
+           would disappear on a dark page. */
         .app-markdown img {
             max-width: 100%;
             height: auto;
+            background: var(--image-backing);
+            color: var(--image-text);
         }
 
         .app-markdown hr {
@@ -1182,6 +1193,7 @@
         .app-markdown .plantuml-diagram img {
             max-width: 100%;
             height: auto;
+            background: none;
         }
 
         /* Diagrams are drawn in their light colours, and dark mode flips the
@@ -1189,8 +1201,9 @@
            writes pale text on the pale boxes an author has chosen, and a drawn
            diagram keeps its theme when the reader changes theirs. Only the whole
            picture is flipped: an icon inside it is an svg too, and flipping that
-           as well would turn it back. */
-        .app-markdown .mermaid > svg,
+           as well would turn it back. A diagram whose author chose a dark theme
+           is left alone: see markDarkDiagram(). */
+        .app-markdown .mermaid > svg:not(.app-diagram-dark),
         .app-markdown .plantuml-diagram img {
             filter: var(--diagram-filter);
         }
@@ -2286,6 +2299,15 @@
         }
 
         mermaid.initialize(mermaidSettings());
+
+        // A diagram can ask for a dark theme of its own. Its lines are pale already,
+        // so dark mode must not flip them. Mermaid gives the picture the theme's text
+        // colour, which tells them apart however the theme was chosen.
+        function markDarkDiagram(id) {
+            const svg = document.getElementById(id);
+            const [r, g, b] = (svg && getComputedStyle(svg).fill.match(/\d+/g)) || [0, 0, 0];
+            if (0.299 * r + 0.587 * g + 0.114 * b > 127) svg.classList.add('app-diagram-dark');
+        }
 
         // ============================================
         // Theme Toggle
@@ -4798,7 +4820,7 @@
                 buildTableOfContents(content.querySelector('.app-markdown'));
 
                 // Render mermaid diagrams
-                try { await mermaid.run({ querySelector: '.mermaid' }); } catch (e) { console.warn('Mermaid render error:', e); }
+                try { await mermaid.run({ querySelector: '.mermaid', postRenderCallback: markDarkDiagram }); } catch (e) { console.warn('Mermaid render error:', e); }
 
                 // Render PlantUML diagrams (via PlantUML server)
                 await renderPlantUMLDiagrams();
