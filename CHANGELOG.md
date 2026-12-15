@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Mermaid updated to 12.4.1.** Project documentation pages and the ArcKit guide site use the latest stable renderer, with refreshed CDN integrity metadata. The classic appearance and `dagre` layout remain explicit so the upgrade preserves existing defaults. Local diagram tooling uses Mermaid CLI 12.2.0; it requires Node.js 22.13 or later, and browser rendering requires ES2024 support (Safari 17.4 or later).
+
 ### Fixed
 
 - **A release no longer risks publishing a command file that no longer exists.** The converter now clears the Codex, OpenCode, Gemini CLI and GitHub Copilot command folders, and Codex's `commands/` copy, before it writes them, as it already did for Mistral Vibe, Kimi Code and Antigravity. These folders are gitignored and `push-extensions.sh` publishes the working tree, so a renamed or removed command's old file stayed behind: 6.28.0 nearly shipped the four pre-rename `wardley.*` files, and only the extension tests caught them. `tests/plugin/test_converter_clears_stale_output.py` requires every command folder to be cleared and to hold no tracked file.

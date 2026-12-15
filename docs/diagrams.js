@@ -19,7 +19,7 @@
             block.removeAttribute('data-processed');
             block.textContent = sources[i];
         });
-        mermaid.initialize({ startOnLoad: false, theme: theme });
+        mermaid.initialize({ startOnLoad: false, layout: 'dagre', look: 'classic', theme: theme });
         mermaid.run({ nodes: blocks }).catch(function (err) { console.warn('Mermaid:', err); });
     }
 

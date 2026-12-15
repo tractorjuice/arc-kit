@@ -76,7 +76,7 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.15/dist/purify.min.js"></script>
 
     <!-- Mermaid.js for Diagrams -->
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js" integrity="sha384-z0cuOi4jvuyyFKlaE/uufTDT1IuX+FasUgwIYWcQpTQbzihEruzZs4waB7YMxREO" crossorigin="anonymous"></script>
 
     <!-- SVG Pan Zoom for interactive diagrams -->
     <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.2/dist/svg-pan-zoom.min.js"></script>
@@ -2215,6 +2215,8 @@
         // ============================================
         mermaid.initialize({
             startOnLoad: false,
+            layout: 'dagre',
+            look: 'classic',
             theme: isDarkMode() ? 'dark' : 'default',
             securityLevel: 'strict',
             flowchart: { useMaxWidth: true },
@@ -2231,6 +2233,8 @@
             localStorage.setItem('arckit-theme', next);
             mermaid.initialize({
                 startOnLoad: false,
+                layout: 'dagre',
+                look: 'classic',
                 theme: next === 'dark' ? 'dark' : 'default',
                 securityLevel: 'strict',
                 flowchart: { useMaxWidth: true },
@@ -5294,6 +5298,8 @@
                     document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
                     mermaid.initialize({
                         startOnLoad: false,
+                        layout: 'dagre',
+                        look: 'classic',
                         theme: e.matches ? 'dark' : 'default',
                         securityLevel: 'strict',
                         flowchart: { useMaxWidth: true },

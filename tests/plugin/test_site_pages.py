@@ -367,6 +367,21 @@ def test_pages_load_mermaid_only_with_a_diagram():
     assert (DOCS / "diagrams.js").is_file()
 
 
+def test_mermaid_browser_and_local_tooling_use_the_same_release():
+    # A stale CDN pin leaves published diagrams on a different parser from
+    # local validation; a stale integrity hash prevents the renderer loading.
+    version = json.loads((REPO / "package.json").read_text())["devDependencies"]["mermaid"]
+    tag = load_generator().MERMAID_JS
+    assert f"mermaid@{version}/dist/mermaid.min.js" in tag
+    assert re.search(r'integrity="sha384-[A-Za-z0-9+/]{64}"', tag)
+    assert 'crossorigin="anonymous"' in tag
+    for template in (
+        REPO / "plugins/arckit-claude/templates/pages-template.html",
+        REPO / ".arckit/templates/pages-template.html",
+    ):
+        assert tag in template.read_text(encoding="utf-8"), template
+
+
 # The first statement of a Mermaid diagram names its type. A block without one,
 # such as a `subgraph ... end` snippet that teaches the syntax, draws as a
 # syntax error, so it belongs in a ```text fence.

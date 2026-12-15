@@ -9,6 +9,10 @@ Releases before 6.18.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Changed
+
+- **Mermaid updated to 12.4.1.** Project documentation pages and the ArcKit guide site use the latest stable renderer, with refreshed CDN integrity metadata. The classic appearance and `dagre` layout remain explicit so the upgrade preserves existing defaults. Local diagram tooling uses Mermaid CLI 12.2.0; it requires Node.js 22.13 or later, and browser rendering requires ES2024 support (Safari 17.4 or later).
+
 ## [6.28.0] — 2026-12-14
 
 ### Added
