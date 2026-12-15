@@ -223,30 +223,25 @@ for (const template of TEMPLATES) {
   });
 
   test(`${template}: a diagram drawn for a dark page isn't flipped`, async () => {
-    // Its text is pale already, and so are the lines that join things up. Flipped,
-    // they'd vanish into the dark page. The page goes by the picture, not by the
-    // diagram's settings: those can name a theme in many places, and a later one wins.
+    // Its text and lines are pale already: flipped, they vanish into the dark
+    // page. The page goes by the picture, not by the diagram's settings: those
+    // can name a theme in many places, and a later one wins.
     const start = html.indexOf('        function isDrawnForDark(');
     const last = html.indexOf('        async function drawDiagrams(', start);
     assert.ok(start > 0 && last > start, 'isDrawnForDark and drawDiagrams not found');
     const code = html.slice(start, html.indexOf('\n        }\n', last) + 10);
 
-    // A drawn picture, as far as the page looks at it. Each type draws its lines in a
-    // colour of its own, a chart has none, and a map has no styles at all.
+    // A drawn picture, as far as the page looks at it. A flowchart has arrowheads in
+    // the theme's line colour. A sequence or C4 diagram has some with no colour, a
+    // chart has none, and a map has no styles at all.
     const rgb = (value) => `rgb(${toRgb({ lightgrey: '#d3d3d3' }[value] ?? value, new Map()).join(', ')})`;
-    const picture = ({ textColor, lineColor, signalColor, primaryTextColor, wardley }, type, byHand = []) => {
-      const lines = { flowchart: [lineColor, lineColor, lineColor], sequence: [signalColor], c4: ['#444444', '#444444'] }[type] ?? [];
-      // A numbered message has an arrowhead on a line that isn't drawn.
-      const strokes = [...[...lines, ...byHand].map(rgb), ...(type === 'sequence' ? ['none', 'none'] : [])];
-      return {
-        fill: type === 'map' ? 'rgb(0, 0, 0)' : rgb(textColor),
-        querySelector: (selector) => (type === 'map' && selector === '.wardley-axis-label'
-          ? { fill: rgb(wardley?.axisTextColor ?? primaryTextColor) } : null),
-        querySelectorAll: (selector) => (selector === '[marker-end], [marker-start]' ? strokes.map((stroke) => ({ stroke })) : []),
-      };
+    const picture = ({ textColor, lineColor, primaryTextColor, wardley }, type) => {
+      const parts = { marker: { flowchart: { stroke: rgb(lineColor) }, sequence: { stroke: 'none' }, map: { stroke: 'none' } }[type] };
+      if (type === 'map') parts['.wardley-axis-label'] = { fill: rgb(wardley?.axisTextColor ?? primaryTextColor) };
+      return { fill: type === 'map' ? 'rgb(0, 0, 0)' : rgb(textColor), querySelector: (selector) => parts[selector] ?? null };
     };
 
-    const isLeftAlone = async (config, { type = 'flowchart', byHand, fails = false } = {}) => {
+    const isLeftAlone = async (config, { type = 'flowchart', fails = false } = {}) => {
       mermaid.initialize(config);
       const { themeVariables } = mermaid.mermaidAPI.getConfig();
       const diagram = { classList: new Set(), querySelector: (selector) => (selector === 'svg' ? diagram.svg : null) };
@@ -255,7 +250,7 @@ for (const template of TEMPLATES) {
       const run = async ({ nodes: [node] }) => {
         drawn.push(node);
         // Mermaid draws its error in the diagram's theme, then reports it.
-        if (node === diagram) diagram.svg = picture(themeVariables, type, byHand);
+        if (node === diagram) diagram.svg = picture(themeVariables, type);
         if (fails) throw new Error('Parse error');
       };
       const draw = new Function('mermaid', 'getComputedStyle', 'console', `${code}\nreturn drawDiagrams;`);
@@ -277,16 +272,10 @@ for (const template of TEMPLATES) {
     const blue = { primaryColor: '#1d70b8', primaryTextColor: '#ffffff' };
     for (const type of ['flowchart', 'sequence', 'chart', 'map']) assert.equal(await own(slate, { type }), true, type);
     // White text on blue boxes. A flowchart's lines stay near-black, so it's flipped.
-    // Messages, titles and axis labels are white too, so the rest are dark already.
+    // Messages, titles and axis labels are white too, so the others suit a dark page.
     assert.equal(await own(blue), false);
     assert.equal(await own(blue, { type: 'sequence' }), true);
     assert.equal(await own(blue, { type: 'chart' }), true);
-    // C4 draws its lines and their labels in dark grey, whatever the theme, so it's
-    // flipped even in a dark one. Otherwise they'd be dark grey on a dark page.
-    assert.equal(await isLeftAlone({ theme: 'dark' }, { type: 'c4' }), false);
-    // One line an author made red doesn't change what the rest are drawn for.
-    assert.equal(await isLeftAlone({ theme: 'dark' }, { byHand: ['#d4351c'] }), true);
-    assert.equal(await own(blue, { byHand: ['#ffffff'] }), false);
     // Grey lines, with Mermaid's usual near-black text: not dark either.
     assert.equal(await own({ lineColor: '#999999' }), false);
     // A map with no background of its own shows the page through, so its text decides.
@@ -339,14 +328,13 @@ test('the two copies of the template are the same', () => {
 });
 
 test('Mermaid still colours its pictures the way isDrawnForDark() reads them', () => {
-  // The page reads the text colour from the svg, the line colour from lines that
-  // end in an arrowhead, and a Wardley Map's from an axis label. If an upgrade
-  // changes these, look at diagrams with a dark theme in dark mode, then update both.
+  // The page reads the text colour from the svg, the line colour from an
+  // arrowhead, and a Wardley Map's from an axis label. If an upgrade changes
+  // these, look at diagrams with a dark theme in dark mode, then update both.
   const folder = new URL('chunks/mermaid.core/', import.meta.resolve('mermaid'));
   const code = readdirSync(folder).filter((name) => name.endsWith('.mjs'))
     .map((name) => readFileSync(new URL(name, folder), 'utf8')).join('\n');
   assert.match(code, /`& \{[^}]*\}[^}]*\}[^}]*fill: \$\{options\.textColor\}\s*\}/, 'text');
-  assert.match(code, /svgPath\.attr\(`marker-\$\{position\}`/, 'lines in a flowchart and the types that share its code');
-  assert.match(code, /line\.attr\("marker-end"/, 'lines in a sequence diagram');
+  assert.match(code, /& \.marker \{\s*fill: \$\{options\.lineColor\};\s*stroke: \$\{options\.lineColor\};/, 'lines');
   assert.match(code, /"class", "wardley-axis-label[^;]*\.attr\("fill", theme\.axisTextColor\)/, 'maps');
 });
