@@ -1210,8 +1210,8 @@
            diagram keeps its theme when the reader changes theirs. Only the outer
            svg is flipped: an icon inside it is an svg too, and flipping that as
            well would turn it back. A diagram whose author chose a dark theme is
-           left alone: see markDarkDiagram(). */
-        .app-markdown .mermaid svg:not(svg svg):not(.app-diagram-dark),
+           left alone: see asksForDarkTheme(). */
+        .app-markdown .mermaid:not(.app-diagram-dark) svg:not(svg svg),
         .app-markdown .plantuml-diagram img {
             filter: var(--diagram-filter);
         }
@@ -1219,8 +1219,8 @@
         /* A photo or a logo would show as a negative, so a diagram that holds one
            stays as drawn, on white like any other picture. Flipping the photo back
            isn't an option: Safari then draws it in the wrong place. */
-        .app-markdown .mermaid svg:not(svg svg):not(.app-diagram-dark):has(img),
-        .app-markdown .mermaid svg:not(svg svg):not(.app-diagram-dark):has(image) {
+        .app-markdown .mermaid:not(.app-diagram-dark) svg:not(svg svg):has(img),
+        .app-markdown .mermaid:not(.app-diagram-dark) svg:not(svg svg):has(image) {
             filter: none;
             background: var(--image-backing);
         }
@@ -2257,6 +2257,15 @@
         // ============================================
         const renderer = new marked.Renderer();
 
+        // A diagram's settings can ask for a dark theme, by name or with Mermaid's
+        // darkMode switch. Its lines are pale already, so dark mode must not flip it.
+        function asksForDarkTheme(source) {
+            const frontMatter = (source.match(/^\s*---\s([\s\S]*?)\n\s*---/) || ['', ''])[1];
+            const directives = source.match(/%%\{[\s\S]*?\}%%/g) || [];
+            const settings = [frontMatter.split(/\bconfig\b/)[1], ...directives].join('\n');
+            return /\btheme["']?\s*:\s*["']?[\w-]*dark|\bthemeVariables\b[\s\S]*?\bdarkMode["']?\s*:\s*true/.test(settings);
+        }
+
         renderer.code = function(code, language) {
             // Handle object input (newer marked versions)
             if (typeof code === 'object') {
@@ -2265,7 +2274,8 @@
             }
 
             if (language === 'mermaid') {
-                return `<pre class="mermaid">${escapeHtml(code)}</pre>`;
+                const dark = asksForDarkTheme(code) ? ' app-diagram-dark' : '';
+                return `<pre class="mermaid${dark}">${escapeHtml(code)}</pre>`;
             }
             if (language === 'plantuml') {
                 const encoded = btoa(unescape(encodeURIComponent(code)));
@@ -2316,15 +2326,6 @@
         }
 
         mermaid.initialize(mermaidSettings());
-
-        // A diagram can ask for a dark theme of its own. Its lines are pale already,
-        // so dark mode must not flip them. Mermaid gives the picture the theme's text
-        // colour, which tells them apart however the theme was chosen.
-        function markDarkDiagram(id) {
-            const svg = document.getElementById(id);
-            const [r, g, b] = (svg && getComputedStyle(svg).fill.match(/\d+/g)) || [0, 0, 0];
-            if (0.299 * r + 0.587 * g + 0.114 * b > 127) svg.classList.add('app-diagram-dark');
-        }
 
         // ============================================
         // Theme Toggle
@@ -4837,7 +4838,7 @@
                 buildTableOfContents(content.querySelector('.app-markdown'));
 
                 // Render mermaid diagrams
-                try { await mermaid.run({ querySelector: '.mermaid', postRenderCallback: markDarkDiagram }); } catch (e) { console.warn('Mermaid render error:', e); }
+                try { await mermaid.run({ querySelector: '.mermaid' }); } catch (e) { console.warn('Mermaid render error:', e); }
 
                 // Render PlantUML diagrams (via PlantUML server)
                 await renderPlantUMLDiagrams();

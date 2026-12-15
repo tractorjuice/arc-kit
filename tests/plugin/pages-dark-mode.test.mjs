@@ -28,10 +28,9 @@ const TEMPLATES = [
   '.arckit/templates/pages-template.html',
 ];
 const AA_TEXT = 4.5;
-const MERMAID_THEMES = [
-  'default', 'base', 'forest', 'neutral', 'neo', 'redux', 'redux-color',
-  'dark', 'neo-dark', 'redux-dark', 'redux-dark-color',
-];
+// Read from Mermaid, so a theme added by an upgrade is tested too.
+const MERMAID_THEMES = readFileSync(new URL('config.type.d.ts', import.meta.resolve('mermaid')), 'utf8')
+  .match(/\btheme\?: ([^;]+);/)[1].match(/[\w-]+/g).filter((theme) => theme !== 'null');
 
 // What govuk-frontend 5.13.0 sets on the two classes the template puts on
 // <html> and <body>. Its stylesheet loads before the template's own styles.
@@ -213,7 +212,7 @@ for (const template of TEMPLATES) {
     // The outer svg only: an icon in a diagram is an svg of its own, and
     // flipping that as well would turn it back. Not `.mermaid > svg`, though:
     // Mermaid leaves the picture of a failed diagram inside a div.
-    const whole = '.app-markdown .mermaid svg:not(svg svg):not(.app-diagram-dark)';
+    const whole = '.app-markdown .mermaid:not(.app-diagram-dark) svg:not(svg svg)';
     const flipped = rules.filter((r) => r.set.get('filter') === 'var(--diagram-filter)').flatMap((r) => r.selectors);
     assert.deepEqual(flipped, [whole, '.app-markdown .plantuml-diagram img']);
     // A photo in a diagram would show as a negative, so that diagram stays as
@@ -223,25 +222,47 @@ for (const template of TEMPLATES) {
     assert.deepEqual(toRgb(background(kept[0].set), themes.dark), [255, 255, 255]);
   });
 
-  test(`${template}: a diagram with a dark theme of its own isn't flipped`, () => {
-    // Its lines are pale already: flipped, they vanish into the dark page.
-    assert.ok(html.includes("mermaid.run({ querySelector: '.mermaid', postRenderCallback: markDarkDiagram })"), 'nothing marks them');
-    const start = html.indexOf('        function markDarkDiagram(');
-    assert.ok(start > 0, 'markDarkDiagram not found');
-    const source = html.slice(start, html.indexOf('\n        }\n', start) + 10);
-    const isMarked = (fill) => {
-      const classes = new Set();
-      new Function('document', 'getComputedStyle', `${source}\nmarkDarkDiagram('mermaid-1');`)(
-        { getElementById: () => ({ classList: classes }) }, () => ({ fill }),
-      );
-      return classes.has('app-diagram-dark');
-    };
+  test(`${template}: a diagram that asks for a dark theme isn't flipped`, () => {
+    // Its lines are pale already: flipped, they vanish into the dark page. The
+    // page goes by the diagram's settings. The colours Mermaid draws in don't
+    // say enough: white text on blue boxes looked like a dark theme, and dark
+    // Wardley Maps and the error for a mistake looked like light ones.
+    const start = html.indexOf('        function asksForDarkTheme(');
+    const renderer = html.indexOf('        renderer.code = function(', start);
+    assert.ok(start > 0 && renderer > start, 'asksForDarkTheme not found before the renderer');
+    const code = html.slice(start, html.indexOf('\n        };\n', renderer) + 12);
+    const draw = new Function('renderer', 'escapeHtml', `${code}\nreturn renderer.code;`)({}, (text) => text);
+    const isMarked = (source) => /^<pre class="mermaid app-diagram-dark">/.test(draw(source, 'mermaid'));
+    const diagram = 'flowchart LR\n  A --> B';
+
+    assert.ok(MERMAID_THEMES.includes('dark') && MERMAID_THEMES.length > 10, MERMAID_THEMES.join());
     for (const theme of MERMAID_THEMES) {
       mermaid.initialize({ theme });
-      const text = toRgb(mermaid.mermaidAPI.getConfig().themeVariables.textColor, new Map());
-      assert.equal(isMarked(`rgb(${text.join(', ')})`), theme.includes('dark'), `the ${theme} theme writes in ${text}`);
+      const text = luminance(toRgb(mermaid.mermaidAPI.getConfig().themeVariables.textColor, new Map()));
+      for (const settings of [
+        `%%{init: {'theme': '${theme}'}}%%\n`,
+        `%%{init: {"theme":"${theme}","flowchart":{"curve":"basis"}}}%%\n`,
+        `---\nconfig:\n  theme: ${theme}\n---\n`,
+        `---\ntitle: Portal\nconfig:\n  look: classic\n  "theme": "${theme}"\n---\n`,
+      ]) assert.equal(isMarked(settings + diagram), text > 0.5, settings);
     }
-    assert.equal(isMarked('none'), false);
+
+    // A theme of the author's own is dark when they turn on Mermaid's darkMode.
+    const whiteOnBlue = "'primaryColor': '#1d70b8', 'primaryTextColor': '#ffffff'";
+    const own = (variables) => `%%{init: {'theme': 'base', 'themeVariables': {${variables}}}}%%\n${diagram}`;
+    assert.equal(isMarked(own(whiteOnBlue)), false);
+    assert.equal(isMarked(own(`'darkMode': true, 'background': '#0b0c0c', ${whiteOnBlue}`)), true);
+    assert.equal(isMarked(own(`'darkMode': false, ${whiteOnBlue}`)), false);
+    assert.equal(isMarked(`---\nconfig:\n  theme: base\n  themeVariables:\n    darkMode: true\n---\n${diagram}`), true);
+
+    // Mermaid only reads front matter under `config`, and it allows spaces after the dashes.
+    assert.equal(isMarked(`---\ntitle: Portal\ntheme: dark\n---\n${diagram}`), false);
+    assert.equal(isMarked(`---  \nconfig: { theme: dark }\n---\n${diagram}`), true);
+
+    // Words in the diagram itself aren't settings.
+    assert.equal(isMarked(diagram), false);
+    assert.equal(isMarked('flowchart LR\n  A[Set theme: dark] --> B[darkMode: true]'), false);
+    assert.equal(isMarked(`%% theme: dark\n${diagram}`), false);
   });
 
   test(`${template}: a picture in a document keeps a white backing in dark mode`, () => {
