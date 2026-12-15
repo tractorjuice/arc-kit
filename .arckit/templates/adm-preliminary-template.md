@@ -76,9 +76,10 @@ templateVersion: "1.0"
 C4Context
   title Architecture Vision — High-Level Context
   Person(stakeholder, "Stakeholder", "Description")
-  System_Boundary(boundary, "Target Architecture")
+  System_Boundary(boundary, "Target Architecture") {
     System(app1, "System 1", "Description")
     System(app2, "System 2", "Description")
+  }
   Rel(stakeholder, app1, "Uses")
   Rel(app1, app2, "Integrates")
 ```

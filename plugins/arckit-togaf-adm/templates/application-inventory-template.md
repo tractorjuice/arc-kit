@@ -43,13 +43,13 @@ templateVersion: "1.0"
 ```mermaid
 quadrantChart
     title Strategic Fit vs Technical Debt
-    x-axis__Low Debt --> High Debt
-    y-axis__Low Value --> High Value
-    quadrant-1 Keep & Invest
-    quadrant-2 Modernize
-    quadrant-3 Retire
-    quadrant-4 Monitor
-    %% Place applications here — format: [name, (x, y)]
+    x-axis Low Debt --> High Debt
+    y-axis Low Value --> High Value
+    quadrant-1 Modernize
+    quadrant-2 Keep & Invest
+    quadrant-3 Monitor
+    quadrant-4 Retire
+    %% Place applications here — format: "name": [x, y]
     "APP-001": [0.2, 0.9]
     "APP-002": [0.7, 0.8]
     "APP-003": [0.8, 0.2]

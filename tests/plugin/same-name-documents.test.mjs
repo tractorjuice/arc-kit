@@ -190,7 +190,7 @@ function renderMap(html, layout, dependencyGraph) {
     body: element(), createElement: element, createElementNS: element,
     createTextNode: element, getElementById: element, querySelectorAll: () => [],
   };
-  const functions = ['baseDocId', 'showDependencyMap'].map(name => {
+  const functions = ['categoryColor', 'baseDocId', 'showDependencyMap'].map(name => {
     const start = html.indexOf('        function ' + name + '(');
     assert.ok(start >= 0, name);
     return html.slice(start, html.indexOf('\n        }', start) + 10);

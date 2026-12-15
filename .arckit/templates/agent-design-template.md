@@ -40,11 +40,12 @@ templateVersion: "1.0"
 C4Component
     title Agent Architecture — Component Diagram
     Person(user, "User", "End user")
-    System_Boundary(agent, "[Agent Name]")
+    System_Boundary(agent, "[Agent Name]") {
         Component(llm, "LLM Core", "[Model]")
         Component(tools, "Tool Layer", "[MCP servers]")
         Component(memory, "Memory", "[Session/Durable/Vector]")
         Component(guardrails, "Guardrails", "[Safety layer]")
+    }
     Rel(user, llm, "Sends prompts")
     Rel(llm, tools, "Calls tools")
     Rel(llm, memory, "Reads/writes")

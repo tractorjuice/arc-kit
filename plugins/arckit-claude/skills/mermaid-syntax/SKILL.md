@@ -80,6 +80,8 @@ These are the most common Mermaid syntax errors encountered when generating diag
 | ER attribute comments | An unclosed `"`, or a `"` inside the comment, breaks the block | One pair of double quotes, last on the line, no `"` inside |
 | ER cardinality tokens | Invented tokens (e.g. `\|\|--x{`) fail to parse | Left: `\|\|` `\|o` `}o` `}\|` — right: `\|\|` `o\|` `o{` `\|{` |
 | Subgraph naming | Subgraph IDs with spaces need quotes | `subgraph "My Group"` |
+| Quadrant chart corners | `quadrant-1` to `quadrant-4` aren't in reading order, so a label can sit in the wrong corner with no error | They run anticlockwise from the top right: 1 high x, high y; 2 low x, high y; 3 low x, low y; 4 high x, low y |
+| Quadrant chart axes | `x-axis__Low` puts "__Low" on the chart | Use a space: `x-axis Low --> High` |
 
 ## ArcKit Integration
 
