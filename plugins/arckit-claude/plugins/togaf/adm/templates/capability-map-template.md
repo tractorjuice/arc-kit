@@ -79,14 +79,14 @@ flowchart LR
 ```mermaid
 quadrantChart
     title Strategic Importance vs Maturity
-    x-axis__Low --> High
-    y-axis__Low --> High
-    quadrant-1 Invest
-    quadrant-2 Maintain
+    x-axis Low --> High
+    y-axis Low --> High
+    quadrant-1 Maintain
+    quadrant-2 Transform
     quadrant-3 Monitor
-    quadrant-4 Transform
-    "C1.1.1": 0.8, 0.3
-    "C2.1.1": 0.3, 0.8
+    quadrant-4 Invest
+    "C1.1.1": [0.8, 0.3]
+    "C2.1.1": [0.3, 0.8]
 ```
 
 ## 5. Capability-Requirement Traceability

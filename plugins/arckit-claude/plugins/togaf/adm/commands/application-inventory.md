@@ -132,12 +132,12 @@ Generate a Mermaid quadrant chart plotting applications on:
 - **X-axis**: Technical Debt (Low → High)
 - **Y-axis**: Business Value (Low → High)
 
-Quadrants:
+Quadrants (Mermaid numbers them anticlockwise from the top right):
 
-1. **Keep & Invest** (Low Debt, High Value) — Strategic apps
-2. **Modernize** (High Debt, High Value) — Critical apps needing refactoring
-3. **Retire** (High Debt, Low Value) — Replace candidates
-4. **Monitor** (Low Debt, Low Value) — Support apps to watch
+- `quadrant-1`: **Modernize** (High Debt, High Value) — Critical apps needing refactoring
+- `quadrant-2`: **Keep & Invest** (Low Debt, High Value) — Strategic apps
+- `quadrant-3`: **Monitor** (Low Debt, Low Value) — Support apps to watch
+- `quadrant-4`: **Retire** (High Debt, Low Value) — Replace candidates
 
 #### Technology Landscape Heatmap
 

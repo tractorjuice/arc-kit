@@ -70,12 +70,12 @@ templateVersion: "1.0"
 ```mermaid
 quadrantChart
     title Gap Severity — Size vs Urgency
-    x-axis__Low --> High
-    y-axis__Low --> High
+    x-axis Low --> High
+    y-axis Low --> High
     quadrant-1 Immediate
-    quadrant-2 Plan
-    quadrant-3 Monitor
-    quadrant-4 Low Priority
+    quadrant-2 Monitor
+    quadrant-3 Low Priority
+    quadrant-4 Plan
     "C1.1.1": [0.5, 0.8]
     "C2.1.1": [0.8, 0.9]
     "C3.1.1": [0.7, 0.5]

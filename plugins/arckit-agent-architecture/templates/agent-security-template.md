@@ -132,7 +132,7 @@ flowchart LR
     A[Agent Output] --> B[Schema Validation]
     B --> C[Content Filter]
     C --> D[PII Scanner]
-    D --> E[Human Review (if flagged)]
+    D --> E["Human Review (if flagged)"]
     E --> F[Release]
 ```
 
