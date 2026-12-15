@@ -1197,6 +1197,47 @@
         initAll()
     </script>
 <script src="theme.js"></script>
+<script type="module">
+    // Seasonal: 1 December to 6 January. The file isn't downloaded outside those dates.
+    const now = new Date();
+    const festive = now.getMonth() === 11 || (now.getMonth() === 0 && now.getDate() <= 6);
+    const fx = festive
+        ? (await import('./pointer-fx.js?v=1')).snow('#hero', { density: 180, speed: 40 })
+        : null;
+
+    // Pause control (WCAG 2.2.2). Sits in the hero's top-right corner and remembers the choice.
+    if (fx) {
+        const KEY = 'arckit-snow';
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'app-theme-toggle app-snow-toggle';
+        button.style.cssText = 'position:absolute;top:0;right:0;';
+        let on = true;
+        try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) { /* storage unavailable */ }
+
+        const render = () => {
+            if (on) fx.resume(); else fx.pause();
+            const label = on ? 'Pause snow' : 'Resume snow';
+            button.textContent = on ? '❄' : '▶';
+            button.setAttribute('aria-label', label);
+            button.title = label;
+        };
+        button.addEventListener('click', () => {
+            on = !on;
+            try {
+                if (on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, 'off');
+            } catch (e) { /* storage unavailable */ }
+            render();
+        });
+        // In the hero, not the nav bar: the nav has no spare width at 1024 to 1280px, and theme.js
+        // updates the first .app-theme-toggle in the document, which must stay the theme button.
+        document.querySelector('#hero .app-page-hero__content')?.append(button);
+        render();
+        // Paused snow isn't redrawn, so a hero that changes size would stretch it. The version
+        // badge, which loads later, makes the hero taller.
+        new ResizeObserver(() => { if (!on) fx.step(0); }).observe(fx.canvas);
+    }
+</script>
     <script>
         (function() {
             fetch('https://api.github.com/repos/tractorjuice/arc-kit/releases/latest')

@@ -121,11 +121,11 @@ Create a comprehensive Business Capability Map following the template structure.
 
 #### Capability Heatmap
 
-- **Mermaid quadrant chart**: Plot capabilities on a Strategic Importance (x-axis) vs Current Maturity (y-axis) quadrant chart. Use quadrant labels:
-  - Quadrant 1 (High Importance, Low Maturity): **Invest** — priorities for transformation
-  - Quadrant 2 (High Importance, High Maturity): **Maintain** — protect competitive advantage
-  - Quadrant 3 (Low Importance, Low Maturity): **Monitor** — watch for change
-  - Quadrant 4 (Low Importance, High Maturity): **Transform** — candidates for automation/offloading
+- **Mermaid quadrant chart**: Plot capabilities on a Strategic Importance (x-axis) vs Current Maturity (y-axis) quadrant chart. Mermaid numbers the quadrants anticlockwise from the top right, so label them:
+  - `quadrant-1`: **Maintain** (High Importance, High Maturity) — protect competitive advantage
+  - `quadrant-2`: **Transform** (Low Importance, High Maturity) — candidates for automation/offloading
+  - `quadrant-3`: **Monitor** (Low Importance, Low Maturity) — watch for change
+  - `quadrant-4`: **Invest** (High Importance, Low Maturity) — priorities for transformation
 
 #### Capability-Requirement Traceability Matrix
 
@@ -241,8 +241,8 @@ After writing the file, show a concise summary (NOT the full document):
 
 ### Key Findings
 - **Highest Priority Gaps**: [Top 3 capabilities needing most improvement]
-- **Strategic Investment Areas**: [Quadrant 1 capabilities — high importance, low maturity]
-- **Competitive Advantages**: [Quadrant 2 capabilities — high importance, high maturity]
+- **Strategic Investment Areas**: [Invest capabilities — high importance, low maturity]
+- **Competitive Advantages**: [Maintain capabilities — high importance, high maturity]
 
 ### Requirement Coverage
 - **Fully Covered**: [N] requirements

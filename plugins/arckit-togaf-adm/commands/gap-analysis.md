@@ -144,12 +144,12 @@ Build a capability gap matrix comparing current state (from BPCM) against target
 
 #### 2. Gap Heatmap
 
-Create a Mermaid quadrant chart plotting gaps by Size (x-axis) vs Urgency (y-axis):
+Create a Mermaid quadrant chart plotting gaps by Size (x-axis) vs Urgency (y-axis). Mermaid numbers the quadrants anticlockwise from the top right:
 
-- **Quadrant 1 (Immediate)**: Large gap + High urgency — must address now
-- **Quadrant 2 (Plan)**: Large gap + Low urgency — plan for future cycles
-- **Quadrant 3 (Monitor)**: Small gap + High urgency — quick wins
-- **Quadrant 4 (Low Priority)**: Small gap + Low urgency — backlog
+- `quadrant-1`: **Immediate** (Large gap, High urgency) — must address now
+- `quadrant-2`: **Monitor** (Small gap, High urgency) — quick wins
+- `quadrant-3`: **Low Priority** (Small gap, Low urgency) — backlog
+- `quadrant-4`: **Plan** (Large gap, Low urgency) — plan for future cycles
 
 #### 3. Workstream Mapping
 

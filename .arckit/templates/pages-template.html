@@ -76,14 +76,19 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.15/dist/purify.min.js"></script>
 
     <!-- Mermaid.js for Diagrams -->
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js" integrity="sha384-z0cuOi4jvuyyFKlaE/uufTDT1IuX+FasUgwIYWcQpTQbzihEruzZs4waB7YMxREO" crossorigin="anonymous"></script>
 
     <!-- SVG Pan Zoom for interactive diagrams -->
     <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.2/dist/svg-pan-zoom.min.js"></script>
 
     <style>
-        /* CSS Variables for theming */
-        :root {
+        /* CSS Variables for theming. A drawing keeps the light ones in dark mode,
+           because it's flipped once it's finished, or put on white: the styles for
+           links, code, quotes and tables reach its labels too. */
+        :root,
+        .app-markdown svg:not(.app-diagram-dark svg) > * {
+            color-scheme: light;
+
             --sidebar-width: 300px;
             --sidebar-collapsed-width: 0px;
             --toc-width: 220px;
@@ -118,6 +123,24 @@
             --color-error: #d4351c;
             --color-focus: #ffdd00;
 
+            /* The same in both themes: white text sits on the first three, and
+               the last is for links in the header, which is always black. Don't
+               use --text-link for either: it turns pale in dark mode. */
+            --bg-brand: #1d70b8;
+            --bg-brand-hover: #003078;
+            --bg-success: #00703c;
+            --text-header-link: #b1b4b6;
+
+            /* How much white to mix into a category's colour */
+            --category-tint: 0%;
+
+            /* An empty search box, what dark mode does to a drawn diagram, and
+               what goes behind a picture or its description */
+            --text-placeholder: #757575;
+            --diagram-filter: none;
+            --image-backing: transparent;
+            --image-text: currentcolor;
+
             /* Legacy aliases (used throughout) */
             --primary-color: var(--text-link);
             --primary-dark: var(--text-link-hover);
@@ -126,41 +149,19 @@
             --text-muted: var(--text-secondary);
         }
 
-        [data-theme="dark"] {
-            --bg-page: #1a1a1a;
-            --bg-surface: #232323;
-            --bg-surface-alt: #2a2a2a;
-            --bg-sidebar: #1e1e1e;
-            --bg-header: #0b0c0c;
-            --bg-code: #2a2a2a;
-            --bg-code-block: #1a1a1a;
-            --bg-hover: #333333;
+        /* For screens only: paper is white, so a page printed from dark mode keeps
+           the light colours. */
+        @media screen {
+            [data-theme="dark"] {
+                color-scheme: dark;
 
-            --text-primary: #e0e0e0;
-            --text-secondary: #a0a0a0;
-            --text-inverse: #ffffff;
-            --text-code-block: #e0e0e0;
-            --text-link: #6eb0e6;
-            --text-link-hover: #a0cfef;
-
-            --border-main: #444444;
-            --border-light: #333333;
-
-            --color-success: #00a04e;
-            --color-warning: #ff9f5a;
-            --color-error: #e85a4a;
-            --color-focus: #ffdd00;
-        }
-
-        @media (prefers-color-scheme: dark) {
-            :root:not([data-theme="light"]) {
                 --bg-page: #1a1a1a;
                 --bg-surface: #232323;
                 --bg-surface-alt: #2a2a2a;
                 --bg-sidebar: #1e1e1e;
                 --bg-header: #0b0c0c;
                 --bg-code: #2a2a2a;
-                --bg-code-block: #1a1a1a;
+                --bg-code-block: #2a2a2a;
                 --bg-hover: #333333;
 
                 --text-primary: #e0e0e0;
@@ -173,10 +174,52 @@
                 --border-main: #444444;
                 --border-light: #333333;
 
-                --color-success: #00a04e;
+                --color-success: #10b461;
                 --color-warning: #ff9f5a;
-                --color-error: #e85a4a;
+                --color-error: #f27a6a;
                 --color-focus: #ffdd00;
+
+                --category-tint: 50%;
+                --text-placeholder: #a0a0a0;
+                --diagram-filter: invert(1) hue-rotate(180deg);
+                --image-backing: #ffffff;
+                --image-text: #0b0c0c;
+            }
+        }
+
+        @media screen and (prefers-color-scheme: dark) {
+            :root:not([data-theme="light"]) {
+                color-scheme: dark;
+
+                --bg-page: #1a1a1a;
+                --bg-surface: #232323;
+                --bg-surface-alt: #2a2a2a;
+                --bg-sidebar: #1e1e1e;
+                --bg-header: #0b0c0c;
+                --bg-code: #2a2a2a;
+                --bg-code-block: #2a2a2a;
+                --bg-hover: #333333;
+
+                --text-primary: #e0e0e0;
+                --text-secondary: #a0a0a0;
+                --text-inverse: #ffffff;
+                --text-code-block: #e0e0e0;
+                --text-link: #6eb0e6;
+                --text-link-hover: #a0cfef;
+
+                --border-main: #444444;
+                --border-light: #333333;
+
+                --color-success: #10b461;
+                --color-warning: #ff9f5a;
+                --color-error: #f27a6a;
+                --color-focus: #ffdd00;
+
+                --category-tint: 50%;
+                --text-placeholder: #a0a0a0;
+                --diagram-filter: invert(1) hue-rotate(180deg);
+                --image-backing: #ffffff;
+                --image-text: #0b0c0c;
             }
         }
 
@@ -186,7 +229,14 @@
                          Helvetica, Arial, sans-serif !important;
         }
 
-        body {
+        /* GOV.UK Frontend gives both of these classes a light background, and a
+           class beats a plain `body` rule. Name the classes, or dark mode puts
+           its pale text on a white page. */
+        .govuk-template {
+            background: var(--background-light);
+        }
+
+        .govuk-template__body {
             background: var(--bg-page);
             color: var(--text-primary);
         }
@@ -224,7 +274,7 @@
 
         .app-sidebar-header {
             padding: 1rem;
-            background: var(--primary-color);
+            background: var(--bg-brand);
             color: var(--text-inverse);
             display: flex;
             align-items: center;
@@ -270,6 +320,11 @@
             font-family: inherit;
             background: var(--bg-surface);
             color: var(--text-primary);
+        }
+
+        .app-search-input::placeholder {
+            color: var(--text-placeholder);
+            opacity: 1;
         }
 
         .app-search-input:focus {
@@ -551,6 +606,8 @@
             border: 1px solid var(--border-color);
             border-radius: 4px;
             background: #fff;
+            /* or a page that adapts to dark mode writes pale text on that white */
+            color-scheme: light;
         }
 
         /* Loading State */
@@ -579,7 +636,7 @@
         /* Error State */
         .app-error {
             background: var(--color-warning);
-            color: var(--text-inverse);
+            color: #0b0c0c;  /* black on orange, in both themes */
             padding: 1rem;
             margin-bottom: 1rem;
         }
@@ -858,7 +915,7 @@
 
         .app-header__dashboard-link {
             color: var(--text-inverse) !important;
-            background: var(--color-success);
+            background: var(--bg-success);
             padding: 0.25rem 0.75rem;
             border-radius: 3px;
         }
@@ -896,7 +953,7 @@
         .app-dashboard-score-bar-track {
             flex: 1;
             height: 18px;
-            background: var(--surface-secondary, #f3f2f1);
+            background: var(--background-light);
             border-radius: 3px;
             margin: 0 0.5rem;
         }
@@ -1035,6 +1092,16 @@
             height: auto;
         }
 
+        /* A line drawing often has no background of its own, and black lines
+           would disappear on a dark page. One that adapts to the reader's theme is
+           asked for its light version, to suit the white behind it. */
+        .app-markdown img,
+        .app-markdown svg:not(.mermaid svg):not(.mermaid-controls svg) {
+            background: var(--image-backing);
+            color: var(--image-text);
+            color-scheme: light;
+        }
+
         .app-markdown hr {
             border: none;
             border-top: 1px solid var(--border-color);
@@ -1137,11 +1204,48 @@
         .app-markdown .plantuml-diagram img {
             max-width: 100%;
             height: auto;
+            background: none;
         }
 
-        [data-theme="dark"] .app-markdown .plantuml-diagram img {
-            filter: invert(1) hue-rotate(180deg);
+        /* Diagrams are drawn in their light colours, and dark mode flips the
+           finished picture. Mermaid's own dark theme can't be used instead: it
+           writes pale text on the pale boxes an author has chosen, and a drawn
+           diagram keeps its theme when the reader changes theirs. Only the outer
+           svg is flipped: an icon inside it is an svg too, and flipping that as
+           well would turn it back. A diagram whose author chose a dark theme is
+           left alone: see isDrawnForDark(). */
+        .app-markdown .mermaid:not(.app-diagram-dark) svg:not(svg svg),
+        .app-markdown .plantuml-diagram img {
+            filter: var(--diagram-filter);
         }
+
+        /* A photo or a logo would show as a negative, so a diagram that holds one
+           stays as drawn, on white like any other picture. Flipping the photo back
+           isn't an option: Safari then draws it in the wrong place. */
+        .app-markdown .mermaid:not(.app-diagram-dark) svg:not(svg svg):has(img),
+        .app-markdown .mermaid:not(.app-diagram-dark) svg:not(svg svg):has(image) {
+            filter: none;
+            background: var(--image-backing);
+        }
+
+        /* Lines Mermaid draws too faintly to see. A Gantt chart's date lines take the
+           text colour around the diagram, and here that's the pale text of a code
+           block. In the light theme, a quadrant chart's lines and most of an XY
+           chart's lines and bars are nearly white. Those are matched by their exact
+           colour, so a chart whose author chose others is left alone. */
+        [aria-roledescription="gantt"] .grid .tick line { stroke: #767676; }
+        [aria-roledescription="quadrantChart"] .border line[style*="rgb(199, 199, 241)"] { stroke: #8458d6 !important; }
+        [aria-roledescription="xychart"] [stroke="#ECECFF"] { stroke: #8458d6; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#FFC3A0"] { stroke: #c5521c; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#DCDDE1"] { stroke: #383838; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#B8E994"] { stroke: #1e9320; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#D1A36F"] { stroke: #b58127; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#C3CDE6"] { stroke: #0884ea; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#FFB6C1"] { stroke: #c73f7e; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#F8F3E3"] { stroke: #66640f; stroke-width: 2px; }
+        /* The labels a line's points can have */
+        [aria-roledescription="xychart"] text:is([fill="#ECECFF"], [fill="#8493A6"], [fill="#FFC3A0"], [fill="#DCDDE1"],
+            [fill="#B8E994"], [fill="#D1A36F"], [fill="#C3CDE6"], [fill="#FFB6C1"], [fill="#F8F3E3"]) { fill: #333333; }
 
         /* Interactive Diagram Containers (svg-pan-zoom) */
         .mermaid-container {
@@ -1202,13 +1306,13 @@
             border: 1px solid var(--border-color);
             border-radius: 4px;
             cursor: pointer;
-            color: var(--text-color);
+            color: var(--text-primary);
             padding: 0;
             line-height: 1;
         }
 
         .mermaid-ctrl-btn:hover {
-            background: var(--hover-bg);
+            background: var(--bg-hover);
         }
 
         .mermaid-ctrl-btn svg {
@@ -1343,7 +1447,7 @@
             position: fixed;
             left: 0;
             top: calc(var(--header-height) + 1rem);
-            background: var(--primary-color);
+            background: var(--bg-brand);
             color: var(--text-inverse);
             border: none;
             padding: 0.5rem 0.75rem;
@@ -1400,7 +1504,7 @@
 
         .app-header__nav a,
         .app-header__stats {
-            color: var(--border-main);
+            color: var(--text-header-link);
             text-decoration: none;
             font-size: 0.875rem;
         }
@@ -1412,13 +1516,13 @@
 
         .app-header__guides-link {
             color: var(--text-inverse) !important;
-            background: var(--primary-color);
+            background: var(--bg-brand);
             padding: 0.25rem 0.75rem;
             border-radius: 3px;
         }
 
         .app-header__guides-link:hover {
-            background: var(--primary-dark);
+            background: var(--bg-brand-hover);
         }
 
         /* Footer */
@@ -1691,12 +1795,12 @@
             stroke-dasharray: 4,3;
         }
         .app-depmap-node.stale rect {
-            stroke: #d4351c;
+            stroke: var(--color-error);
             stroke-width: 2;
         }
         .app-depmap-node.draft rect {
             stroke-dasharray: 6,3;
-            stroke: #f47738;
+            stroke: var(--color-warning);
         }
         .app-depmap-node.dimmed {
             opacity: 0.15;
@@ -2213,13 +2317,54 @@
         // ============================================
         // Mermaid Configuration
         // ============================================
-        mermaid.initialize({
-            startOnLoad: false,
-            theme: isDarkMode() ? 'dark' : 'default',
-            securityLevel: 'strict',
-            flowchart: { useMaxWidth: true },
-            sequence: { useMaxWidth: true }
-        });
+        // Mermaid 12 lays out, colours and sizes diagrams differently by default.
+        // These settings keep the look documents had before it. Dagre is set for
+        // each type that used it, not for all of them: a global layout replaces
+        // the one a mindmap or a swimlane diagram has of its own. The theme is the
+        // light one even in dark mode: the styles above flip the finished picture.
+        function mermaidSettings() {
+            return {
+                startOnLoad: false,
+                look: 'classic',
+                theme: 'default',
+                securityLevel: 'strict',
+                flowchart: { layout: 'dagre', useMaxWidth: true, wrappingWidth: 200, minNodeWidth: 0 },
+                state: { layout: 'dagre', wrappingWidth: 200, minNodeWidth: 0 },
+                class: { layout: 'dagre' },
+                er: { layout: 'dagre' },
+                requirement: { layout: 'dagre' },
+                sequence: { useMaxWidth: true }
+            };
+        }
+
+        mermaid.initialize(mermaidSettings());
+
+        // Whether a diagram was drawn for a dark page: its author chose a dark theme, so
+        // its text and its lines are both pale. Flipping it would hide the lines.
+        function isDrawnForDark(svg) {
+            const isPale = (colour) => {
+                const [r, g, b] = colour.match(/\d+/g) || [0, 0, 0];
+                return 0.299 * r + 0.587 * g + 0.114 * b > 127;
+            };
+            // A Wardley Map has none of Mermaid's styles, only colours set on each part.
+            const mapText = svg.querySelector('.wardley-axis-label');
+            if (mapText) return isPale(getComputedStyle(mapText).fill);
+            // Mermaid defines a type's arrowheads in the theme's line colour, used or not.
+            // Where there are none, or they have no colour, the type doesn't use that
+            // colour, so the text decides.
+            const arrowhead = svg.querySelector('marker');
+            const lineColour = arrowhead ? getComputedStyle(arrowhead).stroke : 'none';
+            return isPale(getComputedStyle(svg).fill) && (lineColour === 'none' || isPale(lineColour));
+        }
+
+        // One at a time, so each is marked before it's shown, even one that fails to draw.
+        async function drawDiagrams(diagrams) {
+            for (const diagram of diagrams) {
+                try { await mermaid.run({ nodes: [diagram] }); } catch (e) { console.warn('Mermaid render error:', e); }
+                const svg = diagram.querySelector('svg');
+                if (svg && isDrawnForDark(svg)) diagram.classList.add('app-diagram-dark');
+            }
+        }
 
         // ============================================
         // Theme Toggle
@@ -2229,19 +2374,6 @@
             const next = current === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', next);
             localStorage.setItem('arckit-theme', next);
-            mermaid.initialize({
-                startOnLoad: false,
-                theme: next === 'dark' ? 'dark' : 'default',
-                securityLevel: 'strict',
-                flowchart: { useMaxWidth: true },
-                sequence: { useMaxWidth: true }
-            });
-        }
-
-        function isDarkMode() {
-            return document.documentElement.getAttribute('data-theme') === 'dark' ||
-                (!document.documentElement.getAttribute('data-theme') &&
-                 window.matchMedia('(prefers-color-scheme: dark)').matches);
         }
 
         // ============================================
@@ -2718,6 +2850,11 @@
             Other: '#b1b4b6'
         };
 
+        // These were chosen for a white page, so dark mode lightens them.
+        function categoryColor(category) {
+            return `color-mix(in oklab, ${CATEGORY_COLORS[category] || CATEGORY_COLORS.Other}, white var(--category-tint))`;
+        }
+
         function extractTypeCode(path) {
             const filename = path.split('/').pop();
             const match = filename.match(/^ARC-\d{3}-([A-Z][A-Z0-9-]+?)-(?:\d{3}-)?v\d/);
@@ -2894,10 +3031,9 @@
                 currentAngle = endAngle;
             });
 
-            const textColor = getComputedStyle(document.documentElement).getPropertyValue('--text-primary').trim() || '#0b0c0c';
             const svg = `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
                 ${paths}
-                <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" fill="${textColor}">${total}</text>
+                <text x="${cx}" y="${cy}" text-anchor="middle" dominant-baseline="central" font-size="20" font-weight="700" fill="var(--text-primary)">${total}</text>
             </svg>`;
 
             const legendHtml = data.filter(d => d.value > 0).map(d =>
@@ -2913,10 +3049,10 @@
         }
 
         function scoreColor(score) {
-            if (score >= 2.5) return '#00703c';
-            if (score >= 1.5) return '#f47738';
-            if (score >= 0.5) return '#f47738';
-            return '#d4351c';
+            if (score >= 2.5) return 'var(--color-success)';
+            if (score >= 1.5) return 'var(--color-warning)';
+            if (score >= 0.5) return 'var(--color-warning)';
+            return 'var(--color-error)';
         }
 
         function renderProjectHealthPanel(manifest) {
@@ -2924,9 +3060,9 @@
             if (!ph || !Array.isArray(ph.projects) || ph.projects.length === 0) return '';
 
             function pctColor(pct) {
-                if (pct >= 80) return '#00703c';
-                if (pct >= 50) return '#f47738';
-                return '#d4351c';
+                if (pct >= 80) return 'var(--color-success)';
+                if (pct >= 50) return 'var(--color-warning)';
+                return 'var(--color-error)';
             }
 
             const cards = ph.projects.map(p => {
@@ -2936,7 +3072,7 @@
                     `<li><code>${escapeHtml(r.command)}</code> <span style="color:var(--text-secondary);font-size:12px">— Tier ${r.tier} ${escapeHtml(r.label)}</span></li>`
                 ).join('');
                 const noRec = (p.recommendations || []).length === 0
-                    ? '<li style="color:#00703c">All essentials present</li>'
+                    ? '<li style="color:var(--color-success)">All essentials present</li>'
                     : '';
                 const flags = [];
                 if (p.health.stale > 0)  flags.push(`<span class="app-depmap-health-badge app-depmap-health-badge--stale">${p.health.stale} stale</span>`);
@@ -2944,7 +3080,7 @@
                 if (p.health.orphan > 0) flags.push(`<span class="app-depmap-health-badge app-depmap-health-badge--orphan">${p.health.orphan} orphan</span>`);
                 const flagHtml = flags.length > 0
                     ? flags.join(' ')
-                    : '<span style="color:#00703c;font-size:12px">&#10003; No health issues</span>';
+                    : '<span style="color:var(--color-success);font-size:12px">&#10003; No health issues</span>';
 
                 return `
                     <div style="border:1px solid var(--border-main);border-radius:4px;padding:1rem;background:var(--bg-surface)">
@@ -3009,7 +3145,7 @@
                         : 0;
                     let catCells = categories.map(c => {
                         const avg = (v.categoryAverages && v.categoryAverages[c]) || 0;
-                        return `<td><span class="app-dashboard-score-cell" style="background:${scoreColor(avg)}20;color:${scoreColor(avg)}">${avg.toFixed(1)}</span></td>`;
+                        return `<td><span class="app-dashboard-score-cell" style="background:color-mix(in srgb, ${scoreColor(avg)} 12.5%, transparent);color:${scoreColor(avg)}">${avg.toFixed(1)}</span></td>`;
                     }).join('');
                     tableRows += `<tr>
                         <td>${escapeHtml(v.name)}</td>
@@ -3067,9 +3203,9 @@
             const m = computeDashboardMetrics(manifest);
 
             function coverageColor(pct) {
-                if (pct >= 80) return '#00703c';
-                if (pct >= 50) return '#f47738';
-                return '#d4351c';
+                if (pct >= 80) return 'var(--color-success)';
+                if (pct >= 50) return 'var(--color-warning)';
+                return 'var(--color-error)';
             }
 
             // KPI cards
@@ -3153,10 +3289,10 @@
                         if (hp && hp.findings && hp.findings.length > 0) {
                             const hasHigh = hp.findings.some(f => f.severity === 'HIGH');
                             const hasMedium = hp.findings.some(f => f.severity === 'MEDIUM');
-                            const color = hasHigh ? '#d4351c' : hasMedium ? '#f47738' : '#b1b4b6';
+                            const color = hasHigh ? 'var(--color-error)' : hasMedium ? 'var(--color-warning)' : '#b1b4b6';
                             healthCell = `<span style="color:${color};font-weight:bold">${hp.findings.length}</span>`;
                         } else {
-                            healthCell = '<span style="color:#00703c">&#10003;</span>';
+                            healthCell = '<span style="color:var(--color-success)">&#10003;</span>';
                         }
                     }
                     tableRows += `<tr>
@@ -3213,12 +3349,12 @@
                 const hs = healthData.summary || { HIGH: 0, MEDIUM: 0, LOW: 0, total: 0 };
                 let healthLeftHtml = '';
                 if (hs.total === 0) {
-                    healthLeftHtml = '<p style="color:#00703c;font-weight:bold;margin:1rem 0;">&#10003; All clear &mdash; no findings</p>';
+                    healthLeftHtml = '<p style="color:var(--color-success);font-weight:bold;margin:1rem 0;">&#10003; All clear &mdash; no findings</p>';
                 } else {
                     const maxCount = Math.max(hs.HIGH, hs.MEDIUM, hs.LOW, 1);
                     const bars = [
-                        { label: 'HIGH', count: hs.HIGH, color: '#d4351c' },
-                        { label: 'MEDIUM', count: hs.MEDIUM, color: '#f47738' },
+                        { label: 'HIGH', count: hs.HIGH, color: 'var(--color-error)' },
+                        { label: 'MEDIUM', count: hs.MEDIUM, color: 'var(--color-warning)' },
                         { label: 'LOW', count: hs.LOW, color: '#b1b4b6' }
                     ];
                     bars.forEach(b => {
@@ -3360,9 +3496,9 @@
                         }
                     }
                     const summary = parts.length > 0 ? parts.join(' · ') : 'no telemetry';
-                    const failureMark = s.isFailure ? ' <span style="color:#d4351c">⚠</span>' : '';
+                    const failureMark = s.isFailure ? ' <span style="color:var(--color-error)">⚠</span>' : '';
                     const effortChip = (typeof s.effort === 'string' && s.effort)
-                        ? ` <span style="display:inline-block;font-size:0.7rem;padding:1px 6px;border-radius:8px;background:var(--surface-muted,#eef2f7);color:var(--text-muted);margin-left:4px">${escapeHtml(s.effort)}</span>`
+                        ? ` <span style="display:inline-block;font-size:0.7rem;padding:1px 6px;border-radius:8px;background:var(--bg-surface-alt);color:var(--text-muted);margin-left:4px">${escapeHtml(s.effort)}</span>`
                         : '';
                     activityRightHtml += `<li><strong>${escapeHtml(dateLabel)}</strong>${failureMark} — <span style="color:var(--text-muted)">${escapeHtml(s.type || 'general')}</span>${effortChip}: ${escapeHtml(summary)}</li>`;
                 });
@@ -3388,8 +3524,8 @@
             content.innerHTML = html;
 
             // Render donut charts after DOM is populated
-            const categoryData = Object.entries(CATEGORY_COLORS)
-                .map(([label, color]) => ({ label, value: m.categoryCounts[label] || 0, color }));
+            const categoryData = Object.keys(CATEGORY_COLORS)
+                .map(label => ({ label, value: m.categoryCounts[label] || 0, color: categoryColor(label) }));
             renderDonutChart('dashboard-category-chart', categoryData);
 
             // Wire up dashboard links to navigate to documents
@@ -3568,7 +3704,7 @@
                 item.className = 'app-depmap-legend-item';
                 const swatch = document.createElement('span');
                 swatch.className = 'app-depmap-legend-swatch';
-                swatch.style.background = CATEGORY_COLORS[cat];
+                swatch.style.background = categoryColor(cat);
                 item.appendChild(swatch);
                 item.appendChild(document.createTextNode(' ' + cat));
                 legendEl.appendChild(item);
@@ -3576,8 +3712,8 @@
 
             // Health legend separator + entries
             const healthLegend = [
-                { label: 'Stale', style: 'border:2px solid #d4351c;background:transparent' },
-                { label: 'Draft', style: 'border:2px dashed #f47738;background:transparent' },
+                { label: 'Stale', style: 'border:2px solid var(--color-error);background:transparent' },
+                { label: 'Draft', style: 'border:2px dashed var(--color-warning);background:transparent' },
                 { label: 'Orphan', style: 'border:1px dashed #505a5f;background:transparent' },
             ];
             const sep = document.createElement('span');
@@ -3714,7 +3850,7 @@
                     const node = nodes[id];
                     const pos = positions[id];
                     if (!pos) continue;
-                    const color = CATEGORY_COLORS[TYPE_CATEGORIES[node.type] || 'Other'] || CATEGORY_COLORS.Other;
+                    const color = categoryColor(TYPE_CATEGORIES[node.type]);
                     const h = node.health || {};
                     const isOrphan = !connectedIds.has(id) || !!h.orphan;
 
@@ -3768,8 +3904,8 @@
                         if (!isNaN(lmDate.getTime())) {
                             const daysAgo = (Date.now() - lmDate.getTime()) / 86400000;
                             let dotColor = null;
-                            if (daysAgo < 7) dotColor = '#00703c';
-                            else if (daysAgo < 30) dotColor = '#f47738';
+                            if (daysAgo < 7) dotColor = 'var(--color-success)';
+                            else if (daysAgo < 30) dotColor = 'var(--color-warning)';
                             if (dotColor) {
                                 const dot = document.createElementNS(NS, 'circle');
                                 dot.setAttribute('cx', pos.x + nodeW - 6);
@@ -3811,7 +3947,7 @@
                             const ndh = nd.health || {};
                             if (ndh.stale || ndh.draft || ndh.orphan) {
                                 const ttHealth = document.createElement('span');
-                                ttHealth.style.cssText = 'display:block;margin-top:4px;font-weight:600;color:#d4351c';
+                                ttHealth.style.cssText = 'display:block;margin-top:4px;font-weight:600;color:var(--color-error)';
                                 const flags = [];
                                 if (ndh.stale) flags.push('Stale (' + ndh.ageDays + 'd)');
                                 if (ndh.draft) flags.push('Draft');
@@ -3958,7 +4094,7 @@
 
                 // Row backgrounds
                 for (const band of rowBands) {
-                    const color = CATEGORY_COLORS[band.cat] || CATEGORY_COLORS.Other;
+                    const color = categoryColor(band.cat);
                     const bg = document.createElementNS(NS, 'rect');
                     bg.setAttribute('x', 0);
                     bg.setAttribute('y', band.y);
@@ -3992,7 +4128,7 @@
                     const y2 = toPos.y;
 
                     const dy = Math.abs(y2 - y1) * 0.4;
-                    const color = CATEGORY_COLORS[TYPE_CATEGORIES[nodes[e.from].type] || 'Other'] || CATEGORY_COLORS.Other;
+                    const color = categoryColor(TYPE_CATEGORIES[nodes[e.from].type]);
 
                     const path = document.createElementNS(NS, 'path');
                     path.setAttribute('class', 'app-depmap-edge');
@@ -4149,7 +4285,7 @@
 
                 // Row backgrounds
                 for (const band of rowBands) {
-                    const color = CATEGORY_COLORS[band.cat] || CATEGORY_COLORS.Other;
+                    const color = categoryColor(band.cat);
                     const bg = document.createElementNS(NS, 'rect');
                     bg.setAttribute('x', 0);
                     bg.setAttribute('y', band.y);
@@ -4182,7 +4318,7 @@
                     const x2 = toPos.x + nodeW / 2;
                     const y2 = toPos.y;
                     const dy = Math.abs(y2 - y1) * 0.4;
-                    const color = CATEGORY_COLORS[TYPE_CATEGORIES[nodes[e.from].type] || 'Other'] || CATEGORY_COLORS.Other;
+                    const color = categoryColor(TYPE_CATEGORIES[nodes[e.from].type]);
 
                     const path = document.createElementNS(NS, 'path');
                     path.setAttribute('class', 'app-depmap-edge');
@@ -4741,7 +4877,7 @@
                 buildTableOfContents(content.querySelector('.app-markdown'));
 
                 // Render mermaid diagrams
-                try { await mermaid.run({ querySelector: '.mermaid' }); } catch (e) { console.warn('Mermaid render error:', e); }
+                await drawDiagrams(content.querySelectorAll('.mermaid'));
 
                 // Render PlantUML diagrams (via PlantUML server)
                 await renderPlantUMLDiagrams();
@@ -5292,13 +5428,6 @@
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
                 if (!localStorage.getItem('arckit-theme')) {
                     document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
-                    mermaid.initialize({
-                        startOnLoad: false,
-                        theme: e.matches ? 'dark' : 'default',
-                        securityLevel: 'strict',
-                        flowchart: { useMaxWidth: true },
-                        sequence: { useMaxWidth: true }
-                    });
                 }
             });
 
