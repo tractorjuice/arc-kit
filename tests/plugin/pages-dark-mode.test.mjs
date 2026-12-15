@@ -1,0 +1,218 @@
+/**
+ * Dark mode on the site that /arckit:pages builds.
+ *
+ * From the day dark mode was added, the page behind a document stayed white
+ * while its text turned pale grey: 1,024 of the 1,273 pieces of text on a
+ * principles page were too faint to read. GOV.UK Frontend gives
+ * `.govuk-template__body` a white background, and a class beats the plain
+ * `body` rule the template used. Four smaller faults hid behind that one:
+ * white text on the palette's pale link colour, colour names that were never
+ * defined, colours fixed in the script, and diagrams drawn with pale text on
+ * the pale boxes their authors had chosen.
+ *
+ * These tests read the template's own styles, so they need no browser. 4.5:1
+ * is the WCAG AA contrast for text.
+ *
+ * NOTE the filename: CI runs `tests/plugin/*.test.mjs`.
+ */
+
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const REPO_ROOT = resolve(import.meta.dirname, '../..');
+const TEMPLATES = [
+  'plugins/arckit-claude/templates/pages-template.html',
+  '.arckit/templates/pages-template.html',
+];
+const AA_TEXT = 4.5;
+
+// What govuk-frontend 5.13.0 sets on the two classes the template puts on
+// <html> and <body>. Its stylesheet loads before the template's own styles.
+const GOVUK_BACKGROUNDS = { 'govuk-template': 'html', 'govuk-template__body': 'body' };
+
+// ── Reading the styles ──
+
+function declarations(body) {
+  const found = new Map();
+  for (const line of body.split(';')) {
+    const colon = line.indexOf(':');
+    if (colon > 0) found.set(line.slice(0, colon).trim(), line.slice(colon + 1).trim());
+  }
+  return found;
+}
+
+function readRules(css, media = []) {
+  const rules = [];
+  let at = 0;
+  for (let open = css.indexOf('{', at); open !== -1; open = css.indexOf('{', at)) {
+    const head = css.slice(at, open).trim();
+    let end = open + 1;
+    for (let depth = 1; depth > 0; end++) depth += { '{': 1, '}': -1 }[css[end]] ?? 0;
+    const body = css.slice(open + 1, end - 1);
+    if (head.startsWith('@media')) rules.push(...readRules(body, [...media, head]));
+    else if (!head.startsWith('@')) {
+      rules.push({ selectors: head.split(',').map((s) => s.trim()), media, set: declarations(body) });
+    }
+    at = end;
+  }
+  return rules;
+}
+
+function load(template) {
+  const html = readFileSync(join(REPO_ROOT, template), 'utf8');
+  const css = html.slice(html.indexOf('<style>') + 7, html.indexOf('</style>'))
+    .replace(/\/\*[\s\S]*?\*\//g, '');
+  const rules = readRules(css);
+  const palette = (selector) => {
+    const rule = rules.find((r) => r.selectors.includes(selector) && r.set.has('--bg-page'));
+    assert.ok(rule, `no palette for ${selector}`);
+    return rule;
+  };
+  const light = palette(':root');
+  const chosen = palette('[data-theme="dark"]');
+  const system = palette(':root:not([data-theme="light"])');
+  return {
+    html,
+    rules,
+    chosen,
+    system,
+    themes: { light: light.set, dark: new Map([...light.set, ...chosen.set]) },
+  };
+}
+
+// ── Colours ──
+
+function resolveValue(value, palette) {
+  let text = value;
+  for (let i = 0; i < 9 && text.includes('var('); i++) {
+    text = text.replace(/var\((--[\w-]+)(?:,\s*([^()]*))?\)/g, (_, name, fallback) => palette.get(name) ?? fallback ?? '');
+  }
+  return text.replace('!important', '').trim();
+}
+
+function toRgb(value, palette) {
+  const hex = resolveValue(value, palette).match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i)?.[1];
+  if (!hex) return null;
+  const full = hex.length === 3 ? [...hex].map((c) => c + c).join('') : hex;
+  return [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+}
+
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrast(a, b) {
+  const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+const background = (set) => set.get('background') ?? set.get('background-color');
+
+for (const template of TEMPLATES) {
+  const { html, rules, chosen, system, themes } = load(template);
+
+  test(`${template}: GOV.UK Frontend can't leave the page white in dark mode`, () => {
+    for (const [name, tag] of Object.entries(GOVUK_BACKGROUNDS)) {
+      assert.match(html, new RegExp(`<${tag}\\b[^>]*class="${name}"`), `${tag} no longer has the class this test is about`);
+      // Same class, later in the page, so the template's colour wins.
+      const rule = rules.findLast((r) => r.media.length === 0 && r.selectors.includes(`.${name}`) && background(r.set));
+      assert.ok(rule, `.${name} needs a background of its own: a plain \`${tag}\` rule loses to GOV.UK's class`);
+      const colour = toRgb(background(rule.set), themes.dark);
+      assert.ok(colour && luminance(colour) < 0.05, `.${name} is ${background(rule.set)} in dark mode, which isn't dark`);
+    }
+  });
+
+  test(`${template}: both ways into dark mode use the same colours`, () => {
+    assert.deepEqual([...chosen.set], [...system.set], 'the button and the system setting differ');
+  });
+
+  test(`${template}: text is readable on every background, in both themes`, () => {
+    const text = ['--text-primary', '--text-secondary', '--text-link', '--text-link-hover'];
+    const surfaces = ['--bg-page', '--bg-surface', '--bg-surface-alt', '--bg-sidebar', '--bg-hover', '--bg-code'];
+    const faint = [];
+    for (const [theme, palette] of Object.entries(themes)) {
+      // The light theme's green, orange and red are GOV.UK's own.
+      const names = theme === 'dark' ? [...text, '--color-success', '--color-warning', '--color-error'] : text;
+      for (const name of names) {
+        for (const surface of surfaces) {
+          const ratio = contrast(toRgb(`var(${name})`, palette), toRgb(`var(${surface})`, palette));
+          if (ratio < AA_TEXT) faint.push(`${theme}: ${name} on ${surface} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+    // GOV.UK blue on the light hover grey, at 4.22:1. Not a dark mode fault.
+    assert.deepEqual(faint.filter((f) => f !== 'light: --text-link on --bg-hover is 4.22:1'), []);
+  });
+
+  test(`${template}: a rule that sets text and background keeps them readable, in both themes`, () => {
+    const faint = [];
+    for (const rule of rules) {
+      for (const selector of rule.selectors) {
+        // A hover rule often changes one colour and keeps the other.
+        const base = rules.find((r) => r.selectors.includes(selector.replace(/:hover$/, '')))?.set ?? new Map();
+        const colour = rule.set.get('color') ?? base.get('color');
+        const behind = background(rule.set) ?? background(base);
+        if (!colour || !behind) continue;
+        for (const [theme, palette] of Object.entries(themes)) {
+          const [fg, bg] = [toRgb(colour, palette), toRgb(behind, palette)];
+          if (!fg || !bg) continue;
+          const ratio = contrast(fg, bg);
+          if (ratio < AA_TEXT) faint.push(`${theme}: ${selector} is ${ratio.toFixed(2)}:1`);
+        }
+      }
+    }
+    // These keep the same light colours in both themes, so neither is a dark
+    // mode fault: the "alpha" guide label, and the red "stale" label.
+    const known = /^(light|dark): (\.guide-status\.alpha|\.app-depmap-health-badge--stale|\.app-guides-list a:hover) is /;
+    assert.deepEqual(faint.filter((f) => !(known.test(f) && !f.startsWith('dark: .app-guides'))), []);
+  });
+
+  test(`${template}: every colour name it uses is defined`, () => {
+    const used = new Set([...html.matchAll(/var\((--[\w-]+)/g)].map((m) => m[1]));
+    const defined = new Set([...html.matchAll(/(--[\w-]+)\s*:/g)].map((m) => m[1]));
+    // An undefined name falls back to its light value, whatever the theme.
+    assert.deepEqual([...used].filter((name) => !defined.has(name)), []);
+  });
+
+  test(`${template}: the script takes its colours from the palette`, () => {
+    const script = html.slice(html.lastIndexOf('<script>'));
+    const table = script.slice(script.indexOf('const CATEGORY_COLORS = {'), script.indexOf('function categoryColor('));
+    assert.ok(table.length > 0, 'categoryColor() should follow the table it lightens');
+    const rest = script.replace(table, '');
+    // A fixed colour is right for one theme at most.
+    const fixed = rest.match(/[^\n]{0,40}([^-\w]color:\s*['"]?#[0-9a-f]{3,6}|#(00703c|f47738|d4351c|1d70b8))[^\n]{0,40}/gi) ?? [];
+    assert.deepEqual(fixed.filter((f) => !f.includes("label: 'LOW'")), []);
+    // The document map writes each category's name in that category's colour.
+    const reads = script.match(/[^!]CATEGORY_COLORS\[/g) ?? [];
+    assert.equal(reads.length, 1, 'only categoryColor() should read a colour from the table');
+  });
+
+  test(`${template}: dark colours stay on the screen when a page is printed`, () => {
+    for (const rule of [chosen, system]) {
+      assert.ok(rule.media.some((m) => /\bscreen\b/.test(m)), `${rule.selectors[0]} also applies to paper, which is white`);
+    }
+  });
+
+  test(`${template}: diagrams keep their authors' colours, and dark mode flips them`, () => {
+    const start = html.indexOf('        function mermaidSettings(');
+    const end = html.indexOf('\n        }\n', start);
+    const settings = new Function(`${html.slice(start, end + 10)}\nreturn mermaidSettings();`)();
+    // Mermaid's dark theme writes pale text on whatever box colour an author
+    // chose, and draws C4 relationships in dark grey.
+    assert.equal(settings.theme, 'default');
+    const flip = rules.filter((r) => /invert\(1\)/.test(r.set.get('filter') ?? ''));
+    const selectors = flip.flatMap((r) => r.selectors);
+    for (const diagram of ['.mermaid svg', '.plantuml-diagram img']) {
+      assert.ok(selectors.some((s) => s.startsWith('[data-theme="dark"]') && s.endsWith(diagram)), `${diagram} isn't flipped`);
+    }
+    for (const rule of flip) assert.ok(rule.media.some((m) => /\bscreen\b/.test(m)), 'a flipped diagram would print as a negative');
+  });
+}
+
+test('the two copies of the template are the same', () => {
+  const [plugin, cli] = TEMPLATES.map((t) => readFileSync(join(REPO_ROOT, t), 'utf8'));
+  assert.equal(plugin, cli);
+});

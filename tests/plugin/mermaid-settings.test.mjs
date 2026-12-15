@@ -48,23 +48,22 @@ function assertOldLook(settings, theme, where) {
 }
 
 for (const template of TEMPLATES) {
-  test(`${template}: every start of Mermaid uses the same settings`, () => {
+  test(`${template}: Mermaid starts once, whatever the theme`, () => {
     const html = readFileSync(join(REPO_ROOT, template), 'utf8');
     const calls = html.match(/mermaid\.initialize\([^\n]*/g) ?? [];
-    assert.equal(calls.length, 3, 'on load, on the theme button and on a system theme change');
-    for (const call of calls) assert.match(call, /^mermaid\.initialize\(mermaidSettings\(/);
+    // Dark mode flips the finished picture: see pages-dark-mode.test.mjs.
+    assert.deepEqual(calls, ['mermaid.initialize(mermaidSettings());']);
   });
 
   test(`${template}: the settings keep the look from before Mermaid 12`, () => {
     const html = readFileSync(join(REPO_ROOT, template), 'utf8');
-    const start = html.indexOf('        function mermaidSettings(dark) {');
+    const start = html.indexOf('        function mermaidSettings() {');
     assert.ok(start > 0, 'mermaidSettings not found');
     const end = html.indexOf('\n        }\n', start);
     const mermaidSettings = new Function(`${html.slice(start, end + 10)}\nreturn mermaidSettings;`)();
-    assertOldLook(mermaidSettings(false), 'default', 'light');
-    assertOldLook(mermaidSettings(true), 'dark', 'dark');
+    assertOldLook(mermaidSettings(), 'default', 'both themes');
     // Text in a document can't turn a diagram into a script.
-    assert.equal(mermaidSettings(false).securityLevel, 'strict');
+    assert.equal(mermaidSettings().securityLevel, 'strict');
   });
 }
 
