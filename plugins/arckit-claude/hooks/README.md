@@ -186,10 +186,11 @@ live during a session:
   so Claude Code starts watching external evidence as soon as the plugin loads.
   It also writes `export ARCKIT_SESSION_DIR='<folder the session started in>'`
   to the file Claude Code names in `CLAUDE_ENV_FILE`, which Claude Code sources
-  before each shell command. ArcKit's scripts search again from that folder
-  when the working folder lies inside it, as the hooks do with
-  `CLAUDE_PROJECT_DIR`, so they still find the repository after Claude runs
-  `cd` into a nested checkout (#1259). Checked on Claude Code 2.1.347: a
+  before each shell command. When the working folder lies inside the
+  repository found from that folder, ArcKit's scripts carry the search on up
+  to it, as the hooks do with `CLAUDE_PROJECT_DIR`, so they still find the
+  repository after Claude runs `cd` into a nested checkout; they stop at a
+  linked worktree and at the home folder (#1259). Checked on Claude Code 2.1.347: a
   plugin's SessionStart hook gets the variable, and the hook input carries no
   `env_file` field.
 - `external-context-watch.mjs` runs on `FileChanged`. When the changed path is

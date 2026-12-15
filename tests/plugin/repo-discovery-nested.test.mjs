@@ -200,11 +200,11 @@ test('a repository in a numbered client folder is not part of an ArcKit tree', (
   }
 });
 
-test('findArtefactRoot only accepts the artefact layouts', () => {
+test('findArtefactRoot takes the nearest numbered project folder, at any depth', () => {
   withOwner(({ owner, project }) => {
     assert.equal(findArtefactRoot(join(project, 'vendors', 'acme', 'ARC-001-HLDR-v1.0.md')), owner);
-    // Deeper than any artefact sits, or under a project folder that is not numbered.
-    assert.equal(findArtefactRoot(join(project, 'a', 'b', 'c', 'ARC-001-REQ-v1.0.md')), null);
+    assert.equal(findArtefactRoot(join(project, 'a', 'b', 'c', 'ARC-001-REQ-v1.0.md')), owner);
+    // Not under a project folder that is not numbered.
     mkdirSync(join(owner, 'projects', 'shared'));
     assert.equal(findArtefactRoot(join(owner, 'projects', 'shared', 'ARC-001-REQ-v1.0.md')), null);
   });
@@ -576,4 +576,143 @@ test('the session hook hands the start folder to shell commands', () => {
   } finally {
     rmSync(base, { recursive: true, force: true });
   }
+});
+
+// ── Seventh review of #1259 ──
+
+test('after a cd into a checkout inside a worktree, the search takes the worktree, never the main checkout', () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-wtsub-')));
+  try {
+    const repo = join(base, 'repo');
+    mkdirSync(join(repo, 'projects', '001-foo'), { recursive: true });
+    writeFileSync(join(repo, 'projects', '001-foo', 'ARC-001-REQ-v1.0.md'), '# Requirements\n');
+    git(repo, 'init', '-q');
+    writeFileSync(join(repo, '.gitignore'), '.claude/\n');
+    git(repo, 'add', '.');
+    git(repo, 'commit', '-q', '-m', 'init');
+    const worktree = join(repo, '.claude', 'worktrees', 'feat');
+    git(repo, 'worktree', 'add', '-q', '-b', 'feat', worktree);
+    // A submodule checked out in the worktree: its Git directory has no
+    // commondir file, the worktree's has.
+    const lib = join(worktree, 'lib');
+    const libGitDir = join(repo, '.git', 'worktrees', 'feat', 'modules', 'lib');
+    mkdirSync(libGitDir, { recursive: true });
+    writeFileSync(join(libGitDir, 'HEAD'), 'ref: refs/heads/main\n');
+    mkdirSync(lib);
+    writeFileSync(join(lib, '.git'), `gitdir: ${libGitDir}\n`);
+    withEnv({ CLAUDE_PROJECT_DIR: repo }, () => {
+      assert.equal(findRepoRoot(lib), worktree, 'the worktree holds the projects');
+      rmSync(join(worktree, 'projects'), { recursive: true, force: true });
+      assert.equal(findRepoRoot(lib), null, 'the worktree holds none');
+    });
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('after a cd the search takes the first ArcKit folder between cwd and the session repository', () => {
+  withOwner(({ owner }) => {
+    const billing = join(owner, 'subsystems', 'billing');
+    mkdirSync(join(billing, 'projects', '001-bill'), { recursive: true });
+    mkdirSync(join(billing, '.git'));
+    const nested = join(billing, 'libs', 'x');
+    mkdirSync(join(nested, '.git'), { recursive: true });
+    withEnv({ CLAUDE_PROJECT_DIR: owner }, () => assert.equal(findRepoRoot(nested), billing));
+  });
+});
+
+test('a session started in a subfolder keeps its repository after a cd into a nested checkout', () => {
+  withOwner(({ owner }) => {
+    mkdirSync(join(owner, 'docs'));
+    const payments = join(owner, 'services', 'payments');
+    mkdirSync(join(payments, '.git'), { recursive: true });
+    for (const start of [join(owner, 'docs'), join(owner, 'projects', '001-demo')]) {
+      withEnv({ CLAUDE_PROJECT_DIR: start }, () => assert.equal(findRepoRoot(payments), owner, start));
+    }
+  });
+});
+
+test('the start-folder fallback leaves alone a client repository in a folder that does not own it', () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-clients-')));
+  try {
+    const work = join(base, 'work');
+    mkdirSync(join(work, '.arckit', 'memory'), { recursive: true });
+    const acme = join(work, 'projects', '001-acme');
+    mkdirSync(join(acme, 'src'), { recursive: true });
+    mkdirSync(join(acme, '.git'));
+    mkdirSync(join(work, 'projects', '002-beta', '.git'), { recursive: true });
+    withEnv({ CLAUDE_PROJECT_DIR: work }, () => {
+      assert.equal(findRepoRoot(work), work);
+      assert.equal(findRepoRoot(join(acme, 'src')), null);
+      // Once the folder is set up for ArcKit, it owns them.
+      markOwner(work, 'options');
+      assert.equal(findRepoRoot(join(acme, 'src')), work);
+    });
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('the start-folder fallback goes no higher than the repository that owns a checkout', () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-ownerstart-')));
+  try {
+    mkdirSync(join(base, 'projects', '001-x'), { recursive: true });
+    const arch = join(base, 'work', 'arch');
+    mkdirSync(join(arch, 'projects', '.git'), { recursive: true });
+    mkdirSync(join(arch, '.arckit'));
+    markOwner(arch, 'options');
+    withEnv({ CLAUDE_PROJECT_DIR: base }, () => assert.equal(findRepoRoot(join(arch, 'projects')), null));
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('the start folder reached through a link counts as inside it', () => {
+  withOwner(({ base, owner }) => {
+    const docs = join(owner, 'docs');
+    mkdirSync(docs);
+    const link = join(base, 'docs-link');
+    symlinkSync(docs, link, 'dir');
+    withEnv({ CLAUDE_PROJECT_DIR: docs }, () => assert.equal(findRepoRoot(link), owner));
+  });
+});
+
+test('a submodule kept in a folder called worktrees is not taken for a worktree', () => {
+  withOwner(({ owner }) => {
+    const lib = join(owner, 'worktrees', 'lib');
+    mkdirSync(lib, { recursive: true });
+    mkdirSync(join(owner, '.git', 'modules', 'worktrees', 'lib'), { recursive: true });
+    writeFileSync(join(lib, '.git'), 'gitdir: ../../.git/modules/worktrees/lib\n');
+    withEnv({ CLAUDE_PROJECT_DIR: owner }, () => assert.equal(findRepoRoot(lib), owner));
+  });
+});
+
+test('a deep document is checked, recorded and stamped from a session started in a nested checkout', () => {
+  withOwner(({ owner, project }) => {
+    const app = join(owner, 'app');
+    mkdirSync(join(app, '.git'), { recursive: true });
+    const round2 = join(project, 'vendors', 'acme', 'round2');
+    mkdirSync(round2, { recursive: true });
+    const env = { CLAUDE_PROJECT_DIR: app };
+    const deny = runHook('validate-arc-filename.mjs', {
+      tool_name: 'Write',
+      tool_input: { file_path: join(round2, 'ARC-001-BOGUSXYZ-v1.0.md'), content: '# x' },
+      cwd: app,
+    }, env);
+    assert.equal(deny?.hookSpecificOutput?.permissionDecision, 'deny');
+    assert.match(deny.hookSpecificOutput.permissionDecisionReason, /Unknown document type code/);
+
+    const review = join(round2, 'ARC-001-HLDR-v1.0.md');
+    const body = '# Review\n\n---\n\n**Generated by**: ArcKit `/arckit.hld-review` command\n';
+    writeFileSync(review, body);
+    mkdirSync(join(owner, 'docs'));
+    writeFileSync(join(owner, 'docs', 'manifest.json'), JSON.stringify({ projects: [] }));
+    const write = { tool_name: 'Write', tool_input: { file_path: review, content: body }, cwd: app };
+    runHook('update-manifest.mjs', write, env);
+    runHook('provenance-stamp.mjs', write, env);
+    const manifest = JSON.parse(readFileSync(join(owner, 'docs', 'manifest.json'), 'utf8'));
+    const docs = manifest.projects.flatMap((p) => p.documents || []);
+    assert.ok(docs.some((d) => d.documentId === 'ARC-001-HLDR-v1.0'), JSON.stringify(manifest));
+    assert.match(readFileSync(review, 'utf8'), /## Build Provenance/);
+  });
 });

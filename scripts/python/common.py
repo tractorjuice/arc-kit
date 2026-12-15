@@ -61,24 +61,77 @@ def _locate_repo_root(start_dir, marker):
     """Shared by both copies of find_repo_root, which differ only in the folder
     that marks the root and in their message. Returns (root, None), or (None,
     the folder where the search stopped, if any)."""
-    here = Path(start_dir or os.getcwd()).resolve()
+    here = Path(os.path.abspath(start_dir)) if start_dir else _working_dir()
     root, stop = _search_repo_root(here, marker)
     if root:
         return root, None
-    # Claude Code keeps the shell's cd between commands, so after a cd into a
-    # nested checkout (a code submodule, say) the search stops there. ArcKit's
-    # session hook passes the folder the session started in as
-    # ARCKIT_SESSION_DIR: search from it when the working folder lies inside
-    # it. Not from a linked worktree, which is a checkout of its own although
-    # Claude Code keeps it inside the repository, and never the home folder. A
-    # session started in a nested checkout still never reaches the parent
-    # (#1248, #1259).
+    root = _root_from_session_start(here, marker)
+    return (root, None) if root else (None, stop)
+
+
+def _working_dir():
+    """The working folder as the shell names it, links kept, as the Bash copy
+    walks it, so a projects/ folder linked in from its own checkout is
+    searched where it appears; the real path when PWD names another folder."""
+    cwd = os.getcwd()
+    pwd = os.environ.get("PWD")
+    try:
+        if pwd and os.path.isabs(pwd) and os.path.samefile(pwd, cwd):
+            return Path(pwd)
+    except OSError:
+        pass
+    return Path(cwd)
+
+
+def _root_from_session_start(here, marker):
+    """Claude Code keeps the shell's cd between commands, so after a cd into a
+    nested checkout (a code submodule, say) the search stops there. ArcKit's
+    session hook passes the folder the session started in as
+    ARCKIT_SESSION_DIR. When here lies inside the repository found from it,
+    the search carries on up from here to that repository and takes the first
+    folder holding marker on the way. It finds nothing when it meets a linked
+    worktree, which is a checkout of its own although Claude Code keeps it
+    inside the repository, or the home folder, and a checkout in a projects/
+    tree ends it as in _search_repo_root. A session started in a nested
+    checkout still never reaches the parent (#1248, #1259)."""
     start = os.environ.get("CLAUDE_PROJECT_DIR") or os.environ.get("ARCKIT_SESSION_DIR")
-    if start and _path_is_below(start, here) and not (stop and _is_linked_worktree(stop)):
-        root, _ = _search_repo_root(Path(start).resolve(), marker)
-        if root and not _same_dir(root, _home()):
-            return root, None
-    return None, stop
+    if not start:
+        return None
+    home = _home()
+    repo, _ = _search_repo_root(Path(os.path.abspath(start)), marker)
+    if not repo or _same_dir(repo, home):
+        return None
+    folders = _folders_below(repo, here)
+    if folders is None:
+        return None
+    for folder in folders:
+        if _same_dir(folder, home):
+            return None
+        if (folder / marker).is_dir():
+            return str(folder)
+        if not (folder / ".git").exists():
+            continue
+        if _is_linked_worktree(folder):
+            return None
+        owner = _projects_tree_owner(folder)
+        if owner is not None:
+            return str(owner) if _owns_project_checkouts(owner) and (owner / marker).is_dir() else None
+    return repo
+
+
+def _folders_below(root, path):
+    """The folders from path up to, but not including, root, nearest first,
+    when path is root or lies inside it, by the paths as given or by their
+    real paths; otherwise None."""
+    for a, b in ((os.path.abspath(root), os.path.abspath(path)),
+                 (os.path.realpath(root), os.path.realpath(path))):
+        if os.path.normcase(b) == os.path.normcase(a):
+            return []
+        prefix = os.path.normcase(a).rstrip(os.sep) + os.sep
+        if os.path.normcase(b).startswith(prefix):
+            parts = b[len(prefix):].split(os.sep)
+            return [Path(a, *parts[:k]) for k in range(len(parts), 0, -1)]
+    return None
 
 
 def _search_repo_root(start, marker):
@@ -134,43 +187,20 @@ def _owns_project_checkouts(owner):
         return False
 
 
-def in_arckit_projects_tree(path):
-    """True when path is a checkout that belongs to the ArcKit repository above
-    it, so find_repo_root takes that repository instead of stopping at its
-    .git: a projects/ folder kept as its own repository or submodule, a
-    numbered project folder that is a submodule, or a checkout at or below a
-    project's external/ folder. In each case the folder above projects/ must
-    pass _owns_project_checkouts: names alone can't tell a client repository
-    such as ~/projects/001-acme from a project submodule. Any other checkout
-    stops the search (#1248, #1259)."""
-    owner = _projects_tree_owner(Path(path).resolve())
-    return owner is not None and _owns_project_checkouts(owner)
-
-
 def _is_linked_worktree(path):
-    """True when path is a linked worktree: its .git file points into the
-    worktrees/ folder of the repository's Git directory, where a submodule's
-    points into modules/."""
+    """True when path is a linked worktree: its .git file points to a Git
+    directory holding a commondir file, which only a linked worktree's has. A
+    submodule's points to a repository of its own, whatever its folder is
+    called."""
     git_file = Path(path) / ".git"
     try:
         if not git_file.is_file():
             return False
         for line in git_file.read_text(encoding="utf-8", errors="replace").splitlines():
             if line.startswith("gitdir:"):
-                return (Path(path) / line[len("gitdir:"):].strip()).parent.name == "worktrees"
+                return (Path(path) / line[len("gitdir:"):].strip() / "commondir").is_file()
     except OSError:
         pass
-    return False
-
-
-def _path_is_below(root, path):
-    """True when path is root or lies inside it, by the paths as given or by
-    their real paths."""
-    for a, b in ((os.path.abspath(root), os.path.abspath(path)),
-                 (os.path.realpath(root), os.path.realpath(path))):
-        a, b = os.path.normcase(a), os.path.normcase(b)
-        if b == a or b.startswith(a.rstrip(os.sep) + os.sep):
-            return True
     return False
 
 

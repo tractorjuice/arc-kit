@@ -513,8 +513,8 @@ def in_arckit_projects_tree(path):
 
 def find_artefact_root(file_path):
     """The repository an artefact belongs to, found from the file rather than
-    from cwd (#1259). An artefact sits in projects/<NNN-name>/, one folder below
-    it, or vendors/<vendor>/, so the search looks at most three folders up, the
+    from cwd (#1259). An artefact can sit at any depth in a project folder, so
+    the search takes the nearest projects/<NNN-name> above the file: the
     project folder must be numbered, and projects/ must already hold one. A
     folder between the project and the file that is its own checkout or ArcKit
     repository holds the file instead, and a project or projects/ folder that
@@ -523,7 +523,7 @@ def find_artefact_root(file_path):
     folder."""
     dirs = []
     current = os.path.dirname(os.path.abspath(file_path))
-    while len(dirs) < 4 and os.path.dirname(current) != current:
+    while os.path.dirname(current) != current:
         dirs.append(current)
         current = os.path.dirname(current)
     for i in range(1, len(dirs)):
@@ -548,7 +548,11 @@ def path_below(root, path):
     inside; real paths second, for a session started through a link."""
     for a, b in ((os.path.abspath(root), os.path.abspath(path)),
                  (os.path.realpath(root), os.path.realpath(path))):
-        rel = os.path.relpath(b, a)
+        try:
+            rel = os.path.relpath(b, a)
+        except ValueError:
+            # On Windows, paths on two drives have no relative path.
+            continue
         if rel == "." or (rel != ".." and not rel.startswith(".." + os.sep) and not os.path.isabs(rel)):
             return rel
     return None

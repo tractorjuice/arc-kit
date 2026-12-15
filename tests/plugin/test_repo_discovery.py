@@ -538,3 +538,166 @@ def test_bash_search_ends_at_a_root_that_is_its_own_parent(tmp_path: Path, base:
         cwd=code, env=env, capture_output=True, text=True, timeout=20,
     )
     assert result.returncode != 0, result.stdout
+
+
+# ── Seventh review: the start-folder walk, links, Windows forms, Pages ──
+
+
+def _script(base: Path, script: str, name: str) -> list:
+    return ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+            "--name", name, "--json", "--force"]
+
+
+def _arckit_repo(repo: Path) -> Path:
+    """A Git repository with one project, set up for both copies of the scripts."""
+    add_projects(repo)
+    (repo / ".arckit/templates").mkdir(parents=True)
+    _git(repo, "init", "-q")
+    return repo
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_scripts_in_a_checkout_inside_a_worktree_never_reach_the_main_checkout(
+        tmp_path: Path, base: Path, script: str) -> None:
+    repo = tmp_path / "repo"
+    worktree = _repo_with_worktree(repo)
+    lib = worktree / "lib"
+    lib.mkdir()
+    _git(lib, "init", "-q")
+    env = dict(_no_session_env(), ARCKIT_SESSION_DIR=str(repo))
+    refused = subprocess.run(_script(base, script, "Lib"), cwd=lib, env=env, capture_output=True, text=True, timeout=30)
+    assert refused.returncode != 0, refused.stdout
+    assert sorted(p.name for p in (repo / "projects").iterdir()) == ["001-example"]
+    # The worktree's own ArcKit folder is the answer once it has one.
+    (worktree / ("projects" if base == PLUGIN else ".arckit")).mkdir()
+    result = subprocess.run(_script(base, script, "Lib"), cwd=lib, env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == worktree / "projects/001-lib"
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_scripts_from_a_session_started_in_a_subfolder(tmp_path: Path, base: Path, script: str) -> None:
+    repo = _arckit_repo(tmp_path / "repo")
+    (repo / "docs").mkdir()
+    payments = repo / "services/payments"
+    payments.mkdir(parents=True)
+    _git(payments, "init", "-q")
+    env = dict(_no_session_env(), ARCKIT_SESSION_DIR=str(repo / "docs"))
+    result = subprocess.run(_script(base, script, "Pay"), cwd=payments, env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == repo / "projects/002-pay"
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_the_session_folder_does_not_make_a_client_folder_their_owner(tmp_path: Path, base: Path, script: str) -> None:
+    work = tmp_path / "work"
+    (work / ".arckit/memory").mkdir(parents=True)
+    acme = work / "projects/001-acme"
+    (acme / "src").mkdir(parents=True)
+    _git(acme, "init", "-q")
+    env = dict(_no_session_env(), ARCKIT_SESSION_DIR=str(work))
+    refused = subprocess.run(_script(base, script, "Four"), cwd=acme / "src", env=env, capture_output=True, text=True, timeout=30)
+    assert refused.returncode != 0, refused.stdout
+    assert sorted(p.name for p in (work / "projects").iterdir()) == ["001-acme"]
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_scripts_keep_a_projects_folder_linked_from_its_own_checkout(tmp_path: Path, base: Path, script: str) -> None:
+    owner = tmp_path / "owner"
+    (owner / ".arckit/templates").mkdir(parents=True)
+    _git(owner, "init", "-q")
+    store = tmp_path / "store/projects"
+    (store / "001-x").mkdir(parents=True)
+    _git(store, "init", "-q")
+    (owner / "projects").symlink_to(store, target_is_directory=True)
+    here = owner / "projects/001-x"
+    # The shell names the folder by the link, as Claude Code's shell does after a cd.
+    env = dict(_no_session_env(), PWD=str(here))
+    result = subprocess.run(_script(base, script, "Linked"), cwd=here, env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == owner / "projects/002-linked"
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_scripts_take_a_submodule_kept_in_a_folder_called_worktrees(tmp_path: Path, base: Path, script: str) -> None:
+    repo = _arckit_repo(tmp_path / "repo")
+    lib = repo / "worktrees/lib"
+    lib.mkdir(parents=True)
+    (repo / ".git/modules/worktrees/lib").mkdir(parents=True)
+    (lib / ".git").write_text("gitdir: ../../.git/modules/worktrees/lib\n")
+    env = dict(_no_session_env(), ARCKIT_SESSION_DIR=str(repo))
+    result = subprocess.run(_script(base, script, "Sub"), cwd=lib, env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == repo / "projects/002-sub"
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_scripts_print_the_session_folder_in_the_shell_form(tmp_path: Path, base: Path, script: str) -> None:
+    """On Windows the session folder arrives as C:\\...; the shell's own form
+    goes into the JSON. Stood in for here by a folder named another way."""
+    repo = _arckit_repo(tmp_path / "repo")
+    code = repo / "code"
+    code.mkdir()
+    _git(code, "init", "-q")
+    env = dict(_no_session_env(), ARCKIT_SESSION_DIR=f"{repo}/code/..")
+    result = subprocess.run(_script(base, script, "Form"), cwd=code, env=env, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["project_dir"] == str(repo / "projects/002-form")
+
+
+def test_gemini_finds_an_artefact_at_any_depth_from_a_nested_checkout(tmp_path: Path) -> None:
+    hook_utils = runpy.run_path(str(ROOT / "extensions/arckit-gemini/hooks/scripts/hook_utils.py"))
+    owner = _arckit_repo(tmp_path / "owner")
+    app = owner / "app"
+    app.mkdir()
+    _git(app, "init", "-q")
+    deep = owner / "projects/001-example/vendors/acme/round2/ARC-001-HLDR-v1.0.md"
+    assert hook_utils["find_artefact_root"](str(deep)) == str(owner)
+    assert hook_utils["find_write_root"](str(deep), str(app)) == str(owner)
+
+
+def test_gemini_path_below_two_windows_drives(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Windows' relpath raises ValueError for paths on two drives."""
+    hook_utils = runpy.run_path(str(ROOT / "extensions/arckit-gemini/hooks/scripts/hook_utils.py"))
+
+    def relpath(path, start=None):
+        raise ValueError("path is on mount 'D:', start on mount 'C:'")
+
+    monkeypatch.setattr(os.path, "relpath", relpath)
+    assert hook_utils["path_below"]("/work", "/data/repo/projects/001-x/ARC-001-REQ-v1.0.md") is None
+
+
+PAGES_BODY = (PLUGIN / "commands/pages.md").read_text()
+
+
+@pytest.mark.parametrize("plugin", [PLUGIN, CODEX], ids=["claude", "codex"])
+@pytest.mark.parametrize("prompt, notice", [
+    ("/arckit:pages", True),
+    (PAGES_BODY, True),
+    ("<command-message>arckit:pages is running</command-message>\n<command-name>/arckit:pages</command-name>\n" + PAGES_BODY, True),
+    ("Here is the subagent's report.\n\n> # ArcKit: Documentation Site Generator\n\nPlease fix the bug it found.", False),
+    ("Review this diff:\n+description: Generate documentation site with governance dashboard\n", False),
+    ("What does this command do?\n\n" + PAGES_BODY, False),
+], ids=["raw", "body", "wrapped-body", "quoted-heading", "quoted-description", "pasted-file"])
+def test_pages_says_nothing_was_written_only_for_a_pages_run(tmp_path: Path, plugin: Path, prompt: str, notice: bool) -> None:
+    if plugin == CODEX and not (CODEX / "config/doc-types.mjs").exists():
+        pytest.skip("run scripts/converter.py to generate the Codex hook assets")
+    _git(tmp_path, "init", "-q")
+    result = subprocess.run(
+        ["node", plugin / "hooks/sync-guides.mjs"],
+        cwd=tmp_path, input=json.dumps({"cwd": str(tmp_path), "prompt": prompt}),
+        env=dict(_no_session_env(), CLAUDE_PLUGIN_ROOT=str(PLUGIN), CODEX_PLUGIN_ROOT=str(PLUGIN)),
+        check=True, text=True, capture_output=True, timeout=30,
+    )
+    if notice:
+        context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        assert context.startswith("## ArcKit Pages: nothing written"), context
+    else:
+        assert result.stdout.strip() == "", result.stdout
+    assert not (tmp_path / "docs").exists()

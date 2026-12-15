@@ -1056,6 +1056,15 @@ const isExpandedBody = /description:\s*Generate documentation site/i.test(userPr
   || /#\s*ArcKit:\s*Documentation Site Generator/i.test(userPrompt);
 if (!isRawCommand && !isExpandedBody) return null;
 
+// A prompt that only quotes the command, such as a pasted diff or a
+// subagent's report, matches as well. It may not be a Pages run at all, so
+// the "nothing written" notice goes only to a prompt that starts with the
+// command or its expanded body, after any wrapping tags; for any other match
+// the hook says nothing when it writes nothing (#1259).
+const isPagesRun = isRawCommand
+  || /^\s*(?:<[^>\n]*>[^\n]*\n\s*)*(?:---[ \t]*\r?\n(?:(?!---)[^\n]*\n){0,10}?[ \t]*description:\s*Generate documentation site|#\s*ArcKit:\s*Documentation Site Generator)/i.test(userPrompt);
+const pagesNotice = (reason, fix) => (isPagesRun ? nothingWritten(reason, fix) : null);
+
 // ── Options (opt-in only) ──
 //
 // Parsed from the user's own arguments: the text after `$arckit-pages` (or
@@ -1079,18 +1088,18 @@ const includeVendorScores = optIn('VENDOR_SCORES');
 const __dirname_hook = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = process.env.CODEX_PLUGIN_ROOT || process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname_hook, '..');
 const sourceDir = join(pluginRoot, 'docs', 'guides');
-if (!isDir(sourceDir)) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
+if (!isDir(sourceDir)) return pagesNotice(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
-if (!repoRoot) return nothingWritten(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, and stops at the root of the Git checkout it starts in, so a nested repository or worktree never writes its parent repository's site.`, `Run $arckit-pages from the repository that holds the projects, or create a project in this one first, for example with $arckit-init.`);
+if (!repoRoot) return pagesNotice(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, and stops at the root of the Git checkout it starts in, so a nested repository or worktree never writes its parent repository's site.`, `Run $arckit-pages from the repository that holds the projects, or create a project in this one first, for example with $arckit-init.`);
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
 // ── 1. Sync guides + extract titles ──
 
 const sourceFiles = walkMdFiles(sourceDir);
-if (sourceFiles.length === 0) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
+if (sourceFiles.length === 0) return pagesNotice(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 let copied = 0;
 let skipped = 0;

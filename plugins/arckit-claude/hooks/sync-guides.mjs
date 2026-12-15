@@ -1069,6 +1069,14 @@ const isExpandedBody = /description:\s*Generate documentation site/i.test(userPr
   || /#\s*ArcKit:\s*Documentation Site Generator/i.test(userPrompt);
 if (!isRawCommand && !isExpandedBody) process.exit(0);
 
+// A prompt that only quotes the command, such as a pasted diff or a
+// subagent's report, matches as well. It may not be a Pages run at all, so
+// the "nothing written" notice goes only to a prompt that starts with the
+// command or its expanded body, after any wrapping tags; for any other match
+// the hook says nothing when it writes nothing (#1259).
+const isPagesRun = isRawCommand
+  || /^\s*(?:<[^>\n]*>[^\n]*\n\s*)*(?:---[ \t]*\r?\n(?:(?!---)[^\n]*\n){0,10}?[ \t]*description:\s*Generate documentation site|#\s*ArcKit:\s*Documentation Site Generator)/i.test(userPrompt);
+
 // ── Options (opt-in only) ──
 //
 // Parsed from the user's own arguments: the text after `/arckit:pages` in a
@@ -1091,6 +1099,7 @@ const includeVendorScores = optIn('VENDOR_SCORES');
 // that writes nothing has to say so, or the model reports a site that isn't
 // there (#1259).
 function nothingWritten(reason, fix) {
+  if (!isPagesRun) process.exit(0);
   const message = [
     `## ArcKit Pages: nothing written`,
     ``,
