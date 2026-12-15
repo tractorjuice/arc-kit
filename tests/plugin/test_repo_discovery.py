@@ -1,0 +1,451 @@
+"""Pages and project creation must never walk past a child checkout (#1248),
+and every copy of the search gives the same answer (#1259)."""
+
+import json
+import os
+import re
+import runpy
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[2]
+PLUGIN = ROOT / "plugins/arckit-claude"
+CODEX = ROOT / "extensions/arckit-codex"
+GEMINI = ROOT / "extensions/arckit-gemini/hooks/scripts"
+CASES = json.loads((ROOT / "tests/plugin/fixtures/repo-discovery-cases.json").read_text())["cases"]
+
+
+def add_projects(root: Path) -> None:
+    project = root / "projects/001-example"
+    project.mkdir(parents=True)
+    (project / "ARC-001-REQ-v1.0.md").write_text("# Requirements\n")
+
+
+def _git(cwd: Path, *args: str) -> None:
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args],
+                   cwd=cwd, check=True, capture_output=True)
+
+
+def _no_session_env() -> dict:
+    return {k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "ARCKIT_SESSION_DIR")}
+
+
+def _script(base: Path, script: str, name: str) -> list:
+    return ["bash" if script.endswith(".sh") else sys.executable, base / "scripts" / script,
+            "--name", name, "--json", "--force"]
+
+
+@pytest.fixture(params=["git-directory", "git-file", "outside-git"])
+def workspace(tmp_path: Path, request: pytest.FixtureRequest) -> Path:
+    """An outer ArcKit repo, with the command run from child/src/deep."""
+    add_projects(tmp_path)
+    (tmp_path / ".arckit").mkdir()
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "docs/index.html").write_text("parent site")
+    child = tmp_path / "child"
+    (child / "src/deep").mkdir(parents=True)
+    if request.param != "outside-git":
+        subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+        # Linked worktrees and submodules have a .git file pointing elsewhere.
+        args = ["--separate-git-dir", str(tmp_path / "metadata")] if request.param == "git-file" else []
+        subprocess.run(["git", "init", "-q", *args], cwd=child, check=True)
+    return child
+
+
+@pytest.mark.parametrize("plugin", [PLUGIN, CODEX], ids=["claude", "codex"])
+def test_pages_stays_in_checkout(workspace: Path, plugin: Path) -> None:
+    cwd = workspace / "src/deep"
+    outer = workspace.parent
+    if plugin == CODEX and not (CODEX / "config/doc-types.mjs").exists():
+        pytest.skip("run scripts/converter.py to generate the Codex hook assets")
+
+    def run_pages():
+        result = subprocess.run(
+            ["node", plugin / "hooks/sync-guides.mjs"],
+            cwd=cwd, input=json.dumps({"cwd": str(cwd), "prompt": "/arckit:pages"}),
+            env=dict(_no_session_env(), CLAUDE_PLUGIN_ROOT=str(PLUGIN), CODEX_PLUGIN_ROOT=str(PLUGIN)),
+            check=True, text=True, capture_output=True, timeout=30,
+        )
+        return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+    if (workspace / ".git").exists():
+        # The command text says the hook has written the site, so a run that
+        # writes nothing must say so (#1259).
+        context = run_pages()
+        assert context.startswith("## ArcKit Pages: nothing written"), context
+        assert "No ArcKit project was found" in context
+        assert (outer / "docs/index.html").read_text() == "parent site"
+        assert not (outer / "docs/manifest.json").exists()
+        assert not (workspace / "docs").exists()
+
+    add_projects(workspace)
+    assert "nothing written" not in run_pages()
+    assert (workspace / "docs/index.html").is_file()
+    assert (workspace / "docs/manifest.json").is_file()
+    assert (outer / "docs/index.html").read_text() == "parent site"
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_create_project_stays_in_checkout(workspace: Path, base: Path, script: str) -> None:
+    def create():
+        return subprocess.run(_script(base, script, "New"), cwd=workspace / "src/deep",
+                              env=_no_session_env(), capture_output=True, text=True, timeout=30)
+
+    if (workspace / ".git").exists():
+        result = create()
+        assert result.returncode != 0
+        assert "Not in an ArcKit project" in result.stderr
+        assert not (workspace.parent / "projects/002-new").exists()
+
+    if base == ROOT:
+        (workspace / ".arckit").mkdir()
+    else:
+        (workspace / "projects").mkdir()
+    result = create()
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == workspace / "projects/001-new"
+    assert (workspace / "projects/001-new").is_dir()
+
+
+# ── Every copy of the search, over one table of layouts ──
+
+
+def _build(box: Path, layout: dict) -> None:
+    """Make a layout's folders. A folder holding projects/ also gets the
+    .arckit/ folder that the CLI's copies of the scripts look for."""
+    for name in layout.get("projects", []):
+        (box / name).mkdir(parents=True, exist_ok=True)
+        (box / name).parent.parent.joinpath(".arckit").mkdir(exist_ok=True)
+    for name in layout.get("dirs", []):
+        (box / name).mkdir(parents=True, exist_ok=True)
+        if Path(name).name == "projects":
+            (box / name).parent.joinpath(".arckit").mkdir(exist_ok=True)
+    for name in layout.get("git", []):
+        (box / name / ".git").mkdir(parents=True, exist_ok=True)
+    for kind in ("submodules", "worktrees"):
+        for name in layout.get(kind, []):
+            git_dir = box / "git-dirs" / name.replace("/", "-")
+            git_dir.mkdir(parents=True)
+            # Only a linked worktree's Git directory holds a commondir file.
+            if kind == "worktrees":
+                (git_dir / "commondir").write_text("../..\n")
+            (box / name).mkdir(parents=True, exist_ok=True)
+            (box / name / ".git").write_text(f"gitdir: {git_dir}\n")
+    for name in layout.get("files", []):
+        (box / name).parent.mkdir(parents=True, exist_ok=True)
+        (box / name).write_text("{}")
+    for link, target in layout.get("links", {}).items():
+        (box / link).symlink_to(box / target, target_is_directory=True)
+        if Path(link).name == "projects":
+            (box / link).parent.joinpath(".arckit").mkdir(exist_ok=True)
+    (box / layout["cwd"]).mkdir(parents=True, exist_ok=True)
+
+
+def _search(copy: str, cwd: Path, env: dict):
+    """What one copy of the search finds from cwd, or None."""
+    if copy == "gemini":
+        code = "import sys; sys.path.insert(0, sys.argv[1]); import hook_utils; print(hook_utils.find_repo_root(sys.argv[2]) or '')"
+        command = [sys.executable, "-c", code, str(GEMINI), str(cwd)]
+    else:
+        base = ROOT if copy.startswith("cli") else PLUGIN
+        if copy.endswith("bash"):
+            command = ["bash", "-c", '. "$1" && find_repo_root', "probe", str(base / "scripts/bash/common.sh")]
+        else:
+            code = "import sys; sys.path.insert(0, sys.argv[1]); import common; print(common.find_repo_root())"
+            command = [sys.executable, "-c", code, str(base / "scripts/python")]
+    # PWD names the folder as Claude Code's shell does after a cd, links kept.
+    result = subprocess.run(command, cwd=cwd, env={**env, "PWD": str(cwd)}, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0 or "Not in an ArcKit project" in result.stderr, result.stderr
+    return result.stdout.strip() or None
+
+
+@pytest.mark.parametrize("copy", ["gemini", "cli-bash", "cli-python", "plugin-bash", "plugin-python"])
+@pytest.mark.parametrize("layout", CASES, ids=[case["name"] for case in CASES])
+def test_search(tmp_path: Path, layout: dict, copy: str) -> None:
+    if layout.get("ignores_case"):
+        (tmp_path / "Case").mkdir()
+        if not (tmp_path / "case").exists():
+            pytest.skip("this disk minds letter case")
+    _build(tmp_path, layout)
+
+    def expected(key: str):
+        name = layout.get("any_projects_folder", layout[key])
+        return None if name is None else str(tmp_path / name)
+
+    env = _no_session_env()
+    if "home" in layout:
+        env["HOME"] = str(tmp_path / layout["home"])
+    cwd = tmp_path / layout["cwd"]
+    assert _search(copy, cwd, env) == expected("without_start"), "start folder not known"
+    if copy != "gemini":
+        # Shell commands get the start folder from ArcKit's session hook.
+        env["ARCKIT_SESSION_DIR"] = str(tmp_path / layout["start"])
+        assert _search(copy, cwd, env) == expected("with_start"), "start folder known"
+
+
+# ── The scripts ──
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_first_project_from_a_projects_checkout(tmp_path: Path, base: Path, script: str) -> None:
+    """projects/ kept as its own repository, with no project in it yet (#1259)."""
+    (tmp_path / ".arckit").mkdir()
+    _git(tmp_path, "init", "-q")
+    projects = tmp_path / "projects"
+    projects.mkdir()
+    (projects / "README.md").write_text("# Projects\n")
+    _git(projects, "init", "-q")
+    result = subprocess.run(_script(base, script, "First"), cwd=projects, env=_no_session_env(),
+                            capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == projects / "001-first"
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("script", ["bash/create-project.sh", "python/create-project.py"])
+def test_scripts_after_a_cd_use_the_session_folder(tmp_path: Path, base: Path, script: str) -> None:
+    repo = tmp_path / "repo"
+    add_projects(repo)
+    (repo / ".arckit").mkdir()
+    _git(repo, "init", "-q")
+    code = repo / "code"
+    code.mkdir()
+    _git(code, "init", "-q")
+
+    def run(**session: str) -> subprocess.CompletedProcess:
+        return subprocess.run(_script(base, script, "Second"), cwd=code, env={**_no_session_env(), **session},
+                              capture_output=True, text=True, timeout=30)
+
+    # Without the session folder the search stops at the nested checkout and says where.
+    refused = run()
+    assert refused.returncode != 0, refused.stdout
+    assert f"stopped at {code}" in refused.stderr, refused.stderr
+    assert sorted(p.name for p in (repo / "projects").iterdir()) == ["001-example"]
+    # After Claude runs cd into the nested checkout, the session folder leads back.
+    result = run(ARCKIT_SESSION_DIR=str(repo))
+    assert result.returncode == 0, result.stderr
+    assert json.loads(result.stdout)["project_dir"] == str(repo / "projects/002-second")
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+@pytest.mark.parametrize("command", [
+    ["bash", "bash/create-project.sh", "--name", "x", "--json", "--force"],
+    [sys.executable, "python/create-project.py", "--name", "x", "--json", "--force"],
+], ids=["bash", "python"])
+def test_scripts_end_at_a_root_spelled_with_two_slashes(tmp_path: Path, base: Path, command: list) -> None:
+    """Git Bash names a root of its own //, and any shell keeps //folder as
+    given: the search must end there rather than loop (#1259)."""
+    _git(tmp_path, "init", "-q")
+    program, script, *args = command
+    result = subprocess.run(
+        ["bash", "-c", 'cd "/$1" && shift && "$@"', "probe", str(tmp_path), program, str(base / "scripts" / script), *args],
+        env=_no_session_env(), capture_output=True, text=True, timeout=20,
+    )
+    assert result.returncode != 0, result.stdout
+    assert "Not in an ArcKit project" in result.stderr, result.stderr
+
+
+@pytest.mark.parametrize("base", [ROOT, PLUGIN], ids=["cli", "plugin"])
+def test_python_scripts_go_by_where_a_linked_folder_really_is(tmp_path: Path, base: Path) -> None:
+    """The folder that holds the link has a projects/ folder of other clones,
+    which must stay as it is (#1259)."""
+    (tmp_path / "projects/clone").mkdir(parents=True)
+    (tmp_path / ".arckit").mkdir()
+
+    def create_from_link(repo: Path) -> subprocess.CompletedProcess:
+        service = repo / "services/svc"
+        service.mkdir(parents=True)
+        _git(repo, "init", "-q")
+        link = tmp_path / f"link-to-{repo.name}"
+        link.symlink_to(service, target_is_directory=True)
+        return subprocess.run(_script(base, "python/create-project.py", "New"), cwd=link,
+                              env={**_no_session_env(), "PWD": str(link)}, capture_output=True, text=True, timeout=30)
+
+    arckit_repo = tmp_path / "work/arckit-repo"
+    add_projects(arckit_repo)
+    (arckit_repo / ".arckit").mkdir()
+    result = create_from_link(arckit_repo)
+    assert result.returncode == 0, result.stderr
+    assert Path(json.loads(result.stdout)["project_dir"]) == arckit_repo / "projects/002-new"
+
+    plain_repo = tmp_path / "work/plain-repo"
+    result = create_from_link(plain_repo)
+    assert result.returncode != 0, result.stdout
+    assert f"stopped at {plain_repo}" in result.stderr, result.stderr
+    assert sorted(p.name for p in (tmp_path / "projects").iterdir()) == ["clone"]
+
+
+# ── Pages ──
+
+
+def _run_pages(cwd: Path, start: Path) -> str:
+    result = subprocess.run(
+        ["node", PLUGIN / "hooks/sync-guides.mjs"],
+        cwd=cwd, input=json.dumps({"cwd": str(cwd), "prompt": "/arckit:pages"}),
+        env=dict(_no_session_env(), CLAUDE_PLUGIN_ROOT=str(PLUGIN), CLAUDE_PROJECT_DIR=str(start)),
+        check=True, text=True, capture_output=True, timeout=60,
+    )
+    return json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+
+
+def test_pages_after_a_cd_into_a_nested_checkout_uses_the_session_folder(tmp_path: Path) -> None:
+    add_projects(tmp_path)
+    _git(tmp_path, "init", "-q")
+    payments = tmp_path / "services/payments"
+    payments.mkdir(parents=True)
+    _git(payments, "init", "-q")
+    # A session started in the nested checkout writes nothing (#1248).
+    assert _run_pages(payments, start=payments).startswith("## ArcKit Pages: nothing written")
+    assert not (tmp_path / "docs").exists()
+    # A session started in the repository, after Claude ran cd into the checkout.
+    assert "nothing written" not in _run_pages(payments, start=tmp_path)
+    assert (tmp_path / "docs/manifest.json").is_file()
+
+
+def test_pages_in_a_worktree_leaves_the_main_checkout_alone(tmp_path: Path) -> None:
+    """The projects aren't committed, so a worktree made by Git holds none."""
+    repo = tmp_path / "repo"
+    add_projects(repo)
+    _git(repo, "init", "-q")
+    (repo / ".gitignore").write_text("projects/\n.claude/\ndocs/\n")
+    _git(repo, "add", ".gitignore")
+    _git(repo, "commit", "-q", "-m", "init")
+    worktree = repo / ".claude/worktrees/feat"
+    _git(repo, "worktree", "add", "-q", "-b", "feat", str(worktree))
+    (repo / "docs").mkdir()
+    (repo / "docs/index.html").write_text("parent site")
+    context = _run_pages(worktree, start=worktree)
+    assert context.startswith("## ArcKit Pages: nothing written"), context
+    assert (repo / "docs/index.html").read_text() == "parent site"
+    assert not (repo / "docs/manifest.json").exists()
+
+
+PAGES_BODY = (PLUGIN / "commands/pages.md").read_text()
+
+
+@pytest.mark.parametrize("plugin", [PLUGIN, CODEX], ids=["claude", "codex"])
+@pytest.mark.parametrize("prompt, notice", [
+    ("/arckit:pages", True),
+    (PAGES_BODY, True),
+    ("<command-message>arckit:pages is running</command-message>\n<command-name>/arckit:pages</command-name>\n" + PAGES_BODY, True),
+    ("Here is the subagent's report.\n\n> # ArcKit: Documentation Site Generator\n\nPlease fix the bug it found.", False),
+    ("Review this diff:\n+description: Generate documentation site with governance dashboard\n", False),
+    ("What does this command do?\n\n" + PAGES_BODY, False),
+], ids=["raw", "body", "wrapped-body", "quoted-heading", "quoted-description", "pasted-file"])
+def test_pages_says_nothing_was_written_only_for_a_pages_run(tmp_path: Path, plugin: Path, prompt: str, notice: bool) -> None:
+    if plugin == CODEX and not (CODEX / "config/doc-types.mjs").exists():
+        pytest.skip("run scripts/converter.py to generate the Codex hook assets")
+    _git(tmp_path, "init", "-q")
+    result = subprocess.run(
+        ["node", plugin / "hooks/sync-guides.mjs"],
+        cwd=tmp_path, input=json.dumps({"cwd": str(tmp_path), "prompt": prompt}),
+        env=dict(_no_session_env(), CLAUDE_PLUGIN_ROOT=str(PLUGIN), CODEX_PLUGIN_ROOT=str(PLUGIN)),
+        check=True, text=True, capture_output=True, timeout=30,
+    )
+    if notice:
+        context = json.loads(result.stdout)["hookSpecificOutput"]["additionalContext"]
+        assert context.startswith("## ArcKit Pages: nothing written"), context
+    else:
+        assert result.stdout.strip() == "", result.stdout
+    assert not (tmp_path / "docs").exists()
+
+
+def test_commands_given_an_index_say_what_to_do_without_one() -> None:
+    """The graph hook adds nothing when no ArcKit project is found, so a
+    command that relies on it must not report an empty result as an answer."""
+    hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["UserPromptSubmit"]
+    commands = [group["matcher"].removeprefix("/arckit:") for group in hooks
+                if any("graph-inject" in json.dumps(hook) for hook in group["hooks"])]
+    assert {"search", "impact", "health"} <= set(commands)
+    for command in commands:
+        text = (PLUGIN / f"commands/{command}.md").read_text()
+        assert re.search(r"If (?:the|no) hook (?:data|block) is (?:not )?(?:present|missing)", text), command
+    for command in ("search", "impact"):
+        assert "no ArcKit project" in (PLUGIN / f"commands/{command}.md").read_text(), command
+
+
+# ── The Gemini hooks ──
+
+
+def _gemini_write(cwd: Path, path: Path, content: str = "# Requirements\n") -> None:
+    subprocess.run(
+        [sys.executable, GEMINI / "update-manifest.py"],
+        input=json.dumps({"cwd": str(cwd), "tool_name": "write_file",
+                          "tool_input": {"file_path": str(path), "content": content}}),
+        check=True, text=True, capture_output=True, timeout=30,
+    )
+
+
+def _manifest(repo: Path) -> Path:
+    (repo / "docs").mkdir(exist_ok=True)
+    path = repo / "docs/manifest.json"
+    path.write_text(json.dumps({"projects": []}))
+    return path
+
+
+def test_gemini_manifest_follows_the_file_from_a_nested_checkout(tmp_path: Path) -> None:
+    """A write into the parent's projects from a nested checkout updates the parent's manifest (#1259)."""
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    app = tmp_path / "app"
+    app.mkdir()
+    _git(app, "init", "-q")
+    deep = tmp_path / "projects/001-example/vendors/acme/round2/ARC-001-HLDR-v1.0.md"
+    for path in (tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md", tmp_path / "projects/shared/ARC-001-STKE-v1.0.md", deep):
+        _gemini_write(app, path)
+    paths = [d["path"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"]]
+    assert paths == ["projects/001-example/ARC-001-REQ-v1.0.md",
+                     "projects/001-example/vendors/acme/round2/ARC-001-HLDR-v1.0.md",
+                     "projects/shared/ARC-001-STKE-v1.0.md"]
+
+
+def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: Path) -> None:
+    repo = tmp_path / "projects/myrepo"
+    (repo / "projects/001-demo").mkdir(parents=True)
+    _git(repo, "init", "-q")
+    manifest = _manifest(repo)
+    supplier = repo / "projects/001-demo/external/supplier"
+    (supplier / "docs").mkdir(parents=True)
+    _git(supplier, "init", "-q")
+    fixture = repo / "plugins/p/evals/fixtures/f/projects/001-benefits"
+    fixture.mkdir(parents=True)
+    _gemini_write(repo, repo / "docs/ARC-001-REQ-v1.0.md")
+    _gemini_write(repo, fixture / "ARC-001-REQ-v1.0.md")
+    for cwd in (repo, supplier):
+        _gemini_write(cwd, supplier / "docs/ARC-001-REQ-v1.0.md")
+    assert json.loads(manifest.read_text()) == {"projects": []}
+    _gemini_write(repo, repo / "projects/001-demo/ARC-001-REQ-v1.0.md")
+    assert [p["id"] for p in json.loads(manifest.read_text())["projects"]] == ["001-demo"]
+
+
+def test_gemini_manifest_records_a_linked_project_folder(tmp_path: Path) -> None:
+    repo = tmp_path / "repo"
+    (repo / "projects").mkdir(parents=True)
+    (tmp_path / "shared/000-global").mkdir(parents=True)
+    (repo / "projects/000-global").symlink_to(Path("../../shared/000-global"))
+    _git(repo, "init", "-q")
+    manifest = _manifest(repo)
+    artefact = repo / "projects/000-global/ARC-000-PRIN-v1.0.md"
+    artefact.write_text("# Principles\n")
+    _gemini_write(repo, artefact, "# P\n")
+    assert "projects/000-global/ARC-000-PRIN-v1.0.md" in manifest.read_text()
+
+
+def test_gemini_write_root_is_never_the_home_folder_for_a_session_in_a_repository(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("HOME", str(tmp_path))
+    find_write_root = runpy.run_path(str(GEMINI / "hook_utils.py"))["find_write_root"]
+    repo = tmp_path / "work/repo"
+    add_projects(repo)
+    _git(repo, "init", "-q")
+    client = tmp_path / "projects/001-acme"
+    (client / "docs").mkdir(parents=True)
+    _git(client, "init", "-q")
+    (tmp_path / "projects/notes").mkdir()
+    assert find_write_root(str(tmp_path / "projects/notes/ARC-001-REQ-v1.0.md"), str(repo)) == str(repo)
+    assert find_write_root(str(client / "docs/ARC-001-REQ-v1.0.md"), str(client)) is None

@@ -21,6 +21,9 @@ export function runExternalContextWatch(data) {
   const eventPath = resolveEventPath(data.file_path || '', data.cwd || process.cwd());
   const cwd = data.cwd || (eventPath ? dirname(eventPath) : process.cwd());
   const cwdRepoRoot = findRepoRoot(cwd);
+  // A watched projects/<name>/external/ folder can itself be a checkout;
+  // findRepoRoot carries on past it to the owning repository (#1259).
+  // findExternalDocumentChange still checks the file against its watch list.
   const repoRoot = cwdRepoRoot || (eventPath ? findRepoRoot(dirname(eventPath)) : null);
   // The options come from the same repository as the projects: searched from
   // cwd when it is inside it, otherwise from the folder that holds projects/.

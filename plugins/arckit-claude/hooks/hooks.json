@@ -508,7 +508,7 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Write(/projects/**)",
+            "if": "Write(**/ARC-*)",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/update-manifest.mjs"
@@ -520,7 +520,7 @@
           },
           {
             "type": "command",
-            "if": "Write(/projects/**)",
+            "if": "Write(**/ARC-*)",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/provenance-stamp.mjs"
@@ -549,7 +549,7 @@
         "hooks": [
           {
             "type": "command",
-            "if": "Edit(/projects/**)",
+            "if": "Edit(**/ARC-*)",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/provenance-stamp.mjs"

@@ -9,8 +9,10 @@
  * hook-utils.mjs module as the hook count grows."
  */
 
-import { lstatSync, readFileSync, statSync, readdirSync } from 'node:fs';
-import { join, resolve } from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync, readdirSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { DOC_TYPES } from '../config/doc-types.mjs';
 
 // ── File System ──
@@ -91,21 +93,194 @@ export function mtimeMs(p) {
 
 // ── Repository Discovery ──
 
+/**
+ * The ArcKit repository a session in `cwd` works in, or null: the nearest
+ * folder from cwd up whose projects/ holds a numbered project, no higher than
+ * the Git checkout cwd is in, so a session in a checkout nested in an ArcKit
+ * repository leaves that repository alone (#1248, #1259). Codex gives a hook
+ * no folder that the session started in.
+ */
 export function findRepoRoot(cwd) {
-  let current = resolve(cwd);
-  while (true) {
-    if (isArcKitProjectsDir(join(current, 'projects'))) return current;
-    const parent = resolve(current, '..');
-    if (parent === current) break;
-    current = parent;
+  return search(cwd, checkoutOf(cwd));
+}
+
+// ── The search ──
+//
+// KEEP IDENTICAL in plugins/arckit-claude/hooks/hook-utils.mjs and
+// extensions/arckit-codex/hooks/hook-utils.mjs, from this banner to the END
+// marker; tests/plugin/repo-discovery-cases.test.mjs compares them, and runs
+// the Gemini hooks' and the scripts' copies over the same layouts.
+
+// The nearest folder with ArcKit projects from `from` up to `limit`, or all
+// the way up when there is no limit. People keep clones in ~/projects, so the
+// home folder is never the answer for a folder in a Git checkout.
+function search(from, limit) {
+  for (let dir = resolve(from); ; dir = dirname(dir)) {
+    if (isArcKitProjectsDir(join(dir, 'projects'))) return isHome(dir) && gitRoot(from) !== null ? null : dir;
+    if (dir === dirname(dir) || (limit !== null && samePath(dir, limit))) return null;
+  }
+}
+
+// The Git checkout `dir` is in, or null outside Git. One that belongs to an
+// ArcKit repository above it counts as part of that repository.
+function checkoutOf(dir) {
+  const checkout = gitRoot(dir);
+  const owner = checkout === null ? null : checkoutOwner(checkout);
+  return owner === null ? checkout : checkoutOf(owner);
+}
+
+// The nearest folder from `dir` up that is a checkout. A .git in the home
+// folder, kept for settings files, doesn't make everything below it one.
+function gitRoot(dir) {
+  for (let current = resolve(dir); ; current = dirname(current)) {
+    if (isCheckout(current) && !isHome(current)) return current;
+    if (current === dirname(current)) return null;
+  }
+}
+
+// A .git folder, or the .git file of a linked worktree or submodule.
+function isCheckout(dir) {
+  return existsSync(join(dir, '.git'));
+}
+
+const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
+
+/**
+ * The ArcKit repository above a checkout that the checkout is part of, or
+ * null. It is part of one when it is the repository's projects/ folder, a
+ * numbered project folder in it, or at or below a project's external/ folder.
+ * Names alone can't tell a project kept as a submodule from a client's clone
+ * in ~/projects/001-acme, so the repository must pass canOwnCheckouts (#1259).
+ */
+function checkoutOwner(checkout) {
+  const inside = []; // the folders between projects/ and the checkout, highest first
+  for (let dir = resolve(checkout); dir !== dirname(dir); dir = dirname(dir)) {
+    const root = dirname(dir);
+    if (samePath(dir, join(root, 'projects')) && isArcKitProjectsDir(dir)) {
+      const [project, folder] = inside;
+      const isPart = !project || (PROJECT_DIR_RE.test(basename(project))
+        && (!folder || samePath(folder, join(project, 'external'))));
+      return isPart && canOwnCheckouts(root) ? root : null;
+    }
+    // An ArcKit repository comes first, and the checkout isn't in its projects/.
+    if (isArcKitProjectsDir(join(dir, 'projects'))) return null;
+    inside.unshift(dir);
   }
   return null;
 }
 
-function isArcKitProjectsDir(projectsDir) {
-  if (!isDir(projectsDir)) return false;
-  return listDir(projectsDir).some((entry) => /^\d{3}(?:-|$)/.test(entry));
+// Whether a folder with projects/ is an ArcKit repository rather than a folder
+// of clones: it is in Git, or it has projects/000-global, which /arckit:init
+// creates, or ArcKit settings. ArcKit's session hooks create .arckit/memory in
+// any folder, so that is no sign, and the home folder never counts.
+function canOwnCheckouts(dir) {
+  if (isHome(dir)) return false;
+  return gitRoot(dir) !== null || isDir(join(dir, 'projects', '000-global'))
+    || listDir(join(dir, '.arckit')).some((name) => name !== 'memory' && !name.startsWith('.'));
 }
+
+function isArcKitProjectsDir(projectsDir) {
+  return isDir(projectsDir) && listDir(projectsDir).some((entry) => PROJECT_DIR_RE.test(entry));
+}
+
+// Where a path really is: links followed and, on macOS and Windows, letter
+// case as on the disk. A path that doesn't exist stays as given.
+function realPath(p) {
+  try { return realpathSync.native(p); } catch { return resolve(p); }
+}
+
+function samePath(a, b) {
+  return relative(realPath(a), realPath(b)) === '';
+}
+
+// homedir() is empty when HOME is, and throws for a user with no home folder.
+function isHome(dir) {
+  try { return samePath(dir, homedir() || sep); } catch { return false; }
+}
+
+// ── END of the search ──
+
+// ── Ignored files ──
+//
+// KEEP IDENTICAL in plugins/arckit-claude/hooks/hook-utils.mjs and
+// extensions/arckit-codex/hooks/hook-utils.mjs, from this banner to the END
+// marker; tests/plugin/sync-guides-codex-parity.test.mjs compares them.
+
+/**
+ * Which of these paths Git ignores. They are relative to the repository `root`,
+ * with / between names, and so are the answers.
+ *
+ * One call answers for all of them, unless one is in a submodule or past a
+ * link: Git refuses that path and says nothing about the rest (#1259). Then the
+ * link is asked about in its place, and the submodule about its own files.
+ *
+ * Git runs in no other repository. It obeys the settings of the one it runs in,
+ * which can name a command, and a supplier's repository unpacked into external/
+ * came with its own. Submodules are the ones `git status` runs in as well.
+ *
+ * This is about ignored, not untracked: a document written a moment ago isn't
+ * in Git yet and still counts as published, and a file in Git always does.
+ * When Git can't answer (no Git, no repository, any error, or more than
+ * `timeout` milliseconds for all the calls), the path counts as not ignored.
+ */
+export function gitIgnoredPaths(root, paths, timeout = 10000) {
+  const end = Date.now() + timeout;
+  const git = (args, input = '') => spawnSync('git', ['-c', 'core.fsmonitor=', ...args], {
+    cwd: root,
+    input,
+    encoding: 'utf8',
+    timeout: Math.max(1, end - Date.now()),
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const ask = (asked) => git(['check-ignore', '-z', '--stdin'], asked.map((path) => `${path}\0`).join(''));
+  // 0: some are ignored. 1: none are. 128: refused. null: no Git, or no time left.
+  const answers = (r) => new Set(r.status === 0 ? r.stdout.split('\0').filter(Boolean) : []);
+
+  const first = ask(paths);
+  if (first.status !== 128) return answers(first);
+
+  // In Git's list of files a submodule has mode 160000, fetched or not.
+  const submodules = new Set((git(['ls-files', '--stage', '-z']).stdout || '').split('\0')
+    .filter((line) => line.startsWith('160000 ')).map((line) => line.slice(line.indexOf('\t') + 1)));
+
+  // The highest submodule or link at or above a folder, or '' when there is none.
+  const found = new Map([['.', '']]);
+  const barrier = (dir) => {
+    if (!found.has(dir)) {
+      const here = submodules.has(dir) || isLink(join(root, dir)) ? dir : '';
+      found.set(dir, barrier(dirname(dir)) || here);
+    }
+    return found.get(dir);
+  };
+
+  const own = new Set(); // what Git can answer for in root
+  const beyond = new Map(); // a submodule or link → the paths in it
+  for (const path of paths) {
+    const above = barrier(dirname(path));
+    own.add(above || path);
+    if (above && !beyond.has(above)) beyond.set(above, []);
+    if (above) beyond.get(above).push(path);
+  }
+
+  const ignored = answers(ask([...own]));
+  for (const [above, inside] of beyond) {
+    if (ignored.has(above)) {
+      for (const path of inside) ignored.add(path);
+    } else if (submodules.has(above) && isCheckout(join(root, above))) {
+      const names = inside.map((path) => path.slice(above.length + 1));
+      for (const name of gitIgnoredPaths(join(root, above), names, end - Date.now())) {
+        ignored.add(`${above}/${name}`);
+      }
+    }
+  }
+  return ignored;
+}
+
+function isLink(p) {
+  try { return lstatSync(p).isSymbolicLink(); } catch { return false; }
+}
+
+// ── END of ignored files ──
 
 // ── Doc Type Extraction ──
 

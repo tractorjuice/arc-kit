@@ -31,10 +31,9 @@ import {
   ROLE_FAMILIES,
   guideMetadataForStem,
 } from '../config/guide-groups.mjs';
-import { spawnSync } from 'node:child_process';
 import {
   isDir, isFile, mtimeMs, readText, listDir,
-  findRepoRoot, parseHookInput,
+  findRepoRoot, gitIgnoredPaths, parseHookInput,
 } from './hook-utils.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
 import {
@@ -339,40 +338,13 @@ const SUBDIR_KEYS = [...new Set(Object.values(SUBDIR_MAP))].map(subdirKey);
 // Every candidate path is now asked about: the `projects` tree, each project
 // directory, every {path} in global[], globalExternal[], globalPolicies[] and
 // projects[] (vendor documents included), each project's vendors/scores.json,
-// and every dependencyGraph node. One `git check-ignore -z --stdin` call
-// answers for all of them; git reports a path inside an ignored directory as
-// ignored, so a directory rule such as `projects/*/vendors/` is honoured.
-// dependencyGraph.nodes is an object keyed by document ID from a separate
-// scanAllArtifacts() walk, so it is pruned explicitly, and edges are dropped
-// when either endpoint goes, leaving no dangling references.
-//
-// Fails OPEN on any error -- no git, not a repo, git unavailable all mean
-// "cannot prove it is ignored", so nothing is skipped. Note this asks about
-// IGNORED, not merely untracked: an artefact written moments ago in a repo that
-// tracks projects/ is untracked and must still be published. A TRACKED file is
-// never reported by `git check-ignore`, which is right: git publishes it.
-function gitIgnoredPaths(repoRoot, candidates) {
-  const ignored = new Set();
-  if (candidates.length === 0) return ignored;
-  try {
-    const r = spawnSync('git', ['check-ignore', '-z', '--stdin'], {
-      cwd: repoRoot,
-      input: candidates.join('\0') + '\0',
-      encoding: 'utf8',
-      timeout: 10000,
-      maxBuffer: 64 * 1024 * 1024,
-    });
-    // 0 = some ignored, 1 = none ignored, anything else = error.
-    if (r.error || (r.status !== 0 && r.status !== 1)) return ignored;
-    for (const p of (r.stdout || '').split('\0')) {
-      if (p) ignored.add(p.replace(/\/$/, ''));
-    }
-  } catch {
-    ignored.clear();
-  }
-  return ignored;
-}
-
+// and every dependencyGraph node. gitIgnoredPaths() in hook-utils.mjs answers
+// for all of them, also in a project kept as a submodule (#1259); git reports
+// a path inside an ignored directory as ignored, so a directory rule such as
+// `projects/*/vendors/` is honoured. dependencyGraph.nodes is an object keyed
+// by document ID from a separate scanAllArtifacts() walk, so it is pruned
+// explicitly, and edges are dropped when either endpoint goes, leaving no
+// dangling references.
 function collectIndexedPaths(node, out) {
   if (Array.isArray(node)) {
     for (const item of node) collectIndexedPaths(item, out);
@@ -1025,6 +997,24 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs:
   return manifest;
 }
 
+// Pages' command text tells the model the site is already written, so a run
+// that writes nothing has to say so, or the model reports a site that isn't
+// there (#1259).
+function nothingWritten(reason, fix) {
+  const message = [
+    `## ArcKit Pages: nothing written`,
+    ``,
+    `${reason} The Pages hook wrote nothing: no \`docs/index.html\`, no \`docs/manifest.json\` and no guides.`,
+    ``,
+    `### What to do`,
+    ``,
+    `**Do NOT call any tools, and do NOT write the site yourself.** Tell the user, in a sentence or two, that Pages wrote nothing and why, then: ${fix}`,
+  ].join('\n');
+  return {
+    hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: message },
+  };
+}
+
 // ── Hook runner ──
 
 export function runSyncGuidesHook(data = {}) {
@@ -1037,6 +1027,15 @@ const isRawCommand = /^\s*(?:\/arckit[.:]+pages\b|\$arckit-pages\b|\$arckit-code
 const isExpandedBody = /description:\s*Generate documentation site/i.test(userPrompt)
   || /#\s*ArcKit:\s*Documentation Site Generator/i.test(userPrompt);
 if (!isRawCommand && !isExpandedBody) return null;
+
+// A prompt that only quotes the command, such as a pasted diff or a
+// subagent's report, matches as well. It may not be a Pages run at all, so
+// the "nothing written" notice goes only to a prompt that starts with the
+// command or its expanded body, after any wrapping tags; for any other match
+// the hook says nothing when it writes nothing (#1259).
+const isPagesRun = isRawCommand
+  || /^\s*(?:<[^>\n]*>[^\n]*\n\s*)*(?:---[ \t]*\r?\n(?:(?!---)[^\n]*\n){0,10}?[ \t]*description:\s*Generate documentation site|#\s*ArcKit:\s*Documentation Site Generator)/i.test(userPrompt);
+const pagesNotice = (reason, fix) => (isPagesRun ? nothingWritten(reason, fix) : null);
 
 // ── Options (opt-in only) ──
 //
@@ -1061,18 +1060,18 @@ const includeVendorScores = optIn('VENDOR_SCORES');
 const __dirname_hook = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = process.env.CODEX_PLUGIN_ROOT || process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname_hook, '..');
 const sourceDir = join(pluginRoot, 'docs', 'guides');
-if (!isDir(sourceDir)) return null;
+if (!isDir(sourceDir)) return pagesNotice(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
-if (!repoRoot) return null;
+if (!repoRoot) return pagesNotice(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, but no higher than the Git checkout the session started in, so a nested repository or worktree never writes its parent repository's site.`, `Run $arckit-pages from the repository that holds the projects, or create a project in this one first, for example with $arckit-init.`);
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
 // ── 1. Sync guides + extract titles ──
 
 const sourceFiles = walkMdFiles(sourceDir);
-if (sourceFiles.length === 0) return null;
+if (sourceFiles.length === 0) return pagesNotice(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 let copied = 0;
 let skipped = 0;

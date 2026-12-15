@@ -22,6 +22,8 @@
 /arckit:pages Generate documentation site for this repository
 ```
 
+You can run Pages from a subfolder. It uses the nearest `projects/` folder with a numbered project, here or in a folder above, and looks no higher than the Git repository or worktree you started the session in. If that has no ArcKit project, Pages writes nothing, leaves the site of any repository around it alone and tells you so. Your `projects/` folder, a project folder or a project's `external/` folder can be a repository of its own, such as a submodule: from there, Pages still finds the ArcKit repository.
+
 Output:
 
 - `docs/index.html` - Main documentation site

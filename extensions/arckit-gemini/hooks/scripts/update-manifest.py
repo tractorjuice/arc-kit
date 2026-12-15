@@ -21,7 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
-    parse_hook_input, is_file, find_repo_root,
+    parse_hook_input, is_file, find_write_root, project_rel_path,
     DOC_TYPES, SUBDIR_MAP, SUBDIR_TO_KEY, COMPOUND_TYPES, ARC_PATTERN,
 )
 
@@ -82,8 +82,16 @@ if not ARC_PATTERN.match(filename):
     sys.exit(0)
 
 # Guard: repo must have docs/manifest.json
-repo_root = find_repo_root(cwd)
+# Found from the file first, so a write into the parent repository's projects
+# from a session in a nested checkout updates the parent's manifest (#1259).
+repo_root = find_write_root(file_path, cwd)
 if not repo_root:
+    sys.exit(0)
+
+# Guard: the file sits in one of the repository's project folders. The project
+# is read from the path below the root, never from the first /projects/ (#1259).
+after_projects = project_rel_path(repo_root, os.path.join(cwd, file_path))
+if not after_projects:
     sys.exit(0)
 
 manifest_path = os.path.join(repo_root, "docs", "manifest.json")
@@ -105,7 +113,6 @@ new_base_id = base_id(document_id)
 
 # Determine project dir and subdirectory from path
 # Path: .../projects/{NNN-name}/[subdir/]ARC-*.md
-after_projects = file_path.split("/projects/", 1)[1]
 parts = after_projects.split("/")
 project_dir_name = parts[0]  # "001-foo" or "000-global"
 

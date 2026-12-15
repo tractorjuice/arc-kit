@@ -21,9 +21,9 @@
  *     current without a full rebuild. That is the product behaviour in a
  *     user's repo.
  *
- *   Both apply the same gitignore guard, so neither can publish an index entry
- *   for a file git will never serve. sync-guides.mjs got its copy in #727;
- *   this hook has had one since #690.
+ *   Both use the same gitignore guard, gitIgnoredPaths() in hook-utils.mjs, so
+ *   neither can publish an index entry for a file git will never serve.
+ *   sync-guides.mjs has had one since #727, this hook since #690.
  *
  *   (An earlier version of this comment named scripts/generate-docs-manifest.py
  *   as the other owner and claimed the two could not overlap "because ArcKit
@@ -47,10 +47,9 @@
  */
 
 import { readFileSync, writeFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { join, basename, resolve } from 'node:path';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { isDir, isFile, findRepoRoot, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput } from './hook-utils.mjs';
+import { isFile, findWriteRoot, gitIgnoredPaths, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
 import { extractFirstHeading, parseFrontmatter } from './okf-frontmatter.mjs';
 
 // ── Static data (derived from central config) ──
@@ -68,23 +67,6 @@ for (const dir of new Set(Object.values(SUBDIR_MAP))) {
 SUBDIR_TO_KEY['reviews'] = 'reviews';
 
 // ── Doc type extraction ──
-
-// True only when git actively ignores the path. Untracked-but-not-ignored
-// returns false, which is the case for any newly written artefact in a repo
-// that tracks projects/. Fail open on any error: no git, not a repo, or git
-// unavailable all mean "cannot prove it is ignored", so index it.
-function isGitIgnored(filePath, repoRoot) {
-  try {
-    const r = spawnSync('git', ['check-ignore', '-q', '--', filePath], {
-      cwd: repoRoot,
-      timeout: 2000,
-      stdio: 'ignore',
-    });
-    return r.status === 0;
-  } catch {
-    return false;
-  }
-}
 
 function extractDocType(filename) {
   const m = filename.match(/^ARC-\d{3}-(.+)-v\d+(\.\d+)?\.md$/);
@@ -147,8 +129,17 @@ const filename = basename(filePath);
 if (!/^ARC-\d{3}-.+-v\d+(\.\d+)?\.md$/.test(filename)) process.exit(0);
 
 // ── Guard: repo must have docs/manifest.json ──
-const repoRoot = findRepoRoot(cwd);
+// Found from the file first, so a write into the parent repository's projects
+// from a session in a nested checkout updates the parent's manifest (#1259).
+const repoRoot = findWriteRoot(filePath, cwd);
 if (!repoRoot) process.exit(0);
+
+// ── Guard: the file sits in one of the repository's project folders ──
+// The hook starts on any ARC-* name, so a document elsewhere, such as docs/
+// in a clone under ~/projects, is left alone. The project is read from the
+// path below the root, never from the first /projects/ in it (#1259).
+const afterProjects = projectRelPath(repoRoot, resolve(cwd, filePath)); // "001-foo/ARC-..." or "001-foo/decisions/ARC-..."
+if (!afterProjects) process.exit(0);
 
 // Codes the repository registers for /arckit:template-builder templates (#1198).
 for (const [code, { name, category }] of Object.entries(loadRepoDocTypes(repoRoot))) {
@@ -172,9 +163,11 @@ if (!isFile(manifestPath)) process.exit(0);
 //
 // IGNORED, not merely untracked. A brand-new artefact in a repo that tracks
 // projects/ is untracked until committed and must still be indexed; only an
-// ignored path can never be published. Fail open: if git is unavailable or
-// this is not a repo, index as before.
-if (isGitIgnored(filePath, repoRoot)) process.exit(0);
+// ignored path can never be published. Fail open: if git is unavailable, this
+// is not a repo or there's no answer in two seconds, index as before. The limit
+// is short because hooks.json stops this hook after five.
+const relPath = `projects/${afterProjects}`;
+if (gitIgnoredPaths(repoRoot, [relPath], 2000).has(relPath)) process.exit(0);
 
 // ── Parse manifest ──
 let manifest;
@@ -192,7 +185,6 @@ const newBaseId = baseId(documentId);
 
 // ── Determine project dir and subdirectory from path ──
 // Path: .../projects/{NNN-name}/[subdir/]ARC-*.md
-const afterProjects = filePath.split('/projects/')[1]; // "001-foo/ARC-..." or "001-foo/decisions/ARC-..."
 const parts = afterProjects.split('/');
 const projectDirName = parts[0]; // "001-foo" or "000-global"
 
@@ -202,9 +194,6 @@ if (parts.length === 3) {
   // projects/001-foo/decisions/ARC-*.md
   subdirName = parts[1];
 }
-
-// Build the relative path for manifest
-const relPath = `projects/${afterProjects}`;
 
 // Determine title: for multi-instance types in subdirs, use first heading
 let title = meta.title;

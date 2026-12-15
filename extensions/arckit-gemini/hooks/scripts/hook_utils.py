@@ -434,21 +434,192 @@ def mtime_ms(path):
 
 
 # ── Repository Discovery ──
+#
+# The same search as in plugins/arckit-claude/hooks/hook-utils.mjs, function by
+# function. tests/plugin/test_repo_discovery.py runs every copy over the same
+# layouts. This one accepts a projects/ folder with no project in it yet, and
+# Gemini CLI gives a hook no folder that the session started in.
 
 def find_repo_root(cwd):
-    """Walk up from cwd until a directory containing projects/ is found."""
+    """The repository a session in cwd works in, or None: the nearest folder
+    from cwd up with a projects/ folder, no higher than the Git checkout cwd
+    is in, so a session in a checkout nested in an ArcKit repository leaves
+    that repository alone (#1248, #1259)."""
+    limit = _checkout_of(cwd)
     current = os.path.abspath(cwd)
-    while True:
-        if is_dir(os.path.join(current, "projects")):
-            return current
+    while not is_dir(os.path.join(current, "projects")):
+        parent = os.path.dirname(current)
+        if parent == current or (limit is not None and _same_path(current, limit)):
+            return None
+        current = parent
+    return current
+
+
+def _checkout_of(path):
+    """The Git checkout path is in, or None outside Git. One that belongs to
+    an ArcKit repository above it counts as part of that repository."""
+    checkout = _git_root(path)
+    owner = None if checkout is None else _checkout_owner(checkout)
+    return checkout if owner is None else _checkout_of(owner)
+
+
+def _git_root(path):
+    """The nearest folder from path up that is a checkout. A .git in the home
+    folder, kept for settings files, doesn't make everything below it one."""
+    current = os.path.abspath(path)
+    while not _is_checkout(current) or _is_home(current):
         parent = os.path.dirname(current)
         if parent == current:
-            break
+            return None
         current = parent
+    return current
+
+
+def _is_checkout(path):
+    """A .git folder, or the .git file of a linked worktree or submodule."""
+    return os.path.exists(os.path.join(path, ".git"))
+
+
+_PROJECT_DIR_RE = re.compile(r"^\d{3}(?:-|$)")
+
+
+def _checkout_owner(checkout):
+    """The ArcKit repository above a checkout that the checkout is part of, or
+    None. It is part of one when it is the repository's projects/ folder, a
+    numbered project folder in it, or at or below a project's external/
+    folder. Names alone can't tell a project kept as a submodule from a
+    client's clone in ~/projects/001-acme, so the repository must pass
+    _can_own_checkouts (#1259)."""
+    inside = []  # the folders between projects/ and the checkout, highest first
+    current = os.path.abspath(checkout)
+    while os.path.dirname(current) != current:
+        root = os.path.dirname(current)
+        if _same_path(current, os.path.join(root, "projects")):
+            is_part = not inside or (
+                _PROJECT_DIR_RE.match(os.path.basename(inside[0]))
+                and (len(inside) == 1 or _same_path(inside[1], os.path.join(inside[0], "external"))))
+            return root if is_part and _can_own_checkouts(root) else None
+        # An ArcKit repository comes first, and the checkout isn't in its projects/.
+        if is_dir(os.path.join(current, "projects")):
+            return None
+        inside.insert(0, current)
+        current = root
     return None
 
 
-# ── Doc Type Extraction ──
+def _can_own_checkouts(path):
+    """Whether a folder with projects/ is an ArcKit repository rather than a
+    folder of clones: it is in Git, or it has projects/000-global, which
+    /arckit:init creates, or ArcKit settings. ArcKit's session hooks create
+    .arckit/memory in any folder, so that is no sign, and the home folder
+    never counts."""
+    if _is_home(path):
+        return False
+    if _git_root(path) is not None or is_dir(os.path.join(path, "projects", "000-global")):
+        return True
+    return any(name != "memory" and not name.startswith(".") for name in list_dir(os.path.join(path, ".arckit")))
+
+
+def _same_path(a, b):
+    """Whether two paths name one folder, links and letter case aside."""
+    try:
+        return os.path.samefile(a, b)
+    except OSError:
+        return os.path.normcase(os.path.abspath(a)) == os.path.normcase(os.path.abspath(b))
+
+
+def _is_home(path):
+    return _same_path(path, os.path.expanduser("~"))
+
+
+def _contains(folder, path):
+    """Whether path is folder or inside it, going by the folders named in path."""
+    current = os.path.abspath(path)
+    while not _same_path(current, folder):
+        parent = os.path.dirname(current)
+        if parent == current:
+            return False
+        current = parent
+    return True
+
+
+def find_write_root(file_path, cwd):
+    """The repository a hook on a written ARC-* file works in: the one whose
+    project folder holds the file when the session is in that repository, so a
+    session in a nested checkout still has its writes into the repository
+    around it recorded, and otherwise the session's own. An ArcKit-shaped tree
+    elsewhere, such as a test fixture, is then left alone (#1259)."""
+    here = os.path.abspath(cwd)
+    root = _find_artefact_root(os.path.abspath(os.path.join(here, file_path)), here)
+    # Every session is in the home folder, so for one in a checkout that says nothing.
+    if root is not None and not (_is_home(root) and _git_root(here) is not None):
+        if _contains(root, here) or _contains(root, os.path.realpath(here)):
+            return root
+    return find_repo_root(here)
+
+
+def _find_artefact_root(file_path, start):
+    """The repository whose projects/ holds the file, at any depth in a
+    project folder, or None: also when the file belongs to something kept in
+    the project (see _is_held_inside), to a checkout that a folder of clones
+    holds, or to the checkout in the project folder that the session started
+    in."""
+    project = os.path.dirname(file_path)
+    while os.path.dirname(project) != project:
+        projects = os.path.dirname(project)
+        root = os.path.dirname(projects)
+        if _same_path(projects, os.path.join(root, "projects")) and _is_arckit_projects_dir(projects):
+            if _is_arckit_projects_dir(os.path.join(project, "projects")) or _is_held_inside(project, file_path):
+                return None
+            below = [folder for folder in _folders_below(project, file_path) if _is_checkout(folder)]
+            if any(_is_checkout(folder) for folder in (projects, project, *below)) and not _can_own_checkouts(root):
+                return None
+            return None if any(_contains(folder, start) for folder in below) else root
+        project = projects
+    return None
+
+
+def _is_arckit_projects_dir(path):
+    return is_dir(path) and any(_PROJECT_DIR_RE.match(entry) for entry in list_dir(path))
+
+
+def _is_held_inside(project, file_path):
+    """Whether a file in a project folder belongs to something kept there that
+    has documents of its own: an ArcKit repository, or a checkout in external/,
+    such as a supplier's."""
+    folders = _folders_below(project, file_path)
+    in_external = bool(folders) and _same_path(folders[0], os.path.join(project, "external"))
+    return any(_is_arckit_projects_dir(os.path.join(folder, "projects")) or (in_external and _is_checkout(folder))
+               for folder in folders)
+
+
+def _folders_below(top, file_path):
+    """The folders below top on the way down to file_path, highest first."""
+    folders = []
+    for name in os.path.dirname(file_path)[len(top):].split(os.sep):
+        if name:
+            folders.append(os.path.join(folders[-1] if folders else top, name))
+    return folders
+
+
+def project_rel_path(root, file_path):
+    """The path of a document below <root>/projects/, with / separators, when
+    it is in one of the project folders there, at any depth; otherwise None, as
+    for a document that isn't the repository's (_is_held_inside). The paths are
+    compared as given first, so a project folder linked in from elsewhere
+    counts as inside, then by where they really are, for a session started
+    through a link."""
+    projects = os.path.join(os.path.abspath(root), "projects")
+    for base, path in ((projects, os.path.abspath(file_path)),
+                       (os.path.realpath(projects), os.path.realpath(file_path))):
+        if not os.path.normcase(path).startswith(os.path.normcase(base) + os.sep):
+            continue
+        parts = path[len(base) + 1:].split(os.sep)
+        if len(parts) >= 2:
+            held = _is_held_inside(os.path.join(projects, parts[0]), os.path.join(projects, *parts))
+            return None if held else "/".join(parts)
+    return None
+
 
 def extract_doc_type(filename):
     """Extract the document type code from an ARC filename."""

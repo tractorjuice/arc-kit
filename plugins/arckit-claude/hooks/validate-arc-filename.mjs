@@ -23,10 +23,12 @@
  * built-in one and is always single-instance (#1198).
  *
  * The hook only reads the filesystem. It resolves file_path and acts only when the
- * result lies inside <repo>/projects/<project>/, where <repo> is found from cwd, so a
- * path that climbs out of projects/ with '..' is neither normalised nor named back to
- * the model. It never creates directories: it runs before the user approves the
- * Write, and the Write tool creates missing parents itself.
+ * result lies inside <repo>/projects/<project>/, where <repo> is the repository the
+ * file is in when the session is in it too, and otherwise the session's (findWriteRoot
+ * in hook-utils.mjs), so a path that climbs out of projects/ with '..' is neither
+ * normalised nor named back to the model. A supplier's repository kept in a project's
+ * external/ folder is left alone. It never creates directories: it runs before the user
+ * approves the Write, and the Write tool creates missing parents itself.
  *
  * Hook Type: PreToolUse
  * Matcher: Write
@@ -40,9 +42,9 @@
  */
 
 import { readFileSync, readdirSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { KNOWN_TYPES, MULTI_INSTANCE_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { findRepoRoot, loadRepoDocTypes, preToolUseDeny, REPO_DOC_TYPES_PATH } from './hook-utils.mjs';
+import { findWriteRoot, loadRepoDocTypes, preToolUseDeny, projectRelPath, REPO_DOC_TYPES_PATH } from './hook-utils.mjs';
 
 // --- Main ---
 let raw = '';
@@ -69,7 +71,6 @@ const cwd = resolve(typeof data.cwd === 'string' && data.cwd ? data.cwd : proces
 const filePath = resolve(cwd, rawPath);
 
 const filename = basename(filePath);
-const dirpath = dirname(filePath);
 
 // Early exit: only process ARC-*.md files
 if (!filename.startsWith('ARC-')) process.exit(0);
@@ -77,14 +78,13 @@ if (!filename.endsWith('.md')) process.exit(0);
 
 // --- Confine to <repo>/projects/<project>/ ---
 // Path format: <repo>/projects/{NNN-name}/[subdir/]ARC-*.md
-const repoRoot = findRepoRoot(cwd) || cwd;
-const projectsBase = join(repoRoot, 'projects');
-const relToProjects = relative(projectsBase, filePath);
-if (!relToProjects || isAbsolute(relToProjects)) process.exit(0);
-const relParts = relToProjects.split(sep);
-if (relParts.length < 2 || relParts.includes('..')) process.exit(0);
-const projectDirName = relParts[0];
-const projectDir = join(projectsBase, projectDirName);
+const repoRoot = findWriteRoot(filePath, cwd) || cwd;
+const projectPath = projectRelPath(repoRoot, filePath);
+if (!projectPath) process.exit(0);
+const projectDirName = projectPath.split('/')[0];
+const projectDir = join(repoRoot, 'projects', projectDirName);
+// The file as the repository names it, which can differ from file_path in letter case.
+const currentPath = join(repoRoot, 'projects', projectPath);
 
 // Extract project number from directory name
 let dirProjectNum = '';
@@ -195,11 +195,11 @@ if (MULTI_INSTANCE_TYPES.has(docType)) {
 } else {
   // Single-instance type in project root
   const correctedFilename = `ARC-${paddedPid}-${docType}-v${normVersion}.md`;
-  correctedPath = join(dirpath, correctedFilename);
+  correctedPath = join(dirname(currentPath), correctedFilename);
 }
 
 // --- Compare and output ---
-if (correctedPath === filePath) process.exit(0);
+if (correctedPath === currentPath) process.exit(0);
 
 // Block and name the corrected path; the retried Write creates any missing
 // subdirectory itself once the user approves it.
