@@ -964,7 +964,7 @@ export function snow(target, options = {}) {
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
       const inside = x >= 0 && x <= rect.width && y >= 0 && y <= rect.height;
-      if (inside && pointer.inside) {
+      if (inside && pointer.inside && !paused) {
         pointer.dx += x - pointer.x;
         pointer.dy += y - pointer.y;
         pointer.moved = true;
@@ -976,9 +976,18 @@ export function snow(target, options = {}) {
     },
     { passive: true, signal: listeners.signal },
   );
+  // A lifted finger, or a mouse that leaves the window, can come back anywhere.
+  // Without this, the jump would count as one fast movement.
+  document.documentElement.addEventListener(
+    'pointerleave',
+    () => {
+      pointer.inside = false;
+    },
+    { signal: listeners.signal },
+  );
 
-  const visibility = new IntersectionObserver(([entry]) => {
-    onScreen = entry.isIntersecting;
+  const visibility = new IntersectionObserver((entries) => {
+    onScreen = entries[entries.length - 1].isIntersecting; // the newest is last
     if (!onScreen) halt();
     else if (hasWork()) start();
   });
