@@ -48,9 +48,10 @@ function makeRepo({ git = true, ignoreProjects = false } = {}) {
   return root;
 }
 
-function runHook(root) {
+function runHook(root, env = {}) {
   const file = join(root, 'projects', '001-demo', 'ARC-001-REQ-v1.0.md');
   execFileSync('node', [HOOK], {
+    env: { ...process.env, ...env },
     input: JSON.stringify({
       tool_name: 'Write',
       cwd: root,
@@ -113,6 +114,21 @@ test("a project kept as a submodule goes by the submodule's own ignore rules", (
   const m = JSON.parse(readFileSync(join(root, 'docs', 'manifest.json'), 'utf8'));
   assert.deepEqual(m.projects.map((x) => x.documents.map((d) => d.documentId)), [['ARC-002-REQ-v1.0']]);
 });
+
+// hooks.json stops this hook after five seconds, and then nothing is indexed.
+// The second Git refuses, as it does for a path in a submodule, so the hook
+// asks again: the time limit is for all its calls together.
+for (const [name, script] of [['hangs', 'exec sleep 30'], ['is slow to refuse', 'sleep 1.5\nexit 128']]) {
+  test(`a Git that ${name} leaves the artefact indexed, within the hook's time limit`, () => {
+    const root = makeRepo();
+    const bin = mkdtempSync(join(tmpdir(), 'mani-slow-git-'));
+    writeFileSync(join(bin, 'git'), `#!/bin/sh\n${script}\n`, { mode: 0o755 });
+    const started = Date.now();
+    const m = runHook(root, { PATH: `${bin}:${process.env.PATH}` });
+    assert.ok(Date.now() - started < 4000, `the hook took ${Date.now() - started} ms`);
+    assert.equal(m.projects.length, 1);
+  });
+}
 
 test('ArcKit own repo: projects/ is gitignored, so nothing is indexed from it', () => {
   const ignored = spawnSync('git', ['check-ignore', '-q', '--', 'projects/'], {

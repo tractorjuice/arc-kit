@@ -210,65 +210,74 @@ function isHome(dir) {
  * Which of these paths Git ignores. They are relative to the repository `root`,
  * with / between names, and so are the answers.
  *
- * Git refuses a path past a link or in a submodule, and then says nothing about
- * the rest of the call. So the paths go in one call for each nearest link or
- * checkout above them, which Git answers or refuses as a whole, and that link
- * or checkout is asked about too. A checkout also answers for its own files: a
- * submodule's .gitignore counts (#1259).
+ * One call answers for all of them, unless one is in a submodule or past a
+ * link: Git refuses that path and says nothing about the rest (#1259). Then the
+ * link is asked about in its place, and the submodule about its own files.
+ *
+ * Git runs in no other repository. It obeys the settings of the one it runs in,
+ * which can name a command, and a supplier's repository unpacked into external/
+ * came with its own. Submodules are the ones `git status` runs in as well.
  *
  * This is about ignored, not untracked: a document written a moment ago isn't
  * in Git yet and still counts as published, and a file in Git always does.
- * When Git can't answer (no Git, no repository, any error), the path counts as
- * not ignored.
+ * When Git can't answer (no Git, no repository, any error, or more than
+ * `timeout` milliseconds for all the calls), the path counts as not ignored.
  */
-export function gitIgnoredPaths(root, paths) {
-  const calls = new Map(); // the nearest link or checkout above → the paths to ask about
-  const add = (path) => {
-    const above = linkOrCheckoutAbove(root, path);
-    if (!calls.has(above)) {
-      if (above) add(above); // first, so its answer is known by then
-      calls.set(above, []);
-    }
-    calls.get(above).push(path);
-  };
-  paths.forEach(add);
+export function gitIgnoredPaths(root, paths, timeout = 10000) {
+  const end = Date.now() + timeout;
+  const git = (args, input = '') => spawnSync('git', ['-c', 'core.fsmonitor=', ...args], {
+    cwd: root,
+    input,
+    encoding: 'utf8',
+    timeout: Math.max(1, end - Date.now()),
+    maxBuffer: 64 * 1024 * 1024,
+  });
+  const ask = (asked) => git(['check-ignore', '-z', '--stdin'], asked.map((path) => `${path}\0`).join(''));
+  // 0: some are ignored. 1: none are. 128: refused. null: no Git, or no time left.
+  const answers = (r) => new Set(r.status === 0 ? r.stdout.split('\0').filter(Boolean) : []);
 
-  const ignored = new Set();
-  for (const [above, asked] of calls) {
-    const answers = ignored.has(above) ? asked : [
-      ...checkIgnore(root, '', asked),
-      ...(above && !isLink(join(root, above)) ? checkIgnore(root, `${above}/`, asked) : []),
-    ];
-    for (const path of answers) ignored.add(path);
+  const first = ask(paths);
+  if (first.status !== 128) return answers(first);
+
+  // In Git's list of files a submodule has mode 160000, fetched or not.
+  const submodules = new Set((git(['ls-files', '--stage', '-z']).stdout || '').split('\0')
+    .filter((line) => line.startsWith('160000 ')).map((line) => line.slice(line.indexOf('\t') + 1)));
+
+  // The highest submodule or link at or above a folder, or '' when there is none.
+  const found = new Map([['.', '']]);
+  const barrier = (dir) => {
+    if (!found.has(dir)) {
+      const here = submodules.has(dir) || isLink(join(root, dir)) ? dir : '';
+      found.set(dir, barrier(dirname(dir)) || here);
+    }
+    return found.get(dir);
+  };
+
+  const own = new Set(); // what Git can answer for in root
+  const beyond = new Map(); // a submodule or link → the paths in it
+  for (const path of paths) {
+    const above = barrier(dirname(path));
+    own.add(above || path);
+    if (above && !beyond.has(above)) beyond.set(above, []);
+    if (above) beyond.get(above).push(path);
+  }
+
+  const ignored = answers(ask([...own]));
+  for (const [above, inside] of beyond) {
+    if (ignored.has(above)) {
+      for (const path of inside) ignored.add(path);
+    } else if (submodules.has(above) && isCheckout(join(root, above))) {
+      const names = inside.map((path) => path.slice(above.length + 1));
+      for (const name of gitIgnoredPaths(join(root, above), names, end - Date.now())) {
+        ignored.add(`${above}/${name}`);
+      }
+    }
   }
   return ignored;
 }
 
-// The nearest folder above a path that is a link or a checkout of its own, or
-// '' when there is none below root.
-function linkOrCheckoutAbove(root, path) {
-  for (let dir = dirname(path); dir !== '.'; dir = dirname(dir)) {
-    if (isLink(join(root, dir)) || isCheckout(join(root, dir))) return dir;
-  }
-  return '';
-}
-
 function isLink(p) {
   try { return lstatSync(p).isSymbolicLink(); } catch { return false; }
-}
-
-// One call to Git, made in the folder `within` below root ('' for root itself).
-function checkIgnore(root, within, paths) {
-  const r = spawnSync('git', ['check-ignore', '-z', '--stdin'], {
-    cwd: join(root, within),
-    input: paths.map((path) => `${path.slice(within.length)}\0`).join(''),
-    encoding: 'utf8',
-    timeout: 10000,
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  // 0: some are ignored. 1: none are. Anything else is an error.
-  if (r.status !== 0) return [];
-  return r.stdout.split('\0').filter(Boolean).map((path) => within + path.replace(/\/$/, ''));
 }
 
 // ── END of ignored files ──

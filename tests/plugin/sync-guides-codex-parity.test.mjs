@@ -8,7 +8,7 @@
  *    a published project still reached docs/manifest.json: path, H1 title,
  *    vendor names, and in dependencyGraph the full Document Control. Every
  *    candidate path now goes through `git check-ignore`, also in a project
- *    kept as a submodule, as a clone or behind a link (#1259).
+ *    kept as a submodule or a clone; for one past a link, the link does (#1259).
  *
  * 2. extensions/arckit-codex/hooks/sync-guides.mjs is hand-maintained and never
  *    received the confidentiality defaults (gitignore guard, LLMS=true and
@@ -68,11 +68,11 @@ function git(cwd, ...args) {
   if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
 }
 
-function runHook(hook, repoRoot, args = '') {
+function runHook(hook, repoRoot, args = '', extraEnv = {}) {
   const env = { ...process.env, ...hook.env };
   delete env.CLAUDE_PLUGIN_ROOT;
   delete env.CODEX_PLUGIN_ROOT;
-  Object.assign(env, hook.env);
+  Object.assign(env, hook.env, extraEnv);
   const r = spawnSync('node', [hook.script], {
     cwd: repoRoot,
     input: JSON.stringify({ prompt: `${hook.command}${args ? ` ${args}` : ''}`, cwd: repoRoot }),
@@ -245,9 +245,8 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     }, { ignore: 'projects/002-secret/\n' });
   });
 
-  // Git answers for a path from the checkout it is in, and stops at the first
-  // path in a submodule or past a link, so one such project used to switch the
-  // guard off for every other.
+  // Git stops at the first path in a submodule or past a link, so one such
+  // project used to switch the guard off for every other.
   test(`${name}: ignored documents stay out beside a project kept as a submodule`, () => {
     withRepo((dir) => {
       const global = join(dir, 'projects/000-global');
@@ -268,6 +267,72 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     }, { ignore: 'projects/002-secret/\n' });
   });
 
+  // Git obeys the settings of the repository it runs in, and core.fsmonitor
+  // names a command. One unpacked into external/ came with its own, and a link
+  // can lead to another.
+  test(`${name}: Git runs in the repository and its submodules only, and no command from their settings`, () => {
+    const tools = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-git-log-')));
+    try {
+      const script = (file, lines) => writeFileSync(join(tools, file), `#!/bin/sh\n${lines}\n`, { mode: 0o755 });
+      const realGit = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+      script('git', `pwd -P >> '${tools}/folders'\nexec '${realGit}' "$@"`);
+      script('monitor', `touch '${tools}/ran'\nprintf '/\\0'`);
+      const repository = (folder) => {
+        git(folder, 'init', '-q');
+        git(folder, 'add', '-A');
+        git(folder, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init');
+        git(folder, 'config', 'core.fsmonitor', join(tools, 'monitor'));
+        git(folder, 'update-index', '--fsmonitor');
+        git(folder, 'status');
+      };
+      withRepo((dir) => {
+        const global = join(dir, 'projects/000-global');
+        mkdirSync(global);
+        writeFileSync(join(global, '.gitignore'), '*-RISK-*\n');
+        writeFileSync(join(global, 'ARC-000-PRIN-v1.0.md'), doc('ARC-000-PRIN-v1.0', 'OFFICIAL'));
+        writeFileSync(join(global, 'ARC-000-RISK-v1.0.md'), doc('ARC-000-RISK-v1.0', 'OFFICIAL-SENSITIVE'));
+        repository(global);
+        git(dir, 'add', 'projects/000-global');
+        repository(join(dir, 'projects/001-tender/external'));
+        const linked = join(tools, 'linked');
+        mkdirSync(linked);
+        writeFileSync(join(linked, 'ARC-003-REQ-v1.0.md'), doc('ARC-003-REQ-v1.0', 'OFFICIAL'));
+        repository(linked);
+        symlinkSync(linked, join(dir, 'projects/003-linked'), 'dir');
+        assert.ok(existsSync(join(tools, 'ran')), 'precondition: Git runs the command in these repositories');
+        rmSync(join(tools, 'ran'));
+
+        runHook(hook, dir, '', { PATH: `${tools}:${process.env.PATH}` });
+        assert.equal(existsSync(join(tools, 'ran')), false, 'a command from the settings of a nested repository ran');
+        const root = realpathSync(dir);
+        const folders = new Set(readFileSync(join(tools, 'folders'), 'utf8').trim().split('\n'));
+        assert.deepEqual([...folders].sort(), [root, join(root, 'projects/000-global')]);
+        assert.deepEqual(manifestOf(dir).global.map((d) => d.documentId), ['ARC-000-PRIN-v1.0']);
+      });
+    } finally {
+      rmSync(tools, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name}: ignored documents stay out beside a document in a submodule that hasn't been fetched`, () => {
+    withRepo((dir) => {
+      // As in a clone made without --recurse-submodules: Git lists the
+      // submodule, and its folder is empty until ArcKit writes into it.
+      const project = join(dir, 'projects/003-later');
+      mkdirSync(project);
+      git(project, 'init', '-q');
+      git(project, '-c', 'user.email=t@t', '-c', 'user.name=t', 'commit', '-qm', 'init', '--allow-empty');
+      git(dir, 'add', 'projects/003-later');
+      rmSync(join(project, '.git'), { recursive: true });
+      writeFileSync(join(project, 'ARC-003-REQ-v1.0.md'), doc('ARC-003-REQ-v1.0', 'OFFICIAL'));
+
+      runHook(hook, dir);
+      const m = manifestOf(dir);
+      assert.deepEqual(m.projects.map((p) => p.id), ['001-tender', '003-later']);
+      assert.doesNotMatch(JSON.stringify(m), /002-secret|ARC-002/);
+    }, { ignore: 'projects/002-secret/\n' });
+  });
+
   test(`${name}: ignored documents stay out beside a project folder linked in from elsewhere`, () => {
     const shared = mkdtempSync(join(tmpdir(), 'arckit-shared-'));
     try {
@@ -279,6 +344,24 @@ for (const [name, hook] of Object.entries(HOOKS)) {
         assert.deepEqual(m.projects.map((p) => p.id), ['001-tender']);
         assert.deepEqual(m.global.map((d) => d.documentId), ['ARC-000-PRIN-v1.0']);
       }, { ignore: 'projects/002-secret/\n' });
+    } finally {
+      rmSync(shared, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name}: documents past an ignored link are not indexed`, () => {
+    const shared = mkdtempSync(join(tmpdir(), 'arckit-shared-'));
+    try {
+      writeFileSync(join(shared, 'shared-pack.pdf'), 'pdf');
+      withRepo((dir) => {
+        const external = join(dir, 'projects/001-tender/external');
+        rmSync(external, { recursive: true });
+        symlinkSync(shared, external, 'dir');
+        runHook(hook, dir);
+        const raw = JSON.stringify(manifestOf(dir));
+        assert.match(raw, /ARC-001-REQ-v1\.0/);
+        assert.doesNotMatch(raw, /shared-pack/);
+      }, { ignore: 'projects/001-tender/external\n' });
     } finally {
       rmSync(shared, { recursive: true, force: true });
     }

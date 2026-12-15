@@ -163,10 +163,11 @@ if (!isFile(manifestPath)) process.exit(0);
 //
 // IGNORED, not merely untracked. A brand-new artefact in a repo that tracks
 // projects/ is untracked until committed and must still be indexed; only an
-// ignored path can never be published. Fail open: if git is unavailable or
-// this is not a repo, index as before.
+// ignored path can never be published. Fail open: if git is unavailable, this
+// is not a repo or there's no answer in two seconds, index as before. The limit
+// is short because hooks.json stops this hook after five.
 const relPath = `projects/${afterProjects}`;
-if (gitIgnoredPaths(repoRoot, [relPath]).has(relPath)) process.exit(0);
+if (gitIgnoredPaths(repoRoot, [relPath], 2000).has(relPath)) process.exit(0);
 
 // ── Parse manifest ──
 let manifest;
