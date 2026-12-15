@@ -19,7 +19,18 @@
             block.removeAttribute('data-processed');
             block.textContent = sources[i];
         });
-        mermaid.initialize({ startOnLoad: false, layout: 'dagre', look: 'classic', theme: theme });
+        // Mermaid 12 lays out, colours and sizes diagrams differently by
+        // default; these settings keep the earlier look. A mindmap needs its
+        // own layout: the global one spreads it into one very wide row.
+        mermaid.initialize({
+            startOnLoad: false,
+            layout: 'dagre',
+            look: 'classic',
+            theme: theme,
+            flowchart: { wrappingWidth: 200, minNodeWidth: 0 },
+            state: { wrappingWidth: 200, minNodeWidth: 0 },
+            mindmap: { layout: 'cose-bilkent' }
+        });
         mermaid.run({ nodes: blocks }).catch(function (err) { console.warn('Mermaid:', err); });
     }
 

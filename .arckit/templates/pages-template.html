@@ -2213,15 +2213,24 @@
         // ============================================
         // Mermaid Configuration
         // ============================================
-        mermaid.initialize({
-            startOnLoad: false,
-            layout: 'dagre',
-            look: 'classic',
-            theme: isDarkMode() ? 'dark' : 'default',
-            securityLevel: 'strict',
-            flowchart: { useMaxWidth: true },
-            sequence: { useMaxWidth: true }
-        });
+        // Mermaid 12 lays out, colours and sizes diagrams differently by default.
+        // These settings keep the look documents had before it. A mindmap needs
+        // its own layout: the global one spreads it into one very wide row.
+        function mermaidSettings(dark) {
+            return {
+                startOnLoad: false,
+                layout: 'dagre',
+                look: 'classic',
+                theme: dark ? 'dark' : 'default',
+                securityLevel: 'strict',
+                flowchart: { useMaxWidth: true, wrappingWidth: 200, minNodeWidth: 0 },
+                state: { wrappingWidth: 200, minNodeWidth: 0 },
+                mindmap: { layout: 'cose-bilkent' },
+                sequence: { useMaxWidth: true }
+            };
+        }
+
+        mermaid.initialize(mermaidSettings(isDarkMode()));
 
         // ============================================
         // Theme Toggle
@@ -2231,15 +2240,7 @@
             const next = current === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', next);
             localStorage.setItem('arckit-theme', next);
-            mermaid.initialize({
-                startOnLoad: false,
-                layout: 'dagre',
-                look: 'classic',
-                theme: next === 'dark' ? 'dark' : 'default',
-                securityLevel: 'strict',
-                flowchart: { useMaxWidth: true },
-                sequence: { useMaxWidth: true }
-            });
+            mermaid.initialize(mermaidSettings(next === 'dark'));
         }
 
         function isDarkMode() {
@@ -5296,15 +5297,7 @@
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
                 if (!localStorage.getItem('arckit-theme')) {
                     document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
-                    mermaid.initialize({
-                        startOnLoad: false,
-                        layout: 'dagre',
-                        look: 'classic',
-                        theme: e.matches ? 'dark' : 'default',
-                        securityLevel: 'strict',
-                        flowchart: { useMaxWidth: true },
-                        sequence: { useMaxWidth: true }
-                    });
+                    mermaid.initialize(mermaidSettings(e.matches));
                 }
             });
 

@@ -176,7 +176,7 @@ All libraries loaded from CDN for easy updates.
 
 ### Mermaid runtime compatibility
 
-Generated pages use Mermaid 12.4.1 with the classic appearance and `dagre` layout. Mermaid 12 requires a modern ES2024 browser (Safari 17.4 or later). Local diagram tooling requires Node.js 22.13 or later, including the Mermaid CLI. The generated site loads Mermaid from jsDelivr, so viewing diagrams requires access to that CDN.
+Generated pages use Mermaid 12.4.1, set to keep the look diagrams had before Mermaid 12: the classic appearance, the `dagre` layout (a mindmap keeps its radial one) and the same box widths. C4 diagrams use Mermaid 12's new C4 shapes. Mermaid 12 requires a modern ES2024 browser (Safari 17.4 or later). Local diagram tooling requires Node.js 22.13 or later, including the Mermaid CLI. The generated site loads Mermaid from jsDelivr, so viewing diagrams requires access to that CDN.
 
 ---
 
