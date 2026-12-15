@@ -161,7 +161,7 @@
                 --bg-sidebar: #1e1e1e;
                 --bg-header: #0b0c0c;
                 --bg-code: #2a2a2a;
-                --bg-code-block: #1a1a1a;
+                --bg-code-block: #2a2a2a;
                 --bg-hover: #333333;
 
                 --text-primary: #e0e0e0;
@@ -197,7 +197,7 @@
                 --bg-sidebar: #1e1e1e;
                 --bg-header: #0b0c0c;
                 --bg-code: #2a2a2a;
-                --bg-code-block: #1a1a1a;
+                --bg-code-block: #2a2a2a;
                 --bg-hover: #333333;
 
                 --text-primary: #e0e0e0;
@@ -1227,6 +1227,25 @@
             filter: none;
             background: var(--image-backing);
         }
+
+        /* Lines Mermaid draws too faintly to see. A Gantt chart's date lines take the
+           text colour around the diagram, and here that's the pale text of a code
+           block. In the light theme, a quadrant chart's lines and most of an XY
+           chart's lines and bars are nearly white. Those are matched by their exact
+           colour, so a chart whose author chose others is left alone. */
+        [aria-roledescription="gantt"] .grid .tick line { stroke: #767676; }
+        [aria-roledescription="quadrantChart"] .border line[style*="rgb(199, 199, 241)"] { stroke: #8458d6 !important; }
+        [aria-roledescription="xychart"] [stroke="#ECECFF"] { stroke: #8458d6; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#FFC3A0"] { stroke: #c5521c; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#DCDDE1"] { stroke: #383838; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#B8E994"] { stroke: #1e9320; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#D1A36F"] { stroke: #b58127; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#C3CDE6"] { stroke: #0884ea; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#FFB6C1"] { stroke: #c73f7e; stroke-width: 2px; }
+        [aria-roledescription="xychart"] [stroke="#F8F3E3"] { stroke: #66640f; stroke-width: 2px; }
+        /* The labels a line's points can have */
+        [aria-roledescription="xychart"] text:is([fill="#ECECFF"], [fill="#8493A6"], [fill="#FFC3A0"], [fill="#DCDDE1"],
+            [fill="#B8E994"], [fill="#D1A36F"], [fill="#C3CDE6"], [fill="#FFB6C1"], [fill="#F8F3E3"]) { fill: #333333; }
 
         /* Interactive Diagram Containers (svg-pan-zoom) */
         .mermaid-container {

@@ -57,7 +57,9 @@ function readRules(css, media = []) {
     const body = css.slice(open + 1, end - 1);
     if (head.startsWith('@media')) rules.push(...readRules(body, [...media, head]));
     else if (!head.startsWith('@')) {
-      rules.push({ selectors: head.split(',').map((s) => s.trim()), media, set: declarations(body) });
+      // A comma inside brackets belongs to the selector, as in [style*="rgb(1, 2, 3)"].
+      const selectors = head.match(/(?:\[[^\]]*\]|\((?:\[[^\]]*\]|[^()])*\)|[^,])+/g);
+      rules.push({ selectors: selectors.map((s) => s.trim()), media, set: declarations(body) });
     }
     at = end;
   }
@@ -111,6 +113,13 @@ function luminance(rgb) {
 function contrast(a, b) {
   const [lighter, darker] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (lighter + 0.05) / (darker + 0.05);
+}
+
+// What dark mode makes of a diagram's colour: invert(1), then hue-rotate(180deg).
+function flip(rgb) {
+  const [r, g, b] = rgb.map((v) => 255 - v);
+  return [-0.574 * r + 1.43 * g + 0.144 * b, 0.426 * r + 0.43 * g + 0.144 * b, 0.426 * r + 1.43 * g - 0.856 * b]
+    .map((v) => Math.min(255, Math.max(0, v)));
 }
 
 const background = (set) => set.get('background') ?? set.get('background-color');
@@ -222,6 +231,50 @@ for (const template of TEMPLATES) {
     assert.deepEqual(toRgb(background(kept[0].set), themes.dark), [255, 255, 255]);
   });
 
+  test(`${template}: lines Mermaid draws too faintly show in both themes`, () => {
+    // A Gantt chart's date lines take the text colour around the diagram, which here
+    // is the pale text of a code block. In the light theme, a quadrant chart's lines
+    // and most of an XY chart's lines and bars are nearly white. Flipped, they're all
+    // nearly black.
+    const own = (selector) => rules.find((r) => r.selectors.includes(selector))?.set ?? new Map();
+    const panel = background(own('.mermaid-container'));
+    const shows = (what, colour, least, strength = 1) => {
+      assert.ok(colour, `${what} has no colour of its own`);
+      const rgb = toRgb(colour, themes.light);
+      for (const [seen, theme] of [[rgb, 'light'], [flip(rgb), 'dark']]) {
+        const page = toRgb(panel, themes[theme]);
+        const ratio = contrast(seen.map((v, i) => strength * v + (1 - strength) * page[i]), page);
+        assert.ok(ratio >= least, `${what} ${colour} is ${ratio.toFixed(2)}:1 in ${theme} mode`);
+      }
+    };
+    // 3:1 is the WCAG contrast for graphics. Mermaid draws date lines at 80% strength.
+    shows('a date line', own('[aria-roledescription="gantt"] .grid .tick line').get('stroke'), 3, 0.8);
+    const border = own('[aria-roledescription="quadrantChart"] .border line[style*="rgb(199, 199, 241)"]').get('stroke');
+    shows('a quadrant line', border, 3);
+    assert.match(border, /!important$/, 'Mermaid writes this one in a style attribute');
+
+    mermaid.initialize({ theme: 'default' });
+    const palette = mermaid.mermaidAPI.getConfig().themeVariables.xyChart.plotColorPalette.split(',');
+    const label = rules.find((r) => r.selectors.some((s) => s.startsWith('[aria-roledescription="xychart"] text')));
+    for (const colour of palette) {
+      const series = own(`[aria-roledescription="xychart"] [stroke="${colour}"]`);
+      shows('a series', series.get('stroke') ?? colour, 3);
+      // A bar's fill stays pale, so its outline has to show. Mermaid's has no width.
+      if (series.size) assert.equal(series.get('stroke-width'), '2px', colour);
+      // A line's points can carry labels, which Mermaid writes in the line's colour.
+      const relabelled = label?.selectors[0].includes(`[fill="${colour}"]`);
+      shows('a label', relabelled ? label.set.get('fill') : colour, AA_TEXT);
+    }
+  });
+
+  test(`${template}: a code block stands out from the page in both themes`, () => {
+    const block = rules.find((r) => r.selectors.includes('.app-markdown pre')).set;
+    for (const [theme, palette] of Object.entries(themes)) {
+      const ratio = contrast(toRgb(background(block), palette), toRgb('var(--bg-page)', palette));
+      assert.ok(ratio >= 1.2, `${ratio.toFixed(2)}:1 in ${theme} mode`);
+    }
+  });
+
   test(`${template}: a diagram drawn for a dark page isn't flipped`, async () => {
     // Its text and lines are pale already: flipped, they vanish into the dark
     // page. The page goes by the picture, not by the diagram's settings: those
@@ -327,8 +380,8 @@ test('the two copies of the template are the same', () => {
   assert.equal(plugin, cli);
 });
 
-test('Mermaid still colours its pictures the way isDrawnForDark() reads them', () => {
-  // The page reads the text colour from the svg, the line colour from an
+test('Mermaid still draws its pictures the way the page expects', () => {
+  // isDrawnForDark() reads the text colour from the svg, the line colour from an
   // arrowhead, and a Wardley Map's from an axis label. If an upgrade changes
   // these, look at diagrams with a dark theme in dark mode, then update both.
   const folder = new URL('chunks/mermaid.core/', import.meta.resolve('mermaid'));
@@ -337,4 +390,15 @@ test('Mermaid still colours its pictures the way isDrawnForDark() reads them', (
   assert.match(code, /`& \{[^}]*\}[^}]*\}[^}]*fill: \$\{options\.textColor\}\s*\}/, 'text');
   assert.match(code, /& \.marker \{\s*fill: \$\{options\.lineColor\};\s*stroke: \$\{options\.lineColor\};/, 'lines');
   assert.match(code, /"class", "wardley-axis-label[^;]*\.attr\("fill", theme\.axisTextColor\)/, 'maps');
+  // The page gives the lines that are too faint to see a colour of its own. It knows
+  // a chart by the type Mermaid writes in aria-roledescription.
+  for (const type of ['gantt', 'quadrantChart', 'xychart']) assert.equal(mermaid.detectType(type), type);
+  assert.match(code, /append\("g"\)\.attr\("class", "grid"\)/, 'Gantt date lines');
+  assert.match(code, /\.grid \.tick \{\s*stroke: \$\{options\.gridColor\};\s*opacity: 0\.8;/, 'Gantt date lines');
+  assert.match(code, /append\("g"\)\.attr\("class", "border"\)/, 'quadrant lines');
+  mermaid.initialize({ theme: 'default' });
+  const { themeVariables } = mermaid.mermaidAPI.getConfig();
+  // A browser writes this colour as rgb(199, 199, 241).
+  assert.equal(themeVariables.quadrantExternalBorderStrokeFill, 'hsl(240, 60%, 86.2745098039%)');
+  assert.equal(themeVariables.quadrantInternalBorderStrokeFill, 'hsl(240, 60%, 86.2745098039%)');
 });
