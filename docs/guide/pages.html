@@ -724,11 +724,13 @@ graph TD
 <tr>
 <td>Diagrams</td>
 <td>mermaid.js</td>
-<td>11.15.0</td>
+<td>12.4.1</td>
 </tr>
 </tbody>
 </table>
 <p>All libraries loaded from CDN for easy updates.</p>
+<h3 id="mermaid-runtime-compatibility">Mermaid runtime compatibility</h3>
+<p>Generated pages use Mermaid 12.4.1, set to keep the look diagrams had before Mermaid 12: the classic appearance, the <code>dagre</code> layout for the diagram types that used it, and the same box widths. C4 diagrams use Mermaid 12's new C4 shapes. Mermaid 12 requires a modern ES2024 browser (Safari 17.4 or later). Local diagram tooling requires Node.js 22.13 or later, including the Mermaid CLI. The generated site loads Mermaid from jsDelivr, so viewing diagrams requires access to that CDN.</p>
 <hr />
 <h2 id="dashboard">Dashboard</h2>
 <p>The dashboard (<code>#dashboard</code>) is the default landing page, providing an instant portfolio overview computed entirely from <code>manifest.json</code> with zero backend.</p>

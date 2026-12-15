@@ -98,7 +98,7 @@ style wardley
 <details>
 <summary>Mermaid Value Chain Map (renders in GitHub, VS Code, and other Mermaid-enabled viewers)</summary>
 
-> **Note**: Mermaid Wardley Maps use the `wardley-beta` keyword, supported from Mermaid 11.14.0 onward. ArcKit generated pages use Mermaid 11.15.0. No sourcing decorators at the value chain stage — those are added when creating the full Wardley Map.
+> **Note**: Mermaid Wardley Maps use the `wardley-beta` keyword, supported from Mermaid 11.14.0 onward. ArcKit generated pages use Mermaid 12.4.1. No sourcing decorators at the value chain stage — those are added when creating the full Wardley Map.
 
 ```mermaid
 wardley-beta

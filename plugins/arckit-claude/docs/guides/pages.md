@@ -170,9 +170,13 @@ Supported diagram types:
 |-----------|---------|---------|
 | Styling | GOV.UK Frontend | 5.13.0 |
 | Markdown | marked.js | 15.0.6 |
-| Diagrams | mermaid.js | 11.15.0 |
+| Diagrams | mermaid.js | 12.4.1 |
 
 All libraries loaded from CDN for easy updates.
+
+### Mermaid runtime compatibility
+
+Generated pages use Mermaid 12.4.1, set to keep the look diagrams had before Mermaid 12: the classic appearance, the `dagre` layout for the diagram types that used it, and the same box widths. C4 diagrams use Mermaid 12's new C4 shapes. Mermaid 12 requires a modern ES2024 browser (Safari 17.4 or later). Local diagram tooling requires Node.js 22.13 or later, including the Mermaid CLI. The generated site loads Mermaid from jsDelivr, so viewing diagrams requires access to that CDN.
 
 ---
 

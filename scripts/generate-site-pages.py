@@ -99,10 +99,10 @@ REPO_BLOB = "https://github.com/tractorjuice/arc-kit/blob/main/"
 DEFAULT_IMAGE = f"{SITE}/og-image.png"
 
 # The Mermaid release /arckit:pages loads and the mermaid-syntax rules were
-# checked against. 11.14.0 misread hyphens in wardley-beta names; 11.15.0
-# reads them. The hash pins the file, so change the two together.
-MERMAID_JS = ('<script src="https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js" '
-              'integrity="sha384-yQ4mmBBT+vhTAwjFH0toJXNYJ6O4usWnt6EPIdWwrRvx2V/n5lXuDZQwQFeSFydF" '
+# checked against. Keep the CDN URL and integrity hash in step; docs/diagrams.js
+# selects the classic appearance and dagre layout across the v12 upgrade.
+MERMAID_JS = ('<script src="https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js" '
+              'integrity="sha384-z0cuOi4jvuyyFKlaE/uufTDT1IuX+FasUgwIYWcQpTQbzihEruzZs4waB7YMxREO" '
               'crossorigin="anonymous"></script>')
 
 # Site-only additions for the guides UK public sector teams search for

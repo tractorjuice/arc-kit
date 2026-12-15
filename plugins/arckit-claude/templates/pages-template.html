@@ -76,7 +76,7 @@
     <script src="https://cdn.jsdelivr.net/npm/dompurify@3.4.15/dist/purify.min.js"></script>
 
     <!-- Mermaid.js for Diagrams -->
-    <script src="https://cdn.jsdelivr.net/npm/mermaid@11.15.0/dist/mermaid.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/mermaid@12.4.1/dist/mermaid.min.js" integrity="sha384-z0cuOi4jvuyyFKlaE/uufTDT1IuX+FasUgwIYWcQpTQbzihEruzZs4waB7YMxREO" crossorigin="anonymous"></script>
 
     <!-- SVG Pan Zoom for interactive diagrams -->
     <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.2/dist/svg-pan-zoom.min.js"></script>
@@ -2213,13 +2213,26 @@
         // ============================================
         // Mermaid Configuration
         // ============================================
-        mermaid.initialize({
-            startOnLoad: false,
-            theme: isDarkMode() ? 'dark' : 'default',
-            securityLevel: 'strict',
-            flowchart: { useMaxWidth: true },
-            sequence: { useMaxWidth: true }
-        });
+        // Mermaid 12 lays out, colours and sizes diagrams differently by default.
+        // These settings keep the look documents had before it. Dagre is set for
+        // each type that used it, not for all of them: a global layout replaces
+        // the one a mindmap or a swimlane diagram has of its own.
+        function mermaidSettings(dark) {
+            return {
+                startOnLoad: false,
+                look: 'classic',
+                theme: dark ? 'dark' : 'default',
+                securityLevel: 'strict',
+                flowchart: { layout: 'dagre', useMaxWidth: true, wrappingWidth: 200, minNodeWidth: 0 },
+                state: { layout: 'dagre', wrappingWidth: 200, minNodeWidth: 0 },
+                class: { layout: 'dagre' },
+                er: { layout: 'dagre' },
+                requirement: { layout: 'dagre' },
+                sequence: { useMaxWidth: true }
+            };
+        }
+
+        mermaid.initialize(mermaidSettings(isDarkMode()));
 
         // ============================================
         // Theme Toggle
@@ -2229,13 +2242,7 @@
             const next = current === 'dark' ? 'light' : 'dark';
             document.documentElement.setAttribute('data-theme', next);
             localStorage.setItem('arckit-theme', next);
-            mermaid.initialize({
-                startOnLoad: false,
-                theme: next === 'dark' ? 'dark' : 'default',
-                securityLevel: 'strict',
-                flowchart: { useMaxWidth: true },
-                sequence: { useMaxWidth: true }
-            });
+            mermaid.initialize(mermaidSettings(next === 'dark'));
         }
 
         function isDarkMode() {
@@ -5292,13 +5299,7 @@
             window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
                 if (!localStorage.getItem('arckit-theme')) {
                     document.documentElement.setAttribute('data-theme', e.matches ? 'dark' : 'light');
-                    mermaid.initialize({
-                        startOnLoad: false,
-                        theme: e.matches ? 'dark' : 'default',
-                        securityLevel: 'strict',
-                        flowchart: { useMaxWidth: true },
-                        sequence: { useMaxWidth: true }
-                    });
+                    mermaid.initialize(mermaidSettings(e.matches));
                 }
             });
 
