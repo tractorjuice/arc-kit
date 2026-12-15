@@ -18,7 +18,7 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import mermaid from 'mermaid';
 
@@ -222,47 +222,72 @@ for (const template of TEMPLATES) {
     assert.deepEqual(toRgb(background(kept[0].set), themes.dark), [255, 255, 255]);
   });
 
-  test(`${template}: a diagram that asks for a dark theme isn't flipped`, () => {
-    // Its lines are pale already: flipped, they vanish into the dark page. The
-    // page goes by the diagram's settings. The colours Mermaid draws in don't
-    // say enough: white text on blue boxes looked like a dark theme, and dark
-    // Wardley Maps and the error for a mistake looked like light ones.
-    const start = html.indexOf('        function asksForDarkTheme(');
-    const renderer = html.indexOf('        renderer.code = function(', start);
-    assert.ok(start > 0 && renderer > start, 'asksForDarkTheme not found before the renderer');
-    const code = html.slice(start, html.indexOf('\n        };\n', renderer) + 12);
-    const draw = new Function('renderer', 'escapeHtml', `${code}\nreturn renderer.code;`)({}, (text) => text);
-    const isMarked = (source) => /^<pre class="mermaid app-diagram-dark">/.test(draw(source, 'mermaid'));
-    const diagram = 'flowchart LR\n  A --> B';
+  test(`${template}: a diagram drawn for a dark page isn't flipped`, async () => {
+    // Its text and lines are pale already: flipped, they vanish into the dark
+    // page. The page goes by the picture, not by the diagram's settings: those
+    // can name a theme in many places, and a later one wins.
+    const start = html.indexOf('        function isDrawnForDark(');
+    const last = html.indexOf('        async function drawDiagrams(', start);
+    assert.ok(start > 0 && last > start, 'isDrawnForDark and drawDiagrams not found');
+    const code = html.slice(start, html.indexOf('\n        }\n', last) + 10);
+
+    // A drawn picture, as far as the page looks at it. An arrowhead in an entity
+    // relationship diagram has an outline and no fill. A map has no styles at all.
+    const rgb = (value) => `rgb(${toRgb({ lightgrey: '#d3d3d3' }[value] ?? value, new Map()).join(', ')})`;
+    const picture = ({ textColor, lineColor, primaryTextColor, wardley }, isMap) => ({
+      fill: isMap ? 'rgb(0, 0, 0)' : rgb(textColor),
+      querySelector: (selector) => (isMap && selector === '.wardley-axis-label'
+        ? { fill: rgb(wardley?.axisTextColor ?? primaryTextColor) } : null),
+      appendChild: (element) => Object.assign(element, { lines: isMap ? 'none' : rgb(lineColor) }),
+    });
+    const path = () => ({ setAttribute(name, value) { this[name] = value; }, remove() {} });
+    const styles = ({ fill = 'none', lines, class: name }) => ({ fill, stroke: name === 'marker' ? lines : 'none' });
+
+    const isLeftAlone = async (config, { isMap = false, fails = false } = {}) => {
+      mermaid.initialize(config);
+      const { themeVariables } = mermaid.mermaidAPI.getConfig();
+      const diagram = { classList: new Set(), querySelector: (selector) => (selector === 'svg' ? diagram.svg : null) };
+      const plain = { classList: new Set(), querySelector: () => null };
+      const drawn = [];
+      const run = async ({ nodes: [node] }) => {
+        drawn.push(node);
+        // Mermaid draws its error in the diagram's theme, then reports it.
+        if (node === diagram) diagram.svg = picture(themeVariables, isMap);
+        if (fails) throw new Error('Parse error');
+      };
+      const draw = new Function('mermaid', 'document', 'getComputedStyle', 'console', `${code}\nreturn drawDiagrams;`);
+      await draw({ run }, { createElementNS: path }, styles, { warn() {} })([diagram, plain]);
+      assert.deepEqual(drawn, [diagram, plain], 'every diagram is drawn, whatever happens to the one before');
+      return diagram.classList.has('app-diagram-dark');
+    };
 
     assert.ok(MERMAID_THEMES.includes('dark') && MERMAID_THEMES.length > 10, MERMAID_THEMES.join());
     for (const theme of MERMAID_THEMES) {
-      mermaid.initialize({ theme });
-      const text = luminance(toRgb(mermaid.mermaidAPI.getConfig().themeVariables.textColor, new Map()));
-      for (const settings of [
-        `%%{init: {'theme': '${theme}'}}%%\n`,
-        `%%{init: {"theme":"${theme}","flowchart":{"curve":"basis"}}}%%\n`,
-        `---\nconfig:\n  theme: ${theme}\n---\n`,
-        `---\ntitle: Portal\nconfig:\n  look: classic\n  "theme": "${theme}"\n---\n`,
-      ]) assert.equal(isMarked(settings + diagram), text > 0.5, settings);
+      for (const way of [{}, { isMap: true }, { fails: true }]) {
+        assert.equal(await isLeftAlone({ theme }, way), theme.includes('dark'), `${theme} ${JSON.stringify(way)}`);
+      }
     }
 
-    // A theme of the author's own is dark when they turn on Mermaid's darkMode.
-    const whiteOnBlue = "'primaryColor': '#1d70b8', 'primaryTextColor': '#ffffff'";
-    const own = (variables) => `%%{init: {'theme': 'base', 'themeVariables': {${variables}}}}%%\n${diagram}`;
-    assert.equal(isMarked(own(whiteOnBlue)), false);
-    assert.equal(isMarked(own(`'darkMode': true, 'background': '#0b0c0c', ${whiteOnBlue}`)), true);
-    assert.equal(isMarked(own(`'darkMode': false, ${whiteOnBlue}`)), false);
-    assert.equal(isMarked(`---\nconfig:\n  theme: base\n  themeVariables:\n    darkMode: true\n---\n${diagram}`), true);
+    // A palette of the author's own, with or without Mermaid's darkMode switch.
+    const own = (themeVariables, way) => isLeftAlone({ theme: 'base', themeVariables }, way);
+    const slate = { primaryColor: '#1e293b', primaryTextColor: '#f8fafc', lineColor: '#94a3b8' };
+    assert.equal(await own(slate), true);
+    assert.equal(await own(slate, { isMap: true }), true);
+    // A map with no background of its own shows the page through, so its text decides.
+    assert.equal(await isLeftAlone({ theme: 'default', themeVariables: { background: 'transparent' } }, { isMap: true }), false);
+    // White text on blue boxes, with Mermaid's usual near-black lines: not dark.
+    assert.equal(await own({ primaryColor: '#1d70b8', primaryTextColor: '#ffffff' }), false);
+    // Grey lines, with Mermaid's usual near-black text: not dark either.
+    assert.equal(await own({ lineColor: '#999999' }), false);
+  });
 
-    // Mermaid only reads front matter under `config`, and it allows spaces after the dashes.
-    assert.equal(isMarked(`---\ntitle: Portal\ntheme: dark\n---\n${diagram}`), false);
-    assert.equal(isMarked(`---  \nconfig: { theme: dark }\n---\n${diagram}`), true);
-
-    // Words in the diagram itself aren't settings.
-    assert.equal(isMarked(diagram), false);
-    assert.equal(isMarked('flowchart LR\n  A[Set theme: dark] --> B[darkMode: true]'), false);
-    assert.equal(isMarked(`%% theme: dark\n${diagram}`), false);
+  test(`${template}: dark mode's own colours stay out of a drawing`, () => {
+    // The page styles links, code, quotes and tables anywhere in a document, and
+    // that includes a diagram's labels. They have to be the light ones there,
+    // because the whole picture is flipped: a quote was white on pale grey.
+    const inside = '.app-markdown svg:not(.app-diagram-dark svg) > *';
+    const palettes = rules.filter((r) => r.set.has('--bg-page')).map((r) => r.selectors);
+    assert.deepEqual(palettes, [[':root', inside], ['[data-theme="dark"]'], [':root:not([data-theme="light"])']]);
   });
 
   test(`${template}: a picture in a document keeps a white backing in dark mode`, () => {
@@ -299,4 +324,16 @@ for (const template of TEMPLATES) {
 test('the two copies of the template are the same', () => {
   const [plugin, cli] = TEMPLATES.map((t) => readFileSync(join(REPO_ROOT, t), 'utf8'));
   assert.equal(plugin, cli);
+});
+
+test('Mermaid still colours its pictures the way isDrawnForDark() reads them', () => {
+  // The page reads the text colour from the svg, the line colour from an
+  // arrowhead, and a Wardley Map's from an axis label. If an upgrade changes
+  // these, look at diagrams with a dark theme in dark mode, then update both.
+  const folder = new URL('chunks/mermaid.core/', import.meta.resolve('mermaid'));
+  const code = readdirSync(folder).filter((name) => name.endsWith('.mjs'))
+    .map((name) => readFileSync(new URL(name, folder), 'utf8')).join('\n');
+  assert.match(code, /`& \{[^}]*\}[^}]*\}[^}]*fill: \$\{options\.textColor\}\s*\}/, 'text');
+  assert.match(code, /& \.marker \{\s*fill: \$\{options\.lineColor\};\s*stroke: \$\{options\.lineColor\};/, 'lines');
+  assert.match(code, /"class", "wardley-axis-label[^;]*\.attr\("fill", theme\.axisTextColor\)/, 'maps');
 });

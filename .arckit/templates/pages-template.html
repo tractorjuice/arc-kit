@@ -82,8 +82,11 @@
     <script src="https://cdn.jsdelivr.net/npm/svg-pan-zoom@3.6.2/dist/svg-pan-zoom.min.js"></script>
 
     <style>
-        /* CSS Variables for theming */
-        :root {
+        /* CSS Variables for theming. A drawing keeps the light ones in dark mode,
+           because it's flipped once it's finished, or put on white: the styles for
+           links, code, quotes and tables reach its labels too. */
+        :root,
+        .app-markdown svg:not(.app-diagram-dark svg) > * {
             color-scheme: light;
 
             --sidebar-width: 300px;
@@ -1210,7 +1213,7 @@
            diagram keeps its theme when the reader changes theirs. Only the outer
            svg is flipped: an icon inside it is an svg too, and flipping that as
            well would turn it back. A diagram whose author chose a dark theme is
-           left alone: see asksForDarkTheme(). */
+           left alone: see isDrawnForDark(). */
         .app-markdown .mermaid:not(.app-diagram-dark) svg:not(svg svg),
         .app-markdown .plantuml-diagram img {
             filter: var(--diagram-filter);
@@ -2257,15 +2260,6 @@
         // ============================================
         const renderer = new marked.Renderer();
 
-        // A diagram's settings can ask for a dark theme, by name or with Mermaid's
-        // darkMode switch. Its lines are pale already, so dark mode must not flip it.
-        function asksForDarkTheme(source) {
-            const frontMatter = (source.match(/^\s*---\s([\s\S]*?)\n\s*---/) || ['', ''])[1];
-            const directives = source.match(/%%\{[\s\S]*?\}%%/g) || [];
-            const settings = [frontMatter.split(/\bconfig\b/)[1], ...directives].join('\n');
-            return /\btheme["']?\s*:\s*["']?[\w-]*dark|\bthemeVariables\b[\s\S]*?\bdarkMode["']?\s*:\s*true/.test(settings);
-        }
-
         renderer.code = function(code, language) {
             // Handle object input (newer marked versions)
             if (typeof code === 'object') {
@@ -2274,8 +2268,7 @@
             }
 
             if (language === 'mermaid') {
-                const dark = asksForDarkTheme(code) ? ' app-diagram-dark' : '';
-                return `<pre class="mermaid${dark}">${escapeHtml(code)}</pre>`;
+                return `<pre class="mermaid">${escapeHtml(code)}</pre>`;
             }
             if (language === 'plantuml') {
                 const encoded = btoa(unescape(encodeURIComponent(code)));
@@ -2326,6 +2319,33 @@
         }
 
         mermaid.initialize(mermaidSettings());
+
+        // Whether a diagram was drawn for a dark page: its author chose a dark theme, so
+        // its text and its lines are both pale. Flipping it would hide the lines.
+        function isDrawnForDark(svg) {
+            const isPale = (colour) => {
+                const [r, g, b] = colour.match(/\d+/g) || [0, 0, 0];
+                return 0.299 * r + 0.587 * g + 0.114 * b > 127;
+            };
+            // A Wardley Map has none of Mermaid's styles, only colours set on each part.
+            const mapText = svg.querySelector('.wardley-axis-label');
+            if (mapText) return isPale(getComputedStyle(mapText).fill);
+            // Mermaid gives arrowheads (class "marker") the same colour as lines.
+            const arrowhead = svg.appendChild(document.createElementNS(svg.namespaceURI, 'path'));
+            arrowhead.setAttribute('class', 'marker');
+            const bothPale = isPale(getComputedStyle(svg).fill) && isPale(getComputedStyle(arrowhead).stroke);
+            arrowhead.remove();
+            return bothPale;
+        }
+
+        // One at a time, so each is marked before it's shown, even one that fails to draw.
+        async function drawDiagrams(diagrams) {
+            for (const diagram of diagrams) {
+                try { await mermaid.run({ nodes: [diagram] }); } catch (e) { console.warn('Mermaid render error:', e); }
+                const svg = diagram.querySelector('svg');
+                if (svg && isDrawnForDark(svg)) diagram.classList.add('app-diagram-dark');
+            }
+        }
 
         // ============================================
         // Theme Toggle
@@ -4838,7 +4858,7 @@
                 buildTableOfContents(content.querySelector('.app-markdown'));
 
                 // Render mermaid diagrams
-                try { await mermaid.run({ querySelector: '.mermaid' }); } catch (e) { console.warn('Mermaid render error:', e); }
+                await drawDiagrams(content.querySelectorAll('.mermaid'));
 
                 // Render PlantUML diagrams (via PlantUML server)
                 await renderPlantUMLDiagrams();
