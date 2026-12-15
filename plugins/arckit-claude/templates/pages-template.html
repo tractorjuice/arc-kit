@@ -2321,7 +2321,8 @@
         mermaid.initialize(mermaidSettings());
 
         // Whether a diagram was drawn for a dark page: its author chose a dark theme, so
-        // its text and its lines are both pale. Flipping it would hide the lines.
+        // its text is pale, and so are the lines that join things up, if it has any.
+        // Flipping it would hide them. C4 lines are dark grey in every theme, so C4 is flipped.
         function isDrawnForDark(svg) {
             const isPale = (colour) => {
                 const [r, g, b] = colour.match(/\d+/g) || [0, 0, 0];
@@ -2330,12 +2331,11 @@
             // A Wardley Map has none of Mermaid's styles, only colours set on each part.
             const mapText = svg.querySelector('.wardley-axis-label');
             if (mapText) return isPale(getComputedStyle(mapText).fill);
-            // Mermaid gives arrowheads (class "marker") the same colour as lines.
-            const arrowhead = svg.appendChild(document.createElementNS(svg.namespaceURI, 'path'));
-            arrowhead.setAttribute('class', 'marker');
-            const bothPale = isPale(getComputedStyle(svg).fill) && isPale(getComputedStyle(arrowhead).stroke);
-            arrowhead.remove();
-            return bothPale;
+            // A line that joins things up ends in an arrowhead. Most of them decide, because
+            // an author can colour a few by hand. One with no stroke isn't drawn.
+            const lines = [...svg.querySelectorAll('[marker-end], [marker-start]')]
+                .map((line) => getComputedStyle(line).stroke).filter((stroke) => stroke !== 'none');
+            return isPale(getComputedStyle(svg).fill) && lines.filter(isPale).length >= lines.length / 2;
         }
 
         // One at a time, so each is marked before it's shown, even one that fails to draw.
