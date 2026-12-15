@@ -603,6 +603,8 @@
             border: 1px solid var(--border-color);
             border-radius: 4px;
             background: #fff;
+            /* or a page that adapts to dark mode writes pale text on that white */
+            color-scheme: light;
         }
 
         /* Loading State */
@@ -1082,13 +1084,19 @@
             color: var(--primary-color);
         }
 
-        /* A line drawing often has no background of its own, and black lines
-           would disappear on a dark page. */
         .app-markdown img {
             max-width: 100%;
             height: auto;
+        }
+
+        /* A line drawing often has no background of its own, and black lines
+           would disappear on a dark page. One that adapts to the reader's theme is
+           asked for its light version, to suit the white behind it. */
+        .app-markdown img,
+        .app-markdown svg:not(.mermaid svg):not(.mermaid-controls svg) {
             background: var(--image-backing);
             color: var(--image-text);
+            color-scheme: light;
         }
 
         .app-markdown hr {
@@ -1199,13 +1207,22 @@
         /* Diagrams are drawn in their light colours, and dark mode flips the
            finished picture. Mermaid's own dark theme can't be used instead: it
            writes pale text on the pale boxes an author has chosen, and a drawn
-           diagram keeps its theme when the reader changes theirs. Only the whole
-           picture is flipped: an icon inside it is an svg too, and flipping that
-           as well would turn it back. A diagram whose author chose a dark theme
-           is left alone: see markDarkDiagram(). */
-        .app-markdown .mermaid > svg:not(.app-diagram-dark),
+           diagram keeps its theme when the reader changes theirs. Only the outer
+           svg is flipped: an icon inside it is an svg too, and flipping that as
+           well would turn it back. A diagram whose author chose a dark theme is
+           left alone: see markDarkDiagram(). */
+        .app-markdown .mermaid svg:not(svg svg):not(.app-diagram-dark),
         .app-markdown .plantuml-diagram img {
             filter: var(--diagram-filter);
+        }
+
+        /* A photo or a logo would show as a negative, so a diagram that holds one
+           stays as drawn, on white like any other picture. Flipping the photo back
+           isn't an option: Safari then draws it in the wrong place. */
+        .app-markdown .mermaid svg:not(svg svg):not(.app-diagram-dark):has(img),
+        .app-markdown .mermaid svg:not(svg svg):not(.app-diagram-dark):has(image) {
+            filter: none;
+            background: var(--image-backing);
         }
 
         /* Interactive Diagram Containers (svg-pan-zoom) */

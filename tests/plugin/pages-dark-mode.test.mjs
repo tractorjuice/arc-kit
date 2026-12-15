@@ -210,10 +210,17 @@ for (const template of TEMPLATES) {
     assert.equal(settings.theme, 'default');
     assert.equal(themes.light.get('--diagram-filter'), 'none');
     assert.match(themes.dark.get('--diagram-filter'), /^invert\(1\) hue-rotate\(180deg\)$/);
-    // The whole picture and nothing inside it: an icon in a Mermaid diagram is
-    // an svg of its own, and flipping that as well would turn it back.
+    // The outer svg only: an icon in a diagram is an svg of its own, and
+    // flipping that as well would turn it back. Not `.mermaid > svg`, though:
+    // Mermaid leaves the picture of a failed diagram inside a div.
+    const whole = '.app-markdown .mermaid svg:not(svg svg):not(.app-diagram-dark)';
     const flipped = rules.filter((r) => r.set.get('filter') === 'var(--diagram-filter)').flatMap((r) => r.selectors);
-    assert.deepEqual(flipped, ['.app-markdown .mermaid > svg:not(.app-diagram-dark)', '.app-markdown .plantuml-diagram img']);
+    assert.deepEqual(flipped, [whole, '.app-markdown .plantuml-diagram img']);
+    // A photo in a diagram would show as a negative, so that diagram stays as
+    // it was drawn, on white. Safari misplaces a photo that is flipped back.
+    const kept = rules.filter((r) => r.set.get('filter') === 'none');
+    assert.deepEqual(kept.flatMap((r) => r.selectors), [`${whole}:has(img)`, `${whole}:has(image)`]);
+    assert.deepEqual(toRgb(background(kept[0].set), themes.dark), [255, 255, 255]);
   });
 
   test(`${template}: a diagram with a dark theme of its own isn't flipped`, () => {
@@ -239,12 +246,24 @@ for (const template of TEMPLATES) {
 
   test(`${template}: a picture in a document keeps a white backing in dark mode`, () => {
     // Line drawings often have no background, and black lines need a pale one.
-    const picture = rules.find((r) => r.selectors.includes('.app-markdown img')).set;
-    assert.equal(resolveValue(background(picture), themes.light), 'transparent');
-    assert.deepEqual(toRgb(background(picture), themes.dark), [255, 255, 255]);
-    // A missing picture shows its description there instead.
-    const words = toRgb(picture.get('color'), themes.dark);
-    assert.ok(contrast(words, [255, 255, 255]) >= AA_TEXT);
+    // That goes for a drawing written into the document as well.
+    for (const selector of ['.app-markdown img', '.app-markdown svg:not(.mermaid svg):not(.mermaid-controls svg)']) {
+      const picture = rules.find((r) => r.selectors.includes(selector) && background(r.set))?.set;
+      assert.ok(picture, `nothing goes behind ${selector}`);
+      assert.equal(resolveValue(background(picture), themes.light), 'transparent');
+      assert.deepEqual(toRgb(background(picture), themes.dark), [255, 255, 255]);
+      // A missing picture shows its description there instead.
+      assert.ok(contrast(toRgb(picture.get('color'), themes.dark), [255, 255, 255]) >= AA_TEXT);
+      // One that adapts to the theme would draw white lines for a dark page.
+      assert.equal(picture.get('color-scheme'), 'light');
+    }
+  });
+
+  test(`${template}: an HTML page shown in a frame is drawn for a light page`, () => {
+    // A page that adapts would write pale text on the frame's white background.
+    const frame = rules.find((r) => r.selectors.includes('.app-deck-frame')).set;
+    assert.equal(background(frame), '#fff');
+    assert.equal(frame.get('color-scheme'), 'light');
   });
 
   test(`${template}: only the palettes and the theme button name the theme`, () => {
