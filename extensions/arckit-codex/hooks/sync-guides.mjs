@@ -1181,15 +1181,16 @@ if (!includeVendorScores) {
 // What is matched is shown, so the gap inside a marking is a few set characters:
 // \W would let in other text, because it matches any letter outside A to Z.
 const SENSITIVE_MARKINGS = new RegExp([
-  /OFFICIAL[- :(\u2010-\u2015]{0,3}SENSITIVE/, // Australia writes OFFICIAL:Sensitive
-  /\bPROTECTED\b(?:[- ][ABC]\b)?/, // Canada has Protected A, B and C
+  /OFFICIAL[- :]{0,3}SENSITIVE/, // Australia writes OFFICIAL:Sensitive
+  // Canada has Protected A, B and C, and one cell can hold several of them.
+  /\bPROTECTED\b(?:[- ][ABC]\b(?:(?:[-/,;&+ ]|and|or|to)+[ABC]\b)*)?/,
   /\bCUI\b/,
   /\bRESTRICTED\b/,
-  /\bDiffusion Restreinte\b/,
-  /\b(?:TOP[- \u2010-\u2015]{0,3}|Tr\S{1,2}s )?SECRET\b/, // Très Secret, with or without its accent
-  /(?:\bStg\.? ?)?\bCONFIDENTI(?:AL|EE?L)\b/,
-  /(?:\bStg\.? ?)?(?:(?:Streng|Zeer) )?(?:Vertraulich|Geheim)/,
-  /(?:Departementaal )?VERTROUWELIJK/,
+  /\bDiffusion[- ]Restreinte\b/,
+  /\b(?:(?:TOP|Tr\S{1,2}s)[- ]{0,3})?SECRET\b/, // Très Secret, with or without its accent
+  /(?:\bStg\.?[- ]?)?\bCONFIDENTI(?:AL|EE?L)\b/,
+  /(?:\bStg\.?[- ]?)?(?:(?:Streng|Zeer)[- ])?(?:Vertraulich|Geheim)/,
+  /(?:Departementaal[- ])?VERTROUWELIJK/,
   /Eingeschr\S{1,2}nkt/,
   // Ordinary words as well, so they count only where a level would stand: at
   // the start of the cell or after a slash.
@@ -1219,8 +1220,9 @@ for (const relPath of indexedDocPaths) {
   // cell must not reach the context that is shown to the user verbatim.
   // Name every marking in the cell, so a cell like "OFFICIAL-SENSITIVE / SECRET"
   // is not reported lower than it is. Emphasis becomes a space, not nothing, so
-  // "**SECRET**until release" still matches \bSECRET\b.
-  const hits = (m && m[1].replace(/[\s*_]+/g, ' ').match(SENSITIVE_MARKINGS)) || [];
+  // "**SECRET**until release" still matches \bSECRET\b. Every dash becomes a hyphen.
+  const cell = m ? m[1].replace(/[\s*_]+/g, ' ').replace(/[\u2010-\u2015]/g, '-') : '';
+  const hits = cell.match(SENSITIVE_MARKINGS) || [];
   if (hits.length) sensitiveDocs.push({ path: relPath, marking: [...new Set(hits.map((hit) => hit.replace(/^\W+|\W+$/g, '')))].join(', ') });
 }
 const docsDir = join(repoRoot, 'docs');

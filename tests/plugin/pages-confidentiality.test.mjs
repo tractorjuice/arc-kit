@@ -225,12 +225,20 @@ test("every marking in ArcKit's classification schemes is named in full (issue #
 test('a marking is named however it is written', () => {
   const expected = {
     'OFFICIAL: Sensitive': 'OFFICIAL: Sensitive',
-    'OFFICIAL – SENSITIVE': 'OFFICIAL – SENSITIVE',
+    'OFFICIAL – SENSITIVE': 'OFFICIAL - SENSITIVE',
     'TOP **SECRET**': 'TOP SECRET',
     '__SECRET__': 'SECRET',
     'protected b': 'protected b',
+    // Several levels in one cell: the highest must not be left out.
+    'Protected A/B': 'Protected A/B',
+    'Protected A, B and C': 'Protected A, B and C',
+    'Protected A–C': 'Protected A-C',
+    'Protected B / Protected A': 'Protected B, Protected A',
     'DIFFUSION RESTREINTE': 'DIFFUSION RESTREINTE',
     'TRES SECRET': 'TRES SECRET',
+    'Très-Secret': 'Très-Secret',
+    'Diffusion-Restreinte': 'Diffusion-Restreinte',
+    'Streng-geheim': 'Streng-geheim',
     'Streng vertraulich': 'Streng vertraulich',
     'CUI//SP-PRIV': 'CUI',
     'Sensitive (UAE Smart Data)': 'Sensitive',
@@ -244,6 +252,9 @@ test('a marking is named however it is written', () => {
 test('ordinary words in the cell are not taken for a marking', () => {
   const cells = [
     'OFFICIAL (for GOV.UK publication)',
+    'OFFICIAL (sensitive data removed)',
+    'OFFICIAL. Sensitive data is held elsewhere',
+    'UNOFFICIAL (Sensitive: no)',
     'OFFICIAL, with no sensitive data; shared with suppliers',
     'PUBLIC (reviewed by Dr Smith)',
     '[PENDING]',
