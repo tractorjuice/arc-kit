@@ -5,8 +5,10 @@
  * Usage: node generate-document-id.mjs PROJECT_ID DOC_TYPE [VERSION] [OPTIONS]
  *
  * Options:
- *   --filename        Return the ID with a .md extension
- *                     (ARC-001-REQ-v1.0 -> ARC-001-REQ-v1.0.md)
+ *   --filename        Return the ID with the type's registered extension,
+ *                     .md unless DOC_TYPES says otherwise
+ *                     (ARC-001-REQ-v1.0 -> ARC-001-REQ-v1.0.md,
+ *                      ARC-001-DECK-v1.0 -> ARC-001-DECK-v1.0.html)
  *   --next-num DIR    Required for multi-instance types. Scans DIR for existing
  *                     ARC-{PID}-{TYPE}-{NNN}-*.md files and allocates the next
  *                     sequence number, starting at 001 if DIR does not exist.
@@ -44,7 +46,7 @@
 import { readdirSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
-import { KNOWN_TYPES, MULTI_INSTANCE_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
+import { DOC_TYPES, KNOWN_TYPES, MULTI_INSTANCE_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
 
 const USAGE =
   'Usage: generate-document-id.mjs PROJECT_ID DOC_TYPE [VERSION] ' +
@@ -160,7 +162,8 @@ if (MULTI_INSTANCE_TYPES.has(docType)) {
   documentId = `ARC-${paddedProjectId}-${docType}-v${version}`;
 }
 
-if (addExtension) documentId += '.md';
+// The registry's extension, .md by default: DECK is .html (issue #1254).
+if (addExtension) documentId += (DOC_TYPES[docType] && DOC_TYPES[docType].extension) || '.md';
 
 if (relPath) {
   const subdir = SUBDIR_MAP[docType];
