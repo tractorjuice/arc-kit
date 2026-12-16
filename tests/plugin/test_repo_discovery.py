@@ -412,7 +412,8 @@ def test_pages_is_not_reported_as_built_without_its_hook() -> None:
     paragraphs = text.split("\n\n")
     fallback = [p for p in paragraphs if p.startswith("**If no hook context is present**")]
     assert len(fallback) == 1, "Pages says once what to do without the hook's output"
-    for words in ("the site was not built", "type `/arckit:pages`", "Skip everything below"):
+    # An earlier run's output can still be in the conversation, so the text asks for this run's.
+    for words in ("the site was not built", "type `/arckit:pages`", "Skip everything below", "an earlier run"):
         assert words in fallback[0], words
     # It knows the hook's output by its headings, so a renamed one would turn every good run into "not built".
     headings = re.findall(r'"([^"]+)"', fallback[0])
@@ -424,7 +425,7 @@ def test_pages_is_not_reported_as_built_without_its_hook() -> None:
     report = [p for p in paragraphs if p.startswith("**CRITICAL: Otherwise")]
     assert len(report) == 1
     assert paragraphs.index(fallback[0]) < paragraphs.index(report[0])
-    assert "no hook context" in paragraphs[-1], "the closing reminder leaves the exception out"
+    assert "no hook context for this run" in paragraphs[-1], "the closing reminder leaves the exception out"
     assert "hook runs before this command" not in text, "not when Claude starts it"
 
 
