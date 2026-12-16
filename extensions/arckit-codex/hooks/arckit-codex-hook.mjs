@@ -7,6 +7,7 @@ import { fileURLToPath } from "node:url";
 import { buildProjectContext, sanitizeContextValue } from "./project-context-builder.mjs";
 import { runGraphInjectHook } from "./graph-inject.mjs";
 import { writeManifest } from "./hook-utils.mjs";
+import { extractFirstHeading } from "./okf-frontmatter.mjs";
 import { runSyncGuidesHook } from "./sync-guides.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -415,11 +416,6 @@ function extractDocId(filename) {
 
 function baseDocId(documentId) {
   return documentId.replace(/-v\d+(?:\.\d+)?$/, "");
-}
-
-function extractFirstHeading(content) {
-  const match = content.match(/^#\s+(.+)$/m);
-  return match ? match[1].trim() : "";
 }
 
 function extractControlFields(content) {

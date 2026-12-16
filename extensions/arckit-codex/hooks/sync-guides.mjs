@@ -36,7 +36,7 @@ import {
   findRepoRoot, gitIgnoredPaths, parseHookInput, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
-import { scanAllArtifacts } from './graph-utils.mjs';
+import { docControlTable, scanAllArtifacts } from './graph-utils.mjs';
 import {
   tagNodeHealth,
   computeAllProjectRollups,
@@ -61,6 +61,7 @@ function walkMdFiles(baseDir, currentDir = baseDir) {
 function extractTitle(content, relPath) {
   const lines = content.split('\n', 10);
   for (const line of lines) {
+    if (/^ {0,3}(?:```|~~~)/.test(line)) return null; // a comment in code isn't a title
     const m = line.match(/^#\s+(.+)/);
     if (m) {
       let title = m[1].trim();
@@ -1216,7 +1217,9 @@ collectDocPaths({
 }, indexedDocPaths);
 const sensitiveDocs = [];
 for (const relPath of indexedDocPaths) {
-  const head = (readText(join(repoRoot, relPath)) || '').slice(0, 6000);
+  const text = readText(join(repoRoot, relPath)) || '';
+  // Its own Document Control first; a supplier's document may have no such table.
+  const head = `${docControlTable(text)}\n${text.slice(0, 6000)}`;
   const m = head.match(/\|\s*\**Classification\**\s*\|\s*([^|\n]+?)\s*\|/i);
   // Name only the marking itself: the cell may hold other text, and an external
   // document in 000-global/external/ is often third-party, so the rest of the

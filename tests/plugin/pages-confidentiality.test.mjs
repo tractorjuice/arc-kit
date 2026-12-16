@@ -156,6 +156,20 @@ test('global policies and global external documents are checked too (issue #1250
   }
 });
 
+test('a marking is read from Document Control, wherever that is', () => {
+  withRepo((dir) => {
+    const p = join(dir, 'projects/001-tender');
+    const control = '## 9. Document Control\n\n| **Classification** | OFFICIAL-SENSITIVE |\n';
+    writeFileSync(join(p, 'ARC-001-PLAN-v1.0.md'), `# Plan\n\n${'A line of the plan.\n'.repeat(400)}\n${control}`);
+    writeFileSync(join(p, 'ARC-001-RISK-v1.0.md'), `# Risks\n\n## 1. Supplier's report\n\n| **Classification** | PUBLIC |\n\n${control}`);
+    // A supplier's document has no Document Control, but may have a marking.
+    writeFileSync(join(p, 'vendors/acme/proposal.md'), '# Acme proposal\n\n| Classification | SECRET |\n');
+    const ctx = runHook(dir, '/arckit:pages');
+    for (const id of ['ARC-001-PLAN-v1.0', 'ARC-001-RISK-v1.0']) assert.match(ctx, new RegExp(`${id}\\.md\` \\(OFFICIAL-SENSITIVE\\)`));
+    assert.match(ctx, /proposal\.md` \(SECRET\)/);
+  });
+});
+
 test('only the marking is repeated, not the rest of the Classification cell', () => {
   withRepo((dir) => {
     const p = join(dir, 'projects/001-tender');

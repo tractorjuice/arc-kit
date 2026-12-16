@@ -35,8 +35,10 @@ Releases before 6.18.0 are in the [changelog archive](https://github.com/tractor
 
 - **A project site's index no longer repeats text from your documents** (GHSA-f8vj-r9wv-68p7). `/arckit:pages` copied rows from the tables in your documents into `docs/manifest.json`, the index behind the site: the rows with a label in bold, such as a risk's **Description**. The site never showed them, but anyone who could open the site could read the file. A GitHub Pages site can be public while its repository is private, and the summary after a run didn't say that the rows were there.
   - The index now holds each document's title and path, the owner, status, classification and dates in its Document Control, and the requirement and document IDs in it. The summary tells you so.
-  - **Run `/arckit:pages` again after updating, then commit and push `docs/`**, to take the rows out of a site you have already published. Until you do, the next ArcKit document you write takes them out of your copy of the index, and your next push takes them off the site.
+  - **Run `/arckit:pages` again after updating, then commit and push `docs/`**, to take the rows out of a site you have already published. They stay in the repository's Git history.
   - A row called Owner, Classification or Last Modified further down a document could replace the document's own in the index, and in commands such as `/arckit:analyze` and `/arckit:health`. These details now come from the Document Control table only. `/arckit:search` still finds words in the other rows.
+  - A document with no title could be listed under a comment from its code. It's now listed under its Document Title or its file name.
+  - The summary could miss a marking above OFFICIAL when the Document Control table came late in a long document. It now finds it.
 
 ## [6.28.0] — 2026-12-14
 

@@ -194,9 +194,14 @@ export function mergeOkfFrontmatter(content, fields = {}) {
   return `---\n${buildOkfFrontmatter(data)}---\n${body}`;
 }
 
+/**
+ * The document's title: its first `# ` heading, looked for only above its first
+ * code block, because a comment in code looks the same and titles are published.
+ */
 export function extractFirstHeading(content) {
   const body = stripFrontmatter(content);
   for (const line of body.split(/\r?\n/)) {
+    if (/^ {0,3}(?:```|~~~)/.test(line)) return null;
     const match = line.match(/^#\s+(.+)/);
     if (match) return match[1].trim();
   }

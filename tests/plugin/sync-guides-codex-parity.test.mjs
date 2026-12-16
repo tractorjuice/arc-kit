@@ -175,21 +175,30 @@ ${WORD} in a sentence, and **${WORD}** in bold.
 - **Status**: ${WORD}
 
 \`\`\`text
+# ${WORD}
 | **Owner** | ${WORD} |
 \`\`\`
 `;
+const OTHER = BODY.replace('| **Description**', '| **Document ID** | SUPPLIER-HLD-7 |\n| **Description**');
+const CODE_FIRST = `\`\`\`bash\n# ${WORD}\n\`\`\`\n`;
 const KNOWN = {
   owner: 'Jane Architect', classification: 'OFFICIAL-SENSITIVE', status: 'DRAFT',
   createdDate: '2026-11-02', lastModified: '2026-12-01',
 };
 const UNKNOWN = { owner: '', classification: '', status: '', createdDate: null, lastModified: null };
-// Each layout found in real projects, and what the index should say about it.
+// Each layout, and what the index should say about a document that has it.
 const LAYOUTS = {
   'ARC-001-RISK-v1.0': [`# Risk Register\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Risk Register', ...KNOWN }],
   'ARC-001-DPIA-v1.0': [`# DPIA\n\n## Booking service\n\n${CONTROL}${BODY}`, { title: 'DPIA', ...KNOWN }],
-  'ARC-001-PLAN-v1.0': [`# Plan\n${BODY}\n## 9. Document Control\n\n${CONTROL}\n## 10. Annex\n\n| **Owner** | ${WORD} |\n`, { title: 'Plan', ...KNOWN }],
+  // At the end, after a table about another document.
+  'ARC-001-PLAN-v1.0': [`# Plan\n${OTHER}\n## 9. Document Control\n\n${CONTROL}\n## 10. Annex\n\n| **Owner** | ${WORD} |\n`, { title: 'Plan', ...KNOWN }],
+  // In pieces, with the template's own fields after the shared ones.
+  'ARC-001-DATA-v1.0': [`# Data Model\n\n## Document Control\n\n${CONTROL.replace('| **Status**', '\n<!-- by hand -->\n\n### Details\n\n| **Status**')}\n### Own fields\n\n| **Owner** | ${WORD} |\n| **Status** | ${WORD} |\n${BODY}`, { title: 'Data Model', ...KNOWN }],
+  // Without the heading or any bold.
+  'ARC-001-STKE-v1.0': [`# Stakeholders\n\n| Document ID | ARC-001-STKE-v1.0 |\n|---|---|\n| Status | DRAFT |\n${BODY}`, { title: 'Stakeholders', ...UNKNOWN, status: 'DRAFT' }],
   'ARC-001-SOBC-v1.0': [`# Business Case\n\n## Document Control\n\n| **Document ID** | ARC-001-SOBC-v1.0 |\n${BODY}`, { title: 'Business Case', ...UNKNOWN }],
-  'ARC-001-ANAL-v1.0': [`# Analysis\n\n## Document Control\n\nNot filled in.\n${BODY}`, { title: 'Analysis', ...UNKNOWN }],
+  'ARC-001-ROAD-v1.0': [`# Roadmap\n\n# Document Control\n\n| **Document ID** | ARC-001-ROAD-v1.0 |\n${BODY}`, { title: 'Roadmap', ...UNKNOWN }],
+  'ARC-001-ANAL-v1.0': [`# Analysis\n\n## Document Control\n\nNot filled in.\n${OTHER}`, { title: 'Analysis', ...UNKNOWN }],
   'ARC-001-BKLG-v1.0': [BODY, { title: 'ARC-001-BKLG-v1.0.md', ...UNKNOWN }],
 };
 
@@ -243,6 +252,8 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       writeFileSync(join(dir, 'projects/000-global/policies/security.md'), LAYOUTS['ARC-001-RISK-v1.0'][0]);
       writeFileSync(join(project, 'vendors/acme/ARC-001-HLDR-v1.0.md'), LAYOUTS['ARC-001-RISK-v1.0'][0]);
       writeFileSync(join(project, 'vendors/acme/proposal.md'), `# Acme Tender Proposal\n${BODY}`);
+      mkdirSync(join(project, 'decisions'));
+      for (const path of ['decisions/ARC-001-ADR-001-v1.0.md', 'vendors/acme/notes.md']) writeFileSync(join(project, path), CODE_FIRST);
 
       runHook(hook, dir, 'LLMS=true VENDOR_SCORES=true');
       const files = filesUnder(join(dir, 'docs'));
@@ -307,6 +318,26 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       });
     });
   }
+
+  test(`${name}: adding a document with no title doesn't take one from its code`, () => {
+    withRepo((dir) => {
+      const file = join(dir, 'projects/001-tender/decisions/ARC-001-ADR-001-v1.0.md');
+      mkdirSync(join(dir, 'projects/001-tender/decisions'));
+      writeFileSync(file, CODE_FIRST);
+      mkdirSync(join(dir, 'docs'));
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      const r = spawnSync('node', hook.oneWrite, {
+        cwd: dir,
+        input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: dir, tool_input: { file_path: file, content: CODE_FIRST } }),
+        encoding: 'utf8',
+        env: { ...process.env, ...hook.env },
+      });
+      assert.equal(r.status, 0, r.stderr);
+      const index = JSON.stringify(manifestOf(dir));
+      assert.match(index, /ARC-001-ADR-001-v1\.0/, 'the new document is in the index');
+      assert.doesNotMatch(index, new RegExp(WORD));
+    });
+  });
 
   test(`${name}: a gitignored vendors/ folder inside a published project is not indexed`, () => {
     withRepo((dir) => {

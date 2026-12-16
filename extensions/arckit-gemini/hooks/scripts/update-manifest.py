@@ -58,6 +58,8 @@ def extract_first_heading(content):
     if not content:
         return None
     for line in content.split("\n", 20)[:20]:
+        if re.match(r" {0,3}(```|~~~)", line):
+            return None  # a comment in code isn't a title
         m = re.match(r"^#\s+(.+)", line)
         if m:
             return m.group(1).strip()

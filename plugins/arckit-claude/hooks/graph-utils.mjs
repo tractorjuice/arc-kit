@@ -20,6 +20,7 @@ import {
   extractRequirementDetails, extractPrinciples, extractRiskEntries,
 } from './hook-utils.mjs';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
+import { extractFirstHeading } from './okf-frontmatter.mjs';
 
 const DEFAULT_OPTS = Object.freeze({
   withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields (see scanProjectDir), reqIds
@@ -38,40 +39,36 @@ function resolveOpts(opts) {
   return { ...DEFAULT_OPTS, ...(opts || {}) };
 }
 
-/**
- * Extract first markdown heading from content.
- */
-export function extractTitle(content) {
-  const match = content.match(/^#\s+(.+)/m);
-  return match ? match[1].trim() : null;
-}
-
 const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document Control[ \t]*#*[ \t]*$/i;
+const DOCUMENT_ID_RE = /^\|[ \t]*\*{0,2}[ \t]*Document ID[ \t]*\*{0,2}[ \t]*\|/i;
 
 /**
- * The document's own Document Control table: its first table when that has a
- * Document ID row, as in a document without the heading, otherwise the first
- * one under that heading. '' when there is neither.
+ * The rows of the document's own Document Control: the table rows under its
+ * "Document Control" heading or, when it has none, those from its first table
+ * to the next heading, if a Document ID is among them. '' when there are none.
+ *
+ * Blank lines, comments and smaller headings don't end the section, and the
+ * first row with a given label counts, because a template's own fields and a
+ * revision history can follow the shared table.
  */
 export function docControlTable(content) {
   const lines = content.split(/\r?\n/);
-  const isRow = (line) => line?.startsWith('|');
-  const tableAt = (start) => {
-    let end = start;
-    while (isRow(lines[end])) end++;
-    return lines.slice(start, end).join('\n');
+  const rowsFrom = (start, level) => {
+    const rows = new Map();
+    for (const line of lines.slice(start)) {
+      const heading = line.match(/^(#{1,6})[ \t]/);
+      if (heading && heading[1].length <= level) break;
+      if (!line.startsWith('|')) continue;
+      const label = line.split('|')[1].trim();
+      if (!rows.has(label)) rows.set(label, line);
+    }
+    return [...rows.values()];
   };
 
-  const firstRow = lines.findIndex(isRow);
-  if (firstRow < 0) return '';
-  const first = tableAt(firstRow);
-  if (/^\|\s*\*\*\s*Document ID\s*\*\*\s*\|/im.test(first)) return first;
-
-  const heading = lines.findIndex((line) => DOC_CONTROL_HEADING_RE.test(line));
-  if (heading < 0) return '';
-  let i = heading + 1;
-  while (i < lines.length && !isRow(lines[i]) && !/^#{1,6}\s/.test(lines[i])) i++;
-  return tableAt(i);
+  const at = lines.findIndex((line) => DOC_CONTROL_HEADING_RE.test(line));
+  if (at >= 0) return rowsFrom(at + 1, Math.max(lines[at].match(/^#+/)[0].length, 2)).join('\n');
+  const rows = rowsFrom(lines.findIndex((line) => line.startsWith('|')), 6);
+  return rows.some((row) => DOCUMENT_ID_RE.test(row)) ? rows.join('\n') : '';
 }
 
 /**
@@ -220,7 +217,7 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       // publishes these values (GHSA-f8vj-r9wv-68p7).
       const controlTable = docControlTable(content);
       const fields = extractDocControlFields(controlTable);
-      const title = extractTitle(content) || fields['Document Title'] || f;
+      const title = extractFirstHeading(content) || fields['Document Title'] || f;
       // The label is matched as detect-stale-artifacts.sh matches it (any case,
       // bold or not), and the cell is read within its own line, so an empty
       // cell is ''.
