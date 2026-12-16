@@ -1251,14 +1251,17 @@ const SENSITIVE_MARKINGS = new RegExp([
   /\bCUI\b/,
   /\bRESTRICTED\b/,
   /\bDiffusion[- ]Restreinte\b/,
-  /\b(?:(?:TOP|Tr\S{1,2}s)[- ]{0,3})?SECRET\b/, // Très Secret, with or without its accent
+  /\b(?:(?:TOP|Tr[eèé]s)[- ]{0,3})?SECRET\b/, // Très Secret, with or without its accent
   /(?:\bStg\.?[- ]?)?\bCONFIDENTI(?:AL|EE?L)\b/,
-  /(?:\bStg\.?[- ]?)?(?:(?:Streng|Zeer)[- ])?(?:Vertraulich|Geheim)/,
-  /(?:Departementaal[- ])?VERTROUWELIJK/,
-  /Eingeschr\S{1,2}nkt/,
+  // Not Vertraulichkeit or Vertrouwelijkheid, the words for confidentiality.
+  /(?:\bStg\.?[- ]?)?(?:(?:Streng|Zeer)[- ])?(?:Vertraulich(?!keit)|Geheim)/,
+  /(?:Departementaal[- ])?VERTROUWELIJK(?!heid)/,
+  /Eingeschr(?:ä|ae?)nkt/,
   // Ordinary words as well, so they count only where a level would stand: at
-  // the start of the cell or after a slash.
-  /(?:^\W*|\/ ?)(?:Sensitive|Shared|DR)\b/,
+  // the start of the cell, or as an item of their own, unlike "Dr Smith" and
+  // "OFFICIAL / shared with suppliers".
+  /^\W*(?:Sensitive|Shared)\b/,
+  /(?:^\W*|\/ ?)(?:Sensitive|Shared|DR)\b(?![:.]? ?\w)/,
 ].map((marking) => marking.source).join('|'), 'gi');
 function collectDocPaths(node, out) {
   if (Array.isArray(node)) { for (const item of node) collectDocPaths(item, out); return; }
@@ -1285,7 +1288,7 @@ for (const relPath of indexedDocPaths) {
   // Name every marking in the cell, so a cell like "OFFICIAL-SENSITIVE / SECRET"
   // is not reported lower than it is. Emphasis becomes a space, not nothing, so
   // "**SECRET**until release" still matches \bSECRET\b. Every dash becomes a hyphen.
-  const cell = m ? m[1].replace(/[\s*_]+/g, ' ').replace(/[\u2010-\u2015]/g, '-') : '';
+  const cell = m ? m[1].normalize('NFC').replace(/[\s*_]+/g, ' ').replace(/[\u2010-\u2015]/g, '-') : '';
   const hits = cell.match(SENSITIVE_MARKINGS) || [];
   if (hits.length) sensitiveDocs.push({ path: relPath, marking: [...new Set(hits.map((hit) => hit.replace(/^\W+|\W+$/g, '')))].join(', ') });
 }
