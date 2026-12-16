@@ -38,6 +38,7 @@ arckit init --here --ai codex
 | Helper scripts (`.arckit/scripts/`) | `README.md`, `VERSION` and `CHANGELOG.md` |
 | ArcKit command guides (`docs/guides/`) | `docs/README.md`, `docs/DEPENDENCY-MATRIX.md` and `docs/WORKFLOW-DIAGRAMS.md` |
 | ArcKit agents and hooks | Assistant settings and instructions |
+| ArcKit's own rules in `.gitignore` | Your rules in `.gitignore` |
 
 Both `arckit init --here` and `arckit init .` install missing files and list any starter files that differ from your copies. This includes `.codex/config.toml`, `.github/copilot-instructions.md`, `.envrc` and the OpenCode settings in `.opencode/`. Review your settings after upgrading. If you keep your own `.envrc`, check that it sets `OPENCODE_HOME` to `$PWD/.opencode`.
 
@@ -50,6 +51,16 @@ arckit init --here --ai codex --replace VERSION --replace CHANGELOG.md
 > **Note:** For Claude Code users, commands and agents are provided by the ArcKit plugin, so no `arckit init` is needed. Claude Code updates plugins from the `arckit-claude` marketplace automatically only when auto-update is on for it: turn it on in `/plugin` under the **Marketplaces** tab, or set `"autoUpdate": true` in the marketplace's settings entry (see the [plugin setup guide](mcp-servers.md#auto-enabling-for-team-repos)). To update by hand, run `claude plugin update arckit@arckit-claude`, then `/reload-plugins`. Update each installed overlay the same way, for example `claude plugin update arckit-uae@arckit-claude`.
 
 > **Note:** For Gemini CLI users, use the ArcKit extension (`gemini extensions install https://github.com/tractorjuice/arckit-gemini`). Updates via `gemini extensions update arckit`.
+
+### Files a Clone Needs
+
+Codex can keep your sign-in token and session history in `.codex/`, and OpenCode keeps working files such as `node_modules/` in `.opencode/`. ArcKit's rules in your `.gitignore` keep both folders out of Git, except for the ArcKit files your team needs after cloning the repository.
+
+Up to ArcKit 6.28.0, those rules also left out files that a clone needs: `.codex/config/` for Codex, and the agents, skills and `opencode.json` for OpenCode. When you upgrade, `arckit init` adds the missing rules and lists what Git no longer ignores. Check those files, then commit them with your `.gitignore`.
+
+- **Your own rules don't change.** If one of them ignores the whole folder, a clone won't have the ArcKit files in it.
+- **Settings you've edited stay out of Git**, because they may hold a key. If `arckit init` says that Git still ignores `.opencode/opencode.json` and you want to share it, add `!.opencode/opencode.json` to your `.gitignore`.
+- **Keep keys out of `opencode.json`.** OpenCode reads a key from your environment when the file says `{env:GOOGLE_API_KEY}`. ArcKit's starter file used to say `${GOOGLE_API_KEY}`, which OpenCode doesn't fill in. Upgrading corrects the file if you haven't edited it.
 
 ### Options
 
