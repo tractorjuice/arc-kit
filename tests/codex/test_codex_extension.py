@@ -533,10 +533,9 @@ def test_codex_pages_surfaces_delegate_generation_to_hook():
     for path in pages_surfaces:
         text = path.read_text(encoding="utf-8")
         assert "Steps 0\u20134: Handled by Hook" in text
-        assert (
-            "The `sync-guides` hook runs before this command and handles everything"
-            in text
-        )
+        assert "the `sync-guides` hook runs first and handles everything" in text
+        # Without the hook's output, the site wasn't built (#1281).
+        assert "If no hook context is present" in text
         assert "Do NOT call any tools" in text
         assert ".arckit/VERSION" not in text
         assert "If the template file does not exist, STOP" not in text
