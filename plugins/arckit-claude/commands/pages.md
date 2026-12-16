@@ -34,7 +34,7 @@ Generate a documentation site for this ArcKit repository.
 
 ## Steps 0–4: Handled by Hook
 
-**The `sync-guides` hook runs before this command and handles everything:**
+**When the user types this command, the `sync-guides` hook runs first and handles everything:**
 
 1. Syncs all guide `.md` files from plugin to `docs/guides/`
 2. Extracts titles from each guide
@@ -44,6 +44,8 @@ Generate a documentation site for this ArcKit repository.
 6. Scans all projects, artifacts, vendors, external files → writes `docs/manifest.json` (the vendor-score ranking only with `VENDOR_SCORES=true`)
 7. Writes `docs/llms.txt` (llmstxt.org format) only with `LLMS=true`; otherwise removes one an earlier run generated, and never touches a hand-curated one
 8. Reads each indexed artefact's Document Control classification and reports the result in a CONFIDENTIALITY section
+
+**If no hook context is present** for this run (neither "Pages Pre-processor Complete" nor "ArcKit Pages: nothing written"), the hook has not built the site, so never report that it has. The hook's output from an earlier run in the conversation doesn't count. The hook runs only when the user types this command at the start of a message. It does not run when you start the command yourself, for example at the end of a bulk build. Say that the site was not built, and that the user can type `/arckit:pages` to build it. If the user did type it, the hook failed or is turned off: say that instead, warn that the site may be incomplete, and suggest checking that Node.js is installed and hooks are allowed. Then stop. Do not call any tools and do not write the site yourself. Skip everything below.
 
 **If the hook context is headed "ArcKit Pages: nothing written"**, the hook found no ArcKit project from this folder, or couldn't build the site, and wrote nothing. Follow its "What to do" section: tell the user that Pages wrote nothing, why, and how to fix it, then stop. Do not call any tools and do not write the site yourself. Skip everything below.
 
@@ -755,4 +757,4 @@ Next Steps:
 
 ---
 
-**Remember**: The `sync-guides` hook handles ALL I/O before this command runs — guide sync, title extraction, repo info, template processing, project scanning, and manifest generation. If it reports that nothing was written, say so and stop. Otherwise the command MUST output the Step 5 summary using ONLY the stats from the hook's hook context. Do NOT call any tools — no Read, no Glob, no Write, no Bash. The hook's stats are the single source of truth.
+**Remember**: The `sync-guides` hook handles ALL I/O — guide sync, title extraction, repo info, template processing, project scanning, and manifest generation. If there is no hook context for this run, or it reports that nothing was written, say so and stop. Otherwise the command MUST output the Step 5 summary using ONLY the stats from the hook's hook context. Do NOT call any tools — no Read, no Glob, no Write, no Bash. The hook's stats are the single source of truth.
