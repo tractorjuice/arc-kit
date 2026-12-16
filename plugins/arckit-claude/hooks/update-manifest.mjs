@@ -118,7 +118,9 @@ function extractFrontmatterTitle(content) {
 
 const data = parseHookInput();
 
-const filePath = (data.tool_input || {}).file_path || '';
+// Forward slashes only, so a Windows path (C:\repo\projects\...) passes the
+// guards and splits below. Node's fs takes either separator on Windows.
+const filePath = ((data.tool_input || {}).file_path || '').replace(/\\/g, '/');
 const fileContent = (data.tool_input || {}).content || '';
 const cwd = data.cwd || process.cwd();
 
