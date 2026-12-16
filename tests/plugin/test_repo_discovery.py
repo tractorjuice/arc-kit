@@ -389,18 +389,44 @@ def test_pages_says_nothing_was_written_only_for_a_pages_run(tmp_path: Path, plu
     assert not (tmp_path / "docs").exists()
 
 
-def test_commands_given_an_index_say_what_to_do_without_one() -> None:
-    """The graph hook adds nothing when no ArcKit project is found, so a
-    command that relies on it must not report an empty result as an answer."""
+def test_commands_fed_by_a_prompt_hook_say_what_to_do_without_it() -> None:
+    """A prompt hook adds nothing when no ArcKit project is found, and doesn't run
+    at all when Claude starts the command itself through the Skill tool (#1281). So
+    a command that relies on one must not report an answer it was never given."""
     hooks = json.loads((PLUGIN / "hooks/hooks.json").read_text())["hooks"]["UserPromptSubmit"]
     commands = [group["matcher"].removeprefix("/arckit:") for group in hooks
-                if any("graph-inject" in json.dumps(hook) for hook in group["hooks"])]
-    assert {"search", "impact", "health"} <= set(commands)
+                if group["matcher"].startswith("/arckit:")]
+    assert {"search", "impact", "health", "pages"} <= set(commands)
+    without_it = (r"If (?:no hook (?:data|context) is present"
+                  r"|the hook (?:data|block) is (?:not present|missing))")
     for command in commands:
         text = (PLUGIN / f"commands/{command}.md").read_text()
-        assert re.search(r"If (?:the|no) hook (?:data|block) is (?:not )?(?:present|missing)", text), command
+        assert re.search(without_it, text), command
     for command in ("search", "impact"):
         assert "no ArcKit project" in (PLUGIN / f"commands/{command}.md").read_text(), command
+
+
+def test_pages_is_not_reported_as_built_without_its_hook() -> None:
+    """The hook builds the site, so without its output there is no site to report (#1281)."""
+    text = (PLUGIN / "commands/pages.md").read_text()
+    paragraphs = text.split("\n\n")
+    fallback = [p for p in paragraphs if p.startswith("**If no hook context is present**")]
+    assert len(fallback) == 1, "Pages says once what to do without the hook's output"
+    # An earlier run's output can still be in the conversation, so the text asks for this run's.
+    for words in ("the site was not built", "type `/arckit:pages`", "Skip everything below", "an earlier run"):
+        assert words in fallback[0], words
+    # It knows the hook's output by its headings, so a renamed one would turn every good run into "not built".
+    headings = re.findall(r'"([^"]+)"', fallback[0])
+    assert len(headings) == 2
+    for hook in (PLUGIN / "hooks/sync-guides.mjs", CODEX / "hooks/sync-guides.mjs"):
+        for heading in headings:
+            assert f"`## {heading}" in hook.read_text(), f"{heading}: {hook}"
+    # Everything that tells Claude to report the site comes after the exception or repeats it.
+    report = [p for p in paragraphs if p.startswith("**CRITICAL: Otherwise")]
+    assert len(report) == 1
+    assert paragraphs.index(fallback[0]) < paragraphs.index(report[0])
+    assert "no hook context for this run" in paragraphs[-1], "the closing reminder leaves the exception out"
+    assert "hook runs before this command" not in text, "not when Claude starts it"
 
 
 # ── The Gemini hooks ──

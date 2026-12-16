@@ -34,7 +34,7 @@ Generate a documentation site for this ArcKit repository.
 
 ## Steps 0–4: Handled by Hook
 
-**The `sync-guides` hook runs before this command and handles everything:**
+**When the user types this command, the `sync-guides` hook runs first and handles everything:**
 
 1. Syncs all guide `.md` files from plugin to `docs/guides/`
 2. Extracts titles from each guide
@@ -45,11 +45,11 @@ Generate a documentation site for this ArcKit repository.
 7. Writes `docs/llms.txt` (llmstxt.org format) only with `LLMS=true`; otherwise removes one an earlier run generated, and never touches a hand-curated one
 8. Reads each indexed artefact's Document Control classification and reports the result in a CONFIDENTIALITY section
 
+**If no hook context is present** for this run (neither "Pages Pre-processor Complete" nor "ArcKit Pages: nothing written"), the hook has not built the site, so never report that it has. The hook's output from an earlier run in the conversation doesn't count. The hook runs only when the user types this command at the start of a message. It does not run when you start the command yourself, for example at the end of a bulk build. Say that the site was not built, and that the user can type `/arckit:pages` to build it. If the user did type it, the hook failed or is turned off: say that instead, warn that the site may be incomplete, and suggest checking that Node.js is installed and hooks are allowed. Then stop. Do not call any tools and do not write the site yourself. Skip everything below.
+
 **If the hook context is headed "ArcKit Pages: nothing written"**, the hook found no ArcKit project from this folder, or couldn't build the site, and wrote nothing. Follow its "What to do" section: tell the user that Pages wrote nothing, why, and how to fix it, then stop. Do not call any tools and do not write the site yourself. Skip everything below.
 
-**If neither "Pages Pre-processor Complete (hook)" nor "ArcKit Pages: nothing written" is in the context**, the `sync-guides` hook did not run, so **nothing has been built or written** (`docs/index.html`, `docs/manifest.json`, `docs/guides/`, and `docs/llms.txt` were not created or updated). **Do NOT call any tools, do NOT write the site yourself, and do NOT output the Step 5 summary or say that the site was generated.** Tell the user that nothing was built because the hook did not run, and ask them to run `/arckit:pages` at the start of their message (with `LLMS=true` or `VENDOR_SCORES=true` if needed), then stop.
-
-**CRITICAL: Only when the hook context is headed "Pages Pre-processor Complete (hook)", the hook's hook context contains ALL document stats you need. Use ONLY those stats for the Step 5 summary. Do NOT call any tools — no Read, Write, Glob, Grep, or Bash. Do NOT read manifest.json or any other file. The hook has already written docs/index.html and docs/manifest.json (and docs/llms.txt only if the user passed LLMS=true). Go directly to Step 5: output the hook's CONFIDENTIALITY section verbatim, then the summary using the stats from the hook context.**
+**CRITICAL: Otherwise, the hook's hook context contains ALL document stats you need. Use ONLY those stats for the Step 5 summary. Do NOT call any tools — no Read, Write, Glob, Grep, or Bash. Do NOT read manifest.json or any other file. The hook has already written docs/index.html and docs/manifest.json (and docs/llms.txt only if the user passed LLMS=true). Go directly to Step 5: output the hook's CONFIDENTIALITY section verbatim, then the summary using the stats from the hook context.**
 
 The following reference sections document the manifest structure and data tables used by the hook. They are preserved here for maintenance reference only — the command does not need to process them.
 
@@ -677,8 +677,6 @@ Each artefact subdirectory gets its own project key, the camelCase of its direct
 
 ## Step 5: Provide Summary
 
-Only run this step when the hook context is headed `## Pages Pre-processor Complete (hook)`. If the hook output is missing or headed `## ArcKit Pages: nothing written`, stop without outputting this summary.
-
 **First, output the hook's `CONFIDENTIALITY` section verbatim** (it is in the hook context, above "What to do"). Do not shorten it, move it after the summary, or leave it out, even when it reports nothing marked above OFFICIAL.
 
 Then use the stats from the hook's hook context (under "Document Stats") to fill in the summary:
@@ -759,4 +757,4 @@ Next Steps:
 
 ---
 
-**Remember**: The `sync-guides` hook handles ALL I/O before this command runs — guide sync, title extraction, repo info, template processing, project scanning, and manifest generation. If the hook output is missing, nothing was built: say so, ask the user to run `/arckit:pages` at the start of a message, and stop without calling any tools or outputting Step 5. If it reports "ArcKit Pages: nothing written", say so and stop. Only when "Pages Pre-processor Complete (hook)" is present may the command output the Step 5 summary using ONLY the stats from the hook context. Do NOT call any tools — no Read, no Glob, no Write, no Bash. The hook's stats are the single source of truth.
+**Remember**: The `sync-guides` hook handles ALL I/O — guide sync, title extraction, repo info, template processing, project scanning, and manifest generation. If there is no hook context for this run, or it reports that nothing was written, say so and stop. Otherwise the command MUST output the Step 5 summary using ONLY the stats from the hook's hook context. Do NOT call any tools — no Read, no Glob, no Write, no Bash. The hook's stats are the single source of truth.
