@@ -191,6 +191,7 @@ test('guides survive in a repo that gitignores its generated docs/', () => {
     const m = manifestOf(dir);
     assert.ok(m.guides.length > 100, `guides gutted: ${m.guides.length}`);
     assert.ok(m.roleGuides.length > 0, 'role guides gutted');
+    assert.deepEqual(m.roleGuides.filter((guide) => /Command Guide/.test(guide.title)), [], 'a role is listed by its name');
     assert.equal(m.projects.length, 1, 'the tracked project is unaffected');
   });
 });

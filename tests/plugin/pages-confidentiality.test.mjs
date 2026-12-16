@@ -156,17 +156,25 @@ test('global policies and global external documents are checked too (issue #1250
   }
 });
 
-test('a marking is read from Document Control, wherever that is', () => {
+test('a marking is found in Document Control, wherever that is, and near the top', () => {
   withRepo((dir) => {
-    const p = join(dir, 'projects/001-tender');
-    const control = '## 9. Document Control\n\n| **Classification** | OFFICIAL-SENSITIVE |\n';
-    writeFileSync(join(p, 'ARC-001-PLAN-v1.0.md'), `# Plan\n\n${'A line of the plan.\n'.repeat(400)}\n${control}`);
-    writeFileSync(join(p, 'ARC-001-RISK-v1.0.md'), `# Risks\n\n## 1. Supplier's report\n\n| **Classification** | PUBLIC |\n\n${control}`);
-    // A supplier's document has no Document Control, but may have a marking.
-    writeFileSync(join(p, 'vendors/acme/proposal.md'), '# Acme proposal\n\n| Classification | SECRET |\n');
-    const ctx = runHook(dir, '/arckit:pages');
-    for (const id of ['ARC-001-PLAN-v1.0', 'ARC-001-RISK-v1.0']) assert.match(ctx, new RegExp(`${id}\\.md\` \\(OFFICIAL-SENSITIVE\\)`));
-    assert.match(ctx, /proposal\.md` \(SECRET\)/);
+    const control = (heading, marking) => `## ${heading}\n\n| **Document ID** | X |\n| **Classification** | ${marking} |\n`;
+    const body = `${'A line of the plan.\n'.repeat(400)}\n`;
+    const texts = {
+      'ARC-001-PLAN-v1.0.md': `# Plan\n\n${body}${control('9. Document Control', 'OFFICIAL-SENSITIVE')}`,
+      'ARC-001-ROAD-v1.0.md': `# Roadmap\n\n${body}${control('Appendix A: Document Control', 'OFFICIAL-SENSITIVE')}`,
+      'ARC-001-RISK-v1.0.md': `# Risks\n\n## 1. Supplier's report\n\n| **Classification** | PUBLIC |\n\n${control('9. Document Control', 'OFFICIAL-SENSITIVE')}`,
+      // A supplier's document may have a marking and no Document Control, or one that says less.
+      'vendors/acme/proposal.md': '# Acme proposal\n\n| Classification | SECRET |\n',
+      'vendors/acme/bid.md': `# Acme bid\n\n| Classification | SECRET |\n\n${control('2. Document Control', 'TBC')}`,
+    };
+    for (const [path, text] of Object.entries(texts)) {
+      rmSync(join(dir, 'projects'), { recursive: true });
+      mkdirSync(join(dir, 'projects/001-tender/vendors/acme'), { recursive: true });
+      writeFileSync(join(dir, 'projects/001-tender', path), text);
+      const marking = path.startsWith('vendors/') ? 'SECRET' : 'OFFICIAL-SENSITIVE';
+      assert.ok(runHook(dir, '/arckit:pages').includes(`\`projects/001-tender/${path}\` (${marking})`), path);
+    }
   });
 });
 

@@ -195,12 +195,15 @@ export function mergeOkfFrontmatter(content, fields = {}) {
 }
 
 /**
- * The document's title: its first `# ` heading, looked for only above its first
- * code block, because a comment in code looks the same and titles are published.
+ * The document's title: its first `# ` heading, in its first `maxLines` lines if
+ * given. Titles are published, and a comment in HTML, front matter or code can
+ * look like one, so the first two are skipped and the search ends at any code.
  */
-export function extractFirstHeading(content) {
-  const body = stripFrontmatter(content);
-  for (const line of body.split(/\r?\n/)) {
+export function extractFirstHeading(content, maxLines) {
+  const body = content
+    .replace(/^---\r?\n(?:[\s\S]*?\n)?[ \t]*---[ \t]*(?:\r?\n|$)/, '') // even if parseFrontmatter() can't read it
+    .replace(/<!--[\s\S]*?-->/g, '');
+  for (const line of body.split(/\r?\n/, maxLines)) {
     if (/^ {0,3}(?:```|~~~)/.test(line)) return null;
     const match = line.match(/^#\s+(.+)/);
     if (match) return match[1].trim();

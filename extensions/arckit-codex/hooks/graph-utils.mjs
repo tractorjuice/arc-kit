@@ -40,35 +40,40 @@ function resolveOpts(opts) {
 }
 
 const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document Control[ \t]*#*[ \t]*$/i;
-const DOCUMENT_ID_RE = /^\|[ \t]*\*{0,2}[ \t]*Document ID[ \t]*\*{0,2}[ \t]*\|/i;
+const MENTIONS_DOC_CONTROL_RE = /^#{1,6}[ \t].*\bDocument Control\b/i;
 
 /**
- * The rows of the document's own Document Control: the table rows under its
- * "Document Control" heading or, when it has none, those from its first table
- * to the next heading, if a Document ID is among them. '' when there are none.
+ * The rows of the document's own Document Control table, or '' if it has none.
+ * That is the table straight under its "Document Control" heading, or the first
+ * one after it with a Document ID. Without that heading, it's the first one with
+ * a Document ID after a heading such as "Appendix A: Document Control", or else
+ * the document's first table, if that has one.
  *
- * Blank lines, comments and smaller headings don't end the section, and the
- * first row with a given label counts, because a template's own fields and a
- * revision history can follow the shared table.
+ * These values are published, so only blank lines and comments may split the
+ * table: after a sentence, a heading or code, the next one is about something
+ * else. The first row with a given label counts, because a template's own
+ * fields can follow the shared ones.
  */
 export function docControlTable(content) {
-  const lines = content.split(/\r?\n/);
-  const rowsFrom = (start, level) => {
+  const lines = reviewLines(content, 'code'); // an example in code isn't the real one
+  const tableAfter = (at, level, needsId) => {
     const rows = new Map();
-    for (const line of lines.slice(start)) {
-      const heading = line.match(/^(#{1,6})[ \t]/);
-      if (heading && heading[1].length <= level) break;
-      if (!line.startsWith('|')) continue;
-      const label = line.split('|')[1].trim();
-      if (!rows.has(label)) rows.set(label, line);
+    for (const line of lines.slice(at + 1)) {
+      if (line.startsWith('|')) {
+        const label = line.split('|')[1].replace(/\*/g, '').trim().toLowerCase();
+        if (!rows.has(label)) rows.set(label, line);
+      } else if (line.trim()) {
+        if (rows.size || line.match(/^#+(?=[ \t])/)?.[0].length <= level) break;
+        needsId = true;
+      }
     }
-    return [...rows.values()];
+    return !needsId || rows.has('document id') ? [...rows.values()].join('\n') : '';
   };
 
   const at = lines.findIndex((line) => DOC_CONTROL_HEADING_RE.test(line));
-  if (at >= 0) return rowsFrom(at + 1, Math.max(lines[at].match(/^#+/)[0].length, 2)).join('\n');
-  const rows = rowsFrom(lines.findIndex((line) => line.startsWith('|')), 6);
-  return rows.some((row) => DOCUMENT_ID_RE.test(row)) ? rows.join('\n') : '';
+  if (at >= 0) return tableAfter(at, Math.max(lines[at].match(/^#+/)[0].length, 2), false);
+  const near = lines.findIndex((line) => MENTIONS_DOC_CONTROL_RE.test(line));
+  return (near >= 0 && tableAfter(near, 2, true)) || tableAfter(-1, 0, true);
 }
 
 /**

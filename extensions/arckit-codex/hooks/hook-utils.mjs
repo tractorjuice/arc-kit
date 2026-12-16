@@ -329,7 +329,8 @@ function isLink(p) {
  * Write docs/manifest.json. A site can be public while its repository is
  * private, so the table rows the scan keeps for /arckit:search stay out of it
  * (GHSA-f8vj-r9wv-68p7). Every hook that writes the index does it here, so an
- * index from an older ArcKit loses them at the next write.
+ * index from an older ArcKit loses them at the next write. An owner or date it
+ * took from the wrong row stays until /arckit:pages reads every document again.
  */
 export function writeManifest(manifestPath, manifest) {
   for (const node of Object.values(manifest.dependencyGraph?.nodes || {})) delete node?.controlFields;

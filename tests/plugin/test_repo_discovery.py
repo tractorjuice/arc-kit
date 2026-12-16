@@ -479,12 +479,14 @@ def test_gemini_takes_table_rows_out_of_an_older_index(tmp_path: Path) -> None:
         assert index["dependencyGraph"] == {"nodes": {"ARC-001-RISK-v1.0": node}, "edges": []}
 
 
-def test_gemini_takes_no_title_from_a_documents_code(tmp_path: Path) -> None:
+@pytest.mark.parametrize("content", [
+    "```bash\n# marmalade\n```\n", "<!--\n# marmalade\n-->\n", "---\n# marmalade\ntags: [a]\n---\n",
+])
+def test_gemini_takes_no_title_from_a_comment(tmp_path: Path, content: str) -> None:
     add_projects(tmp_path)
     manifest = _manifest(tmp_path)
     document = tmp_path / "projects/001-example/decisions/ARC-001-ADR-001-v1.0.md"
     document.parent.mkdir(parents=True)
-    content = "```bash\n# marmalade\n```\n"
     document.write_text(content)
     _gemini_write(tmp_path, document, content)
     index = manifest.read_text()

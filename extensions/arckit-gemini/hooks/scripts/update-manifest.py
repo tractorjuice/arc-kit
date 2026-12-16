@@ -54,12 +54,18 @@ def base_id(document_id):
 
 
 def extract_first_heading(content):
-    """Extract first # heading from markdown content."""
+    """Extract first # heading from markdown content.
+
+    A comment in HTML, front matter or code can look like one, and titles are
+    published, so the first two are skipped and the search ends at any code.
+    """
     if not content:
         return None
-    for line in content.split("\n", 20)[:20]:
+    body = re.sub(r"\A---\r?\n(.*?\n)?[ \t]*---[ \t]*(\r?\n|\Z)", "", content, flags=re.S)
+    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    for line in body.split("\n", 20)[:20]:
         if re.match(r" {0,3}(```|~~~)", line):
-            return None  # a comment in code isn't a title
+            return None
         m = re.match(r"^#\s+(.+)", line)
         if m:
             return m.group(1).strip()

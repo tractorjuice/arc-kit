@@ -45,7 +45,8 @@ export const normaliseConditionId = id => id.toUpperCase().replace(/-0*(\d+)$/, 
 // The block ends at a heading of its own level or higher, or at any heading
 // once its fields have started, so "### 1.1 Overall Assessment" after a
 // "## Document Control" table isn't read as part of it.
-export function reviewLines(content) {
+// `code` takes the place of each line of a code block.
+export function reviewLines(content, code = '') {
   let fence = null, control = false, controlLevel = 0, tableEnded = false, table = false, started = false;
   return (content || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
     .split('\n').map(line => {
@@ -53,9 +54,9 @@ export function reviewLines(content) {
       const f = t.match(/^(`{3,}|~{3,})(.*)$/);
       if (fence) {
         if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
-        return '';
+        return code;
       }
-      if (f) { fence = f[1]; return ''; }
+      if (f) { fence = f[1]; return code; }
       const h = t.match(HEADING);
       if (h) {
         if (h[1].length <= controlLevel || started) control = false;

@@ -37,6 +37,7 @@ import {
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
 import { docControlTable, scanAllArtifacts } from './graph-utils.mjs';
+import { extractFirstHeading as firstHeading } from './okf-frontmatter.mjs';
 import {
   tagNodeHealth,
   computeAllProjectRollups,
@@ -58,20 +59,11 @@ function walkMdFiles(baseDir, currentDir = baseDir) {
   return results;
 }
 
+// Only near the top: these are often other people's documents, and a heading
+// further down may not be the title.
 function extractTitle(content, relPath) {
-  const lines = content.split('\n', 10);
-  for (const line of lines) {
-    if (/^ {0,3}(?:```|~~~)/.test(line)) return null; // a comment in code isn't a title
-    const m = line.match(/^#\s+(.+)/);
-    if (m) {
-      let title = m[1].trim();
-      if (relPath && relPath.startsWith('roles/')) {
-        title = title.replace(/\s*[—–-]\s*ArcKit Command Guide\s*$/i, '');
-      }
-      return title;
-    }
-  }
-  return null;
+  const title = firstHeading(content, 10);
+  return title && relPath?.startsWith('roles/') ? title.replace(/\s*[—–-]\s*ArcKit Command Guide\s*$/i, '') : title;
 }
 
 function extractFirstHeading(filePath) {
@@ -1218,17 +1210,17 @@ collectDocPaths({
 const sensitiveDocs = [];
 for (const relPath of indexedDocPaths) {
   const text = readText(join(repoRoot, relPath)) || '';
-  // Its own Document Control first; a supplier's document may have no such table.
-  const head = `${docControlTable(text)}\n${text.slice(0, 6000)}`;
-  const m = head.match(/\|\s*\**Classification\**\s*\|\s*([^|\n]+?)\s*\|/i);
+  // Look in its own Document Control, and also near the top: a supplier's document
+  // may have no such table, or one with a lower marking than the front page.
+  const cells = [docControlTable(text), text.slice(0, 6000)]
+    .map((part) => part.match(/\|\s*\**Classification\**\s*\|\s*([^|\n]+?)\s*\|/i)?.[1] || '');
   // Name only the marking itself: the cell may hold other text, and an external
   // document in 000-global/external/ is often third-party, so the rest of the
   // cell must not reach the context that is shown to the user verbatim.
   // Name every marking in the cell, so a cell like "OFFICIAL-SENSITIVE / SECRET"
   // is not reported lower than it is. Emphasis becomes a space, not nothing, so
   // "**SECRET**until release" still matches \bSECRET\b. Every dash becomes a hyphen.
-  const cell = m ? m[1].normalize('NFC').replace(/[\s*_]+/g, ' ').replace(/[\u2010-\u2015]/g, '-') : '';
-  const hits = cell.match(SENSITIVE_MARKINGS) || [];
+  const hits = cells.flatMap((cell) => cell.normalize('NFC').replace(/[\s*_]+/g, ' ').replace(/[\u2010-\u2015]/g, '-').match(SENSITIVE_MARKINGS) || []);
   if (hits.length) sensitiveDocs.push({ path: relPath, marking: [...new Set(hits.map((hit) => hit.replace(/^\W+|\W+$/g, '')))].join(', ') });
 }
 const docsDir = join(repoRoot, 'docs');

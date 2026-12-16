@@ -180,7 +180,13 @@ ${WORD} in a sentence, and **${WORD}** in bold.
 \`\`\`
 `;
 const OTHER = BODY.replace('| **Description**', '| **Document ID** | SUPPLIER-HLD-7 |\n| **Description**');
-const CODE_FIRST = `\`\`\`bash\n# ${WORD}\n\`\`\`\n`;
+const ROWS = `| **Owner** | ${WORD} |\n| **Status** | ${WORD} |\n`;
+// What looks like a title and isn't one: a comment in code, in HTML or in front matter.
+const UNTITLED = [
+  `\`\`\`bash\n# ${WORD}\n\`\`\`\n`,
+  `<!--\n# ${WORD}\n-->\n`,
+  `---\n# ${WORD}\ntags: [a, {b: c}]\n  - d\n---\n`,
+];
 const KNOWN = {
   owner: 'Jane Architect', classification: 'OFFICIAL-SENSITIVE', status: 'DRAFT',
   createdDate: '2026-11-02', lastModified: '2026-12-01',
@@ -190,16 +196,29 @@ const UNKNOWN = { owner: '', classification: '', status: '', createdDate: null, 
 const LAYOUTS = {
   'ARC-001-RISK-v1.0': [`# Risk Register\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Risk Register', ...KNOWN }],
   'ARC-001-DPIA-v1.0': [`# DPIA\n\n## Booking service\n\n${CONTROL}${BODY}`, { title: 'DPIA', ...KNOWN }],
-  // At the end, after a table about another document.
-  'ARC-001-PLAN-v1.0': [`# Plan\n${OTHER}\n## 9. Document Control\n\n${CONTROL}\n## 10. Annex\n\n| **Owner** | ${WORD} |\n`, { title: 'Plan', ...KNOWN }],
-  // In pieces, with the template's own fields after the shared ones.
-  'ARC-001-DATA-v1.0': [`# Data Model\n\n## Document Control\n\n${CONTROL.replace('| **Status**', '\n<!-- by hand -->\n\n### Details\n\n| **Status**')}\n### Own fields\n\n| **Owner** | ${WORD} |\n| **Status** | ${WORD} |\n${BODY}`, { title: 'Data Model', ...KNOWN }],
-  // Without the heading or any bold.
-  'ARC-001-STKE-v1.0': [`# Stakeholders\n\n| Document ID | ARC-001-STKE-v1.0 |\n|---|---|\n| Status | DRAFT |\n${BODY}`, { title: 'Stakeholders', ...UNKNOWN, status: 'DRAFT' }],
-  'ARC-001-SOBC-v1.0': [`# Business Case\n\n## Document Control\n\n| **Document ID** | ARC-001-SOBC-v1.0 |\n${BODY}`, { title: 'Business Case', ...UNKNOWN }],
-  'ARC-001-ROAD-v1.0': [`# Roadmap\n\n# Document Control\n\n| **Document ID** | ARC-001-ROAD-v1.0 |\n${BODY}`, { title: 'Roadmap', ...UNKNOWN }],
+  // Without the heading or any bold, until a label is repeated.
+  'ARC-001-STKE-v1.0': [`# Stakeholders\n\n| Document ID | ARC-001-STKE-v1.0 |\n|---|---|\n| Status | DRAFT |\n| Owner | Jane Architect |\n| **Owner** | ${WORD} |\n${BODY}`, { title: 'Stakeholders', ...UNKNOWN, status: 'DRAFT' }],
+  // Split by a blank line and a comment, with the template's own fields after the shared ones.
+  'ARC-001-DATA-v1.0': [`# Data Model\n\n## Document Control\n\n### Details\n\n${CONTROL.replace('| **Status**', '\n<!-- by\nhand -->\n| **Status**')}\n${ROWS}${BODY}`, { title: 'Data Model', ...KNOWN }],
+  // Late in the document, after a table about another document.
+  'ARC-001-PLAN-v1.0': [`# Plan\n${OTHER}\n## 9. Document Control\n\n${CONTROL}\n## 10. Annex\n\n${ROWS}`, { title: 'Plan', ...KNOWN }],
+  // After an example of one.
+  'ARC-001-GLOS-v1.0': [`# Glossary\n\n\`\`\`markdown\n## Document Control\n\n| **Document ID** | X |\n${ROWS}\`\`\`\n\n## Document Control\n\n${CONTROL}`, { title: 'Glossary', ...KNOWN }],
+  // Under a heading with another name, after a table with no Document ID.
+  'ARC-001-TCOP-v1.0': [`# TCoP\n\n## Summary\n\n${ROWS}\n## Appendix A: Document Control\n\n${CONTROL}${BODY}`, { title: 'TCoP', ...KNOWN }],
+  // Not filled in, or with rows missing: nothing else may supply them.
   'ARC-001-ANAL-v1.0': [`# Analysis\n\n## Document Control\n\nNot filled in.\n${OTHER}`, { title: 'Analysis', ...UNKNOWN }],
-  'ARC-001-BKLG-v1.0': [BODY, { title: 'ARC-001-BKLG-v1.0.md', ...UNKNOWN }],
+  'ARC-001-REQ-v1.0': [`# Requirements\n\n## Document Control\n\n### 1.1 Risks\n\n${ROWS}`, { title: 'Requirements', ...UNKNOWN }],
+  'ARC-001-GAPS-v1.0': [`# Gaps\n\n## Document Control\n\nNot filled in.\n\n${ROWS}`, { title: 'Gaps', ...UNKNOWN }],
+  'ARC-001-TRAC-v1.0': [`# Traceability\n\n## Document Control System\n\n${ROWS}`, { title: 'Traceability', ...UNKNOWN }],
+  'ARC-001-ROAD-v1.0': [`# Roadmap\n\n# Document Control\n\n## 1. Risks\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Roadmap', ...UNKNOWN }],
+  ...Object.fromEntries([
+    ['SOBC', '## 1. Risks'], ['PRIN', '### Risks'], ['SOW', '**Risks**'], ['EVAL', 'Risks\n-----'], ['BKLG', '```\ncode\n```'],
+  ].map(([type, next]) => [`ARC-001-${type}-v1.0`, [
+    `# ${type}\n\n## Document Control\n\n| **Document ID** | ARC-001-${type}-v1.0 |\n\n${next}\n\n${ROWS}`, { title: type, ...UNKNOWN },
+  ]])),
+  // None at all, and no title.
+  'ARC-001-STRY-v1.0': [`${ROWS}${BODY}`, { title: 'ARC-001-STRY-v1.0.md', ...UNKNOWN }],
 };
 
 function filesUnder(folder) {
@@ -252,8 +271,11 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       writeFileSync(join(dir, 'projects/000-global/policies/security.md'), LAYOUTS['ARC-001-RISK-v1.0'][0]);
       writeFileSync(join(project, 'vendors/acme/ARC-001-HLDR-v1.0.md'), LAYOUTS['ARC-001-RISK-v1.0'][0]);
       writeFileSync(join(project, 'vendors/acme/proposal.md'), `# Acme Tender Proposal\n${BODY}`);
+      writeFileSync(join(project, 'vendors/acme/minutes.md'), `${'We met on Tuesday.\n'.repeat(10)}# ${WORD}\n`);
       mkdirSync(join(project, 'decisions'));
-      for (const path of ['decisions/ARC-001-ADR-001-v1.0.md', 'vendors/acme/notes.md']) writeFileSync(join(project, path), CODE_FIRST);
+      UNTITLED.forEach((text, i) => {
+        for (const path of [`decisions/ARC-001-ADR-00${i + 1}-v1.0.md`, `vendors/acme/notes-${i}.md`]) writeFileSync(join(project, path), text);
+      });
 
       runHook(hook, dir, 'LLMS=true VENDOR_SCORES=true');
       const files = filesUnder(join(dir, 'docs'));
@@ -319,23 +341,25 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     });
   }
 
-  test(`${name}: adding a document with no title doesn't take one from its code`, () => {
+  test(`${name}: adding a document with no title doesn't take one from a comment`, () => {
     withRepo((dir) => {
       const file = join(dir, 'projects/001-tender/decisions/ARC-001-ADR-001-v1.0.md');
       mkdirSync(join(dir, 'projects/001-tender/decisions'));
-      writeFileSync(file, CODE_FIRST);
       mkdirSync(join(dir, 'docs'));
-      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
-      const r = spawnSync('node', hook.oneWrite, {
-        cwd: dir,
-        input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: dir, tool_input: { file_path: file, content: CODE_FIRST } }),
-        encoding: 'utf8',
-        env: { ...process.env, ...hook.env },
-      });
-      assert.equal(r.status, 0, r.stderr);
-      const index = JSON.stringify(manifestOf(dir));
-      assert.match(index, /ARC-001-ADR-001-v1\.0/, 'the new document is in the index');
-      assert.doesNotMatch(index, new RegExp(WORD));
+      for (const text of UNTITLED) {
+        writeFileSync(file, text);
+        writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+        const r = spawnSync('node', hook.oneWrite, {
+          cwd: dir,
+          input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: dir, tool_input: { file_path: file, content: text } }),
+          encoding: 'utf8',
+          env: { ...process.env, ...hook.env },
+        });
+        assert.equal(r.status, 0, r.stderr);
+        const index = JSON.stringify(manifestOf(dir));
+        assert.match(index, /ARC-001-ADR-001-v1\.0/, 'the new document is in the index');
+        assert.doesNotMatch(index, new RegExp(WORD), text);
+      }
     });
   });
 
