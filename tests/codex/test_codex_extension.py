@@ -537,8 +537,6 @@ def test_codex_pages_surfaces_delegate_generation_to_hook():
         # Without the hook's output, the site wasn't built (#1281).
         assert "If no hook context is present" in text
         assert "Do NOT call any tools" in text
-        assert 'If neither "Pages Pre-processor Complete (hook)" nor "ArcKit Pages: nothing written" is in the context' in text
-        assert "nothing has been built or written" in text
         assert ".arckit/VERSION" not in text
         assert "If the template file does not exist, STOP" not in text
 

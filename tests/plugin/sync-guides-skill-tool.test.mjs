@@ -1,11 +1,10 @@
 #!/usr/bin/env node
 /**
- * Pages Skill-tool hook and missing-hook-output command guard (#1281).
+ * Pages builds the site when Claude starts it through the Skill tool (#1281).
  *
- * When Claude starts Pages itself via the Skill tool, UserPromptSubmit does not
- * fire. PostToolUse (Skill) runs sync-guides.mjs so the site is built with
- * options from tool_input.args, and commands/pages.md explicitly handles runs
- * with no hook output so the model never claims an unbuilt site was written.
+ * UserPromptSubmit does not fire then, so PostToolUse (Skill) runs
+ * sync-guides.mjs. The wording for a run with no hook output is checked in
+ * test_repo_discovery.py.
  *
  * NOTE the filename: CI runs `tests/plugin/*.test.mjs`.
  */
@@ -85,18 +84,19 @@ test('PostToolUse Skill call for arckit:pages builds the site with confidentiali
   });
 });
 
-test('PostToolUse Skill call reads LLMS=true and VENDOR_SCORES=true from tool_input.args', () => {
+test("a Skill call's args can't switch on the opt-in outputs", () => {
   withRepo((dir) => {
-    const out = runHook(dir, {
-      hook_event_name: 'PostToolUse',
-      tool_name: 'Skill',
-      tool_input: { skill: 'arckit:pages', args: 'LLMS=true VENDOR_SCORES=true' },
-    });
-    const parsed = JSON.parse(out);
-    assert.equal(parsed.hookSpecificOutput.hookEventName, 'PostToolUse');
-    assert.ok(readFileSync(join(dir, 'docs/llms.txt'), 'utf8').includes(MARKER));
+    // Claude writes the args, so even an exact option there isn't the user's choice.
+    for (const args of ['LLMS=true VENDOR_SCORES=true', 'Rebuild the site.\nVENDOR_SCORES=true adds the ranking']) {
+      runHook(dir, { hook_event_name: 'PostToolUse', tool_name: 'Skill', tool_input: { skill: 'arckit:pages', args } });
+      const manifest = JSON.parse(readFileSync(join(dir, 'docs/manifest.json'), 'utf8'));
+      assert.equal(manifest.projects.some((p) => p.vendorScores), false, args);
+      assert.equal(existsSync(join(dir, 'docs/llms.txt')), false, args);
+    }
+    runHook(dir, { hook_event_name: 'UserPromptSubmit', prompt: '/arckit:pages LLMS=true VENDOR_SCORES=true' });
     const manifest = JSON.parse(readFileSync(join(dir, 'docs/manifest.json'), 'utf8'));
-    assert.equal(manifest.projects.some((p) => p.vendorScores), true);
+    assert.equal(manifest.projects.some((p) => p.vendorScores), true, 'typed, so it counts');
+    assert.ok(readFileSync(join(dir, 'docs/llms.txt'), 'utf8').includes(MARKER));
   });
 });
 
@@ -139,14 +139,8 @@ test('hooks.json registers sync-guides.mjs on PostToolUse Skill', () => {
   const entry = skillGroup.hooks.find((h) => h.args?.[0] === '${CLAUDE_PLUGIN_ROOT}/hooks/sync-guides.mjs');
   assert.ok(entry, 'sync-guides.mjs not registered on PostToolUse Skill');
   assert.equal(entry.continueOnBlock, true);
-  assert.ok(entry.timeout >= 15);
-});
-
-test('pages.md refuses to report a built site when hook output is missing', () => {
-  assert.match(PAGES_MD, /If neither "Pages Pre-processor Complete \(hook\)" nor "ArcKit Pages: nothing written" is in the context/);
-  assert.match(PAGES_MD, /nothing has been built or written/);
-  assert.match(PAGES_MD, /Do NOT output the Step 5 summary or say that the site was generated/i);
-  assert.match(PAGES_MD, /Only when the hook context is headed "Pages Pre-processor Complete \(hook\)"/);
-  assert.doesNotMatch(PAGES_MD, /CRITICAL:\s*Otherwise,/);
-  assert.doesNotMatch(PAGES_MD, /Otherwise the command MUST output the Step 5 summary/);
+  // Claude Code stops a PostToolUse hook after 10 seconds on an interrupted turn.
+  assert.ok(entry.timeout <= 10);
+  // So the command's text must not say that the hook only runs when the user types it.
+  assert.doesNotMatch(PAGES_MD, /hook runs only when the user types|does not run when you start/);
 });

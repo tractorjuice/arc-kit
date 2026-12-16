@@ -1050,12 +1050,10 @@ let pageArgs = '';
 
 if (data.tool_name === 'Skill') {
   if (data.hook_event_name && data.hook_event_name !== 'PostToolUse') return null;
-  const skill = String(data.tool_input?.skill || '');
-  const skillMatch = skill.match(/^\s*\/?arckit[.:]+pages(?:\s+([^\n]*))?$/i);
-  if (!skillMatch) return null;
+  if (!/^\/?arckit[.:]+pages$/i.test(String(data.tool_input?.skill || '').trim())) return null;
   hookEventName = 'PostToolUse';
-  const rawArgs = typeof data.tool_input?.args === 'string' ? data.tool_input.args : '';
-  pageArgs = [skillMatch[1] || '', rawArgs].filter(Boolean).join(' ');
+  // `pageArgs` stays empty: the call's `args` are Claude's words, not the
+  // user's, and both options below need the user's own.
 } else {
   const prompt = typeof data.prompt === 'string' ? data.prompt : '';
   const command = prompt.match(/^\s*\/arckit[.:]+pages\b([^\n]*)/i);
@@ -1065,7 +1063,8 @@ if (data.tool_name === 'Skill') {
 
 // ── Options (opt-in only) ──
 //
-// Read from the rest of the line that the command is on, or Skill tool args.
+// Read from the rest of the line that the command is on, so only a typed
+// command can switch them on.
 const optIn = (name) => new RegExp(`\\b${name}\\s*=\\s*(true|yes|on|1)\\b`, 'i').test(pageArgs);
 // Both default OFF: an llms.txt is an index built for AI crawlers, and the
 // vendor ranking is procurement-sensitive while a tender is live.

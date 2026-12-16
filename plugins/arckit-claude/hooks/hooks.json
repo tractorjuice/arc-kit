@@ -509,7 +509,7 @@
             ],
             "bash": "node \"$CLAUDE_PLUGIN_ROOT/hooks/sync-guides.mjs\"",
             "powershell": "node \"$env:CLAUDE_PLUGIN_ROOT/hooks/sync-guides.mjs\"",
-            "timeout": 15,
+            "timeout": 10,
             "continueOnBlock": true
           }
         ]
