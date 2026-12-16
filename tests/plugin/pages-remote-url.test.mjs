@@ -38,12 +38,15 @@ function runHook(repoRoot) {
 }
 
 // Run the hook in a fresh repository whose origin is `remote`, and return what
-// the generated site says about the repository.
-function siteFor(remote) {
+// the generated site says about the repository. `written` is how Git's settings
+// file spells the address, when not as `git remote add` does.
+function siteFor(remote, written = remote) {
   const dir = mkdtempSync(join(tmpdir(), 'arckit-pages-remote-'));
   try {
     git(dir, 'init', '-q');
     git(dir, 'remote', 'add', 'origin', remote);
+    const settings = join(dir, '.git/config');
+    writeFileSync(settings, readFileSync(settings, 'utf8').replace(`url = ${remote}`, () => `url = ${written}`));
     mkdirSync(join(dir, 'projects/001-demo'), { recursive: true });
     writeFileSync(join(dir, 'projects/001-demo/ARC-001-REQ-v1.0.md'), '# Requirements\n');
     runHook(dir);
@@ -76,6 +79,24 @@ test('a dotted project name is kept whole, with or without .git (issue #1256)', 
       docLink: 'https://raw.githubusercontent.com/team/service.v2/main/projects/001-demo/ARC-001-REQ-v1.0.md',
       siteUrl: 'https://team.github.io/service.v2/',
     }, remote);
+  }
+});
+
+test('an address in quotes or with a comment after it names the same repository', () => {
+  for (const remote of ['https://github.com/team/service.v2.git', 'git@github.com:team/service.v2.git']) {
+    for (const written of [`"${remote}"`, `${remote} # the main copy`, `${remote}; the main copy`]) {
+      assert.deepEqual(siteFor(remote, written), {
+        repoUrl: 'https://github.com/team/service.v2',
+        docLink: 'https://raw.githubusercontent.com/team/service.v2/main/projects/001-demo/ARC-001-REQ-v1.0.md',
+        siteUrl: 'https://team.github.io/service.v2/',
+      }, written);
+    }
+  }
+});
+
+test('a page of the repository, or a slash at the end, names the same repository', () => {
+  for (const remote of ['https://github.com/team/service.v2/', 'https://github.com/team/service.v2/tree/main']) {
+    assert.equal(siteFor(remote).repoUrl, 'https://github.com/team/service.v2', remote);
   }
 });
 

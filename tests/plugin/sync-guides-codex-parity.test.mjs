@@ -134,14 +134,20 @@ const graphOf = (m) => m.dependencyGraph || { nodes: {}, edges: [] };
 
 const GUARD_RE = /\/\/ ── Guard: never publish an index entry[\s\S]*?\/\/ ── END publish guard ──/;
 const IGNORED_RE = /\/\/ ── Ignored files ──[\s\S]*?\/\/ ── END of ignored files ──/;
+// pages-remote-url.test.mjs tests the Claude copy.
+const ADDRESS_RE = /function parseRepoInfo\([\s\S]*?\n}\n/;
 
-for (const [file, block] of [['sync-guides.mjs', GUARD_RE], ['hook-utils.mjs', IGNORED_RE]]) {
-  test(`the publish guard in ${file} is identical in the Claude and Codex hooks`, () => {
+for (const [what, file, block] of [
+  ['publish guard', 'sync-guides.mjs', GUARD_RE],
+  ['publish guard', 'hook-utils.mjs', IGNORED_RE],
+  ['reading of the repository address', 'sync-guides.mjs', ADDRESS_RE],
+]) {
+  test(`the ${what} in ${file} is identical in the Claude and Codex hooks`, () => {
     const claude = readFileSync(join(CLAUDE_ROOT, 'hooks', file), 'utf8').match(block);
     const codex = readFileSync(join(CODEX_HOOKS, file), 'utf8').match(block);
-    assert.ok(claude, 'guard block missing from the Claude hook');
-    assert.ok(codex, 'guard block missing from the Codex hook');
-    assert.equal(codex[0], claude[0], 'Codex guard has drifted from the canonical hook');
+    assert.ok(claude, 'missing from the Claude hook');
+    assert.ok(codex, 'missing from the Codex hook');
+    assert.equal(codex[0], claude[0], 'the Codex hook has drifted from the canonical hook');
   });
 }
 
@@ -170,6 +176,17 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       }
       assert.match(ctx, /gitignored file\(s\) inside published projects omitted/);
     }, { ignore: 'projects/*/vendors/\n' });
+  });
+
+  // A supplier chooses the file's name and its marking; both go into what Claude is told.
+  test(`${name}: a supplier's file name cannot add lines to the report`, { skip: process.platform === 'win32' }, () => {
+    withRepo((dir) => {
+      writeFileSync(join(dir, 'projects/001-tender/vendors/acme/terms`\n\n## New section\u202e.md'),
+        doc('Terms', 'SECRET \u202e`'));
+      const ctx = runHook(hook, dir);
+      assert.match(ctx, /`projects\/001-tender\/vendors\/acme\/terms {3}## New section .md` \(SECRET\s*\)/);
+      assert.doesNotMatch(ctx, /^## New section|\u202e/m);
+    });
   });
 
   test(`${name}: a gitignored vendors/ folder keeps evaluations private too`, () => {

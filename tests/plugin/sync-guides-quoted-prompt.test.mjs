@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * The Pages hook runs only for a real Pages prompt (#1269, item 1).
+ * The Pages hook runs only for a real Pages prompt (#1269, item 1, and #1277).
  *
  * sync-guides.mjs used to treat any prompt containing the command's
  * description line or its heading as a Pages run. A review report quoting both
  * rebuilt the site in that session's repository and copied the guides over
- * its own. Now both hooks accept the raw command, or the expanded command
- * body with its `**User Request**:` line.
+ * its own, and so did a question with the whole command pasted below it. Now
+ * both hooks act only on a prompt that starts with the command or with its
+ * expanded body, after any tags around it.
  *
  * The Codex hook runs from a temporary plugin root, as in
  * sync-guides-codex-parity.test.mjs. Directory junctions stand in for
@@ -26,7 +27,8 @@ import test, { after } from 'node:test';
 const REPO = resolve(import.meta.dirname, '../..');
 const CLAUDE_ROOT = join(REPO, 'plugins/arckit-claude');
 const CODEX_HOOKS = join(REPO, 'extensions/arckit-codex/hooks');
-const COMMAND_BODY = readFileSync(join(CLAUDE_ROOT, 'commands/pages.md'), 'utf8').replace('$ARGUMENTS', '');
+const COMMAND_FILE = readFileSync(join(CLAUDE_ROOT, 'commands/pages.md'), 'utf8');
+const COMMAND_BODY = COMMAND_FILE.replace('$ARGUMENTS', '');
 
 const codexRoot = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-codex-root-')));
 mkdirSync(join(codexRoot, 'hooks'));
@@ -42,6 +44,29 @@ after(() => rmSync(codexRoot, { recursive: true, force: true }));
 const HOOKS = {
   claude: { script: join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'), env: { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT }, command: '/arckit:pages' },
   codex: { script: join(codexRoot, 'hooks/sync-guides.mjs'), env: { CODEX_PLUGIN_ROOT: codexRoot }, command: '$arckit-pages' },
+};
+
+// The body as a run passes it: without its frontmatter, and with the options filled in.
+const expanded = (options = '') => COMMAND_FILE.replace(/^---\n[\s\S]*?\n---\n/, '').replace('$ARGUMENTS', options);
+const eachLine = (prefix, text) => text.split('\n').map((line) => prefix + line).join('\n');
+
+const REAL_RUNS = {
+  'the expanded body': expanded(),
+  'the expanded body with options': expanded('LLMS=true'),
+  'the expanded body after command tags': `<command-message>arckit:pages is running</command-message>\n<command-name>/arckit:pages</command-name>\n<command-args></command-args>\n${expanded()}`,
+  'the expanded body inside a skill tag': `<skill name="arckit:pages">\n${expanded()}\n</skill>`,
+  'the expanded file with Windows line ends': COMMAND_BODY.replaceAll('\n', '\r\n'),
+  'the expanded file with its description in quotes': COMMAND_BODY.replace(/^description: (.*)$/m, 'description: "$1"'),
+};
+
+// Each has the command's whole text in it, and none is a Pages run (#1277).
+const QUOTING_PROMPTS = {
+  'a question above the command file': `What does this command do?\n\n${COMMAND_FILE}`,
+  'a question above the expanded body': `Why did Claude get this?\n\n${expanded('LLMS=true')}`,
+  'a question above the file in a code block': `What does this command do?\n\n\`\`\`markdown\n${COMMAND_FILE}\`\`\``,
+  'a question above the file quoted with >': `What does this command do?\n\n${eachLine('> ', COMMAND_FILE)}`,
+  'a diff of the file': `Review this:\n\ndiff --git a/pages.md b/pages.md\n@@ -0,0 +1,99 @@\n${eachLine('+', COMMAND_FILE)}`,
+  'the command file above a question': `${COMMAND_FILE}\n\nWhat does this command do?`,
 };
 
 const QUOTING_REPORT = `Review of the Pages changes.
@@ -91,6 +116,18 @@ function runHook(hook, dir, prompt) {
   return r.stdout;
 }
 
+/** Give the repository a site of its own; returns a function that reads every file in it. */
+function withSite(dir) {
+  mkdirSync(join(dir, 'docs/guides'), { recursive: true });
+  for (const file of ['index.html', 'manifest.json', 'llms.txt', 'guides/requirements.md']) {
+    writeFileSync(join(dir, 'docs', file), `my own ${file}`);
+  }
+  return () => readdirSync(join(dir, 'docs'), { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile())
+    .map((entry) => `${entry.name}: ${readFileSync(join(entry.parentPath ?? entry.path, entry.name), 'utf8')}`)
+    .sort();
+}
+
 for (const [name, hook] of Object.entries(HOOKS)) {
   test(`${name}: a prompt that only quotes the description and heading does nothing`, () => {
     withRepo((dir) => {
@@ -98,6 +135,28 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       assert.equal(existsSync(join(dir, 'docs')), false, 'docs/ must not be written');
     });
   });
+
+  for (const [what, prompt] of Object.entries(QUOTING_PROMPTS)) {
+    test(`${name}: ${what} leaves the site as it was`, () => {
+      withRepo((dir) => {
+        const site = withSite(dir);
+        const before = site();
+        assert.equal(runHook(hook, dir, prompt), '');
+        assert.deepEqual(site(), before);
+      });
+    });
+  }
+
+  for (const [what, prompt] of Object.entries(REAL_RUNS)) {
+    test(`${name}: ${what} still builds the site`, () => {
+      withRepo((dir) => {
+        runHook(hook, dir, prompt);
+        assert.ok(existsSync(join(dir, 'docs/manifest.json')));
+        // The body names the option, so only its User Request line may turn it on.
+        assert.equal(existsSync(join(dir, 'docs/llms.txt')), what.endsWith('with options'));
+      });
+    });
+  }
 
   test(`${name}: the raw ${hook.command} prompt still builds the site`, () => {
     withRepo((dir) => {
