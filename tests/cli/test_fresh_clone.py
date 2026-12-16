@@ -137,7 +137,9 @@ def ignored(folder: Path, *names: str) -> set[str]:
     return set(result.stdout.split())
 
 
-@pytest.mark.parametrize("options", [("codex",), ("opencode",), ("codex", "--all-ai")])
+@pytest.mark.parametrize("options", [
+    ("codex",), ("opencode",), ("codex", "--all-ai"), ("opencode", "--all-ai"),
+])
 def test_a_clone_has_every_file_init_wrote(repo: Path, options: tuple[str, ...]) -> None:
     run_init("--here", "--ai", *options)
     assert files(repo) - files(commit_and_clone(repo)) == set()
@@ -227,6 +229,8 @@ def test_an_upgrade_completes_the_block_an_earlier_arckit_wrote(repo: Path, rele
     ".codex/\n",
     ".codex/auth.json\n",
     "# Only the agents are shared\n.codex/*\n!.codex/agents/\n",
+    "# Codex CLI: keep all of this out of Git\n.codex/*\n",
+    "# Codex CLI\n# .codex/*\n",  # ArcKit's own, switched off.
 ])
 def test_rules_arckit_did_not_write_are_left_alone(repo: Path, rules: str) -> None:
     write(repo, ".gitignore", rules)
@@ -236,6 +240,16 @@ def test_rules_arckit_did_not_write_are_left_alone(repo: Path, rules: str) -> No
     assert ".gitignore" not in output  # They chose those rules, so there's nothing to tell them.
 
 
+@pytest.mark.parametrize("line", [
+    "# Notes on .codex are in docs/setup.md", ".codex-cache/", "fixtures/.codex/",
+])
+def test_a_line_about_something_else_does_not_turn_the_rules_off(repo: Path, line: str) -> None:
+    write(repo, ".gitignore", f"{line}\n")
+    write(repo, ".codex/auth.json")
+    run_init("--here", "--ai", "codex")
+    assert ignored(repo, ".codex/auth.json") == {".codex/auth.json"}
+
+
 def test_a_rule_the_user_put_after_the_block_still_wins(repo: Path) -> None:
     mine = ".opencode/skills/mine/SKILL.md"
     write(repo, ".gitignore", "\n".join([*EARLIER_BLOCKS["opencode 2.7.0"], ".opencode/skills/mine/", ""]))
@@ -243,7 +257,7 @@ def test_a_rule_the_user_put_after_the_block_still_wins(repo: Path) -> None:
     assert ignored(repo, mine, ".opencode/skills/mermaid-syntax/SKILL.md") == {mine}
 
 
-@pytest.mark.parametrize("rule", [".opencode/skills/", "/.opencode/skills"])
+@pytest.mark.parametrize("rule", [".opencode/skills/", "/.opencode/skills", "**/.opencode/skills/"])
 def test_a_rule_the_user_put_before_the_block_still_wins(repo: Path, rule: str) -> None:
     write(repo, ".gitignore", "\n".join([rule, *EARLIER_BLOCKS["opencode 2.7.0"], ""]))
     output = run_init("--here", "--ai", "opencode")
@@ -278,6 +292,21 @@ def test_settings_that_are_not_arckits_copy_stay_out_of_git(
     with (folder / ".gitignore").open("a") as ignore:
         ignore.write(f"!{name}\n")
     assert ignored(folder, name) == set()
+
+
+def test_settings_that_do_not_exist_yet_stay_out_of_git(repo: Path) -> None:
+    """Whoever writes the file later may put a key in it."""
+    write(repo, ".gitignore", "\n".join(EARLIER_BLOCKS["opencode 2.7.0"]) + "\n")
+    output = run_init("--here", "--ai", "codex", "--all-ai")
+    assert not (repo / SETTINGS["opencode"]).exists() and SETTINGS["opencode"] not in output
+    assert ignored(repo, SETTINGS["opencode"]) == {SETTINGS["opencode"]}
+
+
+def test_init_does_not_say_git_leaves_out_settings_behind_a_link(repo: Path) -> None:
+    """Git can't answer for that path, and here it shares the file under its real one."""
+    write(repo, "tools/codex/config.toml", "a real key")
+    (repo / ".codex").symlink_to("tools/codex")
+    assert "Git leaves out" not in run_init("--here", "--ai", "codex")
 
 
 def test_settings_already_in_git_stay_there_without_advice(repo: Path) -> None:

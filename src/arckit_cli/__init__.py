@@ -275,28 +275,39 @@ IGNORE_RULES = {
 SETTINGS_FILES = {"codex": ".codex/config.toml", "opencode": ".opencode/opencode.json"}
 
 
+def rule_path(rule: str) -> str:
+    """Return the path that a Git ignore rule names."""
+    return rule.strip().removeprefix("**/").strip("/")
+
+
 def write_ignore_rules(path: Path, assistant: str, private: str | None = None) -> bool:
     """Add ArcKit's Git rules for an assistant, or complete the ones it wrote before.
 
-    Only a block under ArcKit's own heading is changed. A rule the project wrote
-    for the folder, or for a path in it, stays in force. No rule is added for the
-    `private` path.
+    Only a block under ArcKit's own heading is changed. A rule of the project's that
+    names the folder, or one of the paths in it, stays in force. No rule is added for
+    the `private` path.
 
     Returns whether the file has ArcKit's rules for the folder.
     """
     rules = [rule for rule in IGNORE_RULES[assistant] if rule != f"!{private}"]
-    heading, everything = rules[0].split(" - ")[0], rules[1]
+    everything, folder = rules[1], rules[1].split("/")[0]
+    # Some releases wrote more words after the same heading.
+    heading = rules[0].partition(" - exclude auth tokens")[0]
     # Bytes, so that the file's line endings and encoding stay as they are.
     text = path.read_bytes().decode("utf-8", "surrogateescape") if path.exists() else ""
     lines = text.split("\n")
-    blocks = [i for i in range(1, len(lines)) if lines[i].rstrip() == everything and heading in lines[i - 1]]
+    blocks = [
+        i for i in range(1, len(lines))
+        if lines[i].rstrip() == everything
+        and lines[i - 1].rstrip().partition(" - exclude auth tokens")[0] == heading
+    ]
     if blocks:
         start = blocks[-1]
         present = {line.rstrip() for line in lines[start:]}
-        theirs = {line.strip().strip("/") for line in lines[:start]}
+        theirs = {rule_path(line) for line in lines[:start]}
         missing = [
             rule for rule in rules
-            if rule.startswith("!") and rule not in present and rule[1:].strip("/") not in theirs
+            if rule.startswith("!") and rule not in present and rule_path(rule[1:]) not in theirs
         ]
         if not missing:
             return True
@@ -304,7 +315,8 @@ def write_ignore_rules(path: Path, assistant: str, private: str | None = None) -
         # Straight after the rule they make exceptions to, so later rules still win.
         lines[start + 1:start + 1] = [rule + ending for rule in missing]
         text = "\n".join(lines)
-    elif everything.split("/")[0] in text:
+    # A rule that has been commented out is a decision too.
+    elif any(rule_path(line.lstrip("#! ")).split("/")[0] == folder for line in lines):
         return False
     else:
         newline = "\r\n" if "\r\n" in text else "\n"
@@ -319,7 +331,7 @@ def update_ignore_rules(project_path: Path, assistant: str, arckit_copies: set[s
     Git itself says what changed: other rules, in this file or elsewhere, count too.
     """
     settings = SETTINGS_FILES[assistant]
-    private = settings not in arckit_copies and (project_path / settings).exists()
+    private = settings not in arckit_copies
     names = [rule[1:] for rule in IGNORE_RULES[assistant] if rule.startswith("!")]
 
     before = git_ignores(project_path, names, "--no-index") or set()
@@ -337,9 +349,13 @@ def update_ignore_rules(project_path: Path, assistant: str, arckit_copies: set[s
             f"[green]✓[/green] Updated .gitignore. Git no longer ignores {', '.join(shared)}. "
             "Check there is nothing private there before you commit."
         )
-    # Git may have the file already, or ignore the whole folder: no exception works there.
+    # Only where Git confirms it and an exception would work: Git may have the file already,
+    # ignore the whole folder, or be unable to say, as for a folder that is a link.
     folder = settings.split("/")[0]
-    if ours and private and git_ignores(project_path, [settings, folder]) in ({settings}, None):
+    if (
+        ours and private and (project_path / settings).exists()
+        and git_ignores(project_path, [settings, folder]) == {settings}
+    ):
         console.print(
             f"[yellow]Git leaves out {settings}[/yellow], because it may hold a key. "
             f"If it doesn't, add !{settings} at the end of .gitignore to share it."
