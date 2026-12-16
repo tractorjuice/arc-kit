@@ -1178,13 +1178,15 @@ if (!includeVendorScores) {
 // when the user commits and pushes it. The list covers every ladder in
 // templates/_partials/document-control-*.md, which pages-confidentiality.test.mjs
 // checks it against, plus `Shared` and `DR` from earlier UAE and French templates.
+// What is matched is shown, so the gap inside a marking is a few set characters:
+// \W would let in other text, because it matches any letter outside A to Z.
 const SENSITIVE_MARKINGS = new RegExp([
-  /OFFICIAL\W*SENSITIVE/, // Australia writes OFFICIAL:Sensitive
+  /OFFICIAL[- :(\u2010-\u2015]{0,3}SENSITIVE/, // Australia writes OFFICIAL:Sensitive
   /\bPROTECTED\b(?:[- ][ABC]\b)?/, // Canada has Protected A, B and C
   /\bCUI\b/,
   /\bRESTRICTED\b/,
   /\bDiffusion Restreinte\b/,
-  /\b(?:TOP\W*|Tr\S{1,2}s )?SECRET\b/, // Très Secret, with or without its accent
+  /\b(?:TOP[- \u2010-\u2015]{0,3}|Tr\S{1,2}s )?SECRET\b/, // Très Secret, with or without its accent
   /(?:\bStg\.? ?)?\bCONFIDENTI(?:AL|EE?L)\b/,
   /(?:\bStg\.? ?)?(?:(?:Streng|Zeer) )?(?:Vertraulich|Geheim)/,
   /(?:Departementaal )?VERTROUWELIJK/,
