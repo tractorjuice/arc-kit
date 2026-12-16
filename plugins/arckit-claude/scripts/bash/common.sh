@@ -80,47 +80,49 @@ locate_repo_root() {
 }
 
 # The path that a search from $1 goes by: $1 as given, unless a link on it leads
-# into the middle of another repository. The folders above the link show nothing
-# of that repository, so it is then where $1 really is, as if it had been entered
+# into another repository. The folders above the link show nothing of that
+# repository, so it is then where $1 really is, as if it had been entered
 # directly (#1275). Links in an ArcKit repository's projects/ are how it shares a
 # project, so there the path stays as given. $2 is the marker.
 search_path() {
-    local real shown actual
-    real="$(cd "$1" 2>/dev/null && pwd -P)" || real="$1"
-    shown="$(repository_of "$1" "$2")"
-    actual="$(repository_of "$real" "$2")"
-    if [[ -z "$actual" || "$shown" -ef "$actual" ]] || is_in_projects "$1"; then
-        echo "$1"
+    local given="$1" marker="$2" real shown actual
+    real="$(cd "$given" 2>/dev/null && pwd -P)" || real="$given"
+    shown="$(arckit_around "$given" "$marker")"
+    actual="$(arckit_around "$real" "$marker")"
+    if [[ -n "$shown" ]] && has_project "$shown" && is_inside "$given" "$shown/projects"; then
+        echo "$given"
+        return 0
+    fi
+    # With no ArcKit repository there, the Git checkouts decide.
+    if [[ -z "$actual" ]]; then
+        shown="$(git_root "$given")"
+        actual="$(git_root "$real")"
+    fi
+    if [[ -z "$actual" || "$shown" -ef "$actual" ]]; then
+        echo "$given"
     else
         echo "$real"
     fi
 }
 
-# The nearest repository from $1 up: a Git checkout or, outside Git, an ArcKit
-# repository. Not the home folder, which holds most folders. Prints nothing when
-# there is none. $2 is the marker.
-repository_of() {
-    local root
-    root="$(git_root "$1")"
-    if [[ -z "$root" ]]; then
-        root="$(search_up "$1" "$2" "")" || return 0
-    fi
+# The ArcKit repository that the folders named in $1 show; prints nothing when
+# there is none. Not the home folder, which holds most folders. $2 is the marker.
+arckit_around() {
+    local limit root
+    limit="$(checkout_of "$1" "$2")"
+    root="$(search_up "$1" "$2" "$limit")" || return 0
     if ! is_home "$root"; then
         echo "$root"
     fi
 }
 
-# Whether $1 is in the projects/ of an ArcKit repository, going by the folders
-# named in $1. A folder of clones doesn't count (see can_own_checkouts).
-is_in_projects() {
-    local dir="$1" root
-    while [[ "$dir" != "/" ]]; do
-        root="${dir%/*}"
-        root="${root:-/}"
-        if [[ "$dir" -ef "$root/projects" ]] && can_own_checkouts "$root"; then
+# Whether the projects/ in $1 holds a numbered project.
+has_project() {
+    local entry
+    for entry in "$1"/projects/[0-9][0-9][0-9] "$1"/projects/[0-9][0-9][0-9]-*; do
+        if [[ -e "$entry" ]]; then
             return 0
         fi
-        dir="$root"
     done
     return 1
 }

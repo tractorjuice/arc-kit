@@ -6,8 +6,9 @@
  * description line or its heading as a Pages run. A review report quoting both
  * rebuilt the site in that session's repository and copied the guides over
  * its own, and so did a question with the whole command pasted below it. Now
- * both hooks act only on a prompt that starts with the command or with its
- * expanded body, after any tags around it.
+ * both hooks act only on a prompt that starts with the command. That is what a
+ * run sends: a hook is given the line as it was typed, not the text that the
+ * command expands to.
  *
  * The Codex hook runs from a temporary plugin root, as in
  * sync-guides-codex-parity.test.mjs. Directory junctions stand in for
@@ -28,7 +29,6 @@ const REPO = resolve(import.meta.dirname, '../..');
 const CLAUDE_ROOT = join(REPO, 'plugins/arckit-claude');
 const CODEX_HOOKS = join(REPO, 'extensions/arckit-codex/hooks');
 const COMMAND_FILE = readFileSync(join(CLAUDE_ROOT, 'commands/pages.md'), 'utf8');
-const COMMAND_BODY = COMMAND_FILE.replace('$ARGUMENTS', '');
 
 const codexRoot = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-codex-root-')));
 mkdirSync(join(codexRoot, 'hooks'));
@@ -42,24 +42,23 @@ symlinkSync(join(CLAUDE_ROOT, 'templates'), join(codexRoot, 'templates'), 'junct
 after(() => rmSync(codexRoot, { recursive: true, force: true }));
 
 const HOOKS = {
-  claude: { script: join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'), env: { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT }, command: '/arckit:pages' },
-  codex: { script: join(codexRoot, 'hooks/sync-guides.mjs'), env: { CODEX_PLUGIN_ROOT: codexRoot }, command: '$arckit-pages' },
+  claude: {
+    script: join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'),
+    env: { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT },
+    runs: ['/arckit:pages', '/arckit:pages LLMS=true', '\n  /arckit:pages\n'],
+  },
+  codex: {
+    script: join(codexRoot, 'hooks/sync-guides.mjs'),
+    env: { CODEX_PLUGIN_ROOT: codexRoot },
+    runs: ['$arckit-pages', '$arckit-pages LLMS=true', '$arckit-codex:arckit-pages', '/arckit:pages'],
+  },
 };
 
-// The body as a run passes it: without its frontmatter, and with the options filled in.
+// The text the command expands to: no frontmatter, and the options filled in.
 const expanded = (options = '') => COMMAND_FILE.replace(/^---\n[\s\S]*?\n---\n/, '').replace('$ARGUMENTS', options);
 const eachLine = (prefix, text) => text.split('\n').map((line) => prefix + line).join('\n');
 
-const REAL_RUNS = {
-  'the expanded body': expanded(),
-  'the expanded body with options': expanded('LLMS=true'),
-  'the expanded body after command tags': `<command-message>arckit:pages is running</command-message>\n<command-name>/arckit:pages</command-name>\n<command-args></command-args>\n${expanded()}`,
-  'the expanded body inside a skill tag': `<skill name="arckit:pages">\n${expanded()}\n</skill>`,
-  'the expanded file with Windows line ends': COMMAND_BODY.replaceAll('\n', '\r\n'),
-  'the expanded file with its description in quotes': COMMAND_BODY.replace(/^description: (.*)$/m, 'description: "$1"'),
-};
-
-// Each has the command's whole text in it, and none is a Pages run (#1277).
+// Each quotes the command, most of them in full, and none is a Pages run (#1277).
 const QUOTING_PROMPTS = {
   'a question above the command file': `What does this command do?\n\n${COMMAND_FILE}`,
   'a question above the expanded body': `Why did Claude get this?\n\n${expanded('LLMS=true')}`,
@@ -67,6 +66,10 @@ const QUOTING_PROMPTS = {
   'a question above the file quoted with >': `What does this command do?\n\n${eachLine('> ', COMMAND_FILE)}`,
   'a diff of the file': `Review this:\n\ndiff --git a/pages.md b/pages.md\n@@ -0,0 +1,99 @@\n${eachLine('+', COMMAND_FILE)}`,
   'the command file above a question': `${COMMAND_FILE}\n\nWhat does this command do?`,
+  'the expanded body above a question': `${expanded('LLMS=true')}\n\nWhy did Claude get this?`,
+  'the expanded body in a skill tag': `<skill name="arckit:pages">\n${expanded('LLMS=true')}\n</skill>\n\nWhy did Claude get this?`,
+  'a question that starts with the heading': '# ArcKit: Documentation Site Generator\n\nWhat does this command do?',
+  'a question that starts with the description': '---\ndescription: Generate documentation site with governance dashboard\n---\n\nIs this too long?',
 };
 
 const QUOTING_REPORT = `Review of the Pages changes.
@@ -147,28 +150,13 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     });
   }
 
-  for (const [what, prompt] of Object.entries(REAL_RUNS)) {
-    test(`${name}: ${what} still builds the site`, () => {
+  for (const prompt of hook.runs) {
+    test(`${name}: ${JSON.stringify(prompt)} builds the site`, () => {
       withRepo((dir) => {
         runHook(hook, dir, prompt);
         assert.ok(existsSync(join(dir, 'docs/manifest.json')));
-        // The body names the option, so only its User Request line may turn it on.
-        assert.equal(existsSync(join(dir, 'docs/llms.txt')), what.endsWith('with options'));
+        assert.equal(existsSync(join(dir, 'docs/llms.txt')), prompt.includes('LLMS=true'));
       });
     });
   }
-
-  test(`${name}: the raw ${hook.command} prompt still builds the site`, () => {
-    withRepo((dir) => {
-      runHook(hook, dir, hook.command);
-      assert.ok(existsSync(join(dir, 'docs/manifest.json')));
-    });
-  });
-
-  test(`${name}: the expanded command body with its User Request line still builds the site`, () => {
-    withRepo((dir) => {
-      runHook(hook, dir, COMMAND_BODY);
-      assert.ok(existsSync(join(dir, 'docs/manifest.json')));
-    });
-  });
 }

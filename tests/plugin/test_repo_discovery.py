@@ -357,15 +357,16 @@ def test_the_repository_around_a_checkout_stays_as_it_was(tmp_path: Path, entry:
             assert _files(repo) == before, (base.name, script)
 
 
-# As a run passes it, with the options filled in.
+# The text the command expands to. A hook is given the line as it was typed, so
+# a prompt with this in it was pasted.
 PAGES_BODY = (PLUGIN / "commands/pages.md").read_text().replace("$ARGUMENTS", "")
 
 
 @pytest.mark.parametrize("plugin", [PLUGIN, CODEX], ids=["claude", "codex"])
 @pytest.mark.parametrize("prompt, notice", [
     ("/arckit:pages", True),
-    (PAGES_BODY, True),
-    ("<command-message>arckit:pages is running</command-message>\n<command-name>/arckit:pages</command-name>\n" + PAGES_BODY, True),
+    (PAGES_BODY, False),
+    ("<command-message>arckit:pages is running</command-message>\n<command-name>/arckit:pages</command-name>\n" + PAGES_BODY, False),
     ("Here is the subagent's report.\n\n> # ArcKit: Documentation Site Generator\n\nPlease fix the bug it found.", False),
     ("Review this diff:\n+description: Generate documentation site with governance dashboard\n", False),
     ("What does this command do?\n\n" + PAGES_BODY, False),

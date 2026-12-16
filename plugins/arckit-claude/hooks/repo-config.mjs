@@ -20,6 +20,7 @@
 
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { searchPath } from './hook-utils.mjs';
 
 /** Document Control options a repository may override. */
 export const REPO_PLUGIN_OPTIONS = Object.freeze([
@@ -205,14 +206,15 @@ function isAtOrBelow(dir, root) {
  * repository the search goes no higher than `projectsRoot`, the folder whose
  * `projects/` the inventory comes from, so a session started in a project
  * folder still gets the options kept beside `projects/`. With no
- * `projectsRoot`, only `cwd` itself counts.
+ * `projectsRoot`, only `cwd` itself counts. Through a link, it looks where the
+ * search for the projects does, so both come from the same repository.
  *
  * @param {string} cwd
  * @param {string|null} [projectsRoot]
  */
 export function findConfigRoot(cwd, projectsRoot = null) {
   const hasConfig = dir => readArckitConfig(dir).reason !== 'missing';
-  const start = resolve(cwd);
+  const start = searchPath(cwd);
   let current = start;
   let nearest = null;
   while (true) {

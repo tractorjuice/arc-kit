@@ -452,6 +452,48 @@
       "projects": ["home/projects/001-acme", "home/R/projects/001-demo"], "git": ["home/R", "home/R/child"],
       "start": "home", "cwd": "home/R/child",
       "with_start": "home/R", "without_start": null
+    },
+    {
+      "name": "a project folder linked into an ArcKit folder outside Git from a folder in a repository",
+      "git": ["mono"], "dirs": ["arch/projects", "mono/docs/001-demo"],
+      "links": {"arch/projects/001-demo": "mono/docs/001-demo"},
+      "start": "arch", "cwd": "arch/projects/001-demo",
+      "with_start": "arch", "without_start": "arch"
+    },
+    {
+      "name": "a link to the ArcKit folder of the same repository",
+      "projects": ["R/arch/projects/001-demo"], "git": ["R"], "dirs": ["R/arch/docs"],
+      "links": {"R/shortcut": "R/arch/docs"},
+      "start": "R/shortcut", "cwd": "R/shortcut",
+      "with_start": "R/arch", "without_start": "R/arch"
+    },
+    {
+      "name": "a link from one ArcKit folder to another in the same repository",
+      "projects": ["R/team-a/projects/001-demo", "R/team-b/projects/001-demo"], "git": ["R"], "dirs": ["R/team-a/docs"],
+      "links": {"R/team-b/shortcut": "R/team-a/docs"},
+      "start": "R/team-b/shortcut", "cwd": "R/team-b/shortcut",
+      "with_start": "R/team-a", "without_start": "R/team-a"
+    },
+    {
+      "name": "a link from an ArcKit folder to a folder beside it in the same repository",
+      "projects": ["R/arch/projects/001-demo"], "git": ["R"], "dirs": ["R/docs"],
+      "links": {"R/arch/docs": "R/docs"},
+      "start": "R/arch/docs", "cwd": "R/arch/docs",
+      "with_start": "R/arch", "without_start": "R/arch"
+    },
+    {
+      "name": "a link into an ArcKit repository from a projects/ folder with no ArcKit project in it",
+      "projects": ["X/projects/001-other"], "git": ["R", "X"], "dirs": ["R/projects/library", "X/docs"],
+      "links": {"R/projects/tool": "X/docs"},
+      "start": "R/projects/tool", "cwd": "R/projects/tool",
+      "with_start": "X", "without_start": "X"
+    },
+    {
+      "name": "a link in a clone kept in a folder of clones",
+      "projects": ["work/projects/001-acme", "X/projects/001-other"], "git": ["work/projects/001-acme", "X"], "dirs": ["X/docs"],
+      "links": {"work/projects/001-acme/shortcut": "X/docs"},
+      "start": "work/projects/001-acme/shortcut", "cwd": "work/projects/001-acme/shortcut",
+      "with_start": "X", "without_start": "X"
     }
   ]
 }

@@ -132,33 +132,25 @@ function searchLimit(here) {
 
 /**
  * The path that a search from `dir` goes by: `dir` as given, unless a link on
- * it leads into the middle of another repository. The folders above the link
- * show nothing of that repository, so the path is then where `dir` really is,
- * as if it had been entered directly (#1275). Links in an ArcKit repository's
- * projects/ are how it shares a project, so there the path stays as given.
+ * it leads into another repository. The folders above the link show nothing of
+ * that repository, so the path is then where `dir` really is, as if it had been
+ * entered directly (#1275). Links in an ArcKit repository's projects/ are how
+ * it shares a project, so there the path stays as given.
  */
-function searchPath(dir) {
-  const real = realPath(dir);
-  const [shown, actual] = [repositoryOf(dir), repositoryOf(real)];
-  const asGiven = actual === null || (shown !== null && samePath(shown, actual)) || isInProjects(dir);
-  return asGiven ? resolve(dir) : real;
+export function searchPath(dir) {
+  const [given, real] = [resolve(dir), realPath(dir)];
+  let [shown, actual] = [arcKitAround(given), arcKitAround(real)];
+  if (shown !== null && contains(join(shown, 'projects'), given)) return given;
+  // With no ArcKit repository there, the Git checkouts decide.
+  if (actual === null) [shown, actual] = [gitRoot(given), gitRoot(real)];
+  return actual === null || (shown !== null && samePath(shown, actual)) ? given : real;
 }
 
-// The nearest repository from `dir` up, or null: a Git checkout or, outside
-// Git, an ArcKit repository. Not the home folder, which holds most folders.
-function repositoryOf(dir) {
-  const root = gitRoot(dir) ?? search(dir, null);
+// The ArcKit repository that the folders named in `dir` show, or null. Not the
+// home folder, which holds most folders.
+function arcKitAround(dir) {
+  const root = search(dir, checkoutOf(dir));
   return root === null || isHome(root) ? null : root;
-}
-
-// Whether `p` is in the projects/ of an ArcKit repository, going by the
-// folders named in `p`. A folder of clones doesn't count (see canOwnCheckouts).
-function isInProjects(p) {
-  for (let dir = resolve(p); dir !== dirname(dir); dir = dirname(dir)) {
-    const root = dirname(dir);
-    if (samePath(dir, join(root, 'projects')) && isArcKitProjectsDir(dir) && canOwnCheckouts(root)) return true;
-  }
-  return false;
 }
 
 // Whether `p` is `dir` or inside it, going by the folders named in `p`.

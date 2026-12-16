@@ -1024,33 +1024,17 @@ function nothingWritten(reason, fix) {
 
 export function runSyncGuidesHook(data = {}) {
 
-// Guard: accept raw Claude-style slash command, raw Codex skill invocation,
-// OR the Skill-expanded body (unique description/heading), which may be wrapped
-// in XML tags.
-const userPrompt = data.prompt || '';
-const isRawCommand = /^\s*(?:\/arckit[.:]+pages\b|\$arckit-pages\b|\$arckit-codex:arckit-pages\b)/i.test(userPrompt);
-// Anything else is a Pages run only when it starts with the command's expanded
-// body, after any wrapping tags. A prompt that quotes the command, such as a
-// question about it, a pasted diff or a subagent's report, must not touch the
-// site (#1269, #1277). Nor must a pasted command file: a run fills in its
-// $ARGUMENTS.
-const isExpandedBody = /^\s*(?:<[^>\n]*>[^\n]*\n\s*)*(?:---[ \t]*\r?\n(?:(?!---)[^\n]*\n){0,10}?[ \t]*description:\s*["']?Generate documentation site|#\s*ArcKit:\s*Documentation Site Generator)/i.test(userPrompt)
-  && !/^\*\*User Request\*\*:[ \t]*\$ARGUMENTS/m.test(userPrompt);
-if (!isRawCommand && !isExpandedBody) return null;
+// Run only for a prompt that starts with the command, as the skill
+// ($arckit-pages) or as the slash command. Codex runs this hook on every prompt
+// with the command in it, a question about it or a pasted diff included, and
+// those must not touch the site (#1269, #1277).
+const command = (data.prompt || '').match(/^\s*(?:\/arckit[.:]+pages|\$arckit-pages|\$arckit-codex:arckit-pages)\b([^\n]*)/i);
+if (!command) return null;
 
 // ── Options (opt-in only) ──
 //
-// Parsed from the user's own arguments: the text after `$arckit-pages` (or
-// `/arckit:pages`) in a raw prompt, or the `**User Request**:` line of the
-// Skill-expanded body. The rest of the expanded body documents these flags,
-// so it must not be scanned.
-function userArguments(prompt) {
-  const raw = prompt.match(/^\s*(?:\/arckit[.:]+pages|\$arckit-pages|\$arckit-codex:arckit-pages)\b([^\n]*)/i);
-  if (raw) return raw[1];
-  const expanded = prompt.match(/\*\*User Request\*\*:[ \t]*([^\n]*)/);
-  return expanded ? expanded[1] : '';
-}
-const pageArgs = userArguments(userPrompt);
+// Read from the rest of the line that the command is on.
+const pageArgs = command[1];
 const optIn = (name) => new RegExp(`\\b${name}\\s*=\\s*(true|yes|on|1)\\b`, 'i').test(pageArgs);
 // Both default OFF: an llms.txt is an index built for AI crawlers, and the
 // vendor ranking is procurement-sensitive while a tender is live.

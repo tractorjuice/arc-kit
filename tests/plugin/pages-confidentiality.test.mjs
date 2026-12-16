@@ -14,8 +14,8 @@
  *     removed, a hand-curated one is left alone
  *   - every run reports a CONFIDENTIALITY section the command must show,
  *     naming artefacts marked above OFFICIAL
- *   - the flags are read only from the user's arguments, never from the
- *     command body, which documents them
+ *   - the flags are read only from the line that starts the command, never
+ *     from text below it
  *
  * NOTE the filename: CI runs `tests/plugin/*.test.mjs`.
  */
@@ -166,26 +166,11 @@ test('a hand-curated llms.txt is never touched', () => {
   }, { priorLlms: curated });
 });
 
-test('flags in the command body do not count as opt-in', () => {
+test('flags below the command do not count as opt-in', () => {
   withRepo((dir) => {
-    const body = [
-      '---', 'description: Generate documentation site with governance dashboard', '---',
-      '**User Request**: ',
-      'Pass LLMS=true to write docs/llms.txt and VENDOR_SCORES=true to include the ranking.',
-    ].join('\n');
-    runHook(dir, body);
+    runHook(dir, '/arckit:pages\n\nDoes LLMS=true write docs/llms.txt, and VENDOR_SCORES=true the ranking?');
+    assert.ok(existsSync(join(dir, 'docs/manifest.json')));
     assert.equal(scoresIn(dir), false);
     assert.equal(existsSync(join(dir, 'docs/llms.txt')), false);
-  });
-});
-
-test('flags in the expanded body User Request line do count', () => {
-  withRepo((dir) => {
-    const body = [
-      '---', 'description: Generate documentation site with governance dashboard', '---',
-      '**User Request**: VENDOR_SCORES=true',
-    ].join('\n');
-    runHook(dir, body);
-    assert.equal(scoresIn(dir), true);
   });
 });

@@ -451,35 +451,27 @@ def find_repo_root(cwd):
 
 def _search_path(path):
     """The path that a search from path goes by: path as given, unless a link
-    on it leads into the middle of another repository. The folders above the
-    link show nothing of that repository, so it is then where path really is,
-    as if it had been entered directly (#1275). Links in an ArcKit repository's
+    on it leads into another repository. The folders above the link show
+    nothing of that repository, so it is then where path really is, as if it
+    had been entered directly (#1275). Links in an ArcKit repository's
     projects/ are how it shares a project, so there the path stays as given."""
-    shown, real = os.path.abspath(path), os.path.realpath(path)
-    given, actual = _repository_of(shown), _repository_of(real)
-    if actual is None or (given is not None and _same_path(given, actual)) or _is_in_projects(shown):
-        return shown
-    return real
+    given, real = os.path.abspath(path), os.path.realpath(path)
+    shown, actual = _arckit_around(given), _arckit_around(real)
+    if shown is not None:
+        projects = os.path.join(shown, "projects")
+        if _is_arckit_projects_dir(projects) and _contains(projects, given):
+            return given
+    # With no ArcKit repository there, the Git checkouts decide.
+    if actual is None:
+        shown, actual = _git_root(given), _git_root(real)
+    return given if actual is None or (shown is not None and _same_path(shown, actual)) else real
 
 
-def _repository_of(path):
-    """The nearest repository from path up, or None: a Git checkout or, outside
-    Git, an ArcKit repository. Not the home folder, which holds most folders."""
-    root = _git_root(path) or _search(path, None)
+def _arckit_around(path):
+    """The ArcKit repository that the folders named in path show, or None. Not
+    the home folder, which holds most folders."""
+    root = _search(path, _checkout_of(path))
     return None if root is None or _is_home(root) else root
-
-
-def _is_in_projects(path):
-    """Whether path is in the projects/ of an ArcKit repository, going by the
-    folders named in path. A folder of clones doesn't count (see
-    _can_own_checkouts)."""
-    current = path
-    while os.path.dirname(current) != current:
-        root = os.path.dirname(current)
-        if _same_path(current, os.path.join(root, "projects")) and _can_own_checkouts(root):
-            return True
-        current = root
-    return False
 
 
 def _search(path, limit):
