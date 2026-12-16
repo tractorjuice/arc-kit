@@ -18,6 +18,8 @@ from arckit_cli import app
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 ASSISTANTS = ("codex", "opencode")
+# Where people paste the keys for an assistant's servers.
+SETTINGS = {"codex": ".codex/config.toml", "opencode": ".opencode/opencode.json"}
 
 # Every block an earlier `arckit init` wrote, with the first release that did.
 EARLIER_BLOCKS = {
@@ -122,7 +124,7 @@ def clone(folder: Path) -> Path:
 
 def commit_and_clone(folder: Path) -> Path:
     git(folder, "add", "--all")
-    git(folder, "commit", "--quiet", "--message", "Everything Git offers")
+    git(folder, "commit", "--quiet", "--allow-empty", "--message", "Everything Git offers")
     return clone(folder)
 
 
@@ -227,20 +229,76 @@ def test_a_rule_the_user_put_after_the_block_still_wins(repo: Path) -> None:
     assert ignored(repo, mine, ".opencode/skills/mermaid-syntax/SKILL.md") == {mine}
 
 
-@pytest.mark.parametrize(("release", "name"), [
-    ("opencode 2.7.0", ".opencode/opencode.json"),
-    # This folder was the user's own Codex home until 4.0.0.
-    ("codex 0.9.0", ".codex/config.toml"),
-])
-def test_settings_the_user_edited_while_git_ignored_them_stay_ignored(
-    repo: Path, release: str, name: str
+@pytest.mark.parametrize("all_ai", [False, True], ids=["one assistant", "all-ai"])
+@pytest.mark.parametrize("has_git", [True, False], ids=["repository", "first commit"])
+@pytest.mark.parametrize("rules", ["no rules", "their own rule", "earlier block"])
+@pytest.mark.parametrize("ai", ASSISTANTS)
+def test_settings_that_are_not_arckits_copy_stay_out_of_git(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ai: str, rules: str, has_git: bool, all_ai: bool
 ) -> None:
-    """A key could be pasted there safely, so ArcKit must not be what commits it."""
-    write(repo, ".gitignore", "\n".join(EARLIER_BLOCKS[release]) + "\n")
-    write(repo, name, "a real key")
-    output = run_init("--here", "--ai", release.split()[0])
-    assert files(repo) - files(commit_and_clone(repo)) == {name}
-    assert f"add !{name} to .gitignore" in output
+    """They may hold a key, so none of ArcKit's rules lets them in."""
+    folder, name = tmp_path / "theirs", SETTINGS[ai]
+    write(folder, name, "a real key")
+    write(folder, ".gitignore", {
+        "no rules": "*.log\n",
+        "their own rule": Path(name).name + "\n",
+        "earlier block": "\n".join(EARLIER_BLOCKS["codex 0.9.0" if ai == "codex" else "opencode 2.7.0"]) + "\n",
+    }[rules])
+    if has_git:
+        git(folder, "init")
+    monkeypatch.chdir(folder)
+    other = ASSISTANTS[1 - ASSISTANTS.index(ai)]
+    output = run_init("--here", "--ai", *((other, "--all-ai") if all_ai else (ai,)))
+    assert files(folder) - files(commit_and_clone(folder)) == {name}
+
+    advice = f"add !{name} at the end of .gitignore"
+    assert advice in output
+    with (folder / ".gitignore").open("a") as ignore:
+        ignore.write(f"!{name}\n")
+    assert ignored(folder, name) == set()
+
+
+def test_settings_already_in_git_stay_there_without_advice(repo: Path) -> None:
+    name = SETTINGS["opencode"]
+    write(repo, name, "no key in here")
+    commit_and_clone(repo)
+    shutil.rmtree(repo.with_name("repo-clone"))
+    assert name not in run_init("--here", "--ai", "opencode").replace(f"Preserved {name}", "")
+    assert files(repo) - files(commit_and_clone(repo)) == set()
+
+
+def test_settings_are_left_out_of_rules_written_before_there_is_a_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    name = SETTINGS["codex"]
+    write(tmp_path, name, "a real key")
+    monkeypatch.chdir(tmp_path)
+    assert f"add !{name} at the end" in run_init("--here", "--ai", "codex", "--no-git")
+    git(tmp_path, "init")
+    assert ignored(tmp_path, name) == {name}
+
+
+@pytest.mark.parametrize("has_git", [True, False], ids=["repository", "first commit"])
+def test_init_names_a_folder_that_git_stops_ignoring(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, has_git: bool
+) -> None:
+    """ArcKit's exception comes after the rule that kept this folder private."""
+    folder = tmp_path / "theirs"
+    write(folder, ".gitignore", "agents/\n")
+    write(folder, ".opencode/agents/mine.md")
+    if has_git:
+        git(folder, "init")
+        # A file that Git has already doesn't make the others less private.
+        write(folder, ".opencode/agents/ours.md")
+        git(folder, "add", "--force", ".opencode/agents/ours.md")
+    monkeypatch.chdir(folder)
+    assert "Git no longer ignores .opencode/agents/." in run_init("--here", "--ai", "opencode")
+
+
+def test_init_claims_nothing_where_another_rule_still_ignores_the_folder(repo: Path) -> None:
+    write(repo, ".git/info/exclude", ".codex/\n")
+    write(repo, ".gitignore", "\n".join(EARLIER_BLOCKS["codex 4.20.0"]) + "\n")
+    assert "no longer ignores" not in run_init("--here", "--ai", "codex")
 
 
 @pytest.mark.parametrize("ending", ["\n", "\r\n"])
@@ -266,6 +324,13 @@ def test_an_upgrade_keeps_the_files_line_endings_and_encoding(repo: Path) -> Non
     ignore.write_bytes(before)
     run_init("--here", "--ai", "codex")
     assert ignore.read_bytes() == before.replace(b".codex/*\r\n", b".codex/*\r\n!.codex/config/\r\n")
+
+
+def test_a_new_block_uses_the_files_line_endings(repo: Path) -> None:
+    (repo / ".gitignore").write_bytes(b"*.log\r\n")
+    run_init("--here", "--ai", "codex")
+    lines = (repo / ".gitignore").read_bytes().splitlines(keepends=True)
+    assert len(lines) > 2 and all(line.endswith(b"\r\n") for line in lines)
 
 
 def test_a_linked_ignore_file_is_not_written_through(repo: Path, tmp_path: Path) -> None:

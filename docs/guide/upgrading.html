@@ -504,7 +504,7 @@ arckit init --here --ai codex
 <p>Up to ArcKit 6.28.0, those rules also left out files that a clone needs: <code>.codex/config/</code> for Codex, and the agents, skills and <code>opencode.json</code> for OpenCode. When you upgrade, <code>arckit init</code> adds the missing rules and lists what Git no longer ignores. Check those files, then commit them with your <code>.gitignore</code>.</p>
 <ul>
 <li><strong>Your own rules don't change.</strong> If one of them ignores the whole folder, a clone won't have the ArcKit files in it.</li>
-<li><strong>Settings you've edited stay out of Git</strong>, because they may hold a key. If <code>arckit init</code> says that Git still ignores <code>.opencode/opencode.json</code> and you want to share it, add <code>!.opencode/opencode.json</code> to your <code>.gitignore</code>.</li>
+<li><strong>ArcKit doesn't share settings you've edited</strong>, because they may hold a key. If your <code>.codex/config.toml</code> or <code>.opencode/opencode.json</code> differs from ArcKit's copy, <code>arckit init</code> leaves it out of Git, unless you already share it. If it doesn't hold a key, add the line that <code>arckit init</code> shows you at the end of your <code>.gitignore</code>.</li>
 <li><strong>Keep keys out of <code>opencode.json</code>.</strong> OpenCode reads a key from your environment when the file says <code>{env:GOOGLE_API_KEY}</code>. ArcKit's starter file used to say <code>${GOOGLE_API_KEY}</code>, which OpenCode doesn't fill in. Upgrading corrects the file if you haven't edited it.</li>
 </ul>
 <h3 id="options">Options</h3>

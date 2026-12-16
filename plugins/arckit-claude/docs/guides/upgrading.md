@@ -59,7 +59,7 @@ Codex can keep your sign-in token and session history in `.codex/`, and OpenCode
 Up to ArcKit 6.28.0, those rules also left out files that a clone needs: `.codex/config/` for Codex, and the agents, skills and `opencode.json` for OpenCode. When you upgrade, `arckit init` adds the missing rules and lists what Git no longer ignores. Check those files, then commit them with your `.gitignore`.
 
 - **Your own rules don't change.** If one of them ignores the whole folder, a clone won't have the ArcKit files in it.
-- **Settings you've edited stay out of Git**, because they may hold a key. If `arckit init` says that Git still ignores `.opencode/opencode.json` and you want to share it, add `!.opencode/opencode.json` to your `.gitignore`.
+- **ArcKit doesn't share settings you've edited**, because they may hold a key. If your `.codex/config.toml` or `.opencode/opencode.json` differs from ArcKit's copy, `arckit init` leaves it out of Git, unless you already share it. If it doesn't hold a key, add the line that `arckit init` shows you at the end of your `.gitignore`.
 - **Keep keys out of `opencode.json`.** OpenCode reads a key from your environment when the file says `{env:GOOGLE_API_KEY}`. ArcKit's starter file used to say `${GOOGLE_API_KEY}`, which OpenCode doesn't fill in. Upgrading corrects the file if you haven't edited it.
 
 ### Options
