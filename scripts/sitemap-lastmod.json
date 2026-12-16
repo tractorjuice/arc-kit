@@ -24,8 +24,8 @@
     "text_sha256": "4679f178fcfe2a2e3ee9ec7eac05efce7c2aa2761c03c0c7bc7d5645e37223ba"
   },
   "contributors.html": {
-    "lastmod": "2026-12-12",
-    "text_sha256": "6024e4ebcb66ca728fc1b4d649af0b9c34f07a76a5dbc525be469ed184473f0c"
+    "lastmod": "2026-12-16",
+    "text_sha256": "32af8c075f168f91f5443a0e08c7b2d4d08d26f2d1ec64100c81edafa793a9a5"
   },
   "fde/architects.html": {
     "lastmod": "2026-11-25",
@@ -636,8 +636,8 @@
     "text_sha256": "e8edee4357ac6830d741b8bf5d57d711b45cb32d52c529686312a033bb778214"
   },
   "guide/pages.html": {
-    "lastmod": "2026-12-15",
-    "text_sha256": "683d59228733a77928970255b422985dbec8ee81bc454b05bc92fd99fe6cb73f"
+    "lastmod": "2026-12-16",
+    "text_sha256": "f7ac35df26380db41567b9cd58aa4658ca45fc0e6a653f28d2322e92a66e29d8"
   },
   "guide/pinecone-mcp.html": {
     "lastmod": "2026-11-25",
