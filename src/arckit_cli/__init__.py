@@ -134,29 +134,58 @@ def is_git_repo(path: Path = None) -> bool:
         return False
 
 
-def run_git(project_path: Path, *commands: list[str]) -> bool:
-    """Run the commands that set up a project's repository, and say if one fails."""
+def init_git_repo(project_path: Path, commit: bool) -> bool:
+    """Initialize a git repository, with a first commit if every file in it is ArcKit's."""
     try:
-        for command in commands:
-            subprocess.run(
-                ["git", *command], cwd=project_path, check=True, capture_output=True, text=True
+        original_cwd = Path.cwd()
+        os.chdir(project_path)
+        console.print("[cyan]Initializing git repository...[/cyan]")
+        subprocess.run(["git", "init"], check=True, capture_output=True, text=True)
+        if not commit:
+            console.print(
+                "[green]✓[/green] Git repository initialized. This folder already had files "
+                "in it, so ArcKit left the first commit to you. Check for private files before "
+                "you make it."
             )
+            return True
+        subprocess.run(["git", "add", "."], check=True, capture_output=True, text=True)
+        subprocess.run(
+            ["git", "commit", "-m", "Initial commit from ArcKit"],
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        console.print("[green]✓[/green] Git repository initialized")
         return True
     except subprocess.CalledProcessError as e:
         console.print(f"[red]Error initializing git repository:[/red] {e}")
         return False
+    finally:
+        os.chdir(original_cwd)
 
 
 def git_ignores(project_path: Path, names: list[str], *options: str) -> set[str] | None:
-    """Return which of the paths Git ignores, or None if there is no repository to ask."""
-    try:
-        result = subprocess.run(
-            ["git", "check-ignore", *options, "--", *names],
-            cwd=project_path, capture_output=True, text=True,
-        )
-    except FileNotFoundError:
+    """Return which of the paths Git ignores, or None if it can't say.
+
+    In a project with no repository yet, an empty one elsewhere answers for it.
+    """
+    # Git rejects the whole question over a slash after the name of a linked folder.
+    paths = {name.rstrip("/"): name for name in names}
+    with tempfile.TemporaryDirectory() as scratch:
+        git = ["git"]
+        try:
+            if not is_git_repo(project_path):
+                subprocess.run(["git", "init", "--bare", scratch], check=True, capture_output=True)
+                git += [f"--git-dir={scratch}", f"--work-tree={project_path}"]
+            result = subprocess.run(
+                [*git, "check-ignore", *options, "--", *paths],
+                cwd=project_path, capture_output=True, text=True,
+            )
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            return None
+    if result.returncode not in (0, 1):
         return None
-    return set(result.stdout.splitlines()) if result.returncode in (0, 1) else None
+    return {paths[line] for line in result.stdout.splitlines()}
 
 
 # Assets without which a scaffolded project cannot be used with the chosen
@@ -246,11 +275,14 @@ IGNORE_RULES = {
 SETTINGS_FILES = {"codex": ".codex/config.toml", "opencode": ".opencode/opencode.json"}
 
 
-def write_ignore_rules(path: Path, assistant: str, private: str | None = None) -> None:
+def write_ignore_rules(path: Path, assistant: str, private: str | None = None) -> bool:
     """Add ArcKit's Git rules for an assistant, or complete the ones it wrote before.
 
-    Only a block under ArcKit's own heading is changed. Rules the project wrote
-    for the folder itself are left alone. No rule is added for the `private` path.
+    Only a block under ArcKit's own heading is changed. A rule the project wrote
+    for the folder, or for a path in it, stays in force. No rule is added for the
+    `private` path.
+
+    Returns whether the file has ArcKit's rules for the folder.
     """
     rules = [rule for rule in IGNORE_RULES[assistant] if rule != f"!{private}"]
     heading, everything = rules[0].split(" - ")[0], rules[1]
@@ -261,19 +293,24 @@ def write_ignore_rules(path: Path, assistant: str, private: str | None = None) -
     if blocks:
         start = blocks[-1]
         present = {line.rstrip() for line in lines[start:]}
-        missing = [rule for rule in rules if rule.startswith("!") and rule not in present]
+        theirs = {line.strip().strip("/") for line in lines[:start]}
+        missing = [
+            rule for rule in rules
+            if rule.startswith("!") and rule not in present and rule[1:].strip("/") not in theirs
+        ]
         if not missing:
-            return
+            return True
         ending = "\r" if lines[start].endswith("\r") else ""
         # Straight after the rule they make exceptions to, so later rules still win.
         lines[start + 1:start + 1] = [rule + ending for rule in missing]
         text = "\n".join(lines)
     elif everything.split("/")[0] in text:
-        return
+        return False
     else:
         newline = "\r\n" if "\r\n" in text else "\n"
         text += (newline if text else "") + newline.join(rules) + newline
     path.write_bytes(text.encode("utf-8", "surrogateescape"))
+    return True
 
 
 def update_ignore_rules(project_path: Path, assistant: str, arckit_copies: set[str]) -> None:
@@ -286,16 +323,23 @@ def update_ignore_rules(project_path: Path, assistant: str, arckit_copies: set[s
     names = [rule[1:] for rule in IGNORE_RULES[assistant] if rule.startswith("!")]
 
     before = git_ignores(project_path, names, "--no-index") or set()
-    write_ignore_rules(project_path / ".gitignore", assistant, settings if private else None)
+    try:
+        ours = write_ignore_rules(
+            project_path / ".gitignore", assistant, settings if private else None
+        )
+    except OSError as error:
+        console.print(f"[yellow]Skipped .gitignore ({error.strerror})[/yellow]")
+        return
     after = git_ignores(project_path, names, "--no-index") or set()
     shared = [name for name in names if name in before - after]
     if shared:
         console.print(
             f"[green]✓[/green] Updated .gitignore. Git no longer ignores {', '.join(shared)}. "
-            "Check there is nothing private there before you push."
+            "Check there is nothing private there before you commit."
         )
-    # An empty answer means Git already has the file, or the user's own rule shares it.
-    if private and git_ignores(project_path, [settings]) != set():
+    # Git may have the file already, or ignore the whole folder: no exception works there.
+    folder = settings.split("/")[0]
+    if ours and private and git_ignores(project_path, [settings, folder]) in ({settings}, None):
         console.print(
             f"[yellow]Git leaves out {settings}[/yellow], because it may hold a key. "
             f"If it doesn't, add !{settings} at the end of .gitignore to share it."
@@ -802,7 +846,8 @@ def init(
             if current == content:
                 arckit_copies.add(name)
                 return
-            if earlier is None or current.replace(b"\r\n", b"\n") != earlier.encode("utf-8"):
+            unedited = earlier and current.replace(b"\r\n", b"\n") == earlier.encode("utf-8")
+            if not unedited or not os.access(destination, os.W_OK):
                 preserved.append(name)
                 return
             overwrite = True
@@ -811,6 +856,8 @@ def init(
         arckit_copies.add(name)
         console.print(f"[green]✓[/green] Installed {name}")
 
+    # Anything in the folder before this is for the user to commit, not for ArcKit.
+    new_project = not project_path.exists() or not any(project_path.iterdir())
     create_project_structure(project_path, ai_assistant, all_ai)
     install_project_file(".arckit/templates-custom/README.md", CUSTOM_TEMPLATES_README)
 
@@ -1290,13 +1337,6 @@ export OPENCODE_HOME="$PWD/.opencode"
 
         console.print("[green]✓[/green] OpenCode environment configured")
 
-    # The repository comes before the rules, so Git can say what they change. Its
-    # first commit comes after them, with every file above and nothing they leave out.
-    new_repo = False
-    if should_init_git and not is_git_repo(project_path):
-        console.print("[cyan]Initializing git repository...[/cyan]")
-        new_repo = run_git(project_path, ["init"])
-
     gitignore = project_path / ".gitignore"
     if gitignore.is_symlink() or (gitignore.exists() and not gitignore.is_file()):
         console.print("[yellow]Skipped .gitignore (not a regular file)[/yellow]")
@@ -1305,10 +1345,10 @@ export OPENCODE_HOME="$PWD/.opencode"
             if assistant == ai_assistant or all_ai:
                 update_ignore_rules(project_path, assistant, arckit_copies)
 
-    if new_repo and run_git(
-        project_path, ["add", "."], ["commit", "-m", "Initial commit from ArcKit"]
-    ):
-        console.print("[green]✓[/green] Git repository initialized")
+    # After the rules, so a new project's first commit has every file above and
+    # nothing that they leave out.
+    if should_init_git and not is_git_repo(project_path):
+        init_git_repo(project_path, commit=new_project)
 
     if preserved:
         for name in preserved:

@@ -7,6 +7,7 @@ commit a project, clone it and compare the two.
 """
 
 import json
+import os
 import shutil
 import subprocess
 from pathlib import Path
@@ -142,15 +143,32 @@ def test_a_clone_has_every_file_init_wrote(repo: Path, options: tuple[str, ...])
     assert files(repo) - files(commit_and_clone(repo)) == set()
 
 
+@pytest.mark.parametrize("where", ["a new folder", "an empty folder"])
 @pytest.mark.parametrize("ai", ASSISTANTS)
 def test_the_first_commit_of_a_new_project_is_complete(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ai: str
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ai: str, where: str
 ) -> None:
-    monkeypatch.chdir(tmp_path)
-    run_init("demo", "--ai", ai)
     demo = tmp_path / "demo"
+    if where == "an empty folder":
+        demo.mkdir()
+    monkeypatch.chdir(demo if demo.exists() else tmp_path)
+    run_init("--here" if demo.exists() else "demo", "--ai", ai)
     assert git(demo, "status", "--short") == ""
     assert files(demo) - files(clone(demo)) == set()
+
+
+@pytest.mark.parametrize("name", [".codex/auth.json", ".codex/config.toml", ".env", "notes.md"])
+def test_files_that_were_there_already_are_for_the_user_to_commit(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, name: str
+) -> None:
+    """Any of them may be private, and no list of ignore rules covers them all."""
+    write(tmp_path, name)
+    # An earlier block that shares the settings file, so no rule keeps it out.
+    write(tmp_path, ".gitignore", "\n".join(EARLIER_BLOCKS["codex 4.20.0"]) + "\n")
+    monkeypatch.chdir(tmp_path)
+    output = run_init("--here", "--ai", "codex")
+    assert "left the first commit to you. Check for private files before you make it." in output
+    assert git(tmp_path, "rev-list", "--all", "--count").strip() == "0"
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is required for Codex hooks")
@@ -165,19 +183,14 @@ def test_the_codex_hook_runs_in_a_clone(repo: Path) -> None:
 
 
 @pytest.mark.parametrize(("ai", "private"), [
-    ("codex", (".codex/auth.json", ".codex/history.jsonl", ".codex/sessions/2026/log.jsonl")),
-    ("opencode", (".opencode/plans/mine.md", ".opencode/node_modules/a/index.js", ".envrc.local")),
+    ("codex", {".codex/auth.json", ".codex/history.jsonl", ".codex/sessions/2026/log.jsonl"}),
+    ("opencode", {".opencode/plans/mine.md", ".opencode/node_modules/a/index.js", ".envrc.local"}),
 ])
-def test_private_files_stay_out_of_the_first_commit(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, ai: str, private: tuple[str, ...]
-) -> None:
-    """They can be there already, and here `arckit init` makes the commit itself."""
-    folder = tmp_path / "existing"
+def test_an_assistants_private_files_stay_out_of_a_clone(repo: Path, ai: str, private: set[str]) -> None:
     for name in private:
-        write(folder, name)
-    monkeypatch.chdir(folder)
+        write(repo, name)
     run_init("--here", "--ai", ai)
-    assert files(clone(folder)) & set(private) == set()
+    assert files(repo) - files(commit_and_clone(repo)) == private
 
 
 @pytest.mark.parametrize(("ai", "name"), [
@@ -206,20 +219,21 @@ def test_an_upgrade_completes_the_block_an_earlier_arckit_wrote(repo: Path, rele
     assert [line for line in after.splitlines() if line not in added] == before
     assert files(repo) - files(commit_and_clone(repo)) == set()
 
-    ignore.chmod(0o444)  # Nothing is left to add, so nothing is written.
-    run_init("--here", "--ai", ai)
+    assert ".gitignore" not in run_init("--here", "--ai", ai)
     assert ignore.read_text() == after
 
 
 @pytest.mark.parametrize("rules", [
     ".codex/\n",
     ".codex/auth.json\n",
-    "# Only the settings are shared\n.codex/*\n!.codex/config.toml\n",
+    "# Only the agents are shared\n.codex/*\n!.codex/agents/\n",
 ])
 def test_rules_arckit_did_not_write_are_left_alone(repo: Path, rules: str) -> None:
     write(repo, ".gitignore", rules)
-    run_init("--here", "--ai", "codex")
+    write(repo, SETTINGS["codex"], "a real key")
+    output = run_init("--here", "--ai", "codex")
     assert (repo / ".gitignore").read_text() == rules
+    assert ".gitignore" not in output  # They chose those rules, so there's nothing to tell them.
 
 
 def test_a_rule_the_user_put_after_the_block_still_wins(repo: Path) -> None:
@@ -229,8 +243,16 @@ def test_a_rule_the_user_put_after_the_block_still_wins(repo: Path) -> None:
     assert ignored(repo, mine, ".opencode/skills/mermaid-syntax/SKILL.md") == {mine}
 
 
+@pytest.mark.parametrize("rule", [".opencode/skills/", "/.opencode/skills"])
+def test_a_rule_the_user_put_before_the_block_still_wins(repo: Path, rule: str) -> None:
+    write(repo, ".gitignore", "\n".join([rule, *EARLIER_BLOCKS["opencode 2.7.0"], ""]))
+    output = run_init("--here", "--ai", "opencode")
+    assert ignored(repo, ".opencode/skills", ".opencode/agents") == {".opencode/skills"}
+    assert "no longer ignores .opencode/agents/, .opencode/opencode.json." in output
+
+
 @pytest.mark.parametrize("all_ai", [False, True], ids=["one assistant", "all-ai"])
-@pytest.mark.parametrize("has_git", [True, False], ids=["repository", "first commit"])
+@pytest.mark.parametrize("has_git", [True, False], ids=["repository", "no repository yet"])
 @pytest.mark.parametrize("rules", ["no rules", "their own rule", "earlier block"])
 @pytest.mark.parametrize("ai", ASSISTANTS)
 def test_settings_that_are_not_arckits_copy_stay_out_of_git(
@@ -267,38 +289,48 @@ def test_settings_already_in_git_stay_there_without_advice(repo: Path) -> None:
     assert files(repo) - files(commit_and_clone(repo)) == set()
 
 
-def test_settings_are_left_out_of_rules_written_before_there_is_a_repository(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+@pytest.mark.parametrize("options", [(), ("--no-git",)], ids=["creates one", "no-git"])
+def test_init_says_what_changes_before_there_is_a_repository(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, options: tuple[str, ...]
 ) -> None:
-    name = SETTINGS["codex"]
-    write(tmp_path, name, "a real key")
+    """The rules count as soon as the user commits, so the messages can't wait."""
+    write(tmp_path, SETTINGS["opencode"], "a real key")
+    write(tmp_path, ".opencode/skills/mine/notes.md")
+    write(tmp_path, ".gitignore", "\n".join(EARLIER_BLOCKS["opencode 2.7.0"]) + "\n")
     monkeypatch.chdir(tmp_path)
-    assert f"add !{name} at the end" in run_init("--here", "--ai", "codex", "--no-git")
-    git(tmp_path, "init")
-    assert ignored(tmp_path, name) == {name}
+    output = run_init("--here", "--ai", "opencode", *options)
+    assert "Git no longer ignores .opencode/agents/, .opencode/skills/." in output
+    assert f"add !{SETTINGS['opencode']} at the end" in output
 
 
-@pytest.mark.parametrize("has_git", [True, False], ids=["repository", "first commit"])
-def test_init_names_a_folder_that_git_stops_ignoring(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, has_git: bool
-) -> None:
-    """ArcKit's exception comes after the rule that kept this folder private."""
-    folder = tmp_path / "theirs"
-    write(folder, ".gitignore", "agents/\n")
-    write(folder, ".opencode/agents/mine.md")
-    if has_git:
-        git(folder, "init")
-        # A file that Git has already doesn't make the others less private.
-        write(folder, ".opencode/agents/ours.md")
-        git(folder, "add", "--force", ".opencode/agents/ours.md")
-    monkeypatch.chdir(folder)
+def test_init_names_a_folder_that_a_rule_for_every_such_folder_hid(repo: Path) -> None:
+    """ArcKit's exception comes after that rule, so the folder's other files show too."""
+    write(repo, ".gitignore", "agents/\n")
+    write(repo, ".opencode/agents/mine.md")
+    # A file that Git has already doesn't make the others less private.
+    write(repo, ".opencode/agents/ours.md")
+    git(repo, "add", "--force", ".opencode/agents/ours.md")
     assert "Git no longer ignores .opencode/agents/." in run_init("--here", "--ai", "opencode")
+
+
+def test_a_linked_folder_does_not_hide_what_changes_for_the_others(repo: Path, tmp_path: Path) -> None:
+    (tmp_path / "shared-skills").mkdir()
+    (repo / ".opencode").mkdir()
+    (repo / ".opencode/skills").symlink_to(tmp_path / "shared-skills")
+    write(repo, ".gitignore", "\n".join(EARLIER_BLOCKS["opencode 2.7.0"]) + "\n")
+    assert "Git no longer ignores .opencode/agents/, .opencode/opencode.json." in run_init(
+        "--here", "--ai", "opencode"
+    )
 
 
 def test_init_claims_nothing_where_another_rule_still_ignores_the_folder(repo: Path) -> None:
     write(repo, ".git/info/exclude", ".codex/\n")
     write(repo, ".gitignore", "\n".join(EARLIER_BLOCKS["codex 4.20.0"]) + "\n")
-    assert "no longer ignores" not in run_init("--here", "--ai", "codex")
+    write(repo, SETTINGS["codex"], "a real key")
+    output = run_init("--here", "--ai", "codex")
+    assert "no longer ignores" not in output
+    # No exception for the file works while its folder is ignored.
+    assert "at the end of .gitignore" not in output
 
 
 @pytest.mark.parametrize("ending", ["\n", "\r\n"])
@@ -339,3 +371,23 @@ def test_a_linked_ignore_file_is_not_written_through(repo: Path, tmp_path: Path)
     (repo / ".gitignore").symlink_to(shared)
     assert "Skipped .gitignore" in run_init("--here", "--ai", "codex")
     assert shared.read_text() == "*.log\n"
+
+
+@pytest.mark.skipif(
+    getattr(os, "geteuid", lambda: 1)() == 0, reason="root can write to a read-only file"
+)
+def test_files_that_cannot_be_written_are_left_alone(repo: Path) -> None:
+    run_init("--here", "--ai", "opencode")
+    earlier = {
+        ".gitignore": "\n".join(EARLIER_BLOCKS["opencode 2.7.0"]) + "\n",
+        SETTINGS["opencode"]: (repo / SETTINGS["opencode"]).read_text().replace(
+            "{env:GOOGLE_API_KEY}", "${GOOGLE_API_KEY}"
+        ),
+    }
+    for name, text in earlier.items():
+        write(repo, name, text)
+        (repo / name).chmod(0o444)
+    output = run_init("--here", "--ai", "opencode")
+    assert "Skipped .gitignore (Permission denied)" in output
+    assert f"Preserved {SETTINGS['opencode']}" in output
+    assert {name: (repo / name).read_text() for name in earlier} == earlier

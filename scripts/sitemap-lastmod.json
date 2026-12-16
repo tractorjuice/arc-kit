@@ -572,8 +572,8 @@
     "text_sha256": "f9a6696799e088c982a8266a0a0f0f1f2dcca2ec6c512bf7a0eb5913bb07b061"
   },
   "guide/mcp-servers.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "4209f00fc82f477b787e938e2d21ab29b38a1b5fb8a8c5df0e07d22431f160cf"
+    "lastmod": "2026-12-16",
+    "text_sha256": "d5acb3001ef8b7619d6ca365fce44385a0f4f2350e151d2d825057613f39fcf1"
   },
   "guide/microsoft-learn-mcp.html": {
     "lastmod": "2026-10-25",
@@ -1173,7 +1173,7 @@
   },
   "guide/upgrading.html": {
     "lastmod": "2026-12-16",
-    "text_sha256": "b7105be485919dfe51d9c58862f05ec1db601122d521f34b651f6dfc0d71a1e9"
+    "text_sha256": "1115ea41417eefce00e2c345fdffc30a53179b7faf0745e1bba60c99522f3100"
   },
   "guide/us-ai-impact.html": {
     "lastmod": "2026-10-27",
