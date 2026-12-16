@@ -307,32 +307,66 @@ def test_pages_after_a_cd_into_a_nested_checkout_uses_the_session_folder(tmp_pat
     assert (tmp_path / "docs/manifest.json").is_file()
 
 
-def test_pages_in_a_worktree_leaves_the_main_checkout_alone(tmp_path: Path) -> None:
-    """The projects aren't committed, so a worktree made by Git holds none."""
+def _files(root: Path) -> dict:
+    """Every file and folder below root but Git's own, with the files' contents."""
+    return {str(p.relative_to(root)): p.read_bytes() if p.is_file() else None
+            for p in root.rglob("*") if ".git" not in p.parts}
+
+
+@pytest.mark.parametrize("start_known", [True, False], ids=["start-known", "start-unknown"])
+@pytest.mark.parametrize("entry", [
+    "child/src", "shortcut", ".claude/worktrees/feat",
+    "projects/001-example/external/feat", "projects/001-example/external/feat-relative",
+])
+def test_the_repository_around_a_checkout_stays_as_it_was(tmp_path: Path, entry: str, start_known: bool) -> None:
+    """Pages and project creation from a nested checkout, from a link into the
+    middle of it (#1275), and from a linked worktree, also one under external/
+    (#1274). The projects aren't committed, so a worktree holds none."""
     repo = tmp_path / "repo"
     add_projects(repo)
-    _git(repo, "init", "-q")
-    (repo / ".gitignore").write_text("projects/\n.claude/\ndocs/\n")
-    _git(repo, "add", ".gitignore")
-    _git(repo, "commit", "-q", "-m", "init")
-    worktree = repo / ".claude/worktrees/feat"
-    _git(repo, "worktree", "add", "-q", "-b", "feat", str(worktree))
+    (repo / ".arckit").mkdir()
     (repo / "docs").mkdir()
     (repo / "docs/index.html").write_text("parent site")
-    context = _run_pages(worktree, start=worktree)
-    assert context.startswith("## ArcKit Pages: nothing written"), context
-    assert (repo / "docs/index.html").read_text() == "parent site"
-    assert not (repo / "docs/manifest.json").exists()
+    _git(repo, "init", "-q")
+    _git(repo, "commit", "-q", "--allow-empty", "-m", "init")
+    (repo / "child/src").mkdir(parents=True)
+    _git(repo / "child", "init", "-q")
+    (repo / "shortcut").symlink_to(Path("child/src"), target_is_directory=True)
+    cwd = repo / entry
+    if "feat" in entry:
+        _git(repo, "worktree", "add", "-q", "--detach", str(cwd))
+    if entry.endswith("-relative"):  # as Git writes it with worktree.useRelativePaths
+        git_dir = (cwd / ".git").read_text().removeprefix("gitdir: ").strip()
+        (cwd / ".git").write_text(f"gitdir: {os.path.relpath(git_dir, cwd)}\n")
+        _git(cwd, "status")
+    before = _files(repo)
+
+    # PWD names the folder as the shell does after a cd, links kept.
+    env = {**_no_session_env(), "PWD": str(cwd), **({"CLAUDE_PROJECT_DIR": str(cwd)} if start_known else {})}
+    for plugin in (PLUGIN, CODEX) if (CODEX / "config/doc-types.mjs").exists() else (PLUGIN,):
+        result = subprocess.run(
+            ["node", plugin / "hooks/sync-guides.mjs"], cwd=cwd, env={**env, "CLAUDE_PLUGIN_ROOT": str(PLUGIN), "CODEX_PLUGIN_ROOT": str(PLUGIN)},
+            input=json.dumps({"cwd": str(cwd), "prompt": "/arckit:pages"}), check=True, text=True, capture_output=True, timeout=60,
+        )
+        assert "## ArcKit Pages: nothing written" in result.stdout, plugin.name
+        assert _files(repo) == before, plugin.name
+    for base in (ROOT, PLUGIN):
+        for script in ("bash/create-project.sh", "python/create-project.py"):
+            result = subprocess.run(_script(base, script, "New"), cwd=cwd, env=env, capture_output=True, text=True, timeout=30)
+            assert "Not in an ArcKit project" in result.stderr, (base.name, script, result.stdout)
+            assert _files(repo) == before, (base.name, script)
 
 
-PAGES_BODY = (PLUGIN / "commands/pages.md").read_text()
+# The text the command expands to. A hook is given the line as it was typed, so
+# a prompt with this in it was pasted.
+PAGES_BODY = (PLUGIN / "commands/pages.md").read_text().replace("$ARGUMENTS", "")
 
 
 @pytest.mark.parametrize("plugin", [PLUGIN, CODEX], ids=["claude", "codex"])
 @pytest.mark.parametrize("prompt, notice", [
     ("/arckit:pages", True),
-    (PAGES_BODY, True),
-    ("<command-message>arckit:pages is running</command-message>\n<command-name>/arckit:pages</command-name>\n" + PAGES_BODY, True),
+    (PAGES_BODY, False),
+    ("<command-message>arckit:pages is running</command-message>\n<command-name>/arckit:pages</command-name>\n" + PAGES_BODY, False),
     ("Here is the subagent's report.\n\n> # ArcKit: Documentation Site Generator\n\nPlease fix the bug it found.", False),
     ("Review this diff:\n+description: Generate documentation site with governance dashboard\n", False),
     ("What does this command do?\n\n" + PAGES_BODY, False),

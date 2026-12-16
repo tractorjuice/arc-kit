@@ -101,7 +101,8 @@ export function mtimeMs(p) {
  * no folder that the session started in.
  */
 export function findRepoRoot(cwd) {
-  return search(cwd, checkoutOf(cwd));
+  const here = searchPath(cwd);
+  return search(here, checkoutOf(here));
 }
 
 // ── The search ──
@@ -110,6 +111,37 @@ export function findRepoRoot(cwd) {
 // extensions/arckit-codex/hooks/hook-utils.mjs, from this banner to the END
 // marker; tests/plugin/repo-discovery-cases.test.mjs compares them, and runs
 // the Gemini hooks' and the scripts' copies over the same layouts.
+
+/**
+ * The path that a search from `dir` goes by: `dir` as given, unless a link on
+ * it leads into another repository. The folders above the link show nothing of
+ * that repository, so the path is then where `dir` really is, as if it had been
+ * entered directly (#1275). Links in an ArcKit repository's projects/ are how
+ * it shares a project, so there the path stays as given.
+ */
+export function searchPath(dir) {
+  const [given, real] = [resolve(dir), realPath(dir)];
+  let [shown, actual] = [arcKitAround(given), arcKitAround(real)];
+  if (shown !== null && contains(join(shown, 'projects'), given)) return given;
+  // With no ArcKit repository there, the Git checkouts decide.
+  if (actual === null) [shown, actual] = [gitRoot(given), gitRoot(real)];
+  return actual === null || (shown !== null && samePath(shown, actual)) ? given : real;
+}
+
+// The ArcKit repository that the folders named in `dir` show, or null. Not the
+// home folder, which holds most folders.
+function arcKitAround(dir) {
+  const root = search(dir, checkoutOf(dir));
+  return root === null || isHome(root) ? null : root;
+}
+
+// Whether `p` is `dir` or inside it, going by the folders named in `p`.
+function contains(dir, p) {
+  for (let current = resolve(p); ; current = dirname(current)) {
+    if (samePath(current, dir)) return true;
+    if (current === dirname(current)) return false;
+  }
+}
 
 // The nearest folder with ArcKit projects from `from` up to `limit`, or all
 // the way up when there is no limit. People keep clones in ~/projects, so the
@@ -143,23 +175,32 @@ function isCheckout(dir) {
   return existsSync(join(dir, '.git'));
 }
 
+// A checkout made by `git worktree add`: the Git folder that its .git file
+// names holds a commondir file, which a submodule's doesn't.
+function isLinkedWorktree(checkout) {
+  const gitDir = /^gitdir: (.+)/.exec(readText(join(checkout, '.git')) ?? '')?.[1].trim();
+  return Boolean(gitDir) && existsSync(resolve(checkout, gitDir, 'commondir'));
+}
+
 const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
 
 /**
  * The ArcKit repository above a checkout that the checkout is part of, or
  * null. It is part of one when it is the repository's projects/ folder, a
  * numbered project folder in it, or at or below a project's external/ folder.
- * Names alone can't tell a project kept as a submodule from a client's clone
- * in ~/projects/001-acme, so the repository must pass canOwnCheckouts (#1259).
+ * A linked worktree below external/ isn't, nor is a checkout inside it: it is
+ * a place to work on a branch, not a project's document (#1274). Names alone
+ * can't tell a project kept as a submodule from a client's clone in
+ * ~/projects/001-acme, so the repository must pass canOwnCheckouts (#1259).
  */
 function checkoutOwner(checkout) {
   const inside = []; // the folders between projects/ and the checkout, highest first
   for (let dir = resolve(checkout); dir !== dirname(dir); dir = dirname(dir)) {
     const root = dirname(dir);
     if (samePath(dir, join(root, 'projects')) && isArcKitProjectsDir(dir)) {
-      const [project, folder] = inside;
+      const [project, folder, ...below] = inside;
       const isPart = !project || (PROJECT_DIR_RE.test(basename(project))
-        && (!folder || samePath(folder, join(project, 'external'))));
+        && (!folder || (samePath(folder, join(project, 'external')) && !below.some(isLinkedWorktree))));
       return isPart && canOwnCheckouts(root) ? root : null;
     }
     // An ArcKit repository comes first, and the checkout isn't in its projects/.

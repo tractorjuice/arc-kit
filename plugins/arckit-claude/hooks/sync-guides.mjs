@@ -35,6 +35,7 @@ import {
   isDir, isFile, mtimeMs, readText, listDir,
   findRepoRoot, gitIgnoredPaths, loadRepoDocTypes, overlayGuideDirs, parseHookInput,
 } from './hook-utils.mjs';
+import { sanitizeContextValue } from './project-context-builder.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
 import {
   tagNodeHealth,
@@ -88,9 +89,11 @@ function parseRepoInfo(repoRoot) {
 
   const rawUrl = remoteMatch[1].trim();
   // A repository name may contain dots (team.github.io, service.v2): keep them
-  // and drop only an optional trailing .git (issue #1256).
-  let m = rawUrl.match(/https?:\/\/github\.com\/([^/]+)\/([^/\s]+?)(?:\.git)?\/?$/);
-  if (!m) m = rawUrl.match(/git@github\.com:([^/]+)\/([^/\s]+?)(?:\.git)?\/?$/);
+  // and drop only an optional trailing .git (issue #1256). The name ends at a
+  // quote, a space or a ;, since Git allows quotes round the address and a
+  // comment after it.
+  let m = rawUrl.match(/https?:\/\/github\.com\/([^/]+)\/([^/\s"?#;]+?)(?:\.git)?(?=[/\s"?#;]|$)/);
+  if (!m) m = rawUrl.match(/git@github\.com:([^/]+)\/([^/\s"?#;]+?)(?:\.git)?(?=[/\s"?#;]|$)/);
   if (m) {
     info.owner = m[1];
     info.repo = m[2];
@@ -1033,40 +1036,18 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs:
 
 const data = parseHookInput();
 
-// Guard: hooks.json matcher triggers on substring "/arckit:pages" which can
-// false-positive when another command's expanded body mentions /arckit:pages.
-// Accept raw slash command OR the Skill-expanded body (unique description/heading).
-// No ^ anchors — Skill tool may wrap the expanded body in XML tags.
-const userPrompt = data.prompt || '';
-const isRawCommand = /^\s*\/arckit[.:]+pages\b/i.test(userPrompt);
-// The expanded body also carries its `**User Request**:` line. A prompt that
-// only quotes the description or heading (a review report, say) is not a Pages
-// run and must not rebuild the site (#1269).
-const isExpandedBody = (/description:\s*Generate documentation site/i.test(userPrompt)
-  || /#\s*ArcKit:\s*Documentation Site Generator/i.test(userPrompt))
-  && /^\*\*User Request\*\*:/m.test(userPrompt);
-if (!isRawCommand && !isExpandedBody) process.exit(0);
-
-// A prompt that only quotes the command, such as a pasted diff or a
-// subagent's report, matches as well. It may not be a Pages run at all, so
-// the "nothing written" notice goes only to a prompt that starts with the
-// command or its expanded body, after any wrapping tags; for any other match
-// the hook says nothing when it writes nothing (#1259).
-const isPagesRun = isRawCommand
-  || /^\s*(?:<[^>\n]*>[^\n]*\n\s*)*(?:---[ \t]*\r?\n(?:(?!---)[^\n]*\n){0,10}?[ \t]*description:\s*Generate documentation site|#\s*ArcKit:\s*Documentation Site Generator)/i.test(userPrompt);
+// Run only for a prompt that starts with the command. Claude Code gives a hook
+// the line as it was typed, not the text the command expands to, and it also
+// runs this hook on prompts that only mention the command: a question about it,
+// a pasted diff, a background agent's report. Those must not touch the site
+// (#1269, #1277).
+const command = (data.prompt || '').match(/^\s*\/arckit[.:]+pages\b([^\n]*)/i);
+if (!command) process.exit(0);
 
 // ── Options (opt-in only) ──
 //
-// Parsed from the user's own arguments: the text after `/arckit:pages` in a
-// raw prompt, or the `**User Request**:` line of the Skill-expanded body. The
-// rest of the expanded body documents these flags, so it must not be scanned.
-function userArguments(prompt) {
-  const raw = prompt.match(/^\s*\/arckit[.:]+pages\b([^\n]*)/i);
-  if (raw) return raw[1];
-  const expanded = prompt.match(/\*\*User Request\*\*:[ \t]*([^\n]*)/);
-  return expanded ? expanded[1] : '';
-}
-const pageArgs = userArguments(userPrompt);
+// Read from the rest of the line that the command is on.
+const pageArgs = command[1];
 const optIn = (name) => new RegExp(`\\b${name}\\s*=\\s*(true|yes|on|1)\\b`, 'i').test(pageArgs);
 // Both default OFF: an llms.txt is an index built for AI crawlers, and the
 // vendor ranking is procurement-sensitive while a tender is live.
@@ -1077,7 +1058,6 @@ const includeVendorScores = optIn('VENDOR_SCORES');
 // that writes nothing has to say so, or the model reports a site that isn't
 // there (#1259).
 function nothingWritten(reason, fix) {
-  if (!isPagesRun) process.exit(0);
   const message = [
     `## ArcKit Pages: nothing written`,
     ``,
@@ -1408,7 +1388,7 @@ const message = [
   `>`,
   `> - Documents indexed: **${indexedDocPaths.size}** artefacts${vendorDocCount > 0 ? `, including **${vendorDocCount}** vendor document(s)` : ''}.`,
   sensitiveDocs.length > 0
-    ? `> - **${sensitiveDocs.length} artefact(s) are marked above OFFICIAL**, for example ${sensitiveDocs.slice(0, 5).map((d) => `\`${d.path}\` (${d.marking})`).join(', ')}${sensitiveDocs.length > 5 ? ', …' : ''}. Keep these out of a public site: gitignore the project or the files, which this command skips, or do not push docs/.`
+    ? `> - **${sensitiveDocs.length} artefact(s) are marked above OFFICIAL**, for example ${sensitiveDocs.slice(0, 5).map((d) => `\`${sanitizeContextValue(d.path)}\` (${sanitizeContextValue(d.marking)})`).join(', ')}${sensitiveDocs.length > 5 ? ', …' : ''}. Keep these out of a public site: gitignore the project or the files, which this command skips, or do not push docs/.`
     : `> - No artefact is marked above OFFICIAL in its Document Control.`,
   includeVendorScores
     ? `> - Vendor scores: **included** (VENDOR_SCORES=true) — the ranked vendor summary is in manifest.json.`

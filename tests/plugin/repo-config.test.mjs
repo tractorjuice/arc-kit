@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -432,6 +432,31 @@ test('the options come from this repository, wherever the projects are', () => {
     assert.match(context, /- organisation_name: Acme Ltd/);
   } finally {
     rmSync(outer, { recursive: true, force: true });
+  }
+});
+
+test('through a link, the options and the projects come from the same repository', () => {
+  const [linking, linked] = [makeRepo(), makeRepo()];
+  try {
+    for (const root of [linking, linked]) mkdirSync(join(root, '.git'));
+    writeConfig(linking, { organisation_name: 'Linking Org' });
+    writeConfig(linked, { organisation_name: 'Linked Org' });
+    mkdirSync(join(linked, 'docs'));
+    symlinkSync(join(linked, 'docs'), join(linking, 'shortcut'), 'dir');
+    mkdirSync(join(linked, 'projects', '002-shared'));
+    symlinkSync(join(linked, 'projects', '002-shared'), join(linking, 'projects', '002-shared'), 'dir');
+
+    // A folder of the other repository: everything is that repository's.
+    const context = hookContext(join(linking, 'shortcut'));
+    assert.match(context, /- organisation_name: Linked Org/);
+    assert.equal(context.includes('Linking Org'), false);
+    const input = { tool_name: 'Skill', cwd: join(linking, 'shortcut'), tool_input: { skill: 'arckit:requirements' } };
+    assert.match(skillDecide(input, {}).hookSpecificOutput.additionalContext, /Linked Org/);
+
+    // A project linked in from it belongs to the repository that links to it.
+    assert.match(hookContext(join(linking, 'projects', '002-shared')), /- organisation_name: Linking Org/);
+  } finally {
+    for (const root of [linking, linked]) rmSync(root, { recursive: true, force: true });
   }
 });
 

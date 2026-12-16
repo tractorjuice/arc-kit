@@ -35,6 +35,7 @@ import {
   isDir, isFile, mtimeMs, readText, listDir,
   findRepoRoot, gitIgnoredPaths, parseHookInput,
 } from './hook-utils.mjs';
+import { sanitizeContextValue } from './project-context-builder.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
 import {
   tagNodeHealth,
@@ -88,9 +89,11 @@ function parseRepoInfo(repoRoot) {
 
   const rawUrl = remoteMatch[1].trim();
   // A repository name may contain dots (team.github.io, service.v2): keep them
-  // and drop only an optional trailing .git (issue #1256).
-  let m = rawUrl.match(/https?:\/\/github\.com\/([^/]+)\/([^/\s]+?)(?:\.git)?\/?$/);
-  if (!m) m = rawUrl.match(/git@github\.com:([^/]+)\/([^/\s]+?)(?:\.git)?\/?$/);
+  // and drop only an optional trailing .git (issue #1256). The name ends at a
+  // quote, a space or a ;, since Git allows quotes round the address and a
+  // comment after it.
+  let m = rawUrl.match(/https?:\/\/github\.com\/([^/]+)\/([^/\s"?#;]+?)(?:\.git)?(?=[/\s"?#;]|$)/);
+  if (!m) m = rawUrl.match(/git@github\.com:([^/]+)\/([^/\s"?#;]+?)(?:\.git)?(?=[/\s"?#;]|$)/);
   if (m) {
     info.owner = m[1];
     info.repo = m[2];
@@ -1021,41 +1024,17 @@ function nothingWritten(reason, fix) {
 
 export function runSyncGuidesHook(data = {}) {
 
-// Guard: accept raw Claude-style slash command, raw Codex skill invocation,
-// OR the Skill-expanded body (unique description/heading).
-// No ^ anchors — Skill tool may wrap the expanded body in XML tags.
-const userPrompt = data.prompt || '';
-const isRawCommand = /^\s*(?:\/arckit[.:]+pages\b|\$arckit-pages\b|\$arckit-codex:arckit-pages\b)/i.test(userPrompt);
-// The expanded body also carries its `**User Request**:` line. A prompt that
-// only quotes the description or heading (a review report, say) is not a Pages
-// run and must not rebuild the site (#1269).
-const isExpandedBody = (/description:\s*Generate documentation site/i.test(userPrompt)
-  || /#\s*ArcKit:\s*Documentation Site Generator/i.test(userPrompt))
-  && /^\*\*User Request\*\*:/m.test(userPrompt);
-if (!isRawCommand && !isExpandedBody) return null;
-
-// A prompt that only quotes the command, such as a pasted diff or a
-// subagent's report, matches as well. It may not be a Pages run at all, so
-// the "nothing written" notice goes only to a prompt that starts with the
-// command or its expanded body, after any wrapping tags; for any other match
-// the hook says nothing when it writes nothing (#1259).
-const isPagesRun = isRawCommand
-  || /^\s*(?:<[^>\n]*>[^\n]*\n\s*)*(?:---[ \t]*\r?\n(?:(?!---)[^\n]*\n){0,10}?[ \t]*description:\s*Generate documentation site|#\s*ArcKit:\s*Documentation Site Generator)/i.test(userPrompt);
-const pagesNotice = (reason, fix) => (isPagesRun ? nothingWritten(reason, fix) : null);
+// Run only for a prompt that starts with the command, as the skill
+// ($arckit-pages) or as the slash command. Codex runs this hook on every prompt
+// with the command in it, a question about it or a pasted diff included, and
+// those must not touch the site (#1269, #1277).
+const command = (data.prompt || '').match(/^\s*(?:\/arckit[.:]+pages|\$arckit-pages|\$arckit-codex:arckit-pages)\b([^\n]*)/i);
+if (!command) return null;
 
 // ── Options (opt-in only) ──
 //
-// Parsed from the user's own arguments: the text after `$arckit-pages` (or
-// `/arckit:pages`) in a raw prompt, or the `**User Request**:` line of the
-// Skill-expanded body. The rest of the expanded body documents these flags,
-// so it must not be scanned.
-function userArguments(prompt) {
-  const raw = prompt.match(/^\s*(?:\/arckit[.:]+pages|\$arckit-pages|\$arckit-codex:arckit-pages)\b([^\n]*)/i);
-  if (raw) return raw[1];
-  const expanded = prompt.match(/\*\*User Request\*\*:[ \t]*([^\n]*)/);
-  return expanded ? expanded[1] : '';
-}
-const pageArgs = userArguments(userPrompt);
+// Read from the rest of the line that the command is on.
+const pageArgs = command[1];
 const optIn = (name) => new RegExp(`\\b${name}\\s*=\\s*(true|yes|on|1)\\b`, 'i').test(pageArgs);
 // Both default OFF: an llms.txt is an index built for AI crawlers, and the
 // vendor ranking is procurement-sensitive while a tender is live.
@@ -1066,18 +1045,18 @@ const includeVendorScores = optIn('VENDOR_SCORES');
 const __dirname_hook = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = process.env.CODEX_PLUGIN_ROOT || process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname_hook, '..');
 const sourceDir = join(pluginRoot, 'docs', 'guides');
-if (!isDir(sourceDir)) return pagesNotice(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
+if (!isDir(sourceDir)) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
-if (!repoRoot) return pagesNotice(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, but no higher than the Git checkout the session started in, so a nested repository or worktree never writes its parent repository's site.`, `Run $arckit-pages from the repository that holds the projects, or create a project in this one first, for example with $arckit-init.`);
+if (!repoRoot) return nothingWritten(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, but no higher than the Git checkout the session started in, so a nested repository or worktree never writes its parent repository's site.`, `Run $arckit-pages from the repository that holds the projects, or create a project in this one first, for example with $arckit-init.`);
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
 // ── 1. Sync guides + extract titles ──
 
 const sourceFiles = walkMdFiles(sourceDir);
-if (sourceFiles.length === 0) return pagesNotice(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
+if (sourceFiles.length === 0) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 let copied = 0;
 let skipped = 0;
@@ -1361,7 +1340,7 @@ const message = [
   `>`,
   `> - Documents indexed: **${indexedDocPaths.size}** artefacts${vendorDocCount > 0 ? `, including **${vendorDocCount}** vendor document(s)` : ''}.`,
   sensitiveDocs.length > 0
-    ? `> - **${sensitiveDocs.length} artefact(s) are marked above OFFICIAL**, for example ${sensitiveDocs.slice(0, 5).map((d) => `\`${d.path}\` (${d.marking})`).join(', ')}${sensitiveDocs.length > 5 ? ', …' : ''}. Keep these out of a public site: gitignore the project or the files, which this command skips, or do not push docs/.`
+    ? `> - **${sensitiveDocs.length} artefact(s) are marked above OFFICIAL**, for example ${sensitiveDocs.slice(0, 5).map((d) => `\`${sanitizeContextValue(d.path)}\` (${sanitizeContextValue(d.marking)})`).join(', ')}${sensitiveDocs.length > 5 ? ', …' : ''}. Keep these out of a public site: gitignore the project or the files, which this command skips, or do not push docs/.`
     : `> - No artefact is marked above OFFICIAL in its Document Control.`,
   includeVendorScores
     ? `> - Vendor scores: **included** (VENDOR_SCORES=true) — the ranked vendor summary is in manifest.json.`
