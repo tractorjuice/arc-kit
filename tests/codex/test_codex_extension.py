@@ -540,6 +540,9 @@ def test_codex_pages_surfaces_delegate_generation_to_hook():
         assert ".arckit/VERSION" not in text
         assert "If the template file does not exist, STOP" not in text
 
+    skill_text = (CODEX_SKILLS / "arckit-pages" / "SKILL.md").read_text(encoding="utf-8")
+    assert "$arckit-pages" in skill_text
+
 
 def run_codex_hook(event_name: str, payload: dict) -> dict:
     result = subprocess.run(

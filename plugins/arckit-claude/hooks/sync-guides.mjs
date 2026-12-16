@@ -2,7 +2,8 @@
 /**
  * ArcKit Pages Pre-processor Hook
  *
- * Fires on UserPromptSubmit for /arckit:pages commands.
+ * Fires on UserPromptSubmit for /arckit:pages commands, and on PostToolUse
+ * (Skill) when Claude starts arckit:pages itself.
  * Performs ALL expensive I/O that the pages command would otherwise do
  * via tool calls, keeping everything outside the context window.
  *
@@ -14,8 +15,8 @@
  * 5. Processes pages-template.html → writes docs/index.html
  * 6. Scans projects/ → builds and writes docs/manifest.json
  *
- * Hook Type: UserPromptSubmit (sync, not async)
- * Input (stdin): JSON with prompt, cwd, etc.
+ * Hook Type: UserPromptSubmit, PostToolUse (Skill) (sync, not async)
+ * Input (stdin): JSON with prompt or tool_name + tool_input, cwd, etc.
  * Output (stdout): JSON with additionalContext containing summary
  */
 
@@ -32,7 +33,7 @@ import {
   guideMetadataForStem,
 } from '../config/guide-groups.mjs';
 import {
-  isDir, isFile, mtimeMs, readText, listDir,
+  isDir, isFile, mtimeMs, readText, listDir, isMainModule,
   findRepoRoot, gitIgnoredPaths, loadRepoDocTypes, overlayGuideDirs, parseHookInput,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
@@ -1034,20 +1035,36 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs:
 
 // ── Main ──
 
-const data = parseHookInput();
+export function runSyncGuidesHook(data = {}) {
+if (!data || typeof data !== 'object') return null;
 
-// Run only for a prompt that starts with the command. Claude Code gives a hook
-// the line as it was typed, not the text the command expands to, and it also
-// runs this hook on prompts that only mention the command: a question about it,
-// a pasted diff, a background agent's report. Those must not touch the site
-// (#1269, #1277).
-const command = (data.prompt || '').match(/^\s*\/arckit[.:]+pages\b([^\n]*)/i);
-if (!command) process.exit(0);
+// Run only for a prompt that starts with the command, or a Skill tool call
+// for arckit:pages (#1281). Claude Code gives a UserPromptSubmit hook the line
+// as it was typed, not the text the command expands to, and it also runs this
+// hook on prompts that only mention the command: a question about it, a pasted
+// diff, a background agent's report. Those must not touch the site (#1269,
+// #1277). When Claude starts Pages itself through the Skill tool,
+// UserPromptSubmit does not fire, so PostToolUse (Skill) runs this hook too.
+let hookEventName = 'UserPromptSubmit';
+let pageArgs = '';
+
+if (data.tool_name === 'Skill') {
+  if (data.hook_event_name && data.hook_event_name !== 'PostToolUse') return null;
+  if (!/^\/?arckit[.:]+pages$/i.test(String(data.tool_input?.skill || '').trim())) return null;
+  hookEventName = 'PostToolUse';
+  // `pageArgs` stays empty: the call's `args` are Claude's words, not the
+  // user's, and both options below need the user's own.
+} else {
+  const prompt = typeof data.prompt === 'string' ? data.prompt : '';
+  const command = prompt.match(/^\s*\/arckit[.:]+pages\b([^\n]*)/i);
+  if (!command) return null;
+  pageArgs = command[1];
+}
 
 // ── Options (opt-in only) ──
 //
-// Read from the rest of the line that the command is on.
-const pageArgs = command[1];
+// Read from the rest of the line that the command is on, so only a typed
+// command can switch them on.
 const optIn = (name) => new RegExp(`\\b${name}\\s*=\\s*(true|yes|on|1)\\b`, 'i').test(pageArgs);
 // Both default OFF: an llms.txt is an index built for AI crawlers, and the
 // vendor ranking is procurement-sensitive while a tender is live.
@@ -1067,21 +1084,20 @@ function nothingWritten(reason, fix) {
     ``,
     `**Do NOT call any tools, and do NOT write the site yourself.** Tell the user, in a sentence or two, that Pages wrote nothing and why, then: ${fix}`,
   ].join('\n');
-  console.log(JSON.stringify({
-    hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: message },
-  }));
-  process.exit(0);
+  return {
+    hookSpecificOutput: { hookEventName, additionalContext: message },
+  };
 }
 
 // Resolve roots
 const __dirname_hook = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname_hook, '..');
 const sourceDir = join(pluginRoot, 'docs', 'guides');
-if (!isDir(sourceDir)) nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run /arckit:pages again.`);
+if (!isDir(sourceDir)) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run /arckit:pages again.`);
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
-if (!repoRoot) nothingWritten(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, but no higher than the Git checkout the session started in, so a nested repository or worktree never writes its parent repository's site.`, `Run /arckit:pages from the repository that holds the projects, or create a project in this one first, for example with /arckit:init.`);
+if (!repoRoot) return nothingWritten(`No ArcKit project was found from this folder. Pages looks for a \`projects/\` folder holding a numbered project, here or in a folder above, but no higher than the Git checkout the session started in, so a nested repository or worktree never writes its parent repository's site.`, `Run /arckit:pages from the repository that holds the projects, or create a project in this one first, for example with /arckit:init.`);
 
 // Codes the repository registers for /arckit:template-builder templates
 // (#1198): their documents show under their own name and category, not as
@@ -1106,7 +1122,7 @@ for (const dir of [sourceDir, ...overlayDirs]) {
     sourceFiles.push(file);
   }
 }
-if (sourceFiles.length === 0) nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run /arckit:pages again.`);
+if (sourceFiles.length === 0) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run /arckit:pages again.`);
 
 let copied = 0;
 let skipped = 0;
@@ -1410,10 +1426,15 @@ const message = [
   `Output the CONFIDENTIALITY section above verbatim, then the Step 5 summary using the stats from the table above.`,
 ].join('\n');
 
-const output = {
+return {
   hookSpecificOutput: {
-    hookEventName: 'UserPromptSubmit',
+    hookEventName,
     additionalContext: message,
   },
 };
-console.log(JSON.stringify(output));
+}
+
+if (isMainModule(import.meta.url)) {
+  const output = runSyncGuidesHook(parseHookInput());
+  if (output) console.log(JSON.stringify(output));
+}

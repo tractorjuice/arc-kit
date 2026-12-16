@@ -500,6 +500,17 @@
             "powershell": "node \"$env:CLAUDE_PLUGIN_ROOT/hooks/skill-options.mjs\"",
             "timeout": 5,
             "continueOnBlock": true
+          },
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PLUGIN_ROOT}/hooks/sync-guides.mjs"
+            ],
+            "bash": "node \"$CLAUDE_PLUGIN_ROOT/hooks/sync-guides.mjs\"",
+            "powershell": "node \"$env:CLAUDE_PLUGIN_ROOT/hooks/sync-guides.mjs\"",
+            "timeout": 10,
+            "continueOnBlock": true
           }
         ]
       },

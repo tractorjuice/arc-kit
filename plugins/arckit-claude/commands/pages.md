@@ -24,6 +24,8 @@ Two outputs are **off unless you ask for them**, because a governance site can h
 - `LLMS=true` writes a `docs/llms.txt` index (per the [llmstxt.org](https://llmstxt.org/) standard) so AI agents and crawlers can discover and fetch every artifact. Without it, an `llms.txt` an earlier run generated is removed; a hand-curated one (no ArcKit marker) is left alone.
 - `VENDOR_SCORES=true` includes the ranked vendor summary from `vendors/scores.json` (names, weighted totals, category averages) in `docs/manifest.json`. Without it, the ranking is left out.
 
+Both count only when the user types them after the command. If you start the command yourself, the site is built without them, so if the user asked for one, tell them what to type.
+
 Every run reports what went into `docs/`, names any artefact marked above OFFICIAL, and reminds you that `docs/` only goes public when you commit and push it. Nothing is committed or published by this command. Project directories that git ignores are skipped entirely.
 
 ## Your Task
@@ -34,7 +36,7 @@ Generate a documentation site for this ArcKit repository.
 
 ## Steps 0–4: Handled by Hook
 
-**When the user types this command, the `sync-guides` hook runs first and handles everything:**
+**When this command starts, the `sync-guides` hook runs first and handles everything:**
 
 1. Syncs all guide `.md` files from plugin to `docs/guides/`
 2. Extracts titles from each guide
@@ -45,7 +47,7 @@ Generate a documentation site for this ArcKit repository.
 7. Writes `docs/llms.txt` (llmstxt.org format) only with `LLMS=true`; otherwise removes one an earlier run generated, and never touches a hand-curated one
 8. Reads each indexed artefact's Document Control classification and reports the result in a CONFIDENTIALITY section
 
-**If no hook context is present** for this run (neither "Pages Pre-processor Complete" nor "ArcKit Pages: nothing written"), the hook has not built the site, so never report that it has. The hook's output from an earlier run in the conversation doesn't count. The hook runs only when the user types this command at the start of a message. It does not run when you start the command yourself, for example at the end of a bulk build. Say that the site was not built, and that the user can type `/arckit:pages` to build it. If the user did type it, the hook failed or is turned off: say that instead, warn that the site may be incomplete, and suggest checking that Node.js is installed and hooks are allowed. Then stop. Do not call any tools and do not write the site yourself. Skip everything below.
+**If no hook context is present** for this run (neither "Pages Pre-processor Complete" nor "ArcKit Pages: nothing written"), the hook has not built the site, so never report that it has. The hook's output from an earlier run in the conversation doesn't count. Say that the site was not built, and that `docs/` may be out of date or incomplete. If you started the command yourself, ask the user to type `/arckit:pages` at the start of a message. If they already did, the hook failed or is turned off: suggest checking that Node.js is installed and hooks are allowed. Then stop. Do not call any tools and do not write the site yourself. Skip everything below.
 
 **If the hook context is headed "ArcKit Pages: nothing written"**, the hook found no ArcKit project from this folder, or couldn't build the site, and wrote nothing. Follow its "What to do" section: tell the user that Pages wrote nothing, why, and how to fix it, then stop. Do not call any tools and do not write the site yourself. Skip everything below.
 
