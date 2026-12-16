@@ -108,11 +108,12 @@ cp -r /path/to/arckit-codex/agents/* .codex/agents/
 
 **Step 3: Lifecycle Hooks**
 
-Copy the Codex hook runner referenced by `config.toml`:
+Copy the Codex hook runner referenced by `config.toml`, with the files it loads from `hooks/` and `config/`:
 
 ```bash
-mkdir -p .codex/hooks
-cp /path/to/arckit-codex/hooks/arckit-codex-hook.mjs .codex/hooks/
+mkdir -p .codex/hooks .codex/config
+cp /path/to/arckit-codex/hooks/*.mjs .codex/hooks/
+cp /path/to/arckit-codex/config/*.mjs .codex/config/
 ```
 
 The hook wiring in `config.toml` enables:
