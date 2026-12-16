@@ -486,7 +486,7 @@
 <li><strong>Nothing is published by the command.</strong> It writes files to <code>docs/</code> only. They go public when you commit and push them and the repository is public or GitHub Pages is on.</li>
 <li><strong>The vendor ranking is opt-in.</strong> The ranked summary of <code>vendors/scores.json</code> (vendor names, weighted totals, category averages) goes into <code>docs/manifest.json</code> only with <code>VENDOR_SCORES=true</code>.</li>
 <li><strong><code>llms.txt</code> is opt-in.</strong> An index built for AI crawlers is written only with <code>LLMS=true</code>.</li>
-<li><strong>Every run reports what it indexed</strong>: how many artefacts and vendor documents went into <code>docs/</code>, which artefacts are marked above OFFICIAL in their Document Control, and whether the ranking and <code>llms.txt</code> were included.</li>
+<li><strong>Every run reports what it indexed</strong>: how many artefacts and vendor documents went into <code>docs/</code>, which artefacts are marked above OFFICIAL in their Document Control, and whether the ranking and <code>llms.txt</code> were included. It knows the equivalent levels in ArcKit's other classification schemes too (Australia, Austria, Canada, France, the Netherlands, the UAE and the United States), such as <code>OFFICIAL:Sensitive</code> or <code>Diffusion Restreinte</code>. It may miss a marking from any other scheme, so check those documents yourself.</li>
 <li><strong>To keep a project out of the site completely</strong>, put it in a directory git ignores. The command skips it.</li>
 </ul>
 <pre><code class="language-bash">/arckit:pages LLMS=true VENDOR_SCORES=true   # include both opt-in outputs

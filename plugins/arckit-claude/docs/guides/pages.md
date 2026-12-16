@@ -38,7 +38,7 @@ A governance site can hold client-confidential or live-tender material, so the c
 - **Nothing is published by the command.** It writes files to `docs/` only. They go public when you commit and push them and the repository is public or GitHub Pages is on.
 - **The vendor ranking is opt-in.** The ranked summary of `vendors/scores.json` (vendor names, weighted totals, category averages) goes into `docs/manifest.json` only with `VENDOR_SCORES=true`.
 - **`llms.txt` is opt-in.** An index built for AI crawlers is written only with `LLMS=true`.
-- **Every run reports what it indexed**: how many artefacts and vendor documents went into `docs/`, which artefacts are marked above OFFICIAL in their Document Control, and whether the ranking and `llms.txt` were included.
+- **Every run reports what it indexed**: how many artefacts and vendor documents went into `docs/`, which artefacts are marked above OFFICIAL in their Document Control, and whether the ranking and `llms.txt` were included. It knows the equivalent levels in ArcKit's other classification schemes too (Australia, Austria, Canada, France, the Netherlands, the UAE and the United States), such as `OFFICIAL:Sensitive` or `Diffusion Restreinte`. It may miss a marking from any other scheme, so check those documents yourself.
 - **To keep a project out of the site completely**, put it in a directory git ignores. The command skips it.
 
 ```bash

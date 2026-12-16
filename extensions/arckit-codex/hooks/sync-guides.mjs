@@ -1175,10 +1175,24 @@ if (!includeVendorScores) {
 // Classification scan: artefacts whose Document Control marks them above
 // OFFICIAL (or the equivalent in the other classification ladders). Reported
 // to the user every run; nothing is blocked, because docs/ is only published
-// when the user commits and pushes it. A bare `Sensitive` is the UAE Smart
-// Data Framework class between Confidential and Secret; it is matched only as
-// the whole value so that ordinary prose is not caught.
-const SENSITIVE_MARKINGS = /OFFICIAL[-\s]SENSITIVE|\bTOP[-\s]SECRET\b|\bSECRET\b|\bCONFIDENTIAL\b|\bRESTRICTED\b|\bPROTECTED\b|(?:Streng\s+)?(?:Vertraulich|Geheim)|Eingeschr[aä]nkt|^\W*Sensitive\W*$/gi;
+// when the user commits and pushes it. The list covers every ladder in
+// templates/_partials/document-control-*.md, which pages-confidentiality.test.mjs
+// checks it against, plus `Shared` and `DR` from earlier UAE and French templates.
+const SENSITIVE_MARKINGS = new RegExp([
+  /OFFICIAL\W*SENSITIVE/, // Australia writes OFFICIAL:Sensitive
+  /\bPROTECTED\b(?:[- ][ABC]\b)?/, // Canada has Protected A, B and C
+  /\bCUI\b/,
+  /\bRESTRICTED\b/,
+  /\bDiffusion Restreinte\b/,
+  /\b(?:TOP\W*|Tr\S{1,2}s )?SECRET\b/, // Très Secret, with or without its accent
+  /(?:\bStg\.? ?)?\bCONFIDENTI(?:AL|EE?L)\b/,
+  /(?:\bStg\.? ?)?(?:(?:Streng|Zeer) )?(?:Vertraulich|Geheim)/,
+  /(?:Departementaal )?VERTROUWELIJK/,
+  /Eingeschr\S{1,2}nkt/,
+  // Ordinary words as well, so they count only where a level would stand: at
+  // the start of the cell or after a slash.
+  /(?:^\W*|\/ ?)(?:Sensitive|Shared|DR)\b/,
+].map((marking) => marking.source).join('|'), 'gi');
 function collectDocPaths(node, out) {
   if (Array.isArray(node)) { for (const item of node) collectDocPaths(item, out); return; }
   if (node && typeof node === 'object') {
@@ -1202,9 +1216,9 @@ for (const relPath of indexedDocPaths) {
   // document in 000-global/external/ is often third-party, so the rest of the
   // cell must not reach the context that is shown to the user verbatim.
   // Name every marking in the cell, so a cell like "OFFICIAL-SENSITIVE / SECRET"
-  // is not reported lower than it is. Each * becomes a space, not nothing, so
+  // is not reported lower than it is. Emphasis becomes a space, not nothing, so
   // "**SECRET**until release" still matches \bSECRET\b.
-  const hits = (m && m[1].replace(/\*/g, ' ').match(SENSITIVE_MARKINGS)) || [];
+  const hits = (m && m[1].replace(/[\s*_]+/g, ' ').match(SENSITIVE_MARKINGS)) || [];
   if (hits.length) sensitiveDocs.push({ path: relPath, marking: [...new Set(hits.map((hit) => hit.replace(/^\W+|\W+$/g, '')))].join(', ') });
 }
 const docsDir = join(repoRoot, 'docs');

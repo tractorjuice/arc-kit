@@ -136,11 +136,14 @@ const GUARD_RE = /\/\/ ── Guard: never publish an index entry[\s\S]*?\/\/ �
 const IGNORED_RE = /\/\/ ── Ignored files ──[\s\S]*?\/\/ ── END of ignored files ──/;
 // pages-remote-url.test.mjs tests the Claude copy.
 const ADDRESS_RE = /function parseRepoInfo\([\s\S]*?\n}\n/;
+// pages-confidentiality.test.mjs tests the Claude copy.
+const SCAN_RE = /\/\/ Classification scan:[\s\S]*?\n(?=const docsDir = )/;
 
 for (const [what, file, block] of [
   ['publish guard', 'sync-guides.mjs', GUARD_RE],
   ['publish guard', 'hook-utils.mjs', IGNORED_RE],
   ['reading of the repository address', 'sync-guides.mjs', ADDRESS_RE],
+  ['classification scan', 'sync-guides.mjs', SCAN_RE],
 ]) {
   test(`the ${what} in ${file} is identical in the Claude and Codex hooks`, () => {
     const claude = readFileSync(join(CLAUDE_ROOT, 'hooks', file), 'utf8').match(block);
