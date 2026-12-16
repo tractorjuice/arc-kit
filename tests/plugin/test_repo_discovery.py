@@ -464,6 +464,21 @@ def test_gemini_manifest_follows_the_file_from_a_nested_checkout(tmp_path: Path)
                      "projects/shared/ARC-001-STKE-v1.0.md"]
 
 
+def test_gemini_takes_table_rows_out_of_an_older_index(tmp_path: Path) -> None:
+    """An index from an older /arckit:pages repeats text from the documents; a published one must not."""
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    node = {"title": "Risk Register", "owner": "Jane Architect"}
+    for path in ("projects/001-example/ARC-001-REQ-v1.0.md", "projects/000-global/ARC-000-PRIN-v1.0.md"):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(json.dumps({"dependencyGraph": {"nodes": {
+            "ARC-001-RISK-v1.0": {**node, "controlFields": {"Description": "marmalade"}}}, "edges": []}}))
+        _gemini_write(tmp_path, tmp_path / path)
+        index = json.loads(manifest.read_text())
+        assert path in json.dumps(index), "the new document is in the index"
+        assert index["dependencyGraph"] == {"nodes": {"ARC-001-RISK-v1.0": node}, "edges": []}
+
+
 def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: Path) -> None:
     repo = tmp_path / "projects/myrepo"
     (repo / "projects/001-demo").mkdir(parents=True)

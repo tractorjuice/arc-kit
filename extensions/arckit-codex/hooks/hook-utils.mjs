@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, realpathSync, statSync, readdirSync } from 'node:fs';
+import { existsSync, lstatSync, readFileSync, realpathSync, statSync, readdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, dirname, join, relative, resolve, sep } from 'node:path';
 import { DOC_TYPES } from '../config/doc-types.mjs';
@@ -322,6 +322,19 @@ function isLink(p) {
 }
 
 // ── END of ignored files ──
+
+// ── The site's index ──
+
+/**
+ * Write docs/manifest.json. A site can be public while its repository is
+ * private, so the table rows the scan keeps for /arckit:search stay out of it
+ * (GHSA-f8vj-r9wv-68p7). Every hook that writes the index does it here, so an
+ * index from an older ArcKit loses them at the next write.
+ */
+export function writeManifest(manifestPath, manifest) {
+  for (const node of Object.values(manifest.dependencyGraph?.nodes || {})) delete node?.controlFields;
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
+}
 
 // ── Doc Type Extraction ──
 

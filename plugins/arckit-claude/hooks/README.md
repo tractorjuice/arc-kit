@@ -118,7 +118,7 @@ When enabled, the hook merges `type`, `title`, `description`, `resource`, `tags`
 
 ## Manifest Auto-Update (`update-manifest.mjs`)
 
-Companion PostToolUse hook on `Write` of an `ARC-*` file that incrementally updates `docs/manifest.json` so the documentation site stays current without a full `/arckit:pages` re-run. On a successful update it emits `hookSpecificOutput.updatedToolOutput` with the document ID and target slot (e.g. `ARC-001-REQ-v1.0 → 001-test/documents`). Because `provenance-stamp.mjs` runs after this hook and overwrites its `updatedToolOutput`, the manifest signal is re-surfaced from `provenance-stamp.mjs` whenever a `docs/manifest.json` exists.
+Companion PostToolUse hook on `Write` of an `ARC-*` file that incrementally updates `docs/manifest.json` so the documentation site stays current without a full `/arckit:pages` re-run. It writes the file through `writeManifest()` in `hook-utils.mjs`, as every hook that writes the index must: a site can be public while its repository is private, and that function leaves out the table rows the scan keeps for `/arckit:search`. An index from ArcKit 6.28.0 or earlier still has them and loses them at the next write. On a successful update it emits `hookSpecificOutput.updatedToolOutput` with the document ID and target slot (e.g. `ARC-001-REQ-v1.0 → 001-test/documents`). Because `provenance-stamp.mjs` runs after this hook and overwrites its `updatedToolOutput`, the manifest signal is re-surfaced from `provenance-stamp.mjs` whenever a `docs/manifest.json` exists.
 
 ## Session Telemetry (`telemetry.mjs` + `session-learner.mjs`)
 

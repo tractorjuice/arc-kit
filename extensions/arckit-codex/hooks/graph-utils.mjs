@@ -22,7 +22,7 @@ import {
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
 
 const DEFAULT_OPTS = Object.freeze({
-  withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields, reqIds
+  withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields (see scanProjectDir), reqIds
   withContent: false,      // full text + mtimeMs
   withPreview: false,      // ~500-char post-control preview
   withRequirements: false, // full requirement records per project
@@ -44,6 +44,34 @@ function resolveOpts(opts) {
 export function extractTitle(content) {
   const match = content.match(/^#\s+(.+)/m);
   return match ? match[1].trim() : null;
+}
+
+const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document Control[ \t]*#*[ \t]*$/i;
+
+/**
+ * The document's own Document Control table: its first table when that has a
+ * Document ID row, as in a document without the heading, otherwise the first
+ * one under that heading. '' when there is neither.
+ */
+export function docControlTable(content) {
+  const lines = content.split(/\r?\n/);
+  const isRow = (line) => line?.startsWith('|');
+  const tableAt = (start) => {
+    let end = start;
+    while (isRow(lines[end])) end++;
+    return lines.slice(start, end).join('\n');
+  };
+
+  const firstRow = lines.findIndex(isRow);
+  if (firstRow < 0) return '';
+  const first = tableAt(firstRow);
+  if (/^\|\s*\*\*\s*Document ID\s*\*\*\s*\|/im.test(first)) return first;
+
+  const heading = lines.findIndex((line) => DOC_CONTROL_HEADING_RE.test(line));
+  if (heading < 0) return '';
+  let i = heading + 1;
+  while (i < lines.length && !isRow(lines[i]) && !/^#{1,6}\s/.test(lines[i])) i++;
+  return tableAt(i);
 }
 
 /**
@@ -186,14 +214,17 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       if (!content) continue;
 
       const docType = extractDocType(f);
-      const fields = extractDocControlFields(content);
+      // What describes the document comes from its Document Control table only.
+      // Later tables have an Owner, a Status or a Classification of their own
+      // (a risk's owner, a data contract's ODCS status), and /arckit:pages
+      // publishes these values (GHSA-f8vj-r9wv-68p7).
+      const controlTable = docControlTable(content);
+      const fields = extractDocControlFields(controlTable);
       const title = extractTitle(content) || fields['Document Title'] || f;
-      // Document Control comes first, so its Status row is the first one. Later
-      // tables can carry a Status of their own (a data contract's ODCS status),
-      // which `fields` would keep because the last row wins there. The label is
-      // matched as detect-stale-artifacts.sh matches it (any case, bold or not),
-      // and the cell is read within its own line, so an empty cell is ''.
-      const status = content.match(/^\|[ \t]*\*{0,2}[ \t]*Status[ \t]*\*{0,2}[ \t]*\|[ \t]*([^|\n]*?)[ \t]*\|/im)?.[1] || '';
+      // The label is matched as detect-stale-artifacts.sh matches it (any case,
+      // bold or not), and the cell is read within its own line, so an empty
+      // cell is ''.
+      const status = controlTable.match(/^\|[ \t]*\*{0,2}[ \t]*Status[ \t]*\*{0,2}[ \t]*\|[ \t]*([^|\n]*?)[ \t]*\|/im)?.[1] || '';
       const { subdir, vendor } = locationFromPrefix(prefix);
 
       const shortId = f.replace(/-v[\d.]+\.md$/, '');
@@ -226,7 +257,10 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
         node.classification = fields['Classification'] || '';
         node.vendor = vendor;
         node.subdir = subdir;
-        node.controlFields = fields;
+        // Every bold-labelled row in the document, because most matches in
+        // /arckit:search are in these. Never publish it: writeManifest() in
+        // hook-utils.mjs takes it out of the site's index.
+        node.controlFields = { ...extractDocControlFields(content), ...fields };
         node.reqIds = Array.from(reqIdsSet);
       }
       if (o.withContent) {

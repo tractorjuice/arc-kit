@@ -105,6 +105,12 @@ try:
 except (OSError, json.JSONDecodeError):
     sys.exit(0)
 
+# An index from an older /arckit:pages repeats table rows from the documents,
+# and a site can be public while its repository is private
+# (GHSA-f8vj-r9wv-68p7). writeManifest() in hook-utils.mjs drops them too.
+for node in ((manifest.get("dependencyGraph") or {}).get("nodes") or {}).values():
+    node.pop("controlFields", None)
+
 # Extract file metadata
 doc_type = extract_doc_type(filename)
 meta = DOC_TYPES.get(doc_type, {"category": "Other", "name": doc_type or "Unknown"})

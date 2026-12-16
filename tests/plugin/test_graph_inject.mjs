@@ -98,6 +98,22 @@ test('graph-inject responds to /arckit:search', async () => {
   }
 });
 
+// Most search matches come from these rows, though the index of a published
+// site must not have them (sync-guides-codex-parity.test.mjs).
+test('/arckit:search finds a word that only a table row in the document holds', () => {
+  const { root, projectsDir } = makeFixture();
+  try {
+    writeFileSync(join(projectsDir, '001-fixture', 'ARC-001-RISK-v1.0.md'),
+      '# Risks\n\n## Document Control\n\n| **Document ID** | ARC-001-RISK-v1.0 |\n\n## R-001\n\n'
+      + `${'Other text. '.repeat(60)}\n\n| **Mitigation** | Second supplier |\n`);
+    const ctx = JSON.parse(runHook('/arckit:search supplier', projectsDir).stdout).hookSpecificOutput.additionalContext;
+    const records = JSON.parse(ctx.match(/```json\n([\s\S]+?)\n```/)[1]);
+    assert.match(records.find((r) => r.filename === 'ARC-001-RISK-v1.0.md').controlFields, /Mitigation: Second supplier/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('graph-inject also accepts the expanded body marker', async () => {
   const { root, projectsDir } = makeFixture();
   try {

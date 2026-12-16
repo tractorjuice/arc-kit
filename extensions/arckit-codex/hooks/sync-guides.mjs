@@ -33,7 +33,7 @@ import {
 } from '../config/guide-groups.mjs';
 import {
   isDir, isFile, mtimeMs, readText, listDir,
-  findRepoRoot, gitIgnoredPaths, parseHookInput,
+  findRepoRoot, gitIgnoredPaths, parseHookInput, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
@@ -1230,7 +1230,7 @@ for (const relPath of indexedDocPaths) {
 }
 const docsDir = join(repoRoot, 'docs');
 if (!isDir(docsDir)) mkdirSync(docsDir, { recursive: true });
-writeFileSync(join(repoRoot, 'docs', 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+writeManifest(join(repoRoot, 'docs', 'manifest.json'), manifest);
 
 // ── 4b. llms.txt (llmstxt.org standard) ──
 //
@@ -1367,6 +1367,7 @@ const message = [
   `> **Before you commit docs/:** everything below is now in \`docs/\` and referenced from the site. Nothing has been published: \`docs/\` goes public only when you commit and push it and the repository is public or GitHub Pages is on. Do not publish client-confidential or live-tender material.`,
   `>`,
   `> - Documents indexed: **${indexedDocPaths.size}** artefacts${vendorDocCount > 0 ? `, including **${vendorDocCount}** vendor document(s)` : ''}.`,
+  `> - The index holds each one's title and path, the owner, status, classification and dates in its Document Control, and the requirement and document IDs in it, but none of its other text.`,
   sensitiveDocs.length > 0
     ? `> - **${sensitiveDocs.length} artefact(s) are marked above OFFICIAL**, for example ${sensitiveDocs.slice(0, 5).map((d) => `\`${sanitizeContextValue(d.path)}\` (${sanitizeContextValue(d.marking)})`).join(', ')}${sensitiveDocs.length > 5 ? ', …' : ''}. Keep these out of a public site: gitignore the project or the files, which this command skips, or do not push docs/.`
     : `> - No artefact is marked above OFFICIAL in its Document Control.`,

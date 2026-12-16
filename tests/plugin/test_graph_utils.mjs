@@ -162,6 +162,40 @@ test('withNodeMetadata adds version/owner/etc.', () => {
   }
 });
 
+test('controlFields keeps every labelled row for search, with Document Control\'s values for its own labels', () => {
+  const { root, projectsDir } = makeFixture();
+  try {
+    writeFileSync(join(projectsDir, '001-fixture', 'ARC-001-RISK-v1.0.md'), `# Risks
+
+## Document Control
+
+| Field | Value |
+|---|---|
+| **Document ID** | ARC-001-RISK-v1.0 |
+| **Owner** | EA Team |
+| **Next Review Date** | 2026-03-01 |
+
+## R-001
+
+| Field | Value |
+|---|---|
+| **Owner** | Supplier manager |
+| **Next Review Date** | [YYYY-MM-DD] |
+| **Mitigation** | Second supplier |
+`);
+    const node = scanAllArtifacts(projectsDir, { withNodeMetadata: true }).nodes['ARC-001-RISK-v1.0'];
+    assert.equal(node.owner, 'EA Team');
+    assert.deepEqual(node.controlFields, {
+      'Document ID': 'ARC-001-RISK-v1.0',
+      Owner: 'EA Team',
+      'Next Review Date': '2026-03-01',
+      Mitigation: 'Second supplier',
+    });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('withContent adds content + mtimeMs', () => {
   const { root, projectsDir } = makeFixture();
   try {

@@ -31,6 +31,13 @@ Releases before 6.18.0 are in the [changelog archive](https://github.com/tractor
 - **An Executive Deck keeps its `.html` name and its place in the site's index** (#1254, from @Moaz-Khur in #1266). ArcKit's naming script gave a deck an `.md` name, and the step that adds a new document to the index took only `.md` files. A deck with the right name stayed out of the index until you next ran `/arckit:pages`, and one with the wrong name dropped out then.
 - **A file name can't add lines to the summary that Claude reads after `/arckit:pages`.** The summary names documents marked above OFFICIAL, and a file name can hold line breaks, so a supplier's file could add text that looked like part of ArcKit's own. Line breaks and hidden characters in those names now become spaces, as they already do elsewhere in ArcKit.
 
+### Security
+
+- **A project site's index no longer repeats text from your documents** (GHSA-f8vj-r9wv-68p7). `/arckit:pages` copied rows from the tables in your documents into `docs/manifest.json`, the index behind the site: the rows with a label in bold, such as a risk's **Description**. The site never showed them, but anyone who could open the site could read the file. A GitHub Pages site can be public while its repository is private, and the summary after a run didn't say that the rows were there.
+  - The index now holds each document's title and path, the owner, status, classification and dates in its Document Control, and the requirement and document IDs in it. The summary tells you so.
+  - **Run `/arckit:pages` again after updating, then commit and push `docs/`**, to take the rows out of a site you have already published. Until you do, the next ArcKit document you write takes them out of your copy of the index, and your next push takes them off the site.
+  - A row called Owner, Classification or Last Modified further down a document could replace the document's own in the index, and in commands such as `/arckit:analyze` and `/arckit:health`. These details now come from the Document Control table only. `/arckit:search` still finds words in the other rows.
+
 ## [6.28.0] — 2026-12-14
 
 ### Added

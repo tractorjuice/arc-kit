@@ -6,6 +6,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProjectContext, sanitizeContextValue } from "./project-context-builder.mjs";
 import { runGraphInjectHook } from "./graph-inject.mjs";
+import { writeManifest } from "./hook-utils.mjs";
 import { runSyncGuidesHook } from "./sync-guides.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -1129,7 +1130,7 @@ function updateManifestForArtifact(workspaceRoot, filePath) {
   }
 
   manifest.generated = new Date().toISOString();
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+  writeManifest(manifestPath, manifest);
   return `${documentId} -> ${relPath}`;
 }
 
