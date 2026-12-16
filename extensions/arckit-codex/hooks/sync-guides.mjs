@@ -1178,7 +1178,7 @@ if (!includeVendorScores) {
 // when the user commits and pushes it. A bare `Sensitive` is the UAE Smart
 // Data Framework class between Confidential and Secret; it is matched only as
 // the whole value so that ordinary prose is not caught.
-const SENSITIVE_MARKINGS = /OFFICIAL[-\s]SENSITIVE|\bTOP[-\s]SECRET\b|\bSECRET\b|\bCONFIDENTIAL\b|\bRESTRICTED\b|\bPROTECTED\b|Vertraulich|Geheim|Eingeschr[aä]nkt|^\W*Sensitive\W*$/i;
+const SENSITIVE_MARKINGS = /OFFICIAL[-\s]SENSITIVE|\bTOP[-\s]SECRET\b|\bSECRET\b|\bCONFIDENTIAL\b|\bRESTRICTED\b|\bPROTECTED\b|(?:Streng\s+)?(?:Vertraulich|Geheim)|Eingeschr[aä]nkt|^\W*Sensitive\W*$/gi;
 function collectDocPaths(node, out) {
   if (Array.isArray(node)) { for (const item of node) collectDocPaths(item, out); return; }
   if (node && typeof node === 'object') {
@@ -1198,7 +1198,14 @@ const sensitiveDocs = [];
 for (const relPath of indexedDocPaths) {
   const head = (readText(join(repoRoot, relPath)) || '').slice(0, 6000);
   const m = head.match(/\|\s*\**Classification\**\s*\|\s*([^|\n]+?)\s*\|/i);
-  if (m && SENSITIVE_MARKINGS.test(m[1])) sensitiveDocs.push({ path: relPath, marking: m[1].replace(/\*/g, '').trim() });
+  // Name only the marking itself: the cell may hold other text, and an external
+  // document in 000-global/external/ is often third-party, so the rest of the
+  // cell must not reach the context that is shown to the user verbatim.
+  // Name every marking in the cell, so a cell like "OFFICIAL-SENSITIVE / SECRET"
+  // is not reported lower than it is. Each * becomes a space, not nothing, so
+  // "**SECRET**until release" still matches \bSECRET\b.
+  const hits = (m && m[1].replace(/\*/g, ' ').match(SENSITIVE_MARKINGS)) || [];
+  if (hits.length) sensitiveDocs.push({ path: relPath, marking: [...new Set(hits.map((hit) => hit.replace(/^\W+|\W+$/g, '')))].join(', ') });
 }
 const docsDir = join(repoRoot, 'docs');
 if (!isDir(docsDir)) mkdirSync(docsDir, { recursive: true });
