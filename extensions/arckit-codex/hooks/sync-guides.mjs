@@ -1210,9 +1210,12 @@ collectDocPaths({
 const sensitiveDocs = [];
 for (const relPath of indexedDocPaths) {
   const text = readText(join(repoRoot, relPath)) || '';
-  // Look in its own Document Control, and also near the top: a supplier's document
-  // may have no such table, or one with a lower marking than the front page.
-  const cells = [docControlTable(text), text.slice(0, 6000)]
+  // Look near the top, because a supplier's document may have no Document Control
+  // or a lower marking in it, and after every heading that mentions one. The index
+  // takes its details from docControlTable() alone, but here a marking that is
+  // missed does more harm than a needless warning.
+  const fromControl = [...text.matchAll(/^#{1,6}[ \t].*\bDocument Control\b/gim)].map(({ index }) => text.slice(index));
+  const cells = [docControlTable(text), text.slice(0, 6000), ...fromControl]
     .map((part) => part.match(/\|\s*\**Classification\**\s*\|\s*([^|\n]+?)\s*\|/i)?.[1] || '');
   // Name only the marking itself: the cell may hold other text, and an external
   // document in 000-global/external/ is often third-party, so the rest of the

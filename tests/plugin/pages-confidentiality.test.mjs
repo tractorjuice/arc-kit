@@ -164,6 +164,9 @@ test('a marking is found in Document Control, wherever that is, and near the top
       'ARC-001-PLAN-v1.0.md': `# Plan\n\n${body}${control('9. Document Control', 'OFFICIAL-SENSITIVE')}`,
       'ARC-001-ROAD-v1.0.md': `# Roadmap\n\n${body}${control('Appendix A: Document Control', 'OFFICIAL-SENSITIVE')}`,
       'ARC-001-RISK-v1.0.md': `# Risks\n\n## 1. Supplier's report\n\n| **Classification** | PUBLIC |\n\n${control('9. Document Control', 'OFFICIAL-SENSITIVE')}`,
+      // Laid out so that the index takes no details from it.
+      'ARC-001-DATA-v1.0.md': `# Data Model\n\n${body}## 9. Document Control\n\nJane looks after it.\n\n| **Owner** | Jane |\n\n### Handling\n\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
+      'ARC-001-STKE-v1.0.md': `# Stakeholders\n\n${body}| **Document ID** | X |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
       // A supplier's document may have a marking and no Document Control, or one that says less.
       'vendors/acme/proposal.md': '# Acme proposal\n\n| Classification | SECRET |\n',
       'vendors/acme/bid.md': `# Acme bid\n\n| Classification | SECRET |\n\n${control('2. Document Control', 'TBC')}`,
