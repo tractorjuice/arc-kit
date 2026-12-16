@@ -107,6 +107,28 @@ test('artefacts marked above OFFICIAL are named', () => {
   });
 });
 
+test('global policies and global external documents are checked too (issue #1250)', () => {
+  for (const flags of ['', ' LLMS=true']) {
+    withRepo((dir) => {
+      const g = join(dir, 'projects/000-global');
+      mkdirSync(join(g, 'policies'), { recursive: true });
+      mkdirSync(join(g, 'external'), { recursive: true });
+      writeFileSync(join(g, 'policies/policy.md'), doc('Security policy', 'SECRET'));
+      writeFileSync(join(g, 'external/brief.md'), doc('Supplier brief', 'CONFIDENTIAL'));
+      // A git-ignored policy is skipped by the site, so it is neither indexed nor reported.
+      writeFileSync(join(dir, '.gitignore'), 'projects/000-global/policies/hidden.md\n');
+      writeFileSync(join(g, 'policies/hidden.md'), doc('Hidden policy', 'TOP SECRET'));
+      const ctx = runHook(dir, `/arckit:pages${flags}`);
+      assert.match(ctx, /\*\*3 artefact\(s\) are marked above OFFICIAL\*\*/, flags);
+      assert.match(ctx, /projects\/000-global\/policies\/policy\.md` \(SECRET\)/, flags);
+      assert.match(ctx, /projects\/000-global\/external\/brief\.md` \(CONFIDENTIAL\)/, flags);
+      assert.doesNotMatch(ctx, /hidden\.md/, flags);
+      // REQ, EVAL and the vendor proposal, plus the two global documents, each counted once.
+      assert.match(ctx, /Documents indexed: \*\*5\*\* artefacts/, flags);
+    });
+  }
+});
+
 test('a UAE Smart Data Sensitive marking is named, Open is not', () => {
   withRepo((dir) => {
     const p = join(dir, 'projects/001-tender');
