@@ -194,6 +194,54 @@
       "with_start": "R", "without_start": "R"
     },
     {
+      "name": "a submodule under a project's external/ folder",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "submodules": ["R/projects/001-demo/external/lib"],
+      "start": "R/projects/001-demo/external/lib", "cwd": "R/projects/001-demo/external/lib/src",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "started in a worktree under a project's external/ folder",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "worktrees": ["R/projects/001-demo/external/feat"],
+      "start": "R/projects/001-demo/external/feat", "cwd": "R/projects/001-demo/external/feat/src",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "started in a checkout inside a worktree under external/",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/projects/001-demo/external/feat/lib"], "worktrees": ["R/projects/001-demo/external/feat"],
+      "start": "R/projects/001-demo/external/feat/lib", "cwd": "R/projects/001-demo/external/feat/lib",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "moved to a worktree under a project's external/ folder",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "worktrees": ["R/projects/001-demo/external/feat"],
+      "start": "R", "cwd": "R/projects/001-demo/external/feat",
+      "with_start": "R", "without_start": null
+    },
+    {
+      "name": "projects/ kept on a branch of its own, in a worktree",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "worktrees": ["R/projects"],
+      "start": "R/projects", "cwd": "R/projects/001-demo",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a project folder kept on a branch of its own, in a worktree",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "worktrees": ["R/projects/001-demo"],
+      "start": "R/projects/001-demo", "cwd": "R/projects/001-demo/decisions",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a checkout under external/ in such a project folder",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/projects/001-demo/external/lib"], "worktrees": ["R/projects/001-demo"],
+      "start": "R/projects/001-demo/external/lib", "cwd": "R/projects/001-demo/external/lib",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "an external/ folder kept on a branch of its own, in a worktree",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "worktrees": ["R/projects/001-demo/external"],
+      "start": "R/projects/001-demo/external", "cwd": "R/projects/001-demo/external/sub",
+      "with_start": "R", "without_start": "R"
+    },
+    {
       "name": "a Projects/ folder in capitals with a project submodule",
       "ignores_case": true,
       "projects": ["R/Projects/001-demo"], "git": ["R", "R/Projects/001-demo"],
@@ -222,6 +270,66 @@
       "name": "projects/ linked in from its own repository",
       "projects": ["store/projects/001-demo"], "git": ["R", "store/projects"], "links": {"R/projects": "store/projects"},
       "start": "R/projects/001-demo", "cwd": "R/projects/001-demo",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "projects/ linked in from a folder in another repository",
+      "projects": ["mono/arckit/projects/001-demo"], "git": ["R", "mono"], "links": {"R/projects": "mono/arckit/projects"},
+      "start": "R/projects/001-demo", "cwd": "R/projects/001-demo",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a project folder linked in from a folder in another repository",
+      "dirs": ["R/projects", "mono/docs/001-demo"], "git": ["R", "mono"], "links": {"R/projects/001-demo": "mono/docs/001-demo"},
+      "start": "R", "cwd": "R/projects/001-demo/decisions",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a folder in a project linked in from a folder in another repository",
+      "projects": ["R/projects/001-demo"], "git": ["R", "private"], "dirs": ["private/tenders/acme"], "links": {"R/projects/001-demo/vendors": "private/tenders"},
+      "start": "R", "cwd": "R/projects/001-demo/vendors/acme",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a link into a nested checkout, below its top folder",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"], "dirs": ["R/child/src"], "links": {"R/shortcut": "R/child/src"},
+      "start": "R/shortcut", "cwd": "R/shortcut",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "moved to a nested checkout through such a link",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"], "dirs": ["R/child/src"], "links": {"R/shortcut": "R/child/src"},
+      "start": "R", "cwd": "R/shortcut",
+      "with_start": "R", "without_start": null
+    },
+    {
+      "name": "started at such a link, then moved to the repository around the checkout",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"], "dirs": ["R/child/src"], "links": {"R/shortcut": "R/child/src"},
+      "start": "R/shortcut", "cwd": "R/docs",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a link in a nested checkout back into the repository around it",
+      "projects": ["R/projects/001-demo"], "git": ["R", "R/child"], "dirs": ["R/docs"], "links": {"R/child/docs": "R/docs"},
+      "start": "R/child/docs", "cwd": "R/child/docs",
+      "with_start": "R", "without_start": "R"
+    },
+    {
+      "name": "a link into another ArcKit repository, below its top folder",
+      "projects": ["R/projects/001-demo", "X/projects/001-other"], "git": ["R", "X"], "dirs": ["X/docs"], "links": {"R/shortcut": "X/docs"},
+      "start": "R/shortcut", "cwd": "R/shortcut",
+      "with_start": "X", "without_start": "X"
+    },
+    {
+      "name": "a link into an ArcKit folder outside Git",
+      "projects": ["R/projects/001-demo", "arch/projects/001-other"], "git": ["R"], "dirs": ["arch/docs"], "links": {"R/shortcut": "arch/docs"},
+      "start": "R/shortcut", "cwd": "R/shortcut",
+      "with_start": "arch", "without_start": "arch"
+    },
+    {
+      "name": "a link to a folder that is in no repository",
+      "projects": ["R/projects/001-demo"], "git": ["R"], "dirs": ["shared/notes"], "links": {"R/notes": "shared/notes"},
+      "start": "R/notes", "cwd": "R/notes",
       "with_start": "R", "without_start": "R"
     },
     {
@@ -323,6 +431,20 @@
       "projects": ["home/projects/001-acme"], "git": ["home/projects/001-acme"],
       "start": "home/projects", "cwd": "home/projects/001-acme/src",
       "with_start": null, "without_start": null
+    },
+    {
+      "name": "a link in the home folder into a client's repository in its projects/",
+      "home": "home",
+      "projects": ["home/projects/001-acme"], "git": ["home/projects/001-acme"], "dirs": ["home/projects/001-acme/src"], "links": {"home/acme": "home/projects/001-acme/src"},
+      "start": "home/acme", "cwd": "home/acme",
+      "with_start": null, "without_start": null
+    },
+    {
+      "name": "a link to a folder beside such a projects/ folder",
+      "home": "home",
+      "projects": ["home/projects/001-acme", "R/projects/001-demo"], "git": ["R"], "dirs": ["home/notes"], "links": {"R/notes": "home/notes"},
+      "start": "R/notes", "cwd": "R/notes",
+      "with_start": "R", "without_start": "R"
     },
     {
       "name": "started in the home folder, then moved to a nested checkout of a repository",

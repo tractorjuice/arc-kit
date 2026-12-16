@@ -445,8 +445,47 @@ def find_repo_root(cwd):
     from cwd up with a projects/ folder, no higher than the Git checkout cwd
     is in, so a session in a checkout nested in an ArcKit repository leaves
     that repository alone (#1248, #1259)."""
-    limit = _checkout_of(cwd)
-    current = os.path.abspath(cwd)
+    here = _search_path(cwd)
+    return _search(here, _checkout_of(here))
+
+
+def _search_path(path):
+    """The path that a search from path goes by: path as given, unless a link
+    on it leads into the middle of another repository. The folders above the
+    link show nothing of that repository, so it is then where path really is,
+    as if it had been entered directly (#1275). Links in an ArcKit repository's
+    projects/ are how it shares a project, so there the path stays as given."""
+    shown, real = os.path.abspath(path), os.path.realpath(path)
+    given, actual = _repository_of(shown), _repository_of(real)
+    if actual is None or (given is not None and _same_path(given, actual)) or _is_in_projects(shown):
+        return shown
+    return real
+
+
+def _repository_of(path):
+    """The nearest repository from path up, or None: a Git checkout or, outside
+    Git, an ArcKit repository. Not the home folder, which holds most folders."""
+    root = _git_root(path) or _search(path, None)
+    return None if root is None or _is_home(root) else root
+
+
+def _is_in_projects(path):
+    """Whether path is in the projects/ of an ArcKit repository, going by the
+    folders named in path. A folder of clones doesn't count (see
+    _can_own_checkouts)."""
+    current = path
+    while os.path.dirname(current) != current:
+        root = os.path.dirname(current)
+        if _same_path(current, os.path.join(root, "projects")) and _can_own_checkouts(root):
+            return True
+        current = root
+    return False
+
+
+def _search(path, limit):
+    """The nearest folder with a projects/ folder from path up to limit, or all
+    the way up when limit is None."""
+    current = path
     while not is_dir(os.path.join(current, "projects")):
         parent = os.path.dirname(current)
         if parent == current or (limit is not None and _same_path(current, limit)):
@@ -480,6 +519,13 @@ def _is_checkout(path):
     return os.path.exists(os.path.join(path, ".git"))
 
 
+def _is_linked_worktree(checkout):
+    """A checkout made by `git worktree add`: the Git folder that its .git file
+    names holds a commondir file, which a submodule's doesn't."""
+    match = re.match(r"gitdir: (.+)", read_text(os.path.join(checkout, ".git")) or "")
+    return bool(match) and os.path.exists(os.path.join(checkout, match.group(1).strip(), "commondir"))
+
+
 _PROJECT_DIR_RE = re.compile(r"^\d{3}(?:-|$)")
 
 
@@ -487,9 +533,11 @@ def _checkout_owner(checkout):
     """The ArcKit repository above a checkout that the checkout is part of, or
     None. It is part of one when it is the repository's projects/ folder, a
     numbered project folder in it, or at or below a project's external/
-    folder. Names alone can't tell a project kept as a submodule from a
-    client's clone in ~/projects/001-acme, so the repository must pass
-    _can_own_checkouts (#1259)."""
+    folder. A linked worktree below external/ isn't, nor is a checkout inside
+    it: it is a place to work on a branch, not a project's document (#1274).
+    Names alone can't tell a project kept as a submodule from a client's clone
+    in ~/projects/001-acme, so the repository must pass _can_own_checkouts
+    (#1259)."""
     inside = []  # the folders between projects/ and the checkout, highest first
     current = os.path.abspath(checkout)
     while os.path.dirname(current) != current:
@@ -497,7 +545,8 @@ def _checkout_owner(checkout):
         if _same_path(current, os.path.join(root, "projects")):
             is_part = not inside or (
                 _PROJECT_DIR_RE.match(os.path.basename(inside[0]))
-                and (len(inside) == 1 or _same_path(inside[1], os.path.join(inside[0], "external"))))
+                and (len(inside) == 1 or _same_path(inside[1], os.path.join(inside[0], "external")))
+                and not any(_is_linked_worktree(folder) for folder in inside[2:]))
             return root if is_part and _can_own_checkouts(root) else None
         # An ArcKit repository comes first, and the checkout isn't in its projects/.
         if is_dir(os.path.join(current, "projects")):

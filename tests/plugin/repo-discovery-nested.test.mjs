@@ -208,6 +208,26 @@ test('a document in an ArcKit repository kept inside a project is left to that r
   });
 });
 
+test("a document outside projects/ in an ArcKit checkout under external/ is left alone (#1276)", () => {
+  withOwner(({ owner, project, manifest }) => {
+    const child = checkout(project, 'external', 'child');
+    mkdirSync(join(child, 'projects', '002-inner'), { recursive: true });
+    const childManifest = makeManifest(child);
+    const file = join(child, 'docs', 'ARC-002-DATA-v1.0.md');
+    for (const cwd of [owner, child, join(child, 'docs')]) {
+      for (const env of [{}, { CLAUDE_PROJECT_DIR: cwd }]) {
+        assert.ok(!record(file, cwd, env), `stamped from ${cwd}`);
+        assert.deepEqual(manifest(), EMPTY, `recorded in the parent from ${cwd}`);
+        assert.deepEqual(childManifest(), EMPTY, `recorded in the child from ${cwd}`);
+      }
+    }
+    // The parent's own documents are still recorded, from either session.
+    assert.ok(record(join(project, 'ARC-001-REQ-v1.0.md'), owner));
+    assert.ok(record(join(project, 'ARC-001-STKE-v1.0.md'), child));
+    assert.deepEqual(manifest.paths(), ['projects/001-demo/ARC-001-REQ-v1.0.md', 'projects/001-demo/ARC-001-STKE-v1.0.md']);
+  });
+});
+
 test('an ArcKit repository that is a numbered folder itself keeps its own documents', () => {
   withOwner(({ owner: outer, manifest: outerManifest }) => {
     const acme = join(outer, 'projects', '001-acme');

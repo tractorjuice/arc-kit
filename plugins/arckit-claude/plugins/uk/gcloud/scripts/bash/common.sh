@@ -68,9 +68,10 @@ find_repo_root() {
 # started in as ARCKIT_SESSION_DIR: after a cd from the repository into the
 # nested checkout, the repository is still found (#1259).
 locate_repo_root() {
-    local marker="$1" limit root
-    limit="$(search_limit "$marker")"
-    if root="$(search_up "$PWD" "$marker" "$limit")"; then
+    local marker="$1" here limit root
+    here="$(search_path "$PWD" "$marker")"
+    limit="$(search_limit "$here" "$marker")"
+    if root="$(search_up "$here" "$marker" "$limit")"; then
         echo "$root"
         return 0
     fi
@@ -78,26 +79,74 @@ locate_repo_root() {
     return 1
 }
 
-# The highest folder to search: the checkout the session started in while PWD is
-# inside it, otherwise PWD's own. Prints nothing when there is no limit: outside
-# Git, and for a session started outside Git while PWD is inside the ArcKit
-# folder it started in or, when there was none, inside the start folder.
+# The path that a search from $1 goes by: $1 as given, unless a link on it leads
+# into the middle of another repository. The folders above the link show nothing
+# of that repository, so it is then where $1 really is, as if it had been entered
+# directly (#1275). Links in an ArcKit repository's projects/ are how it shares a
+# project, so there the path stays as given. $2 is the marker.
+search_path() {
+    local real shown actual
+    real="$(cd "$1" 2>/dev/null && pwd -P)" || real="$1"
+    shown="$(repository_of "$1" "$2")"
+    actual="$(repository_of "$real" "$2")"
+    if [[ -z "$actual" || "$shown" -ef "$actual" ]] || is_in_projects "$1"; then
+        echo "$1"
+    else
+        echo "$real"
+    fi
+}
+
+# The nearest repository from $1 up: a Git checkout or, outside Git, an ArcKit
+# repository. Not the home folder, which holds most folders. Prints nothing when
+# there is none. $2 is the marker.
+repository_of() {
+    local root
+    root="$(git_root "$1")"
+    if [[ -z "$root" ]]; then
+        root="$(search_up "$1" "$2" "")" || return 0
+    fi
+    if ! is_home "$root"; then
+        echo "$root"
+    fi
+}
+
+# Whether $1 is in the projects/ of an ArcKit repository, going by the folders
+# named in $1. A folder of clones doesn't count (see can_own_checkouts).
+is_in_projects() {
+    local dir="$1" root
+    while [[ "$dir" != "/" ]]; do
+        root="${dir%/*}"
+        root="${root:-/}"
+        if [[ "$dir" -ef "$root/projects" ]] && can_own_checkouts "$root"; then
+            return 0
+        fi
+        dir="$root"
+    done
+    return 1
+}
+
+# The highest folder to search: the checkout the session started in while $1 is
+# inside it, otherwise $1's own. Prints nothing when there is no limit: outside
+# Git, and for a session started outside Git while $1 is inside the ArcKit folder
+# it started in or, when there was none, inside the start folder. $2 is the
+# marker.
 search_limit() {
-    local marker="$1" start checkout base
+    local here="$1" marker="$2" start checkout base
     start="${CLAUDE_PROJECT_DIR:-${ARCKIT_SESSION_DIR:-}}"
     # The shell's own form of the folder: on Windows the variable holds C:\...
     if [[ -n "$start" ]] && start="$(cd "$start" 2>/dev/null && pwd)"; then
+        start="$(search_path "$start" "$marker")"
         checkout="$(checkout_of "$start" "$marker")"
         base="$checkout"
         if [[ -z "$base" ]]; then
             base="$(search_up "$start" "$marker" "")" || base="$start"
         fi
-        if is_inside "$PWD" "$base"; then
+        if is_inside "$here" "$base"; then
             echo "$checkout"
             return 0
         fi
     fi
-    checkout_of "$PWD" "$marker"
+    checkout_of "$here" "$marker"
 }
 
 # The nearest folder holding $2 from $1 up to $3, or all the way up when $3 is
@@ -154,14 +203,34 @@ git_root() {
     echo "$dir"
 }
 
+# Whether $1 is a checkout made by `git worktree add`: the Git folder that its
+# .git file names holds a commondir file, which a submodule's doesn't.
+is_linked_worktree() {
+    local git_dir=""
+    if [[ -f "$1/.git" ]]; then
+        IFS= read -r git_dir < "$1/.git" || true
+    fi
+    git_dir="${git_dir%$'\r'}"
+    if [[ "$git_dir" != "gitdir: "* ]]; then
+        return 1
+    fi
+    git_dir="${git_dir#gitdir: }"
+    if [[ ! "$git_dir" =~ ^(/|[A-Za-z]:) ]]; then
+        git_dir="$1/$git_dir"
+    fi
+    [[ -e "$git_dir/commondir" ]]
+}
+
 # The ArcKit repository above the checkout $1 that the checkout is part of;
 # prints nothing when there is none. It is part of one when it is the
 # repository's projects/ folder, a numbered project folder in it, or at or below
-# a project's external/ folder. Names alone can't tell a project kept as a
-# submodule from a client's clone in ~/projects/001-acme, so the repository must
-# pass can_own_checkouts (#1259). $2 is the marker.
+# a project's external/ folder. A linked worktree below external/ isn't, nor is a
+# checkout inside it: it is a place to work on a branch, not a project's document
+# (#1274). Names alone can't tell a project kept as a submodule from a client's
+# clone in ~/projects/001-acme, so the repository must pass can_own_checkouts
+# (#1259). $2 is the marker.
 checkout_owner() {
-    local dir="$1" marker="$2" root project="" folder=""
+    local dir="$1" marker="$2" root project="" folder="" in_worktree=""
     while [[ "$dir" != "/" ]]; do
         root="${dir%/*}"
         root="${root:-/}"
@@ -169,7 +238,7 @@ checkout_owner() {
             if [[ -n "$project" && ! "${project##*/}" =~ ^[0-9]{3}(-|$) ]]; then
                 return 0
             fi
-            if [[ -n "$folder" && ! "$folder" -ef "$project/external" ]]; then
+            if [[ -n "$folder" && ! "$folder" -ef "$project/external" ]] || [[ -n "$in_worktree" ]]; then
                 return 0
             fi
             if can_own_checkouts "$root"; then
@@ -180,6 +249,9 @@ checkout_owner() {
         # An ArcKit repository comes first, and the checkout isn't in its projects/.
         if [[ -d "$dir/$marker" ]]; then
             return 0
+        fi
+        if [[ -n "$folder" ]] && is_linked_worktree "$folder"; then
+            in_worktree=yes
         fi
         folder="$project"
         project="$dir"
