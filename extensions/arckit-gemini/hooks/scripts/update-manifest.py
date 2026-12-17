@@ -17,12 +17,11 @@ Exit codes: 0 always
 import json
 import os
 import re
-import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
-    parse_hook_input, is_file, find_write_root, project_rel_path,
+    parse_hook_input, is_file, find_write_root, project_rel_path, git_ignores,
     DOC_TYPES, SUBDIR_MAP, SUBDIR_TO_KEY, COMPOUND_TYPES, ARC_PATTERN,
 )
 
@@ -119,17 +118,8 @@ if not is_file(manifest_path):
     sys.exit(0)
 
 # Guard: the index can be public, so a document that Git ignores stays out of it.
-# Without Git, or an answer from it (a file in a submodule gets none), the document
-# counts as not ignored.
-try:
-    asked = subprocess.run(
-        ["git", "-c", "core.fsmonitor=", "check-ignore", "-q", "--", f"projects/{after_projects}"],
-        cwd=repo_root, capture_output=True, timeout=2,
-    )
-    if asked.returncode == 0:
-        sys.exit(0)
-except (OSError, subprocess.SubprocessError):
-    pass
+if git_ignores(repo_root, f"projects/{after_projects}"):
+    sys.exit(0)
 
 # Parse manifest
 try:

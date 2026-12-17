@@ -7,6 +7,7 @@ import re
 import runpy
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -494,15 +495,46 @@ def test_gemini_gives_a_document_the_title_its_readers_see(tmp_path: Path, case:
     assert title(case["text"]) == (case["title"] or title("No heading.\n"))
 
 
-def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Path) -> None:
+@pytest.mark.parametrize("kind", ["folder", "link", "submodule"])
+def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Path, kind: str) -> None:
+    """Git gives no answer for a file past a link or in a submodule, so the hook asks about the link, or in the submodule."""
+    repo = tmp_path / "repo"
+    add_projects(repo)
+    secret = repo / "projects/002-secret"
+    if kind == "link":
+        (tmp_path / "shared").mkdir()
+        secret.symlink_to(tmp_path / "shared", target_is_directory=True)
+    else:
+        secret.mkdir()
+    _git(repo, "init", "-q")
+    if kind == "submodule":
+        _git(secret, "init", "-q")
+        (secret / ".gitignore").write_text("*-REQ-*\n")
+        for checkout, path in ((secret, "."), (repo, "projects/002-secret")):
+            _git(checkout, "add", path)
+            _git(checkout, "commit", "-qm", "init")
+    else:
+        (repo / ".gitignore").write_text("projects/002-secret\n")
+    manifest = _manifest(repo)
+    for path in ("002-secret/ARC-002-REQ-v1.0.md", "001-example/ARC-001-REQ-v1.0.md"):
+        _gemini_write(repo, repo / "projects" / path)
+    if kind == "submodule":
+        _gemini_write(repo, secret / "ARC-002-STKE-v1.0.md")
+    listed = [d["documentId"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"]]
+    assert listed == ["ARC-001-REQ-v1.0"] + (["ARC-002-STKE-v1.0"] if kind == "submodule" else [])
+
+
+def test_gemini_indexes_a_document_when_git_never_answers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     add_projects(tmp_path)
-    _git(tmp_path, "init", "-q")
-    (tmp_path / ".gitignore").write_text("projects/002-secret/\n")
-    (tmp_path / "projects/002-secret").mkdir()
     manifest = _manifest(tmp_path)
-    for path in ("projects/001-example/ARC-001-REQ-v1.0.md", "projects/002-secret/ARC-002-REQ-v1.0.md"):
-        _gemini_write(tmp_path, tmp_path / path)
-    assert [project["id"] for project in json.loads(manifest.read_text())["projects"]] == ["001-example"]
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin/git").write_text("#!/bin/sh\nexec sleep 30\n")
+    (tmp_path / "bin/git").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}")
+    started = time.monotonic()
+    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    assert time.monotonic() - started < 4
+    assert "ARC-001-REQ-v1.0" in manifest.read_text()
 
 
 def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: Path) -> None:
