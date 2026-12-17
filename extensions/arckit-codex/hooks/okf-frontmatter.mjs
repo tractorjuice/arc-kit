@@ -209,7 +209,7 @@ export function visibleText(content, code = '') {
   const text = content.replace(/\r\n?/g, '\n');
   // The fence that opens a block, at any depth as a list indents it, or code in
   // a line, up to 1,000 characters of it, or the start of a comment.
-  const marks = /^[ \t]*(`{3,}(?!.*`)|~{3,})|(?<!`)(`+)(?!`).{0,1000}?(?<!`)\2(?!`)|(^ {0,3}<!--)|<!--/gm;
+  const marks = /^[ \t]*(`{3,}(?!`)(?!.*`)|~{3,})|(?<!`)(`+)(?!`).{0,1000}?(?<!`)\2(?!`)|(^ {0,3}<!--)|<!--/gm;
   const lastEnd = text.lastIndexOf('-->');
   let shown = '', done = 0;
   for (let mark; (mark = marks.exec(text)); ) {
@@ -254,7 +254,7 @@ function withoutFrontmatter(text) {
 export function extractFirstHeading(content, maxLines) {
   const text = visibleText(withoutFrontmatter(content.replace(/^\uFEFF/, '')), '```');
   for (const line of text.split('\n', maxLines)) {
-    if (/^[ \t]*(?:`{3,}(?!.*`)|~{3})/.test(line)) return null;
+    if (/^[ \t]*(?:`{3,}(?!`)(?!.*`)|~{3})/.test(line)) return null;
     const match = line.match(/^#\s+(.+)/);
     if (match) return match[1].trim();
   }

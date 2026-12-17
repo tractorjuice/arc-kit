@@ -44,14 +44,13 @@ const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document (?:Contro
 
 /**
  * The rows of the document's own Document Control table: the one whose Document
- * ID is the file's name or, as some documents have another ID, the one straight
- * under the heading. '' if it has neither. These values are published, and any
- * other table may be about another document.
+ * ID is the file's name, as it stands or at another version, which the cell often
+ * has. Some documents have another ID, or none: then it's the one straight under
+ * the heading. '' if there is none. These values are published, and any other
+ * table may be about another document.
  *
- * For the same reason only blank lines and comments may split the table: after
- * a sentence, a heading or code, the next one is about something else. The first
- * row with a given label counts, because a template's own fields can follow the
- * shared ones.
+ * The first row with a given label counts, because a template's own fields can
+ * follow the shared ones.
  */
 function docControlTable(content, fileName) {
   const tables = [];
@@ -59,16 +58,19 @@ function docControlTable(content, fileName) {
   for (const line of visibleText(content, 'code').split('\n')) { // an example in code isn't the real one
     if (line.startsWith('|')) {
       if (!rows) tables.push({ before, rows: rows = new Map() });
-      const label = line.split('|')[1].replace(/\*/g, '').trim().toLowerCase();
-      if (!rows.has(label)) rows.set(label, line);
-    } else if (line.trim()) {
-      before = line.trim();
+      const cells = line.split('|', 3); // the label and its value, not a note beside them
+      const label = cells[1].replace(/\*/g, '').trim().toLowerCase();
+      if (!rows.has(label)) rows.set(label, `${cells.join('|')}|`);
+    } else {
       rows = null;
+      if (line.trim()) before = line.trim();
     }
   }
   const fileId = fileName.replace(/\.md$/i, '').toLowerCase();
   const idOf = (table) => table.rows.get('document id')?.split('|')[2]?.replace(/[*`\s]/g, '').toLowerCase();
+  const bare = (id) => id?.replace(/-v[\d.]+$/, '');
   const own = tables.find((table) => idOf(table) === fileId)
+    ?? tables.find((table) => bare(idOf(table)) === bare(fileId))
     ?? tables.find((table) => DOC_CONTROL_HEADING_RE.test(table.before));
   return own ? [...own.rows.values()].join('\n') : '';
 }

@@ -1271,17 +1271,17 @@ const indexedDocPaths = new Set();
 collectDocPaths({
   global: manifest.global, globalPolicies: manifest.globalPolicies, globalExternal: manifest.globalExternal, projects: manifest.projects,
 }, indexedDocPaths);
+const published = new Map(Object.values(manifest.dependencyGraph?.nodes || {}).map((node) => [node.path, node.classification]));
 const sensitiveDocs = [];
 for (const relPath of indexedDocPaths) {
   const text = readText(join(repoRoot, relPath)) || '';
-  // Look near the top, because a supplier's document may have no Document Control
-  // or a lower marking in it, and after every Document ID and every heading that
-  // mentions Document Control, as far each time. The index takes a document's
-  // details from one table only, but here a marking that is missed does more harm
-  // than a needless warning.
-  const cells = [];
+  // The marking in the index, then the first one near the top, because a supplier's
+  // document may have no Document Control or a lower marking in it, and after every
+  // Document ID and every heading that mentions Document Control, as far each time.
+  // A marking that is missed does more harm than a needless warning.
+  const cells = [published.get(relPath) || ''];
   let until = 6000; // the next Classification counts if it stands before this
-  for (const { index, 1: cell } of text.matchAll(/^#{1,6}[ \t].*\bDocument Control\b|^\|[ \t*]*Document ID\b|\|\s*\**Classification\**\s*\|([^|\n]*)\|/gim)) {
+  for (const { index, 1: cell } of text.matchAll(/^#{1,6}[ \t].*\bDocument (?:Control|Information)\b|^\|[ \t*]*Document ID\b|\|\s*\**Classification\**\s*\|[ \t]*([^|\s][^|\n]*)/gim)) {
     if (cell !== undefined && index < until) cells.push(cell);
     until = cell === undefined ? index + 6000 : 0;
   }

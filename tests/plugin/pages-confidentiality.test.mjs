@@ -169,9 +169,13 @@ test('a marking is found in Document Control, wherever that is, and near the top
       // Laid out so that the index takes no details from it.
       'ARC-001-DATA-v1.0.md': `# Data Model\n\n${body}## 9. Document Control\n\nJane looks after it.\n\n| **Owner** | Jane |\n\n### Handling\n\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
       'ARC-001-STKE-v1.0.md': `# Stakeholders\n\n${body}| **Document ID** | X |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
+      // After an example that readers don't see.
+      'ARC-001-DPIA-v1.0.md': `# DPIA\n\n## Document Control\n\n<!-- | **Classification** | PUBLIC | -->\n\n| **Owner** | Jane |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
       // A supplier's document may have a marking and no Document Control, or one that says less.
       'vendors/acme/proposal.md': '# Acme proposal\n\n| Classification | SECRET |\n',
       'vendors/acme/bid.md': `# Acme bid\n\n| Classification | SECRET |\n\n${control('2. Document Control', 'TBC')}`,
+      'vendors/acme/design.md': `# Acme design\n\n${body}## Document Information\n\n| Classification | SECRET |\n`,
+      'vendors/acme/terms.md': '# Acme terms\n\n| Classification | SECRET\n| Owner | Tom\n',
     };
     for (const [path, text] of Object.entries(texts)) {
       rmSync(join(dir, 'projects'), { recursive: true });
@@ -204,6 +208,7 @@ test("no text in a supplier's file can hold up the site", () => {
     const spaces = ' '.repeat(200000);
     writeFileSync(join(vendor, 'ARC-001-HLDR-v1.0.md'), `# Review\n\n## Document Control\n\n| **Owner** | x${spaces}\n| **Status** | x${spaces}\n| **Version** |${spaces}\n|${spaces}x\n\n## Document Control${spaces}x\n\n| a | b |\n`);
     writeFileSync(join(vendor, 'prices.md'), Array.from({ length: 3500 }, (_, i) => '`'.repeat(i + 1)).join('a'));
+    writeFileSync(join(vendor, 'ticks.md'), `${'`'.repeat(400000)} x \`\n`);
     const start = Date.now();
     runHook(dir, '/arckit:pages');
     assert.ok(Date.now() - start < 15000, `${Date.now() - start} ms`);

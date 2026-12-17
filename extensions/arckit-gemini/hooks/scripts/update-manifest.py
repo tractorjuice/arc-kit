@@ -17,6 +17,7 @@ Exit codes: 0 always
 import json
 import os
 import re
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -75,7 +76,7 @@ def extract_first_heading(content):
     hidden = r"(?<!`)(`+)(?!`)[^\n]{0,1000}?(?<!`)\1(?!`)|<!--.*?-->|^ {0,3}<!--(?!.*?-->).*"
     body = re.sub(hidden, lambda found: found[0] if found[1] else "", body, flags=re.S | re.M)
     for line in body.split("\n", 20)[:20]:
-        if re.match(r"[ \t]*(?:`{3,}(?!.*`)|~{3})", line):
+        if re.match(r"[ \t]*(?:`{3,}(?!`)(?!.*`)|~{3})", line):
             return None
         m = re.match(r"^#\s+(.+)", line)
         if m:
@@ -116,6 +117,19 @@ if not after_projects:
 manifest_path = os.path.join(repo_root, "docs", "manifest.json")
 if not is_file(manifest_path):
     sys.exit(0)
+
+# Guard: the index can be public, so a document that Git ignores stays out of it.
+# Without Git, or an answer from it (a file in a submodule gets none), the document
+# counts as not ignored.
+try:
+    asked = subprocess.run(
+        ["git", "-c", "core.fsmonitor=", "check-ignore", "-q", "--", f"projects/{after_projects}"],
+        cwd=repo_root, capture_output=True, timeout=2,
+    )
+    if asked.returncode == 0:
+        sys.exit(0)
+except (OSError, subprocess.SubprocessError):
+    pass
 
 # Parse manifest
 try:

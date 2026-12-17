@@ -92,6 +92,18 @@ function runHook(hook, repoRoot, args = '', extraEnv = {}) {
   return JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
 }
 
+// The hook that adds a document to the index when it's saved.
+function saveDocument(hook, repoRoot, file, content) {
+  const r = spawnSync('node', hook.oneWrite, {
+    cwd: repoRoot,
+    input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: repoRoot, tool_input: { file_path: file, content } }),
+    encoding: 'utf8',
+    env: { ...process.env, ...hook.env },
+    timeout: 60000,
+  });
+  assert.equal(r.status, 0, r.stderr);
+}
+
 const doc = (id, classification, extra = '') => `# ${id}
 
 | Field | Value |
@@ -201,8 +213,12 @@ const LAYOUTS = Object.fromEntries(Object.entries({
   'ARC-001-DPIA-v1.0': [`# DPIA\n\n## Booking service\n\n${CONTROL}${BODY}`, { title: 'DPIA', ...KNOWN }],
   // Without the heading or any bold, until a label is repeated.
   'ARC-001-STKE-v1.0': [`# Stakeholders\n\n| Document ID | ARC-001-STKE-v1.0 |\n|---|---|\n| Status | DRAFT |\n| Owner | Jane Architect |\n| **Owner** | ${WORD} |\n${BODY}`, { title: 'Stakeholders', ...UNKNOWN, status: 'DRAFT' }],
-  // Split by a blank line and a comment, with the template's own fields after the shared ones.
-  'ARC-001-DATA-v1.0': [`# Data Model\n\n## Document Control\n\n### Details\n\n${CONTROL.replace('| **Status**', '\n<!-- by\nhand -->\n| **Status**')}\n${ROWS}${BODY}`, { title: 'Data Model', ...KNOWN }],
+  // Straight after another table, with the template's own fields after the shared ones.
+  'ARC-001-DATA-v1.0': [`# Data Model\n\n## Document Control\n\n${ROWS}\n${CONTROL}${ROWS}${BODY}`, { title: 'Data Model', ...KNOWN }],
+  // With a note beside an empty cell.
+  'ARC-001-RISK-v2.0': [`# Risks\n\n${CONTROL.replace('| Jane Architect |', `|  | ${WORD} |`)}${BODY}`, { title: 'Risks', ...KNOWN, owner: '' }],
+  // With the ID it had in its last version, and an annex that quotes a supplier's document.
+  'ARC-001-REQ-v1.1': [`# Requirements\n\n${CONTROL.replace('FILE-ID', 'ARC-001-REQ-v1.0')}\n## Annex A\n\n### Document Control\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Requirements', ...KNOWN }],
   // Late in the document, after a table about another document.
   'ARC-001-PLAN-v1.0': [`# Plan\n${OTHER}\n## 9. Document Control\n\n${CONTROL}\n## 10. Annex\n\n${ROWS}`, { title: 'Plan', ...KNOWN }],
   // After an example of one.
@@ -224,7 +240,6 @@ const LAYOUTS = Object.fromEntries(Object.entries({
   'ARC-001-SECD-v2.0': [`# Secure by Design\n\n## Document Control\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}\n## Annex\n\n${CONTROL}${BODY}`, { title: 'Secure by Design', ...KNOWN }],
   // With an ID that isn't the file's, straight under the heading, or under its older name.
   'ARC-001-WARD-v1.0': [`# Map\n\n${ROWS}\n## 1. Document Control\n\n${OLDER}${BODY}`, { title: 'Map', ...KNOWN }],
-  'ARC-001-WARD-v2.0': [`# Map\n\n| **Document ID** | ARC-001-WARD-v1.0 |\n${ROWS}\n## Document Control\n\n${OLDER}${BODY}`, { title: 'Map', ...KNOWN }],
   'ARC-001-DEVO-v1.0': [`# DevOps\n\n## Document Information\n\n${OLDER}\n## 5. Document Control Process\n\n${ROWS}\n### Example\n${OTHER}`, { title: 'DevOps', ...KNOWN }],
   // No section for it, and a later table about another document, or a first one.
   'ARC-001-FINOPS-v1.0': [`# FinOps\n\n${ROWS}${OTHER}`, { title: 'FinOps', ...UNKNOWN }],
@@ -359,14 +374,7 @@ for (const [name, hook] of Object.entries(HOOKS)) {
           global: [], projects: [],
           dependencyGraph: { nodes: { 'ARC-001-RISK-v1.0': { ...node, controlFields: { Description: WORD } } }, edges: [] },
         }));
-        const r = spawnSync('node', hook.oneWrite, {
-          cwd: dir,
-          input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: dir, tool_input: { file_path: file, content: doc(id, 'OFFICIAL') } }),
-          encoding: 'utf8',
-          env: { ...process.env, ...hook.env },
-          timeout: 60000,
-        });
-        assert.equal(r.status, 0, r.stderr);
+        saveDocument(hook, dir, file, doc(id, 'OFFICIAL'));
         const m = manifestOf(dir);
         assert.match(JSON.stringify([m.global, m.projects]), new RegExp(id), 'the new document is in the index');
         assert.deepEqual(m.dependencyGraph, { nodes: { 'ARC-001-RISK-v1.0': node }, edges: [] });
@@ -382,18 +390,24 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       for (const text of UNTITLED) {
         writeFileSync(file, text);
         writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
-        const r = spawnSync('node', hook.oneWrite, {
-          cwd: dir,
-          input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: dir, tool_input: { file_path: file, content: text } }),
-          encoding: 'utf8',
-          env: { ...process.env, ...hook.env },
-        });
-        assert.equal(r.status, 0, r.stderr);
+        saveDocument(hook, dir, file, text);
         const index = JSON.stringify(manifestOf(dir));
         assert.match(index, /ARC-001-ADR-001-v1\.0/, 'the new document is in the index');
         assert.doesNotMatch(index, new RegExp(WORD), text);
       }
     });
+  });
+
+  test(`${name}: saving a document that Git ignores doesn't add it to the index`, () => {
+    withRepo((dir) => {
+      mkdirSync(join(dir, 'docs'));
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      for (const id of ['ARC-001-REQ-v1.0', 'ARC-002-REQ-v1.0']) {
+        const folder = id.startsWith('ARC-001') ? '001-tender' : '002-secret';
+        saveDocument(hook, dir, join(dir, `projects/${folder}/${id}.md`), doc(id, 'OFFICIAL'));
+      }
+      assert.deepEqual(manifestOf(dir).projects.map((project) => project.id), ['001-tender']);
+    }, { ignore: 'projects/002-secret/\n' });
   });
 
   test(`${name}: a gitignored vendors/ folder inside a published project is not indexed`, () => {

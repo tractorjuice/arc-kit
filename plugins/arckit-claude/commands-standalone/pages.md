@@ -37,7 +37,7 @@ Determine the repository name and URL:
 
 Use **Glob** and **Read** tools to scan the repository. Do NOT use `ls`, `find`, `for` loops, `head`, `grep`, `sed`, or any Bash commands for file discovery.
 
-Leave out every project and file that Git ignores, because that is how a user keeps one off the site. To see which those are, run this one command: `git -c core.quotePath=false ls-files --others --ignored --exclude-standard --directory projects`. It prints each ignored file and folder, or nothing if there are none. Leave out everything in a folder that it prints. If the command fails, Git hasn't checked the files: carry on with what you found, name its projects in the Step 5 summary, and ask the user to make sure that none of them should stay off the site before they publish `docs/`.
+Leave out every project and file that Git ignores, because that is how a user keeps one off the site. To see which those are, run this one command: `git -c core.quotePath=false ls-files --others --ignored --exclude-standard --directory projects`. It prints each ignored file and folder, or nothing if there are none. Leave out everything in a folder that it prints. If the command fails, or `projects/` holds another Git repository, such as a submodule, Git hasn't checked those files: carry on with what you found, name their projects in the Step 5 summary, and ask the user to make sure that none of them should stay off the site before they publish `docs/`.
 
 ### 1.1 Guides (Command Documentation)
 

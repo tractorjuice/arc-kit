@@ -494,6 +494,17 @@ def test_gemini_gives_a_document_the_title_its_readers_see(tmp_path: Path, case:
     assert title(case["text"]) == (case["title"] or title("No heading.\n"))
 
 
+def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Path) -> None:
+    add_projects(tmp_path)
+    _git(tmp_path, "init", "-q")
+    (tmp_path / ".gitignore").write_text("projects/002-secret/\n")
+    (tmp_path / "projects/002-secret").mkdir()
+    manifest = _manifest(tmp_path)
+    for path in ("projects/001-example/ARC-001-REQ-v1.0.md", "projects/002-secret/ARC-002-REQ-v1.0.md"):
+        _gemini_write(tmp_path, tmp_path / path)
+    assert [project["id"] for project in json.loads(manifest.read_text())["projects"]] == ["001-example"]
+
+
 def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: Path) -> None:
     repo = tmp_path / "projects/myrepo"
     (repo / "projects/001-demo").mkdir(parents=True)
