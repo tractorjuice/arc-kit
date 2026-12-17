@@ -481,7 +481,7 @@ export function extractVersion(filename) {
 
 // ── Metadata Extraction ──
 
-const DOC_CONTROL_RE = /^\|\s*\*\*([^*]+)\*\*\s*\|\s*(.+?)\s*\|/;
+const DOC_CONTROL_RE = /^\|\s*\*\*([^*]+)\*\*\s*\|\s*(\S[^|]*|)\|/;
 // Accept 1-3 digit IDs so cross-references in non-REQ artifacts (e.g.
 // "Relates To: BR-1, FR-3" in an RSCH/RISK/STKE/SOBC) populate node.reqIds
 // even when the REQ document uses non-padded IDs. Cross-namespace collisions

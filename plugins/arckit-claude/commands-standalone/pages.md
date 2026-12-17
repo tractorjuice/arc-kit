@@ -37,7 +37,7 @@ Determine the repository name and URL:
 
 Use **Glob** and **Read** tools to scan the repository. Do NOT use `ls`, `find`, `for` loops, `head`, `grep`, `sed`, or any Bash commands for file discovery.
 
-Leave out every project and file that Git ignores, because that is how a user keeps one off the site. To see which those are, run one `git check-ignore` command with the paths you found. It prints the ignored ones, and exit code 1 only means that there are none. On any other error Git hasn't checked them: carry on with what you found, name its projects in the Step 5 summary, and ask the user to make sure that none of them should stay off the site before they publish `docs/`.
+Leave out every project and file that Git ignores, because that is how a user keeps one off the site. To see which those are, run this one command: `git -c core.quotePath=false ls-files --others --ignored --exclude-standard --directory projects`. It prints each ignored file and folder, or nothing if there are none. Leave out everything in a folder that it prints. If the command fails, Git hasn't checked the files: carry on with what you found, name its projects in the Step 5 summary, and ask the user to make sure that none of them should stay off the site before they publish `docs/`.
 
 ### 1.1 Guides (Command Documentation)
 
@@ -569,7 +569,7 @@ Next Steps:
 - Use **Read** + **Write** for all file copying (never `cp`, `cp -r`, or `mkdir -p` in bash)
 - Use **Read** + in-memory string replacement + **Write** for template processing (never `sed`)
 - Use **Grep** for content searching (never `grep` or `head` in bash)
-- Do NOT use Bash, except for the one `git check-ignore` command in Step 1 — everything else can be done with Glob/Read/Write/Grep
+- Do NOT use Bash, except for the one `git ls-files` command in Step 1 — everything else can be done with Glob/Read/Write/Grep
 
 ### File Discovery
 

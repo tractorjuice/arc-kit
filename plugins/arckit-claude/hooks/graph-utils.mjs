@@ -20,7 +20,7 @@ import {
   extractRequirementDetails, extractPrinciples, extractRiskEntries,
 } from './hook-utils.mjs';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { extractFirstHeading } from './okf-frontmatter.mjs';
+import { extractFirstHeading, visibleText } from './okf-frontmatter.mjs';
 
 const DEFAULT_OPTS = Object.freeze({
   withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields (see scanProjectDir), reqIds
@@ -39,40 +39,37 @@ function resolveOpts(opts) {
   return { ...DEFAULT_OPTS, ...(opts || {}) };
 }
 
-const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document Control[ \t]*#*[ \t]*$/i;
-// A document's ID without its version, from a table cell or a file name.
-const bareId = (text) => text.replace(/[*`\s]/g, '').replace(/(?:-v\d+(?:\.\d+)*)?(?:\.md)?$/i, '').toLowerCase();
+// The first templates called it "Document Information".
+const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document (?:Control|Information)(?:[ \t]+#+)?$/i;
 
 /**
- * The rows of the document's own Document Control table, or '' if it has none.
- * That is the first table whose Document ID is the one in the file's name. A
- * document that has another ID, or none, can have the table straight under its
- * "Document Control" heading. Without that heading, it's the document's first
- * table, if that has a Document ID.
+ * The rows of the document's own Document Control table: the one whose Document
+ * ID is the file's name or, as some documents have another ID, the one straight
+ * under the heading. '' if it has neither. These values are published, and any
+ * other table may be about another document.
  *
- * These values are published, so only blank lines and comments may split the
- * table: after a sentence, a heading or code, the next one is about something
- * else. The first row with a given label counts, because a template's own
- * fields can follow the shared ones.
+ * For the same reason only blank lines and comments may split the table: after
+ * a sentence, a heading or code, the next one is about something else. The first
+ * row with a given label counts, because a template's own fields can follow the
+ * shared ones.
  */
-export function docControlTable(content, fileName) {
+function docControlTable(content, fileName) {
   const tables = [];
-  let before = '', rows = null, hasHeading = false;
-  for (const line of reviewLines(content, 'code')) { // an example in code isn't the real one
+  let before = '', rows = null;
+  for (const line of visibleText(content, 'code').split('\n')) { // an example in code isn't the real one
     if (line.startsWith('|')) {
       if (!rows) tables.push({ before, rows: rows = new Map() });
       const label = line.split('|')[1].replace(/\*/g, '').trim().toLowerCase();
       if (!rows.has(label)) rows.set(label, line);
     } else if (line.trim()) {
-      before = line;
+      before = line.trim();
       rows = null;
-      if (DOC_CONTROL_HEADING_RE.test(line)) hasHeading = true;
     }
   }
-  const idOf = (table) => table.rows.get('document id')?.split('|')[2];
-  const own = tables.find((table) => idOf(table) && bareId(idOf(table)) === bareId(fileName))
-    ?? tables.find((table) => DOC_CONTROL_HEADING_RE.test(table.before))
-    ?? (hasHeading ? undefined : tables.slice(0, 1).find(idOf));
+  const fileId = fileName.replace(/\.md$/i, '').toLowerCase();
+  const idOf = (table) => table.rows.get('document id')?.split('|')[2]?.replace(/[*`\s]/g, '').toLowerCase();
+  const own = tables.find((table) => idOf(table) === fileId)
+    ?? tables.find((table) => DOC_CONTROL_HEADING_RE.test(table.before));
   return own ? [...own.rows.values()].join('\n') : '';
 }
 
@@ -226,7 +223,7 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       // The label is matched as detect-stale-artifacts.sh matches it (any case,
       // bold or not), and the cell is read within its own line, so an empty
       // cell is ''.
-      const status = controlTable.match(/^\|[ \t]*\*{0,2}[ \t]*Status[ \t]*\*{0,2}[ \t]*\|[ \t]*([^|\n]*?)[ \t]*\|/im)?.[1] || '';
+      const status = controlTable.match(/^\|[ \t*]*Status[ \t*]*\|([^|\n]*)\|/im)?.[1].trim() || '';
       const { subdir, vendor } = locationFromPrefix(prefix);
 
       const shortId = f.replace(/-v[\d.]+\.md$/, '');

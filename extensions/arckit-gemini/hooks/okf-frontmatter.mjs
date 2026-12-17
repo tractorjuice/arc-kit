@@ -195,25 +195,54 @@ export function mergeOkfFrontmatter(content, fields = {}) {
 }
 
 /**
- * The text without its HTML comments. Code stays whole, whether a block or a
- * span, because a `<!--` there only shows how a comment starts. Elsewhere, one
- * that starts a line and never ends hides the rest of the document.
+ * The text of a document that its readers see: without HTML comments, and with
+ * `code` in place of each line of a code block. A `<!--` in code only shows how
+ * a comment starts. Elsewhere, one that starts a line and never ends hides the
+ * rest of the document.
+ *
+ * Nothing else may decide where a block or a comment ends. When two places did,
+ * and disagreed, a commented-out table was read as the document's own. And don't
+ * look for the end of each "<!--" with one expression: a supplier's file can hold
+ * anything, and that took minutes on a few megabytes of them.
  */
-export function withoutComments(text) {
-  const codeOrComment = /^ {0,3}(`{3,}|~{3,})[\s\S]*?(?:^ {0,3}\1[`~]*[ \t\r]*$|(?![\s\S]))|(`+)[^`\n]*?\2|<!--[\s\S]*?-->|^ {0,3}<!--[\s\S]*/gm;
-  return text.replace(codeOrComment, (found, block, span) => (block || span ? found : ''));
+export function visibleText(content, code = '') {
+  const text = content.replace(/\r\n?/g, '\n');
+  // The fence that opens a block, at any depth as a list indents it, or code in
+  // a line, up to 1,000 characters of it, or the start of a comment.
+  const marks = /^[ \t]*(`{3,}(?!.*`)|~{3,})|(?<!`)(`+)(?!`).{0,1000}?(?<!`)\2(?!`)|(^ {0,3}<!--)|<!--/gm;
+  const lastEnd = text.lastIndexOf('-->');
+  let shown = '', done = 0;
+  for (let mark; (mark = marks.exec(text)); ) {
+    const [, fence, span, startsLine] = mark;
+    if (span) continue;
+    let end = text.length;
+    if (fence) {
+      const fences = /\n[ \t]*(`{3,}|~{3,})[ \t]*$/gm;
+      fences.lastIndex = marks.lastIndex;
+      let last;
+      do last = fences.exec(text); while (last && !last[1].startsWith(fence));
+      if (last) end = fences.lastIndex;
+    } else if (marks.lastIndex <= lastEnd) {
+      end = text.indexOf('-->', marks.lastIndex) + 3;
+    } else if (!startsLine) continue; // in a sentence, one that never ends is only text
+    shown += text.slice(done, mark.index) + (fence ? text.slice(mark.index, end).split('\n').fill(code).join('\n') : '');
+    marks.lastIndex = done = end;
+  }
+  return shown + text.slice(done);
 }
 
 // The text without front matter, including any that parseFrontmatter() can't
-// read. Its comments look like titles, so a block that could be front matter is.
-// The two "---" are rules only if the first line between them, comments aside,
-// can't start a YAML mapping: it has no colon, or it starts a Markdown list,
-// table, quotation, bold text or code.
+// read, because its comments look like titles. Two "---" can also be rules with
+// text between them. Front matter is a YAML mapping, so its first line, blank
+// ones and comments aside, has a key: a colon with a space or nothing after it,
+// or one of YAML's own signs. A line that starts a Markdown list, table,
+// quotation, bold text, code or picture, or an HTML comment, has none.
+const YAML_KEY_RE = /^(?!-\s|[*>|`]|!\[|<!--)(?:[{?&!]|.*:(?:\s|$))/;
+
 function withoutFrontmatter(text) {
   const block = /^---[ \t]*\r?\n(?:([\s\S]*?)\n)??(?:[ \t]*---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(text);
-  const first = block?.[1]?.split('\n').find((line) => !/^[ \t\r]*(?:#|$)/.test(line));
-  const isText = first !== undefined && /^[ \t]*(?:[*>|`]|-[ \t]|[^ \t{?&!:][^:]*$)/.test(first);
-  return block && !isText ? text.slice(block[0].length) : text;
+  const first = block?.[1]?.split('\n').map((line) => line.trim()).find((line) => line && !line.startsWith('#'));
+  return block && (first === undefined || YAML_KEY_RE.test(first)) ? text.slice(block[0].length) : text;
 }
 
 /**
@@ -223,9 +252,9 @@ function withoutFrontmatter(text) {
  * The Gemini hook update-manifest.py has a copy in Python.
  */
 export function extractFirstHeading(content, maxLines) {
-  const body = withoutComments(withoutFrontmatter(content.replace(/^\uFEFF/, '')));
-  for (const line of body.split(/\r?\n/, maxLines)) {
-    if (/^ {0,3}(?:```|~~~)/.test(line)) return null;
+  const text = visibleText(withoutFrontmatter(content.replace(/^\uFEFF/, '')), '```');
+  for (const line of text.split('\n', maxLines)) {
+    if (/^[ \t]*(?:`{3,}(?!.*`)|~{3})/.test(line)) return null;
     const match = line.match(/^#\s+(.+)/);
     if (match) return match[1].trim();
   }

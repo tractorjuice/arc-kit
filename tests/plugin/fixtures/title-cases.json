@@ -81,6 +81,11 @@
       "title": "Plan"
     },
     {
+      "name": "front matter with a line that only looks empty",
+      "text": "---\n\u00a0\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
       "name": "front matter after a byte-order mark",
       "text": "\ufeff---\n# zebrafish\ntitle: x\n---\n# Plan\n",
       "title": "Plan"
@@ -116,8 +121,28 @@
       "title": "Plan"
     },
     {
+      "name": "a title between two rules, then a link",
+      "text": "---\n# Plan\n\nSee https://example.org for more.\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a picture",
+      "text": "---\n# Plan\n\n![Logo](logo.png)\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a comment",
+      "text": "---\n# Plan\n\n<!-- Owner: x -->\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
       "name": "a comment",
       "text": "<!--\n# zebrafish\n-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment with a space before it",
+      "text": "   <!--\n# zebrafish\n-->\n# Plan\n",
       "title": "Plan"
     },
     {
@@ -129,6 +154,11 @@
       "name": "a title with code in it",
       "text": "# The `arckit` command\n",
       "title": "The `arckit` command"
+    },
+    {
+      "name": "a title after a line that starts with code",
+      "text": "```arckit init``` comes first.\n\n# Plan\n",
+      "title": "Plan"
     },
     {
       "name": "the same, with a space before it",
@@ -143,12 +173,17 @@
     {
       "name": "a comment after backticks that are indented as code",
       "text": "    ```\n\n<!--\n# zebrafish\n-->\n\n# Plan\n",
-      "title": "Plan"
+      "title": null
     },
     {
       "name": "the start of a comment, shown as code",
       "text": "Write `<!--` first.\n\n# Plan\n\nThen `-->`.\n",
       "title": "Plan"
+    },
+    {
+      "name": "the same, in code that holds more backticks than start it",
+      "text": "# Use ` a `` <!-- ` first\n\nThen `-->`.\n",
+      "title": "Use ` a `` <!-- ` first"
     },
     {
       "name": "a comment in a code block",

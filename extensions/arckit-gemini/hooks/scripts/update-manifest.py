@@ -63,17 +63,19 @@ def extract_first_heading(content):
     if not content:
         return None
     body = content.lstrip("\ufeff")
-    # A block that could be front matter is. The two "---" are rules only if the
-    # first line between them, comments aside, can't start a YAML mapping.
+    # Two "---" can also be rules with text between them. In front matter the
+    # first line, blank ones and comments aside, has a key.
     block = re.match(r"---[ \t]*\r?\n(?:(.*?)\n)??(?:[ \t]*---|\.\.\.)[ \t]*(?:\r?\n|\Z)", body, flags=re.S)
     if block:
-        lines = (block.group(1) or "").split("\n")
-        first = next((line for line in lines if not re.match(r"[ \t\r]*(?:#|\Z)", line)), None)
-        if first is None or not re.match(r"[ \t]*(?:[*>|`]|-[ \t]|[^ \t{?&!:][^:]*\Z)", first):
+        lines = [line.strip() for line in (block.group(1) or "").split("\n")]
+        first = next((line for line in lines if line and not line.startswith("#")), None)
+        if first is None or re.match(r"(?!-\s|[*>|`]|!\[|<!--)(?:[{?&!]|.*:(?:\s|\Z))", first):
             body = body[block.end():]
-    body = re.sub(r"(`+)[^`\n]*?\1|<!--.*?-->|^ {0,3}<!--.*", lambda found: found[0] if found[1] else "", body, flags=re.S | re.M)
+    # Code in a line, which stays, or a comment.
+    hidden = r"(?<!`)(`+)(?!`)[^\n]{0,1000}?(?<!`)\1(?!`)|<!--.*?-->|^ {0,3}<!--(?!.*?-->).*"
+    body = re.sub(hidden, lambda found: found[0] if found[1] else "", body, flags=re.S | re.M)
     for line in body.split("\n", 20)[:20]:
-        if re.match(r" {0,3}(```|~~~)", line):
+        if re.match(r"[ \t]*(?:`{3,}(?!.*`)|~{3})", line):
             return None
         m = re.match(r"^#\s+(.+)", line)
         if m:

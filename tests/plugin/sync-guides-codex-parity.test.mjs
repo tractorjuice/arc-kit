@@ -216,13 +216,19 @@ const LAYOUTS = Object.fromEntries(Object.entries({
   'ARC-001-SECD-v1.0': [`# Secure by Design\n\nA note starts with \`<!--\`.\n\n## Document Control\n\n${CONTROL}\nIt ends with \`-->\`.\n`, { title: 'Secure by Design', ...KNOWN }],
   // After an example, in code, of how a comment starts.
   'ARC-001-DFD-v1.0': [`# Data Flows\n\n\`\`\`html\n<!-- note\n\`\`\`\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Flows', ...KNOWN }],
-  // With another version's ID, and after a table and a sentence.
-  'ARC-001-SOW-v2.0': [`# Work\n\n${ROWS}\nDetails:\n\n${CONTROL.replace('FILE-ID', '\`arc-001-sow-v1.0\`')}${BODY}`, { title: 'Work', ...KNOWN }],
-  // With an ID that isn't the file's: straight under the heading, or the first table of all.
+  // The same, with the block's two fences at different depths, and a hidden table after it.
+  'ARC-001-DATA-v2.0': [`# Data Model\n\n   \`\`\`html\n<!-- note\n    \`\`\`\n\n<!--\n## Document Control\n\n| **Document ID** | FILE-ID |\n${ROWS}-->\n\n  <!-- by hand -->\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Model', ...KNOWN }],
+  // In small letters, and after a table about the version before and a sentence.
+  'ARC-001-SOW-v2.0': [`# Work\n\n| **Document ID** | ARC-001-SOW-v1.0 |\n${ROWS}\nDetails:\n\n${CONTROL.replace('FILE-ID', '\`arc-001-sow-v2.0\`')}${BODY}`, { title: 'Work', ...KNOWN }],
+  // After another document's Document Control.
+  'ARC-001-SECD-v2.0': [`# Secure by Design\n\n## Document Control\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}\n## Annex\n\n${CONTROL}${BODY}`, { title: 'Secure by Design', ...KNOWN }],
+  // With an ID that isn't the file's, straight under the heading, or under its older name.
   'ARC-001-WARD-v1.0': [`# Map\n\n${ROWS}\n## 1. Document Control\n\n${OLDER}${BODY}`, { title: 'Map', ...KNOWN }],
-  'ARC-001-DEVO-v1.0': [`# DevOps\n\n${OLDER}\n## 5. Document Control Process\n\n${ROWS}\n### Example\n${OTHER}`, { title: 'DevOps', ...KNOWN }],
-  // No section for it, and a later table about another document.
+  'ARC-001-WARD-v2.0': [`# Map\n\n| **Document ID** | ARC-001-WARD-v1.0 |\n${ROWS}\n## Document Control\n\n${OLDER}${BODY}`, { title: 'Map', ...KNOWN }],
+  'ARC-001-DEVO-v1.0': [`# DevOps\n\n## Document Information\n\n${OLDER}\n## 5. Document Control Process\n\n${ROWS}\n### Example\n${OTHER}`, { title: 'DevOps', ...KNOWN }],
+  // No section for it, and a later table about another document, or a first one.
   'ARC-001-FINOPS-v1.0': [`# FinOps\n\n${ROWS}${OTHER}`, { title: 'FinOps', ...UNKNOWN }],
+  'ARC-001-DLDR-v1.0': [`# Review\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Review', ...UNKNOWN }],
   // Not filled in, or with rows missing: nothing else may supply them.
   'ARC-001-ANAL-v1.0': [`# Analysis\n\n## Document Control\n\nNot filled in.\n${OTHER}`, { title: 'Analysis', ...UNKNOWN }],
   'ARC-001-AIPB-v1.0': [`# Playbook\n\n## Document Control\n\nNot filled in.\n\n### Revision History\n\n| **Version** | 1.0 |\n${OTHER}`, { title: 'Playbook', ...UNKNOWN }],

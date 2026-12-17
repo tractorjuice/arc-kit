@@ -36,7 +36,7 @@ import {
   findRepoRoot, gitIgnoredPaths, parseHookInput, trimSiteHealth, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
-import { docControlTable, scanAllArtifacts } from './graph-utils.mjs';
+import { scanAllArtifacts } from './graph-utils.mjs';
 import { extractFirstHeading as firstHeading } from './okf-frontmatter.mjs';
 import {
   tagNodeHealth,
@@ -1211,12 +1211,16 @@ const sensitiveDocs = [];
 for (const relPath of indexedDocPaths) {
   const text = readText(join(repoRoot, relPath)) || '';
   // Look near the top, because a supplier's document may have no Document Control
-  // or a lower marking in it, and after every heading that mentions one. The index
-  // takes its details from docControlTable() alone, but here a marking that is
-  // missed does more harm than a needless warning.
-  const fromControl = [...text.matchAll(/^#{1,6}[ \t].*\bDocument Control\b/gim)].map(({ index }) => text.slice(index));
-  const cells = [docControlTable(text, basename(relPath)), text.slice(0, 6000), ...fromControl]
-    .map((part) => part.match(/\|\s*\**Classification\**\s*\|\s*([^|\n]+?)\s*\|/i)?.[1] || '');
+  // or a lower marking in it, and after every Document ID and every heading that
+  // mentions Document Control, as far each time. The index takes a document's
+  // details from one table only, but here a marking that is missed does more harm
+  // than a needless warning.
+  const cells = [];
+  let until = 6000; // the next Classification counts if it stands before this
+  for (const { index, 1: cell } of text.matchAll(/^#{1,6}[ \t].*\bDocument Control\b|^\|[ \t*]*Document ID\b|\|\s*\**Classification\**\s*\|([^|\n]*)\|/gim)) {
+    if (cell !== undefined && index < until) cells.push(cell);
+    until = cell === undefined ? index + 6000 : 0;
+  }
   // Name only the marking itself: the cell may hold other text, and an external
   // document in 000-global/external/ is often third-party, so the rest of the
   // cell must not reach the context that is shown to the user verbatim.

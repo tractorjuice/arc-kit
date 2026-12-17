@@ -183,6 +183,33 @@ test('a marking is found in Document Control, wherever that is, and near the top
   });
 });
 
+test("a marking on something in the document isn't taken for its own", () => {
+  withRepo((dir) => {
+    const notes = '\n## Case notes\n\n| **Classification** | SECRET |\n';
+    const sources = `\n| Document ID | Title |\n\n${'A line of the plan.\n'.repeat(400)}`;
+    writeFileSync(join(dir, 'projects/001-tender/ARC-001-DATA-v1.0.md'), `${doc('ARC-001-DATA-v1.0', 'PUBLIC')}${notes}`);
+    writeFileSync(join(dir, 'projects/001-tender/ARC-001-PLAN-v1.0.md'), `${doc('ARC-001-PLAN-v1.0', 'PUBLIC')}${sources}${notes}`);
+    assert.ok(!runHook(dir, '/arckit:pages').includes('SECRET'));
+  });
+});
+
+// Each of these took minutes while a search began again at every "<!--", space or backtick.
+test("no text in a supplier's file can hold up the site", () => {
+  withRepo((dir) => {
+    const vendor = join(dir, 'projects/001-tender/vendors/acme');
+    mkdirSync(vendor, { recursive: true });
+    writeFileSync(join(vendor, 'proposal.md'), `# Acme proposal\n\n${'x <!--\n'.repeat(400000)}`);
+    writeFileSync(join(vendor, 'bid.md'), `# Acme bid\n\n## Document Control\n\n| Classification | x${' '.repeat(400000)}`);
+    writeFileSync(join(vendor, 'annex.md'), `---\n${' '.repeat(400000)}x\n---\n# Acme annex\n`);
+    const spaces = ' '.repeat(200000);
+    writeFileSync(join(vendor, 'ARC-001-HLDR-v1.0.md'), `# Review\n\n## Document Control\n\n| **Owner** | x${spaces}\n| **Status** | x${spaces}\n| **Version** |${spaces}\n|${spaces}x\n\n## Document Control${spaces}x\n\n| a | b |\n`);
+    writeFileSync(join(vendor, 'prices.md'), Array.from({ length: 3500 }, (_, i) => '`'.repeat(i + 1)).join('a'));
+    const start = Date.now();
+    runHook(dir, '/arckit:pages');
+    assert.ok(Date.now() - start < 15000, `${Date.now() - start} ms`);
+  });
+});
+
 test('only the marking is repeated, not the rest of the Classification cell', () => {
   withRepo((dir) => {
     const p = join(dir, 'projects/001-tender');
