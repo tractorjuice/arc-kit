@@ -37,7 +37,7 @@ Determine the repository name and URL:
 
 Use **Glob** and **Read** tools to scan the repository. Do NOT use `ls`, `find`, `for` loops, `head`, `grep`, `sed`, or any Bash commands for file discovery.
 
-Leave out every project and file that Git ignores, because that is how a user keeps one off the site. Run `git check-ignore` on the paths you found to see which those are.
+Leave out every project and file that Git ignores, because that is how a user keeps one off the site. To see which those are, run one `git check-ignore` command with the paths you found. It prints the ignored ones, and exit code 1 only means that there are none. On any other error Git hasn't checked them: carry on with what you found, name its projects in the Step 5 summary, and ask the user to make sure that none of them should stay off the site before they publish `docs/`.
 
 ### 1.1 Guides (Command Documentation)
 
@@ -494,7 +494,7 @@ docs/llms.txt
 
 ### 4.4 Check health.json
 
-If `docs/health.json` exists, read it. A site can be public while its repository is private, so this file should hold counts only: each finding has `severity` and `rule` and nothing else, and each project is one that `docs/manifest.json` lists. ArcKit 6.28.0 and earlier also wrote `file`, `message` and `action`, which can quote the documents, and the projects that Git ignores. If you find any of these, take them out, count `scanned`, `summary` and `byType` again from what is left, and say so in the Step 5 summary. Don't create the file if it isn't there.
+If `docs/health.json` exists, read it. A site can be public while its repository is private, so this file should hold counts only: each finding has `severity` and `rule` and nothing else, and each project is one that `docs/manifest.json` lists. ArcKit 6.28.0 and earlier also wrote `file`, `message` and `action`, which can quote the documents, and the projects that Git ignores. If you find any of these, take them out, count `scanned`, `summary` and `byType` again from what is left, and say so in the Step 5 summary. If it isn't valid JSON or doesn't have these fields, leave it as it is, and ask the user in the summary to delete it before they publish the site, because it can still quote the documents. Don't create the file if it isn't there.
 
 ## Step 5: Provide Summary
 
@@ -569,7 +569,7 @@ Next Steps:
 - Use **Read** + **Write** for all file copying (never `cp`, `cp -r`, or `mkdir -p` in bash)
 - Use **Read** + in-memory string replacement + **Write** for template processing (never `sed`)
 - Use **Grep** for content searching (never `grep` or `head` in bash)
-- Do NOT use Bash at all — all operations can be done with Glob/Read/Write/Grep
+- Do NOT use Bash, except for the one `git check-ignore` command in Step 1 — everything else can be done with Glob/Read/Write/Grep
 
 ### File Discovery
 

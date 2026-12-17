@@ -195,20 +195,24 @@ export function mergeOkfFrontmatter(content, fields = {}) {
 }
 
 /**
- * The text without its HTML comments. A `<!--` in a code span only shows how one
- * starts. One at the start of a line with no end hides the rest of the document.
+ * The text without its HTML comments. Code stays whole, whether a block or a
+ * span, because a `<!--` there only shows how a comment starts. Elsewhere, one
+ * that starts a line and never ends hides the rest of the document.
  */
 export function withoutComments(text) {
-  return text.replace(/(`+)[^`\n]*?\1|<!--[\s\S]*?-->|^<!--[\s\S]*/gm, (found, code) => (code ? found : ''));
+  const codeOrComment = /^ {0,3}(`{3,}|~{3,})[\s\S]*?(?:^ {0,3}\1[`~]*[ \t\r]*$|(?![\s\S]))|(`+)[^`\n]*?\2|<!--[\s\S]*?-->|^ {0,3}<!--[\s\S]*/gm;
+  return text.replace(codeOrComment, (found, block, span) => (block || span ? found : ''));
 }
 
 // The text without front matter, including any that parseFrontmatter() can't
-// read. Front matter starts with a key, comments aside. Otherwise the two "---"
-// are rules, and what is between them belongs to the document.
+// read. Its comments look like titles, so a block that could be front matter is.
+// The two "---" are rules only if the first line between them, comments aside,
+// can't start a YAML mapping: it has no colon, or it starts a Markdown list,
+// table, quotation, bold text or code.
 function withoutFrontmatter(text) {
-  const block = /^---\r?\n(?:([\s\S]*?)\n)??[ \t]*---[ \t]*(?:\r?\n|$)/.exec(text);
-  const first = block?.[1]?.split('\n').find((line) => !/^\s*(?:#|$)/.test(line));
-  const isText = first !== undefined && !/^\s*["']?\w[\w .-]*["']?\s*:(?:\s|$)/.test(first);
+  const block = /^---[ \t]*\r?\n(?:([\s\S]*?)\n)??(?:[ \t]*---|\.\.\.)[ \t]*(?:\r?\n|$)/.exec(text);
+  const first = block?.[1]?.split('\n').find((line) => !/^[ \t\r]*(?:#|$)/.test(line));
+  const isText = first !== undefined && /^[ \t]*(?:[*>|`]|-[ \t]|[^ \t{?&!:][^:]*$)/.test(first);
   return block && !isText ? text.slice(block[0].length) : text;
 }
 

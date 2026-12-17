@@ -63,14 +63,15 @@ def extract_first_heading(content):
     if not content:
         return None
     body = content.lstrip("\ufeff")
-    # Front matter starts with a key, comments aside. Otherwise the two "---" are rules.
-    block = re.match(r"---\r?\n(?:(.*?)\n)??[ \t]*---[ \t]*(?:\r?\n|\Z)", body, flags=re.S)
+    # A block that could be front matter is. The two "---" are rules only if the
+    # first line between them, comments aside, can't start a YAML mapping.
+    block = re.match(r"---[ \t]*\r?\n(?:(.*?)\n)??(?:[ \t]*---|\.\.\.)[ \t]*(?:\r?\n|\Z)", body, flags=re.S)
     if block:
         lines = (block.group(1) or "").split("\n")
-        first = next((line for line in lines if not re.match(r"\s*(?:#|\Z)", line)), None)
-        if first is None or re.match(r"""\s*["']?\w[\w .-]*["']?\s*:(?:\s|\Z)""", first):
+        first = next((line for line in lines if not re.match(r"[ \t\r]*(?:#|\Z)", line)), None)
+        if first is None or not re.match(r"[ \t]*(?:[*>|`]|-[ \t]|[^ \t{?&!:][^:]*\Z)", first):
             body = body[block.end():]
-    body = re.sub(r"(`+)[^`\n]*?\1|<!--.*?-->|^<!--.*", lambda found: found[0] if found[1] else "", body, flags=re.S | re.M)
+    body = re.sub(r"(`+)[^`\n]*?\1|<!--.*?-->|^ {0,3}<!--.*", lambda found: found[0] if found[1] else "", body, flags=re.S | re.M)
     for line in body.split("\n", 20)[:20]:
         if re.match(r" {0,3}(```|~~~)", line):
             return None

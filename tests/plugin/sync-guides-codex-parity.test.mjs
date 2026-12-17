@@ -140,9 +140,10 @@ function withRepo(fn, { ignore = '', priorLlms = null } = {}) {
 // A word in every kind of place docs/ must not copy from: the rows named like
 // Document Control's own, and one of Document Control's that the site leaves out.
 const WORD = 'marmalade';
+// FILE-ID stands for the ID in the file's own name.
 const CONTROL = `| Field | Value |
 |-------|-------|
-| **Document ID** | ARC-001-XXXX-v1.0 |
+| **Document ID** | FILE-ID |
 | **Classification** | OFFICIAL-SENSITIVE |
 | **Status** | DRAFT |
 | **Created Date** | 2026-11-02 |
@@ -150,6 +151,8 @@ const CONTROL = `| Field | Value |
 | **Owner** | Jane Architect |
 | **Distribution** | ${WORD} |
 `;
+// Some documents have an ID that isn't in their file name.
+const OLDER = CONTROL.replace('FILE-ID', 'ARC-GLOBAL-PRIN-v1.2');
 const BODY = `
 ## 1. Risks: ${WORD}
 
@@ -193,7 +196,7 @@ const KNOWN = {
 };
 const UNKNOWN = { owner: '', classification: '', status: '', createdDate: null, lastModified: null };
 // Each layout, and what the index should say about a document that has it.
-const LAYOUTS = {
+const LAYOUTS = Object.fromEntries(Object.entries({
   'ARC-001-RISK-v1.0': [`# Risk Register\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Risk Register', ...KNOWN }],
   'ARC-001-DPIA-v1.0': [`# DPIA\n\n## Booking service\n\n${CONTROL}${BODY}`, { title: 'DPIA', ...KNOWN }],
   // Without the heading or any bold, until a label is repeated.
@@ -211,10 +214,18 @@ const LAYOUTS = {
   'ARC-001-OPS-v1.0': [`# Readiness\n\n## Appendix A: Document Control\n\n${ROWS}\nDetails:\n\n${CONTROL}${BODY}`, { title: 'Readiness', ...KNOWN }],
   // Between two mentions of a comment's markers.
   'ARC-001-SECD-v1.0': [`# Secure by Design\n\nA note starts with \`<!--\`.\n\n## Document Control\n\n${CONTROL}\nIt ends with \`-->\`.\n`, { title: 'Secure by Design', ...KNOWN }],
+  // After an example, in code, of how a comment starts.
+  'ARC-001-DFD-v1.0': [`# Data Flows\n\n\`\`\`html\n<!-- note\n\`\`\`\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Flows', ...KNOWN }],
+  // With another version's ID, and after a table and a sentence.
+  'ARC-001-SOW-v2.0': [`# Work\n\n${ROWS}\nDetails:\n\n${CONTROL.replace('FILE-ID', '\`arc-001-sow-v1.0\`')}${BODY}`, { title: 'Work', ...KNOWN }],
+  // With an ID that isn't the file's: straight under the heading, or the first table of all.
+  'ARC-001-WARD-v1.0': [`# Map\n\n${ROWS}\n## 1. Document Control\n\n${OLDER}${BODY}`, { title: 'Map', ...KNOWN }],
+  'ARC-001-DEVO-v1.0': [`# DevOps\n\n${OLDER}\n## 5. Document Control Process\n\n${ROWS}\n### Example\n${OTHER}`, { title: 'DevOps', ...KNOWN }],
   // No section for it, and a later table about another document.
   'ARC-001-FINOPS-v1.0': [`# FinOps\n\n${ROWS}${OTHER}`, { title: 'FinOps', ...UNKNOWN }],
   // Not filled in, or with rows missing: nothing else may supply them.
   'ARC-001-ANAL-v1.0': [`# Analysis\n\n## Document Control\n\nNot filled in.\n${OTHER}`, { title: 'Analysis', ...UNKNOWN }],
+  'ARC-001-AIPB-v1.0': [`# Playbook\n\n## Document Control\n\nNot filled in.\n\n### Revision History\n\n| **Version** | 1.0 |\n${OTHER}`, { title: 'Playbook', ...UNKNOWN }],
   'ARC-001-REQ-v1.0': [`# Requirements\n\n## Document Control\n\n### 1.1 Risks\n\n${ROWS}`, { title: 'Requirements', ...UNKNOWN }],
   'ARC-001-GAPS-v1.0': [`# Gaps\n\n## Document Control\n\nNot filled in.\n\n${ROWS}`, { title: 'Gaps', ...UNKNOWN }],
   'ARC-001-TRAC-v1.0': [`# Traceability\n\n## Document Control System\n\n${ROWS}`, { title: 'Traceability', ...UNKNOWN }],
@@ -226,7 +237,7 @@ const LAYOUTS = {
   ]])),
   // None at all, and no title.
   'ARC-001-STRY-v1.0': [`${ROWS}${BODY}`, { title: 'ARC-001-STRY-v1.0.md', ...UNKNOWN }],
-};
+}).map(([id, [text, expected]]) => [id, [text.replaceAll('FILE-ID', id), expected]]));
 
 function filesUnder(folder) {
   return readdirSync(folder, { withFileTypes: true, recursive: true })

@@ -40,42 +40,40 @@ function resolveOpts(opts) {
 }
 
 const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document Control[ \t]*#*[ \t]*$/i;
-const MENTIONS_DOC_CONTROL_RE = /^#{1,6}[ \t].*\bDocument Control\b/i;
+// A document's ID without its version, from a table cell or a file name.
+const bareId = (text) => text.replace(/[*`\s]/g, '').replace(/(?:-v\d+(?:\.\d+)*)?(?:\.md)?$/i, '').toLowerCase();
 
 /**
  * The rows of the document's own Document Control table, or '' if it has none.
- * That is the table straight under its "Document Control" heading, or the first
- * one after it with a Document ID. Without that heading, it's the first one with
- * a Document ID after a heading such as "Appendix A: Document Control", or else
- * the document's first table, if that has one.
+ * That is the first table whose Document ID is the one in the file's name. A
+ * document that has another ID, or none, can have the table straight under its
+ * "Document Control" heading. Without that heading, it's the document's first
+ * table, if that has a Document ID.
  *
  * These values are published, so only blank lines and comments may split the
  * table: after a sentence, a heading or code, the next one is about something
  * else. The first row with a given label counts, because a template's own
  * fields can follow the shared ones.
  */
-export function docControlTable(content) {
-  const lines = reviewLines(content, 'code'); // an example in code isn't the real one
-  const tableAfter = (at, level, needsId) => {
-    const rows = new Map();
-    for (const line of lines.slice(at + 1)) {
-      if (line.startsWith('|')) {
-        const label = line.split('|')[1].replace(/\*/g, '').trim().toLowerCase();
-        if (!rows.has(label)) rows.set(label, line);
-      } else if (line.trim()) {
-        if (rows.size && (!needsId || rows.has('document id') || at < 0)) break;
-        if (line.match(/^#+(?=[ \t])/)?.[0].length <= level) break;
-        rows.clear(); // that table was about something else
-        needsId = true;
-      }
+export function docControlTable(content, fileName) {
+  const tables = [];
+  let before = '', rows = null, hasHeading = false;
+  for (const line of reviewLines(content, 'code')) { // an example in code isn't the real one
+    if (line.startsWith('|')) {
+      if (!rows) tables.push({ before, rows: rows = new Map() });
+      const label = line.split('|')[1].replace(/\*/g, '').trim().toLowerCase();
+      if (!rows.has(label)) rows.set(label, line);
+    } else if (line.trim()) {
+      before = line;
+      rows = null;
+      if (DOC_CONTROL_HEADING_RE.test(line)) hasHeading = true;
     }
-    return !needsId || rows.has('document id') ? [...rows.values()].join('\n') : '';
-  };
-
-  const at = lines.findIndex((line) => DOC_CONTROL_HEADING_RE.test(line));
-  if (at >= 0) return tableAfter(at, Math.max(lines[at].match(/^#+/)[0].length, 2), false);
-  const near = lines.findIndex((line) => MENTIONS_DOC_CONTROL_RE.test(line));
-  return (near >= 0 && tableAfter(near, 2, true)) || tableAfter(-1, 0, true);
+  }
+  const idOf = (table) => table.rows.get('document id')?.split('|')[2];
+  const own = tables.find((table) => idOf(table) && bareId(idOf(table)) === bareId(fileName))
+    ?? tables.find((table) => DOC_CONTROL_HEADING_RE.test(table.before))
+    ?? (hasHeading ? undefined : tables.slice(0, 1).find(idOf));
+  return own ? [...own.rows.values()].join('\n') : '';
 }
 
 /**
@@ -222,7 +220,7 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       // Later tables have an Owner, a Status or a Classification of their own
       // (a risk's owner, a data contract's ODCS status), and /arckit:pages
       // publishes these values (GHSA-f8vj-r9wv-68p7).
-      const controlTable = docControlTable(content);
+      const controlTable = docControlTable(content, f);
       const fields = extractDocControlFields(controlTable);
       const title = extractFirstHeading(content) || fields['Document Title'] || f;
       // The label is matched as detect-stale-artifacts.sh matches it (any case,

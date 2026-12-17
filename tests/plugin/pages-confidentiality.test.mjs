@@ -164,6 +164,8 @@ test('a marking is found in Document Control, wherever that is, and near the top
       'ARC-001-PLAN-v1.0.md': `# Plan\n\n${body}${control('9. Document Control', 'OFFICIAL-SENSITIVE')}`,
       'ARC-001-ROAD-v1.0.md': `# Roadmap\n\n${body}${control('Appendix A: Document Control', 'OFFICIAL-SENSITIVE')}`,
       'ARC-001-RISK-v1.0.md': `# Risks\n\n## 1. Supplier's report\n\n| **Classification** | PUBLIC |\n\n${control('9. Document Control', 'OFFICIAL-SENSITIVE')}`,
+      // Found by its ID alone, after another table.
+      'ARC-001-SOBC-v1.0.md': `# Business Case\n\n${body}| **Owner** | Jane |\n\nDetails:\n\n| **Document ID** | ARC-001-SOBC-v1.0 |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
       // Laid out so that the index takes no details from it.
       'ARC-001-DATA-v1.0.md': `# Data Model\n\n${body}## 9. Document Control\n\nJane looks after it.\n\n| **Owner** | Jane |\n\n### Handling\n\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
       'ARC-001-STKE-v1.0.md': `# Stakeholders\n\n${body}| **Document ID** | X |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,

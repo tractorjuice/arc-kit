@@ -419,6 +419,13 @@ test('legacy verdict reader skips bulleted Document Control but retains a verdic
   assert.equal(extractReviewVerdict('## Document Control\n\n| Field | Value |\n|---|---|\n| Status | DRAFT |\n\n**Status**: REJECTED'),'REJECTED');
   assert.equal(extractReviewVerdict('## Document Control\n\n| Field | Value |\n|---|---|\n| Review Outcome | REJECTED |'),'REJECTED');
 });
+test('the start of a comment in a code block hides nothing after it',()=>{
+  for(const [open,close] of [['```html','```'],['~~~~','~~~~~ '],['   ```','  ```'],['````\n```','````']]) {
+    assert.equal(extractReviewVerdict(`## 1. Summary\n\n${open}\n<!-- note\n${close}\n\n**Status**: REJECTED`),'REJECTED',open);
+  }
+  // Outside the block it is one, and it can hold code too.
+  assert.equal(extractReviewVerdict('## 1. Summary\n\n```\ncode\n```\n\n<!--\n```\n**Status**: REJECTED\n-->\n\n**Status**: APPROVED'),'APPROVED');
+});
 test("a comment's marker shown as code hides nothing after it",()=>{
   assert.equal(extractReviewVerdict('## 1. Summary\n\nA note starts with `<!--`.\n\n**Status**: REJECTED\n\nIt ends with `-->`.'),'REJECTED');
   assert.equal(extractReviewVerdict('## 1. Summary\n\n<!-- a note with a ` in it\n\n**Status**: REJECTED\n-->\n\n**Status**: APPROVED'),'APPROVED');

@@ -26,6 +26,56 @@
       "title": "Plan"
     },
     {
+      "name": "front matter whose first key has a prefix",
+      "text": "---\n# zebrafish\ndc:title: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key has an accent",
+      "text": "---\n# zebrafish\n\u00c9tat: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key starts with a sign",
+      "text": "---\n# zebrafish\n$schema: https://example.org/x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter on one line",
+      "text": "---\n# zebrafish\n{title: x}\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter in JSON",
+      "text": "---\n# zebrafish\n{\n  \"title\": \"x\"\n}\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that marks its first key",
+      "text": "---\n# zebrafish\n? title\n: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with an anchor first",
+      "text": "---\n# zebrafish\n&all\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with a tag first",
+      "text": "---\n# zebrafish\n!!map\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with spaces after its first line",
+      "text": "---  \n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that ends with three dots",
+      "text": "---\n# zebrafish\ntitle: x\n...\n# Plan\n",
+      "title": "Plan"
+    },
+    {
       "name": "front matter with nothing but a comment",
       "text": "---\n# zebrafish\n---\n# Plan\n",
       "title": "Plan"
@@ -51,6 +101,21 @@
       "title": "Plan"
     },
     {
+      "name": "a title between two rules, then a list",
+      "text": "---\n# Plan\n\n- Scope: the service\n- Cost\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a quotation",
+      "text": "---\n# Plan\n\n> **Template Origin**: Official\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a table",
+      "text": "---\n# Plan\n\n| Note: | x |\n|---|---|\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
       "name": "a comment",
       "text": "<!--\n# zebrafish\n-->\n# Plan\n",
       "title": "Plan"
@@ -59,6 +124,26 @@
       "name": "a comment that never ends",
       "text": "<!--\n# zebrafish\n\nText.\n",
       "title": null
+    },
+    {
+      "name": "a title with code in it",
+      "text": "# The `arckit` command\n",
+      "title": "The `arckit` command"
+    },
+    {
+      "name": "the same, with a space before it",
+      "text": "Text.\n\n   <!--\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same, indented as code",
+      "text": "    <!--\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment after backticks that are indented as code",
+      "text": "    ```\n\n<!--\n# zebrafish\n-->\n\n# Plan\n",
+      "title": "Plan"
     },
     {
       "name": "the start of a comment, shown as code",
