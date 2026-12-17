@@ -28,6 +28,7 @@ Output:
 
 - `docs/index.html` - Main documentation site
 - `docs/manifest.json` - Document index
+- `docs/health.json` - Counts for the dashboard's health panel. Written by `/arckit:health`, so only there once you have run it.
 - `docs/llms.txt` - only with `LLMS=true`: an index for AI agents and crawlers ([llmstxt.org](https://llmstxt.org/) format) linking to every artifact, guide, and project. Without the flag, an `llms.txt` an earlier run generated is removed. Hand-curated `docs/llms.txt` files (without the ArcKit generation marker) are never touched.
 - `docs/telemetry.json` - Session telemetry rollup (newer-first, capped at 50 sessions). Written by the `session-learner.mjs` Stop hook when `docs/` exists; powers the dashboard's Session Telemetry + Recent Sessions panels.
 
@@ -36,7 +37,9 @@ Output:
 A governance site can hold client-confidential or live-tender material, so the command is cautious by default:
 
 - **Nothing is published by the command.** It writes files to `docs/` only. They go public when you commit and push them and the repository is public or GitHub Pages is on.
-- **The index lists your documents without repeating what they say.** For each one, `docs/manifest.json` holds the title and path, the owner, status, classification and dates in its Document Control, and the requirement and document IDs in it. A GitHub Pages site can be public while its repository is private, so check that everyone may see those details. ArcKit 6.28.0 and earlier also copied rows from tables in the documents into the index. If you made a site with one of those versions, run `/arckit:pages` again, then commit and push `docs/`.
+- **The index lists your documents without repeating what they say.** For each one, `docs/manifest.json` holds the title and path, the owner, status, classification and dates in its Document Control, and the requirement and document IDs in it. A GitHub Pages site can be public while its repository is private, so check that everyone may see those details.
+- **The health panel gets counts only.** `docs/health.json` holds each project's findings by rule and severity. What a finding says can quote a document, so it goes to `.arckit/health/report.json`, which stays out of Git.
+- **Update a site made with ArcKit 6.28.0 or earlier.** Those versions also copied rows from tables in your documents into the index, and put every health finding in full in `docs/health.json`. Run `/arckit:pages` again, then commit and push `docs/`.
 - **The vendor ranking is opt-in.** The ranked summary of `vendors/scores.json` (vendor names, weighted totals, category averages) goes into `docs/manifest.json` only with `VENDOR_SCORES=true`.
 - **`llms.txt` is opt-in.** An index built for AI crawlers is written only with `LLMS=true`.
 - **Every run reports what it indexed**: how many artefacts and vendor documents went into `docs/`, which artefacts are marked above OFFICIAL in their Document Control, and whether the ranking and `llms.txt` were included. It knows the equivalent levels in ArcKit's other classification schemes too (Australia, Austria, Canada, France, the Netherlands, the UAE and the United States), such as `OFFICIAL:Sensitive` or `Diffusion Restreinte`. It may miss a marking from any other scheme, so check those documents yourself.

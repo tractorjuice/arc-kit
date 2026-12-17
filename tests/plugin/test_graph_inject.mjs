@@ -64,9 +64,11 @@ function runHook(prompt, cwd) {
   };
 }
 
+// docs/health.json has no finding's text (health-site-file.test.mjs).
+const fullReport = root => JSON.parse(readFileSync(join(root, '.arckit', 'health', 'report.json'), 'utf8'));
 
 function assertLegacyChecks(root) {
-  const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+  const parsed = fullReport(root);
   const found = parsed.projects.flatMap(p => p.findings).filter(f => f.rule === 'UNRESOLVED-COND');
   assert.ok(found.length > 0, 'legacy review fixtures must not produce a clean report');
   for (const finding of found) {
@@ -400,7 +402,7 @@ Stakeholder analysis content.
     assert.ok(ctx.includes('STALE-EXT'), 'should emit a STALE-EXT finding');
     assert.ok(ctx.includes(nestedPath), 'should include nested external relative path');
 
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const parsed = fullReport(root);
     assert.equal(parsed.byType['STALE-EXT'], 1);
     const finding = parsed.projects[0].findings.find(f => f.rule === 'STALE-EXT');
     assert.ok(finding, 'health JSON should include STALE-EXT finding');
@@ -476,7 +478,7 @@ Risk register content.
     // Default threshold: STALE-DRAFT should NOT fire (20 days < 30), but REVIEW-OVERDUE should.
     let res = await runHook('/arckit:health 001', root);
     assert.equal(res.code, 0, `exit 0, stderr: ${res.stderr}`);
-    let parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    let parsed = fullReport(root);
     assert.ok(parsed.byType['REVIEW-OVERDUE'] >= 1, 'APPROVED artifact with past Next Review Date should flag REVIEW-OVERDUE');
     assert.equal(parsed.byType['STALE-DRAFT'], 0, 'DRAFT aged 20 days should NOT fire at the 30-day default');
 
@@ -490,7 +492,7 @@ Risk register content.
     // Override threshold to 10 → STALE-DRAFT should now fire
     res = await runHook('/arckit:health 001 STALE_DRAFT_DAYS=10', root);
     assert.equal(res.code, 0, `exit 0, stderr: ${res.stderr}`);
-    parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    parsed = fullReport(root);
     assert.ok(parsed.byType['STALE-DRAFT'] >= 1, 'STALE_DRAFT_DAYS=10 should flag the 20-day-old DRAFT');
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -523,7 +525,7 @@ test('graph-inject /arckit:health leaves out of STALE-DRAFT a type whose status 
     const { code, stdout, stderr } = await runHook('/arckit:health 001', root);
     assert.equal(code, 0, `exit 0, stderr: ${stderr}`);
     const ctx = JSON.parse(stdout).hookSpecificOutput.additionalContext;
-    const findings = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8')).projects[0].findings;
+    const findings = fullReport(root).projects[0].findings;
     const drafts = findings.filter(f => f.rule === 'STALE-DRAFT').map(f => f.file);
     assert.deepEqual(drafts, ['ARC-001-REQ-v1.0.md'], JSON.stringify(drafts));
     assert.ok(!/STALE-DRAFT: \S*FOOD/.test(ctx), 'no promote advice for a FOOD document');
@@ -604,7 +606,7 @@ ${body}
   writeFileSync(join(live, 'research', 'ARC-002-RSCH-001-v1.0.md'), doc('ARC-002-RSCH-001-v1.0', 'APPROVED', '2024-01-01'));
   try {
     runHook('/arckit:health', root);
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const parsed = fullReport(root);
     const findings = id => parsed.projects.find(p => p.id === id).findings;
     const files = (id, rule) => findings(id).filter(f => f.rule === rule).map(f => f.file).sort();
     assert.deepEqual(files('001-fixture', 'STALE-RSCH'), []);
@@ -1326,7 +1328,7 @@ ${check('[Document ID of the HLD review, e.g. ARC-001-HLDR-v1.0]', '| COND-1 | D
     runHook('/arckit:health', root);
     assertLegacyChecks(root);
     // An older review approved with advisories lists advice, not conditions.
-    const flagged = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8')).projects
+    const flagged = fullReport(root).projects
       .flatMap(p => p.findings).filter(f => f.rule === 'UNRESOLVED-COND').map(f => f.file);
     assert.ok(!flagged.some(f => f.endsWith('vendors/advisories/ARC-001-HLDR-v39.0.md')), 'advisories are not conditions');
   } finally {
@@ -1671,7 +1673,7 @@ ${items}
     assertLegacyChecks(root);
     // Each fixture is judged on its own: an obligation that starts "None of"
     // is a condition, while a list of "none" lines is not.
-    const files = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8')).projects
+    const files = fullReport(root).projects
       .flatMap(p => p.findings).filter(f => f.rule === 'UNRESOLVED-COND').map(f => f.file);
     assert.ok(files.some(f => f.endsWith('vendors/none-of/ARC-001-HLDR-v101.0.md')), 'an obligation starting "None of" needs a manual check');
     assert.ok(!files.some(f => f.endsWith('vendors/none-said/ARC-001-HLDR-v100.0.md')), 'items saying there are no conditions are not conditions');
@@ -2069,7 +2071,7 @@ test('health STALE-VIEW flags a newer source version and an unlisted later ADR',
     assert.ok(ctx.includes('Later artefacts not reflected: 1'));
     assert.ok(ctx.includes('ARC-001-ADR-002-v1.0'));
     assert.ok(ctx.includes('Action: Re-run /arckit:arc42 to write the next version from the current sources'));
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const parsed = fullReport(root);
     assert.equal(parsed.byType['STALE-VIEW'], 1);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -2163,7 +2165,7 @@ test('health STALE-VIEW flags a cited global principles document with a newer ve
     assert.ok(ctx.includes('ARC-000-PRIN: cites v1.9, latest v1.10'));
     assert.ok(!ctx.includes('Later artefacts not reflected'), 'global documents never count as unlisted instances');
     assert.ok(!ctx.includes('ARC-000-RISK'), 'a global artefact raises no ordinary finding');
-    const parsed = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const parsed = fullReport(root);
     assert.equal(parsed.byType['STALE-VIEW'], 1);
     assert.equal(parsed.scanned.projects, 1, '000-global is not scanned as a project');
   } finally {

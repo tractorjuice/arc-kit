@@ -39,6 +39,10 @@ Releases before 6.18.0 are in the [changelog archive](https://github.com/tractor
   - A row called Owner, Classification or Last Modified further down a document could replace the document's own in the index, and in commands such as `/arckit:analyze` and `/arckit:health`. These details now come from the Document Control table only. `/arckit:search` still finds words in the other rows.
   - A document with no title could be listed under a comment from its code, its front matter or its HTML. It's now listed under its Document Title or its file name.
   - The summary could miss a marking above OFFICIAL when the Document Control table came late in a long document. It now finds it.
+- **A project site's health file no longer repeats your documents** (GHSA-f8vj-r9wv-68p7). `/arckit:health` put every finding in full in `docs/health.json`, the file behind the dashboard's health panel. A finding can quote a document: an ADR's title, the wording of a condition that a review left open, or the name of a supplier's file. The file also covered projects and documents that Git ignores, which `/arckit:pages` leaves out of the site.
+  - The file now holds each project's findings by rule and severity, which is all that the dashboard shows, and leaves out what Git ignores.
+  - Every finding in full goes to `.arckit/health/report.json`, in a folder that keeps itself out of Git. If a script of yours reads the findings from `docs/health.json`, point it there.
+  - `/arckit:pages` takes the text out of an older file, so the same run puts both files right.
 
 ## [6.28.0] — 2026-12-14
 

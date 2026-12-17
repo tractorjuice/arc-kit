@@ -34,7 +34,7 @@ import {
 } from '../config/guide-groups.mjs';
 import {
   isDir, isFile, mtimeMs, readText, listDir, isMainModule,
-  findRepoRoot, gitIgnoredPaths, loadRepoDocTypes, overlayGuideDirs, parseHookInput, writeManifest,
+  findRepoRoot, gitIgnoredPaths, loadRepoDocTypes, overlayGuideDirs, parseHookInput, trimSiteHealth, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
 import { docControlTable, scanAllArtifacts } from './graph-utils.mjs';
@@ -1293,6 +1293,7 @@ for (const relPath of indexedDocPaths) {
 const docsDir = join(repoRoot, 'docs');
 if (!isDir(docsDir)) mkdirSync(docsDir, { recursive: true });
 writeManifest(join(repoRoot, 'docs', 'manifest.json'), manifest);
+const siteHealth = trimSiteHealth(repoRoot, manifest);
 
 // ── 4b. llms.txt (llmstxt.org standard) ──
 //
@@ -1439,6 +1440,9 @@ const message = [
       ? `> - Vendor scores: **left out** (${omittedScoredVendors} scored vendor(s)); pass VENDOR_SCORES=true to include the ranking.`
       : `> - Vendor scores: none found.`,
   `> - \`docs/llms.txt\` (an index for AI crawlers): ${llmsTxtAction}.`,
+  ...(!siteHealth ? [] : [siteHealth.refused
+    ? `> - **Delete \`docs/health.json\` before you publish docs/**, then run the health check again. It can hold text from your documents, and this run couldn't take it out: ${siteHealth.refused}.`
+    : `> - \`docs/health.json\` (from your last health check): counts of its findings, with no text from your documents.${siteHealth.hadText ? ' ArcKit 6.28.0 or earlier had put some there, and this run took it out.' : ''}`]),
   ``,
   `### What to do`,
   ``,

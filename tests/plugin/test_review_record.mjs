@@ -38,7 +38,7 @@ function withHealth(hook, files, fn) {
       mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, content);
     }
     hook({ prompt: '/arckit:health', cwd: root });
-    const report = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+    const report = JSON.parse(readFileSync(join(root, '.arckit', 'health', 'report.json'), 'utf8'));
     const found = report.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND');
     fn(found, root);
   } finally { rmSync(root, { recursive: true, force: true }); }

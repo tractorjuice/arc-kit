@@ -230,7 +230,7 @@ const manifestOf = (dir) => JSON.parse(readFileSync(join(dir, 'docs/manifest.jso
 const graphOf = (m) => m.dependencyGraph || { nodes: {}, edges: [] };
 
 const GUARD_RE = /\/\/ ── Guard: never publish an index entry[\s\S]*?\/\/ ── END publish guard ──/;
-const WRITER_RE = /\/\/ ── The site's index ──[\s\S]*?\n}\n/;
+const WRITER_RE = /\/\/ ── The site's data files ──[\s\S]*?\/\/ ── END of the site's data files ──/;
 const IGNORED_RE = /\/\/ ── Ignored files ──[\s\S]*?\/\/ ── END of ignored files ──/;
 // pages-remote-url.test.mjs tests the Claude copy.
 const ADDRESS_RE = /function parseRepoInfo\([\s\S]*?\n}\n/;
@@ -240,7 +240,7 @@ const SCAN_RE = /\/\/ Classification scan:[\s\S]*?\n(?=const docsDir = )/;
 for (const [what, file, block] of [
   ['publish guard', 'sync-guides.mjs', GUARD_RE],
   ['publish guard', 'hook-utils.mjs', IGNORED_RE],
-  ['index writer', 'hook-utils.mjs', WRITER_RE],
+  ["writing of the site's data files", 'hook-utils.mjs', WRITER_RE],
   ['reading of the repository address', 'sync-guides.mjs', ADDRESS_RE],
   ['classification scan', 'sync-guides.mjs', SCAN_RE],
 ]) {

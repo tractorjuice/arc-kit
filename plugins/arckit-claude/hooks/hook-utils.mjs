@@ -10,7 +10,8 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, statSync, readdirSync, writeFileSync, writeSync, realpathSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, statSync, readdirSync, unlinkSync, writeFileSync, writeSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -409,19 +410,136 @@ function isLink(p) {
 
 // ── END of ignored files ──
 
-// ── The site's index ──
+// ── The site's data files ──
+//
+// A site can be public while its repository is private, so docs/manifest.json
+// and docs/health.json hold what the site needs and no text from a document
+// (GHSA-f8vj-r9wv-68p7). Every hook that writes one does it here.
+//
+// KEEP IDENTICAL in plugins/arckit-claude/hooks/hook-utils.mjs and
+// extensions/arckit-codex/hooks/hook-utils.mjs, from this banner to the END
+// marker; tests/plugin/sync-guides-codex-parity.test.mjs compares them.
 
 /**
- * Write docs/manifest.json. A site can be public while its repository is
- * private, so the table rows the scan keeps for /arckit:search stay out of it
- * (GHSA-f8vj-r9wv-68p7). Every hook that writes the index does it here, so an
- * index from an older ArcKit loses them at the next write. An owner or date it
- * took from the wrong row stays until /arckit:pages reads every document again.
+ * Write docs/manifest.json, without the table rows the scan keeps for
+ * /arckit:search. An index from an older ArcKit loses them at the next write.
+ * An owner or date it took from the wrong row stays until /arckit:pages reads
+ * every document again.
  */
 export function writeManifest(manifestPath, manifest) {
   for (const node of Object.values(manifest.dependencyGraph?.nodes || {})) delete node?.controlFields;
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
 }
+
+/**
+ * What a health check found: the totals, then the projects, each
+ * `{ id, artifacts, findings }`. A rule named in `rules` is listed with 0 when
+ * it has no findings.
+ */
+export function healthReport(generated, rules, projects) {
+  const summary = { HIGH: 0, MEDIUM: 0, LOW: 0, total: 0 };
+  const byType = Object.fromEntries(rules.map((rule) => [rule, 0]));
+  let artifacts = 0;
+  for (const project of projects) {
+    artifacts += project.artifacts;
+    for (const { severity, rule } of project.findings) {
+      summary[severity] = (summary[severity] || 0) + 1;
+      summary.total++;
+      byType[rule] = (byType[rule] || 0) + 1;
+    }
+  }
+  return { generated, scanned: { projects: projects.length, artifacts }, summary, byType, projects };
+}
+
+// The site shows the totals and each finding's severity. A finding's file,
+// message and action can name or quote a document, so they stay out.
+function siteHealth(generated, rules, projects) {
+  return JSON.stringify(healthReport(generated, rules, projects.map(({ id, artifacts, findings = [] }) => ({
+    id, artifacts, findings: findings.map(({ severity, rule }) => ({ severity, rule })),
+  }))), null, 2);
+}
+
+/** Write docs/health.json. Returns null, or why it wasn't written. */
+export function writeSiteHealth(repoRoot, generated, rules, projects) {
+  return writeNoFollow(repoRoot, 'docs/health.json', siteHealth(generated, rules, projects));
+}
+
+/**
+ * Cut docs/health.json down to the projects in the site's index and to what
+ * writeSiteHealth writes, so that /arckit:pages alone puts a site right after an
+ * older ArcKit. Returns null when there is no such file, and otherwise whether
+ * it had findings in full, and why it couldn't be written, if it couldn't.
+ */
+export function trimSiteHealth(repoRoot, { global, projects: listed }) {
+  // A health check before May 2026 covered the global folder too.
+  const ids = new Set([...(global.length ? ['000-global'] : []), ...listed.map((p) => p.id)]);
+  let text;
+  let cut;
+  let hadText;
+  try {
+    text = readFileSync(join(repoRoot, 'docs', 'health.json'), 'utf8');
+    const { generated, byType, projects } = JSON.parse(text);
+    hadText = projects.some(({ findings = [] }) => findings.some((f) => Object.keys(f).some((key) => key !== 'severity' && key !== 'rule')));
+    cut = siteHealth(generated, Object.keys(byType), projects.filter(({ id }) => ids.has(id)));
+  } catch {
+    return null; // no file, or not one that /arckit:health wrote
+  }
+  return { hadText, refused: cut === text ? null : writeNoFollow(repoRoot, 'docs/health.json', cut) };
+}
+
+export function lstatOrNull(p) {
+  try { return lstatSync(p); } catch { return null; }
+}
+
+/**
+ * Write a file in the repository without following symbolic links. `path` is
+ * relative to the root, with / between names. Git restores links on checkout,
+ * so a committed link at the file, or at a folder above it, could otherwise
+ * send the write to any file the user can change. The content goes to a fresh
+ * temporary file (O_EXCL) beside the target and is renamed over it, which
+ * replaces the directory entry rather than writing through it. Returns null on
+ * success, or the reason the write was skipped.
+ */
+export function writeNoFollow(repoRoot, path, content) {
+  const folders = path.split('/');
+  const name = folders.pop();
+  const shown = `${folders.join('/')}/`;
+  let dir = repoRoot;
+  for (const [i, folder] of folders.entries()) {
+    dir = join(dir, folder);
+    const here = `${folders.slice(0, i + 1).join('/')}/`;
+    let st = lstatOrNull(dir);
+    if (!st) {
+      try { mkdirSync(dir); } catch { /* raced or unwritable; re-checked below */ }
+      st = lstatOrNull(dir);
+    }
+    if (!st) return `${here} could not be created`;
+    if (st.isSymbolicLink()) return `${here} is a symbolic link`;
+    if (!st.isDirectory()) return `${here} is not a directory`;
+  }
+  try {
+    if (realpathSync(dir) !== join(realpathSync(repoRoot), ...folders)) return `${shown} resolves outside the repository`;
+  } catch {
+    return `${shown} could not be resolved`;
+  }
+
+  const target = join(dir, name);
+  const st = lstatOrNull(target);
+  if (st && st.isSymbolicLink()) return `${path} is a symbolic link`;
+  if (st && !st.isFile()) return `${path} is not a regular file`;
+
+  const tmp = join(dir, `.${name}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+  try {
+    writeFileSync(tmp, content, { encoding: 'utf8', flag: 'wx', mode: 0o644 });
+    renameSync(tmp, target);
+  } catch (err) {
+    try { unlinkSync(tmp); } catch { /* already gone */ }
+    return `${path} could not be written (${err.code || 'error'})`;
+  }
+  return null;
+}
+
+// ── END of the site's data files ──
 
 // ── Overlay Plugins ──
 

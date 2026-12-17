@@ -420,11 +420,11 @@ test('every graph-inject recipe stays under the budget over a large repository',
   }
 });
 
-test('a shortened health report points at docs/health.json for every finding', () => {
+test('a shortened health report points at the full one for every finding', () => {
   const root = makeLargeRepo();
   try {
     const ctx = runGraphInject({ prompt: '/arckit:health', cwd: root }).hookSpecificOutput.additionalContext;
-    assert.match(ctx, /Every finding, including those left out here, is in docs\/health\.json/);
+    assert.match(ctx, /Every finding, including those left out here, is in \.arckit\/health\/report\.json/);
     const rank = { '[HIGH]': 0, '[MEDIUM]': 1, '[LOW]': 2 };
     for (const block of ctx.split('#### PROJECT:').slice(1)) {
       const order = (block.match(/^\[(HIGH|MEDIUM|LOW)\]/gm) || []).map(f => rank[f]);

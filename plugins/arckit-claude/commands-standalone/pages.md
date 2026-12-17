@@ -490,6 +490,10 @@ URL rules:
 docs/llms.txt
 ```
 
+### 4.4 Check health.json
+
+If `docs/health.json` exists, read it. Each finding in it should have `severity` and `rule` and nothing else. ArcKit 6.28.0 and earlier added `file`, `message` and `action`, which can quote the documents, and a site can be public while its repository is private. If any finding has them, take them out, leave the rest of the file as it is, and say so in the Step 5 summary. Don't create the file if it isn't there.
+
 ## Step 5: Provide Summary
 
 After generating, provide this summary:
