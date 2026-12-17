@@ -195,14 +195,31 @@ export function mergeOkfFrontmatter(content, fields = {}) {
 }
 
 /**
+ * The text without its HTML comments. A `<!--` in a code span only shows how one
+ * starts. One at the start of a line with no end hides the rest of the document.
+ */
+export function withoutComments(text) {
+  return text.replace(/(`+)[^`\n]*?\1|<!--[\s\S]*?-->|^<!--[\s\S]*/gm, (found, code) => (code ? found : ''));
+}
+
+// The text without front matter, including any that parseFrontmatter() can't
+// read. Front matter starts with a key, comments aside. Otherwise the two "---"
+// are rules, and what is between them belongs to the document.
+function withoutFrontmatter(text) {
+  const block = /^---\r?\n(?:([\s\S]*?)\n)??[ \t]*---[ \t]*(?:\r?\n|$)/.exec(text);
+  const first = block?.[1]?.split('\n').find((line) => !/^\s*(?:#|$)/.test(line));
+  const isText = first !== undefined && !/^\s*["']?\w[\w .-]*["']?\s*:(?:\s|$)/.test(first);
+  return block && !isText ? text.slice(block[0].length) : text;
+}
+
+/**
  * The document's title: its first `# ` heading, in its first `maxLines` lines if
  * given. Titles are published, and a comment in HTML, front matter or code can
  * look like one, so the first two are skipped and the search ends at any code.
+ * The Gemini hook update-manifest.py has a copy in Python.
  */
 export function extractFirstHeading(content, maxLines) {
-  const body = content
-    .replace(/^---\r?\n(?:[\s\S]*?\n)?[ \t]*---[ \t]*(?:\r?\n|$)/, '') // even if parseFrontmatter() can't read it
-    .replace(/<!--[\s\S]*?-->/g, '');
+  const body = withoutComments(withoutFrontmatter(content.replace(/^\uFEFF/, '')));
   for (const line of body.split(/\r?\n/, maxLines)) {
     if (/^ {0,3}(?:```|~~~)/.test(line)) return null;
     const match = line.match(/^#\s+(.+)/);

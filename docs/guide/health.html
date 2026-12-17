@@ -465,7 +465,7 @@
 <li>Assigns severity levels (HIGH, MEDIUM, LOW) to each finding</li>
 <li>Provides specific remediation actions for every issue</li>
 <li>Writes counts to <code>docs/health.json</code> for the dashboard that <code>/arckit:pages</code> builds</li>
-<li>Keeps every finding in full in <code>.arckit/health/report.json</code>, which stays out of Git</li>
+<li>Keeps every finding in full in <code>.arckit/memory/health/report.json</code>, which stays out of Git</li>
 <li>Runs as a lightweight, repeatable check suitable for daily or weekly use</li>
 </ul>
 <hr />
@@ -547,12 +547,12 @@
 <td>Counts for the dashboard: each project's findings by rule and severity. A site can be public while its repository is private, so the file has no file names and no text from your documents, and it leaves out what Git ignores.</td>
 </tr>
 <tr>
-<td><code>.arckit/health/report.json</code></td>
+<td><code>.arckit/memory/health/report.json</code></td>
 <td>Every finding in full. A finding can quote a document, so the folder has a <code>.gitignore</code> that keeps it out of Git.</td>
 </tr>
 </tbody>
 </table>
-<p>ArcKit 6.28.0 and earlier put every finding in full in <code>docs/health.json</code>. If you published a site with one of those versions, run <code>/arckit:pages</code> again, then commit and push <code>docs/</code>.</p>
+<p>ArcKit 6.28.0 and earlier put every finding in full in <code>docs/health.json</code>. If you published a site with one of those versions, run <code>/arckit:pages</code> again, then commit and push <code>docs/</code>. Older versions of the file stay in the repository's Git history, where anyone who can read the repository can still find them.</p>
 <hr />
 <h2 id="detection-rules">Detection Rules</h2>
 <table>

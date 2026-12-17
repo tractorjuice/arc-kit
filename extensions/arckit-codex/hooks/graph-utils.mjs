@@ -63,7 +63,9 @@ export function docControlTable(content) {
         const label = line.split('|')[1].replace(/\*/g, '').trim().toLowerCase();
         if (!rows.has(label)) rows.set(label, line);
       } else if (line.trim()) {
-        if (rows.size || line.match(/^#+(?=[ \t])/)?.[0].length <= level) break;
+        if (rows.size && (!needsId || rows.has('document id') || at < 0)) break;
+        if (line.match(/^#+(?=[ \t])/)?.[0].length <= level) break;
+        rows.clear(); // that table was about something else
         needsId = true;
       }
     }

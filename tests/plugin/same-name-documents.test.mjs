@@ -116,7 +116,7 @@ test('/arckit:health checks both reviews\' conditions', () => {
   const root = fixture();
   try {
     runGraphInject({ prompt: '/arckit:health', cwd: root });
-    const health = JSON.parse(readFileSync(join(root, '.arckit', 'health', 'report.json'), 'utf8'));
+    const health = JSON.parse(readFileSync(join(root, '.arckit', 'memory', 'health', 'report.json'), 'utf8'));
     const found = health.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND');
     assert.deepEqual(found.map(f => f.file).sort(), ['vendors/acme/ARC-001-HLDR-v1.0.md', 'vendors/beta/ARC-001-HLDR-v1.0.md']);
     assert.match(found.find(f => f.file.includes('beta')).message, /name the data owner/);

@@ -454,7 +454,7 @@ export function healthReport(generated, rules, projects) {
 // The site shows the totals and each finding's severity. A finding's file,
 // message and action can name or quote a document, so they stay out.
 function siteHealth(generated, rules, projects) {
-  return JSON.stringify(healthReport(generated, rules, projects.map(({ id, artifacts, findings = [] }) => ({
+  return JSON.stringify(healthReport(generated, rules, projects.map(({ id, artifacts, findings }) => ({
     id, artifacts, findings: findings.map(({ severity, rule }) => ({ severity, rule })),
   }))), null, 2);
 }
@@ -468,23 +468,22 @@ export function writeSiteHealth(repoRoot, generated, rules, projects) {
  * Cut docs/health.json down to the projects in the site's index and to what
  * writeSiteHealth writes, so that /arckit:pages alone puts a site right after an
  * older ArcKit. Returns null when there is no such file, and otherwise whether
- * it had findings in full, and why it couldn't be written, if it couldn't.
+ * it had findings in full, and why it was left as it was, if it was.
  */
 export function trimSiteHealth(repoRoot, { global, projects: listed }) {
+  const path = join(repoRoot, 'docs', 'health.json');
+  if (!lstatOrNull(path)) return null;
   // A health check before May 2026 covered the global folder too.
   const ids = new Set([...(global.length ? ['000-global'] : []), ...listed.map((p) => p.id)]);
-  let text;
-  let cut;
-  let hadText;
   try {
-    text = readFileSync(join(repoRoot, 'docs', 'health.json'), 'utf8');
+    const text = readFileSync(path, 'utf8');
     const { generated, byType, projects } = JSON.parse(text);
-    hadText = projects.some(({ findings = [] }) => findings.some((f) => Object.keys(f).some((key) => key !== 'severity' && key !== 'rule')));
-    cut = siteHealth(generated, Object.keys(byType), projects.filter(({ id }) => ids.has(id)));
+    const hadText = projects.some(({ findings }) => findings.some((f) => Object.keys(f).some((key) => key !== 'severity' && key !== 'rule')));
+    const cut = siteHealth(generated, Object.keys(byType), projects.filter(({ id }) => ids.has(id)));
+    return { hadText, refused: cut === text ? null : writeNoFollow(repoRoot, 'docs/health.json', cut) };
   } catch {
-    return null; // no file, or not one that /arckit:health wrote
+    return { hadText: false, refused: "ArcKit can't read it as a health report" };
   }
-  return { hadText, refused: cut === text ? null : writeNoFollow(repoRoot, 'docs/health.json', cut) };
 }
 
 export function lstatOrNull(p) {

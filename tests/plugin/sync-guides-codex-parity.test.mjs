@@ -206,6 +206,13 @@ const LAYOUTS = {
   'ARC-001-GLOS-v1.0': [`# Glossary\n\n\`\`\`markdown\n## Document Control\n\n| **Document ID** | X |\n${ROWS}\`\`\`\n\n## Document Control\n\n${CONTROL}`, { title: 'Glossary', ...KNOWN }],
   // Under a heading with another name, after a table with no Document ID.
   'ARC-001-TCOP-v1.0': [`# TCoP\n\n## Summary\n\n${ROWS}\n## Appendix A: Document Control\n\n${CONTROL}${BODY}`, { title: 'TCoP', ...KNOWN }],
+  // After a table about something else in the same section.
+  'ARC-001-STRAT-v1.0': [`# Strategy\n\n## Document Control\n\n### Revision History\n\n${ROWS}\n### Details\n\n${CONTROL}${BODY}`, { title: 'Strategy', ...KNOWN }],
+  'ARC-001-OPS-v1.0': [`# Readiness\n\n## Appendix A: Document Control\n\n${ROWS}\nDetails:\n\n${CONTROL}${BODY}`, { title: 'Readiness', ...KNOWN }],
+  // Between two mentions of a comment's markers.
+  'ARC-001-SECD-v1.0': [`# Secure by Design\n\nA note starts with \`<!--\`.\n\n## Document Control\n\n${CONTROL}\nIt ends with \`-->\`.\n`, { title: 'Secure by Design', ...KNOWN }],
+  // No section for it, and a later table about another document.
+  'ARC-001-FINOPS-v1.0': [`# FinOps\n\n${ROWS}${OTHER}`, { title: 'FinOps', ...UNKNOWN }],
   // Not filled in, or with rows missing: nothing else may supply them.
   'ARC-001-ANAL-v1.0': [`# Analysis\n\n## Document Control\n\nNot filled in.\n${OTHER}`, { title: 'Analysis', ...UNKNOWN }],
   'ARC-001-REQ-v1.0': [`# Requirements\n\n## Document Control\n\n### 1.1 Risks\n\n${ROWS}`, { title: 'Requirements', ...UNKNOWN }],
@@ -236,6 +243,7 @@ const IGNORED_RE = /\/\/ ── Ignored files ──[\s\S]*?\/\/ ── END of i
 const ADDRESS_RE = /function parseRepoInfo\([\s\S]*?\n}\n/;
 // pages-confidentiality.test.mjs tests the Claude copy.
 const SCAN_RE = /\/\/ Classification scan:[\s\S]*?\n(?=const docsDir = )/;
+const WHOLE_FILE_RE = /^[\s\S]+$/;
 
 for (const [what, file, block] of [
   ['publish guard', 'sync-guides.mjs', GUARD_RE],
@@ -243,6 +251,9 @@ for (const [what, file, block] of [
   ["writing of the site's data files", 'hook-utils.mjs', WRITER_RE],
   ['reading of the repository address', 'sync-guides.mjs', ADDRESS_RE],
   ['classification scan', 'sync-guides.mjs', SCAN_RE],
+  ['reading of Document Control', 'graph-utils.mjs', WHOLE_FILE_RE],
+  ['reading of titles', 'okf-frontmatter.mjs', WHOLE_FILE_RE],
+  ['reading of reviews and comments', 'review-record.mjs', WHOLE_FILE_RE],
 ]) {
   test(`the ${what} in ${file} is identical in the Claude and Codex hooks`, () => {
     const claude = readFileSync(join(CLAUDE_ROOT, 'hooks', file), 'utf8').match(block);
@@ -252,6 +263,11 @@ for (const [what, file, block] of [
     assert.equal(codex[0], claude[0], 'the Codex hook has drifted from the canonical hook');
   });
 }
+
+test('the Gemini extension reads titles with the same file', () => {
+  const [claude, gemini] = [CLAUDE_ROOT, join(REPO, 'extensions/arckit-gemini')].map((root) => readFileSync(join(root, 'hooks/okf-frontmatter.mjs'), 'utf8'));
+  assert.equal(gemini, claude);
+});
 
 test('both hooks call buildManifest with the omission counter', () => {
   for (const file of [join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'), join(CODEX_HOOKS, 'sync-guides.mjs')]) {

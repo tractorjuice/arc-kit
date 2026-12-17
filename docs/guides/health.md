@@ -27,7 +27,7 @@ The `/arckit:health` command **performs a diagnostic scan** that:
 - Assigns severity levels (HIGH, MEDIUM, LOW) to each finding
 - Provides specific remediation actions for every issue
 - Writes counts to `docs/health.json` for the dashboard that `/arckit:pages` builds
-- Keeps every finding in full in `.arckit/health/report.json`, which stays out of Git
+- Keeps every finding in full in `.arckit/memory/health/report.json`, which stays out of Git
 - Runs as a lightweight, repeatable check suitable for daily or weekly use
 
 ---
@@ -72,9 +72,9 @@ Outputs: a console report and two files. No project governance artifacts are cre
 | File | What it holds |
 |------|---------------|
 | `docs/health.json` | Counts for the dashboard: each project's findings by rule and severity. A site can be public while its repository is private, so the file has no file names and no text from your documents, and it leaves out what Git ignores. |
-| `.arckit/health/report.json` | Every finding in full. A finding can quote a document, so the folder has a `.gitignore` that keeps it out of Git. |
+| `.arckit/memory/health/report.json` | Every finding in full. A finding can quote a document, so the folder has a `.gitignore` that keeps it out of Git. |
 
-ArcKit 6.28.0 and earlier put every finding in full in `docs/health.json`. If you published a site with one of those versions, run `/arckit:pages` again, then commit and push `docs/`.
+ArcKit 6.28.0 and earlier put every finding in full in `docs/health.json`. If you published a site with one of those versions, run `/arckit:pages` again, then commit and push `docs/`. Older versions of the file stay in the repository's Git history, where anyone who can read the repository can still find them.
 
 ---
 

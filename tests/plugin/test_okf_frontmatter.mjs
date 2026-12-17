@@ -5,6 +5,7 @@
  * Run with: node tests/plugin/test_okf_frontmatter.mjs
  */
 
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -86,6 +87,10 @@ not: frontmatter
   assert.equal(extractFirstHeading(noFrontmatter), 'Body');
   assert.equal(stripFrontmatter(noFrontmatter), noFrontmatter);
 });
+
+for (const { name, text, title } of JSON.parse(readFileSync(new URL('./fixtures/title-cases.json', import.meta.url), 'utf8')).cases) {
+  test(`title: ${name}`, () => assert.equal(extractFirstHeading(text), title));
+}
 
 test('malformed frontmatter fails closed and merge returns original content', () => {
   const content = `---

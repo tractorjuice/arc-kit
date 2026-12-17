@@ -4,6 +4,7 @@
  */
 
 import { KNOWN_TYPES } from '../config/doc-types.mjs';
+import { withoutComments } from './okf-frontmatter.mjs';
 export const REVIEW_VERDICTS = Object.freeze([
   'APPROVED', 'APPROVED WITH CONDITIONS', 'REJECTED', 'PENDING', 'NEEDS HLD RE-REVIEW',
 ]);
@@ -48,7 +49,7 @@ export const normaliseConditionId = id => id.toUpperCase().replace(/-0*(\d+)$/, 
 // `code` takes the place of each line of a code block.
 export function reviewLines(content, code = '') {
   let fence = null, control = false, controlLevel = 0, tableEnded = false, table = false, started = false;
-  return (content || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
+  return withoutComments((content || '').replace(/\r\n?/g, '\n'))
     .split('\n').map(line => {
       const t = line.trim();
       const f = t.match(/^(`{3,}|~{3,})(.*)$/);

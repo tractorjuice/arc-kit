@@ -476,7 +476,7 @@ All clear. No stale artifacts, forgotten decisions, or traceability gaps detecte
 The hook writes two files on every run, so you write neither:
 
 - **`docs/health.json`** feeds the dashboard on the site that `/arckit:pages` builds. A site can be public while its repository is private, so this file holds counts and no text from a document. Never add a file name, a message or an action to it. It leaves out what Git ignores, as the site does.
-- **`.arckit/health/report.json`** holds every finding in full. It has the same shape, and each finding also has `file` (artifact filename), `message` (human-readable detail) and `action` (suggested remediation). It can quote your documents, so the hook puts a `.gitignore` beside it that keeps the folder out of Git.
+- **`.arckit/memory/health/report.json`** holds every finding in full. It has the same shape, and each finding also has `file` (artifact filename), `message` (human-readable detail) and `action` (suggested remediation). It can quote your documents, so the hook puts a `.gitignore` beside it that keeps the folder out of Git.
 
 If there was no hook data and you write `docs/health.json` yourself, keep to the schema below and leave out every project, document and external file that Git ignores.
 

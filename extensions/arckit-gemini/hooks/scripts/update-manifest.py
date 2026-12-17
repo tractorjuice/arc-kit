@@ -58,11 +58,19 @@ def extract_first_heading(content):
 
     A comment in HTML, front matter or code can look like one, and titles are
     published, so the first two are skipped and the search ends at any code.
+    Keep in step with extractFirstHeading() in okf-frontmatter.mjs.
     """
     if not content:
         return None
-    body = re.sub(r"\A---\r?\n(.*?\n)?[ \t]*---[ \t]*(\r?\n|\Z)", "", content, flags=re.S)
-    body = re.sub(r"<!--.*?-->", "", body, flags=re.S)
+    body = content.lstrip("\ufeff")
+    # Front matter starts with a key, comments aside. Otherwise the two "---" are rules.
+    block = re.match(r"---\r?\n(?:(.*?)\n)??[ \t]*---[ \t]*(?:\r?\n|\Z)", body, flags=re.S)
+    if block:
+        lines = (block.group(1) or "").split("\n")
+        first = next((line for line in lines if not re.match(r"\s*(?:#|\Z)", line)), None)
+        if first is None or re.match(r"""\s*["']?\w[\w .-]*["']?\s*:(?:\s|\Z)""", first):
+            body = body[block.end():]
+    body = re.sub(r"(`+)[^`\n]*?\1|<!--.*?-->|^<!--.*", lambda found: found[0] if found[1] else "", body, flags=re.S | re.M)
     for line in body.split("\n", 20)[:20]:
         if re.match(r" {0,3}(```|~~~)", line):
             return None

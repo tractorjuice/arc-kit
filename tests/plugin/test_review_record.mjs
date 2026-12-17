@@ -38,7 +38,7 @@ function withHealth(hook, files, fn) {
       mkdirSync(dirname(path), { recursive: true }); writeFileSync(path, content);
     }
     hook({ prompt: '/arckit:health', cwd: root });
-    const report = JSON.parse(readFileSync(join(root, '.arckit', 'health', 'report.json'), 'utf8'));
+    const report = JSON.parse(readFileSync(join(root, '.arckit', 'memory', 'health', 'report.json'), 'utf8'));
     const found = report.projects[0].findings.filter(f => f.rule === 'UNRESOLVED-COND');
     fn(found, root);
   } finally { rmSync(root, { recursive: true, force: true }); }
@@ -418,6 +418,10 @@ test('legacy verdict reader skips bulleted Document Control but retains a verdic
   assert.equal(extractReviewVerdict('## Document Control\n\n- **Status**: APPROVED\n\n## 1. Summary\n\n**Status**: REJECTED'),'REJECTED');
   assert.equal(extractReviewVerdict('## Document Control\n\n| Field | Value |\n|---|---|\n| Status | DRAFT |\n\n**Status**: REJECTED'),'REJECTED');
   assert.equal(extractReviewVerdict('## Document Control\n\n| Field | Value |\n|---|---|\n| Review Outcome | REJECTED |'),'REJECTED');
+});
+test("a comment's marker shown as code hides nothing after it",()=>{
+  assert.equal(extractReviewVerdict('## 1. Summary\n\nA note starts with `<!--`.\n\n**Status**: REJECTED\n\nIt ends with `-->`.'),'REJECTED');
+  assert.equal(extractReviewVerdict('## 1. Summary\n\n<!-- a note with a ` in it\n\n**Status**: REJECTED\n-->\n\n**Status**: APPROVED'),'APPROVED');
 });
 test('record tables support reordered columns, escaped pipes, numeric IDs, CRLF and thematic breaks',()=>{
   const body='**Conditions Recorded**: LISTED\n\n| Status | Condition | Evidence | Kind | ID |\n|---|---|---|---|---|\n| OPEN | Define DR \\| failover | - | BLOCKING | NFR-P-001 |';

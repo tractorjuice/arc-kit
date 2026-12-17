@@ -7,7 +7,7 @@
  * review's open conditions, the names of suppliers' files, and documents that
  * Git ignores and /arckit:pages leaves out. The site shows totals and each
  * finding's severity, so that is what the file holds now. The full report goes
- * to .arckit/health/, which keeps itself out of Git.
+ * to .arckit/memory/health/, which keeps itself out of Git.
  *
  * /arckit:pages cuts down a health file that an older ArcKit wrote, so one
  * command puts a published site right.
@@ -44,6 +44,8 @@ const HOOKS = {
   claude: { root: CLAUDE_ROOT, env: 'CLAUDE_PLUGIN_ROOT', health: '/arckit:health', pages: '/arckit:pages' },
   codex: { root: codexRoot, env: 'CODEX_PLUGIN_ROOT', health: '$arckit-health', pages: '$arckit-pages' },
 };
+delete process.env.CLAUDE_PROJECT_DIR; // findRepoRoot reads it
+for (const hook of Object.values(HOOKS)) ({ findRepoRoot: hook.findRepoRoot } = await import(join(hook.root, 'hooks/hook-utils.mjs')));
 
 function run(hook, script, prompt, cwd) {
   const env = { ...process.env };
@@ -65,7 +67,7 @@ function git(cwd, ...args) {
 }
 
 const SITE = 'docs/health.json';
-const REPORT = '.arckit/health/report.json';
+const REPORT = '.arckit/memory/health/report.json';
 const read = (dir, path) => JSON.parse(readFileSync(join(dir, path), 'utf8'));
 const rulesOf = (report, id) => report.projects.find((p) => p.id === id).findings.map((f) => f.rule).sort();
 
@@ -166,7 +168,7 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     });
   });
 
-  test(`${name}: the full report is in .arckit/health/, out of Git's way`, () => {
+  test(`${name}: the full report is in .arckit/memory/health/, out of Git's way`, () => {
     withRepo((dir) => {
       const context = health(hook, dir);
       const [, hldr, ext] = ['MISSING-TRACE', 'UNRESOLVED-COND', 'STALE-EXT']
@@ -250,15 +252,29 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     });
   });
 
+  // ArcKit takes a folder of clones for one of its repositories once .arckit/
+  // holds something other than memory/. Sessions in a clone would then read and
+  // write the outer folder's documents (#1259).
+  test(`${name}: a health check in a folder of clones doesn't make it an ArcKit repository`, () => {
+    withRepo((dir) => {
+      rmSync(join(dir, '.git'), { recursive: true });
+      const clone = join(dir, 'projects/001-tender');
+      git(clone, 'init', '-q');
+      health(hook, dir);
+      assert.equal(hook.findRepoRoot(clone), null);
+      assert.ok(existsSync(join(dir, REPORT)));
+    });
+  });
+
   test(`${name}: the full report never goes through a symbolic link`, () => {
     const outside = mkdtempSync(join(tmpdir(), 'arckit-health-outside-'));
     try {
-      for (const link of ['.arckit', '.arckit/health', '.arckit/health/.gitignore', REPORT]) {
+      for (const link of ['.arckit', '.arckit/memory', '.arckit/memory/health', '.arckit/memory/health/.gitignore', REPORT]) {
         withRepo((dir) => {
           const victim = join(outside, 'victim');
           writeFileSync(victim, 'do not touch\n');
           mkdirSync(dirname(join(dir, link)), { recursive: true });
-          const isFolder = link === '.arckit' || link === '.arckit/health';
+          const isFolder = !link.includes('.', 1);
           symlinkSync(isFolder ? outside : victim, join(dir, link));
 
           const context = health(hook, dir);
@@ -331,19 +347,6 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     }
   });
 
-  test(`${name}: pages cuts down an older file in which a project has no list of findings`, () => {
-    withRepo((dir) => {
-      writeOldHealth(hook, dir);
-      const old = read(dir, SITE);
-      delete old.projects[0].findings;
-      put(dir, SITE, JSON.stringify(old));
-      pages(hook, dir);
-      const site = read(dir, SITE);
-      assert.ok(!JSON.stringify(site).includes(WORD));
-      assert.deepEqual(site.projects.map((p) => p.findings.length), [0, 1]);
-    });
-  });
-
   test(`${name}: pages drops a project deleted since the last health check, and doesn't call it document text`, () => {
     withRepo((dir) => {
       health(hook, dir);
@@ -365,21 +368,33 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     }, { files: { ...FILES, 'projects/003-new/external/rfi.docx': 'x' } });
   });
 
-  test(`${name}: pages leaves alone what /arckit:health wrote, and any other health.json`, () => {
+  test(`${name}: pages leaves alone what /arckit:health wrote, and makes no health file of its own`, () => {
     withRepo((dir) => {
       health(hook, dir);
       const written = readFileSync(join(dir, SITE), 'utf8');
       assert.match(pages(hook, dir), /> - `docs\/health\.json`(?!.*took it out)/);
       assert.equal(readFileSync(join(dir, SITE), 'utf8'), written);
 
-      for (const other of ['{"status":"up"}', '[]', 'null', 'not JSON', '{"projects":{}}']) {
-        writeFileSync(join(dir, SITE), other);
-        assert.ok(!pages(hook, dir).includes('docs/health.json'), `${other}: nothing to say about it`);
-        assert.equal(readFileSync(join(dir, SITE), 'utf8'), other);
-      }
       rmSync(join(dir, SITE));
       assert.ok(!pages(hook, dir).includes('docs/health.json'));
-      assert.ok(!existsSync(join(dir, SITE)), 'pages makes no health file of its own');
+      assert.ok(!existsSync(join(dir, SITE)));
+    });
+  });
+
+  test(`${name}: pages says so when it can't read the file, which may hold text`, () => {
+    withRepo((dir) => {
+      writeOldHealth(hook, dir);
+      const old = readFileSync(join(dir, SITE), 'utf8');
+      const without = (change) => { const report = JSON.parse(old); change(report); return JSON.stringify(report); };
+      for (const other of [
+        `<<<<<<< HEAD\n${old}\n=======\n${old}\n>>>>>>> main\n`, // a merge left unfinished
+        without((r) => delete r.projects[1].findings), without((r) => delete r.byType), without((r) => { r.projects[1] = null; }),
+        '{"status":"up"}', 'null', '',
+      ]) {
+        writeFileSync(join(dir, SITE), other);
+        assert.match(pages(hook, dir), /> - \*\*Delete `docs\/health\.json` before you publish docs\/\*\*.*: ArcKit can't read it as a health report\./, other);
+        assert.equal(readFileSync(join(dir, SITE), 'utf8'), other, 'the file is left as it is');
+      }
     });
   });
 

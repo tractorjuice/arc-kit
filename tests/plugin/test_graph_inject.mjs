@@ -65,7 +65,7 @@ function runHook(prompt, cwd) {
 }
 
 // docs/health.json has no finding's text (health-site-file.test.mjs).
-const fullReport = root => JSON.parse(readFileSync(join(root, '.arckit', 'health', 'report.json'), 'utf8'));
+const fullReport = root => JSON.parse(readFileSync(join(root, '.arckit', 'memory', 'health', 'report.json'), 'utf8'));
 
 function assertLegacyChecks(root) {
   const parsed = fullReport(root);

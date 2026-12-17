@@ -1,0 +1,74 @@
+{
+  "about": [
+    "Documents, and the title that each copy of the title rule must give them (GHSA-f8vj-r9wv-68p7).",
+    "test_okf_frontmatter.mjs runs them against okf-frontmatter.mjs, and test_repo_discovery.py against the Gemini hook's copy in Python.",
+    "A title is published, so it must be one that a reader of the document sees. null: the document has none."
+  ],
+  "cases": [
+    {
+      "name": "front matter",
+      "text": "---\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with Windows line endings",
+      "text": "---\r\n# zebrafish\r\ntitle: x\r\n---\r\n# Plan\r\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that ArcKit can't parse",
+      "text": "---\ntags: [a, {b: c}]\n  - d\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key ArcKit can't parse",
+      "text": "---\n\"Document ID\": x\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with nothing but a comment",
+      "text": "---\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter after a byte-order mark",
+      "text": "\ufeff---\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a byte-order mark",
+      "text": "\ufeff# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules",
+      "text": "---\n# Plan\n\nFor the next release.\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with a label in bold",
+      "text": "---\n\n# Plan\n\n**Status**: DRAFT\n\n---\n\n## One\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment",
+      "text": "<!--\n# zebrafish\n-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment that never ends",
+      "text": "<!--\n# zebrafish\n\nText.\n",
+      "title": null
+    },
+    {
+      "name": "the start of a comment, shown as code",
+      "text": "Write `<!--` first.\n\n# Plan\n\nThen `-->`.\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in a code block",
+      "text": "```bash\n# zebrafish\n```\n\n# Plan\n",
+      "title": null
+    }
+  ]
+}

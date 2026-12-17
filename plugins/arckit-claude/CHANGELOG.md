@@ -41,8 +41,8 @@ Releases before 6.18.0 are in the [changelog archive](https://github.com/tractor
   - The summary could miss a marking above OFFICIAL when the Document Control table came late in a long document. It now finds it.
 - **A project site's health file no longer repeats your documents** (GHSA-f8vj-r9wv-68p7). `/arckit:health` put every finding in full in `docs/health.json`, the file behind the dashboard's health panel. A finding can quote a document: an ADR's title, the wording of a condition that a review left open, or the name of a supplier's file. The file also covered projects and documents that Git ignores, which `/arckit:pages` leaves out of the site.
   - The file now holds each project's findings by rule and severity, which is all that the dashboard shows, and leaves out what Git ignores.
-  - Every finding in full goes to `.arckit/health/report.json`, in a folder that keeps itself out of Git. If a script of yours reads the findings from `docs/health.json`, point it there.
-  - `/arckit:pages` takes the text out of an older file, so the same run puts both files right.
+  - Every finding in full goes to `.arckit/memory/health/report.json`, in a folder that keeps itself out of Git. If a script of yours reads the findings from `docs/health.json`, point it there.
+  - `/arckit:pages` takes the text out of an older file, so the same run puts both files right. If it can't read the file, its summary tells you to delete it. Older versions of this file stay in the repository's Git history too.
 
 ## [6.28.0] — 2026-12-14
 

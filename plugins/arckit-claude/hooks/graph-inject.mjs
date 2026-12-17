@@ -1332,7 +1332,7 @@ const HEALTH_RULES = [
 ];
 // Where every finding goes in full. One can quote a document, even one that Git
 // ignores, so the folder's own .gitignore keeps all of it out of Git.
-const HEALTH_FOLDER = '.arckit/health';
+const HEALTH_FOLDER = '.arckit/memory/health'; // another folder in .arckit/ would mark an ArcKit repository
 const HEALTH_GITIGNORE = '# /arckit:health writes its full report here. It can quote your documents, so it stays out of Git.\n*\n';
 
 function formatHealth(graph, prompt, repoRoot) {
