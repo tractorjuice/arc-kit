@@ -186,6 +186,26 @@
       "title": "Use ` a `` <!-- ` first"
     },
     {
+      "name": "a comment after a backtick that a backslash turns into text",
+      "text": "# Type \\` first <!-- zebrafish ` -->\n",
+      "title": "Type \\` first"
+    },
+    {
+      "name": "code after a backslash that another one turns into text",
+      "text": "# Ends in \\\\`<!--` here\n\nThen `-->`.\n",
+      "title": "Ends in \\\\`<!--` here"
+    },
+    {
+      "name": "the start of a comment that a backslash turns into text",
+      "text": "# Write \\<!-- first\n\nThen -->.\n",
+      "title": "Write \\<!-- first"
+    },
+    {
+      "name": "a comment after backticks that start no code",
+      "text": "# Use `` first <!-- zebrafish ` -->` here\n",
+      "title": "Use `` first ` here"
+    },
+    {
       "name": "a comment in a code block",
       "text": "```bash\n# zebrafish\n```\n\n# Plan\n",
       "title": null

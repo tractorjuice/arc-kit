@@ -1041,7 +1041,7 @@ function resolveChangedPath(workspaceRoot, candidate) {
     return null;
   }
   const stripped = candidate.replace(/^['"]|['"]$/g, "");
-  const absolute = stripped.startsWith("/") ? stripped : resolve(workspaceRoot, stripped);
+  const absolute = resolve(workspaceRoot, stripped);
   return existsSync(absolute) ? absolute : null;
 }
 
@@ -1060,7 +1060,7 @@ function isArcProjectArtifact(filePath) {
     && /^ARC-\d{3}-.+-v\d+(?:\.\d+)?\.md$/.test(basename(normalized));
 }
 
-function updateManifestForArtifact(workspaceRoot, filePath) {
+function updateManifestForArtifact(workspaceRoot, filePath, ignored) {
   const manifestPath = join(workspaceRoot, "docs", "manifest.json");
   if (!existsSync(manifestPath)) {
     return null;
@@ -1079,7 +1079,7 @@ function updateManifestForArtifact(workspaceRoot, filePath) {
     return null;
   }
   // The index can be public, so a document that Git ignores stays out of it.
-  if (gitIgnoredPaths(workspaceRoot, [relPath], 2000).has(relPath)) {
+  if (ignored.has(relPath)) {
     return null;
   }
 
@@ -1188,12 +1188,14 @@ function handlePostToolUse(data) {
     return;
   }
 
+  // Asked once for the whole patch: Git can take the two seconds each time, and this hook has ten.
+  const ignored = gitIgnoredPaths(workspaceRoot, changedArtifacts.map((path) => pathToProjectRelative(workspaceRoot, path)), 2000);
   const notes = [];
   for (const artifactPath of changedArtifacts) {
     if (stampProvenance(artifactPath, data)) {
       notes.push(`Provenance stamped: ${pathToProjectRelative(workspaceRoot, artifactPath)}`);
     }
-    const manifestUpdate = updateManifestForArtifact(workspaceRoot, artifactPath);
+    const manifestUpdate = updateManifestForArtifact(workspaceRoot, artifactPath, ignored);
     if (manifestUpdate) {
       notes.push(`Manifest updated: ${manifestUpdate}`);
     }

@@ -1217,9 +1217,10 @@ for (const relPath of indexedDocPaths) {
   // A marking that is missed does more harm than a needless warning.
   const cells = [published.get(relPath) || ''];
   let until = 6000; // the next Classification counts if it stands before this
-  for (const { index, 1: cell } of text.matchAll(/^#{1,6}[ \t].*\bDocument (?:Control|Information)\b|^\|[ \t*]*Document ID\b|\|\s*\**Classification\**\s*\|[ \t]*([^|\s][^|\n]*)/gim)) {
+  for (const { index, 1: cell, 2: end } of text.matchAll(/^#{1,6}[ \t].*\bDocument (?:Control|Information)\b|^\|[ \t*]*Document ID\b|\|\s*\**Classification\**\s*\|[^\S\n]*([^|\s][^|\n]*)(\|?)/gim)) {
     if (cell !== undefined && index < until) cells.push(cell);
-    until = cell === undefined ? index + 6000 : 0;
+    if (cell === undefined) until = index + 6000;
+    else if (end) until = 0; // a row with no closing pipe may be something else
   }
   // Name only the marking itself: the cell may hold other text, and an external
   // document in 000-global/external/ is often third-party, so the rest of the

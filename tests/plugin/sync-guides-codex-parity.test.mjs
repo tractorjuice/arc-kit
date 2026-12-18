@@ -34,7 +34,7 @@ import {
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 
@@ -234,6 +234,8 @@ const LAYOUTS = Object.fromEntries(Object.entries({
   'ARC-001-DFD-v1.0': [`# Data Flows\n\n\`\`\`html\n<!-- note\n\`\`\`\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Flows', ...KNOWN }],
   // The same, with the block's two fences at different depths, and a hidden table after it.
   'ARC-001-DATA-v2.0': [`# Data Model\n\n   \`\`\`html\n<!-- note\n    \`\`\`\n\n<!--\n## Document Control\n\n| **Document ID** | FILE-ID |\n${ROWS}-->\n\n  <!-- by hand -->\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Model', ...KNOWN }],
+  // After a hidden table, in a comment that starts after a backtick which a backslash turns into text.
+  'ARC-001-DFD-v2.0': [`# Data Flows\n\nWrite \\\`<!--\`\n| **Document ID** | FILE-ID |\n${ROWS}-->\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Flows', ...KNOWN }],
   // In small letters, and after a table about the version before and a sentence.
   'ARC-001-SOW-v2.0': [`# Work\n\n| **Document ID** | ARC-001-SOW-v1.0 |\n${ROWS}\nDetails:\n\n${CONTROL.replace('FILE-ID', '\`arc-001-sow-v2.0\`')}${BODY}`, { title: 'Work', ...KNOWN }],
   // After another document's Document Control.
@@ -293,6 +295,42 @@ for (const [what, file, block] of [
     assert.ok(claude, 'missing from the Claude hook');
     assert.ok(codex, 'missing from the Codex hook');
     assert.equal(codex[0], claude[0], 'the Codex hook has drifted from the canonical hook');
+  });
+}
+
+// Codex can save several documents with one patch.
+for (const [what, fakeGit, listed] of [
+  ['leaves out the ones that Git ignores', null, ['001-tender']],
+  ["isn't held up more than once by a Git that never answers", '#!/bin/sh\nexec sleep 30\n', ['001-tender', '002-secret']],
+]) {
+  test(`codex: saving many documents at once ${what}`, { skip: process.platform === 'win32' }, () => {
+    withRepo((dir) => {
+      mkdirSync(join(dir, 'docs'));
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      const files = ['REQ', 'RISK', 'STKE'].flatMap((type) => [`projects/001-tender/ARC-001-${type}-v1.0.md`, `projects/002-secret/ARC-002-${type}-v1.0.md`]);
+      // Git answers for no path in the question if one leads out of the repository, even when it comes back.
+      const detour = `${dir}/projects/../../${basename(dir)}/old/${files[0]}`;
+      mkdirSync(join(dir, 'old/projects/001-tender'), { recursive: true });
+      for (const file of [...files, `old/${files[0]}`]) writeFileSync(join(dir, file), '# Plan\n');
+      const env = { ...process.env, ...HOOKS.codex.env };
+      if (fakeGit) {
+        mkdirSync(join(dir, 'bin'));
+        writeFileSync(join(dir, 'bin/git'), fakeGit, { mode: 0o755 });
+        env.PATH = `${join(dir, 'bin')}:${env.PATH}`;
+      }
+      const start = Date.now();
+      const r = spawnSync(process.execPath, HOOKS.codex.oneWrite, {
+        cwd: dir, encoding: 'utf8', env, timeout: 60000,
+        input: JSON.stringify({
+          hook_event_name: 'PostToolUse', tool_name: 'apply_patch', cwd: dir,
+          tool_input: { command: `*** Begin Patch\n${[...files, detour].map((file) => `*** Add File: ${file}\n+# Plan\n`).join('')}*** End Patch\n` },
+        }),
+      });
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(Date.now() - start < 6000, `${Date.now() - start} ms`);
+      const { projects } = manifestOf(dir);
+      assert.deepEqual(projects.map((project) => [project.id, project.documents.length]), listed.map((id) => [id, 3]));
+    }, { ignore: 'projects/002-secret/\n' });
   });
 }
 

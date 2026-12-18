@@ -176,6 +176,10 @@ test('a marking is found in Document Control, wherever that is, and near the top
       'vendors/acme/bid.md': `# Acme bid\n\n| Classification | SECRET |\n\n${control('2. Document Control', 'TBC')}`,
       'vendors/acme/design.md': `# Acme design\n\n${body}## Document Information\n\n| Classification | SECRET |\n`,
       'vendors/acme/terms.md': '# Acme terms\n\n| Classification | SECRET\n| Owner | Tom\n',
+      // After a no-break space, which Word puts in, or after a row that says something else and has no closing pipe.
+      'vendors/acme/plan.md': '# Acme plan\n\n| **Classification** |\u00a0SECRET |\n',
+      'vendors/acme/costs.md': '# Acme costs\n\n| Classification | on the cover\n\nOur offer.\n\n| **Classification** | SECRET |\n',
+      'vendors/acme/parts.md': '# Acme parts\n\nPart | Classification | Page\n--- | --- | ---\nA | B | 1\n\n| **Classification** | SECRET |\n',
     };
     for (const [path, text] of Object.entries(texts)) {
       rmSync(join(dir, 'projects'), { recursive: true });
@@ -207,6 +211,7 @@ test("no text in a supplier's file can hold up the site", () => {
     writeFileSync(join(vendor, 'annex.md'), `---\n${' '.repeat(400000)}x\n---\n# Acme annex\n`);
     const spaces = ' '.repeat(200000);
     writeFileSync(join(vendor, 'ARC-001-HLDR-v1.0.md'), `# Review\n\n## Document Control\n\n| **Owner** | x${spaces}\n| **Status** | x${spaces}\n| **Version** |${spaces}\n|${spaces}x\n\n## Document Control${spaces}x\n\n| a | b |\n`);
+    writeFileSync(join(vendor, 'ARC-001-DLDR-v1.0.md'), `#${spaces}x\n\n${'|\n\n'.repeat(130000)}`);
     writeFileSync(join(vendor, 'prices.md'), Array.from({ length: 3500 }, (_, i) => '`'.repeat(i + 1)).join('a'));
     writeFileSync(join(vendor, 'ticks.md'), `${'`'.repeat(400000)} x \`\n`);
     const start = Date.now();

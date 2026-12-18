@@ -495,6 +495,18 @@ def test_gemini_gives_a_document_the_title_its_readers_see(tmp_path: Path, case:
     assert title(case["text"]) == (case["title"] or title("No heading.\n"))
 
 
+def test_gemini_indexes_a_document_full_of_open_comments_in_time(tmp_path: Path) -> None:
+    """Gemini stops the hook after five seconds, and looking for the end of each "<!--" took longer."""
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    document = tmp_path / "projects/001-example/decisions/ARC-001-ADR-001-v1.0.md"
+    document.parent.mkdir(parents=True)
+    started = time.monotonic()
+    _gemini_write(tmp_path, document, "# Use Postgres\n" + "x <!--\n" * 100000)
+    assert time.monotonic() - started < 4
+    assert "Use Postgres" in manifest.read_text()
+
+
 @pytest.mark.parametrize("kind", ["folder", "link", "submodule"])
 def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Path, kind: str) -> None:
     """Git gives no answer for a file past a link or in a submodule, so the hook asks about the link, or in the submodule."""

@@ -71,9 +71,21 @@ def extract_first_heading(content):
         first = next((line for line in lines if line and not line.startswith("#")), None)
         if first is None or re.match(r"(?!-\s|[*>|`]|!\[|<!--)(?:[{?&!]|.*:(?:\s|\Z))", first):
             body = body[block.end():]
-    # Code in a line, which stays, or a comment.
-    hidden = r"(?<!`)(`+)(?!`)[^\n]{0,1000}?(?<!`)\1(?!`)|<!--.*?-->|^ {0,3}<!--(?!.*?-->).*"
-    body = re.sub(hidden, lambda found: found[0] if found[1] else "", body, flags=re.S | re.M)
+    # Comments go, as visibleText() in okf-frontmatter.mjs takes them out: not
+    # after a backslash or in code in a line, and one that never ends counts only
+    # at the start of a line. Don't look for the end of each "<!--" with one
+    # expression: 20,000 of them took most of the five seconds this hook has.
+    marks = re.compile(r"\\[\\`<]|(`+)(?!`)[^\n]{0,1000}?(?<!`)\1(?!`)|`+|(^ {0,3}<!--)|<!--", re.M)
+    last_end, shown, done = body.rfind("-->"), [], 0
+    mark = marks.search(body)
+    while mark:
+        end = mark.end()
+        if mark[0].endswith("<!--") and (mark[2] or end <= last_end):
+            end = body.find("-->", end) + 3 if end <= last_end else len(body)
+            shown.append(body[done:mark.start()])
+            done = end
+        mark = marks.search(body, end)
+    body = "".join(shown) + body[done:]
     for line in body.split("\n", 20)[:20]:
         if re.match(r"[ \t]*(?:`{3,}(?!`)(?!.*`)|~{3})", line):
             return None

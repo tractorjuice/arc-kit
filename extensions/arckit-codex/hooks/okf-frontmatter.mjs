@@ -207,14 +207,15 @@ export function mergeOkfFrontmatter(content, fields = {}) {
  */
 export function visibleText(content, code = '') {
   const text = content.replace(/\r\n?/g, '\n');
-  // The fence that opens a block, at any depth as a list indents it, or code in
-  // a line, up to 1,000 characters of it, or the start of a comment.
-  const marks = /^[ \t]*(`{3,}(?!`)(?!.*`)|~{3,})|(?<!`)(`+)(?!`).{0,1000}?(?<!`)\2(?!`)|(^ {0,3}<!--)|<!--/gm;
+  // The fence that opens a block, at any depth as a list indents it, a character
+  // that a backslash turns into text, code in a line, up to 1,000 characters of
+  // it, backticks that start none, or the start of a comment.
+  const marks = /^[ \t]*(`{3,}(?!`)(?!.*`)|~{3,})|\\[\\`<]|(`+)(?!`).{0,1000}?(?<!`)\2(?!`)|`+|(^ {0,3}<!--)|<!--/gm;
   const lastEnd = text.lastIndexOf('-->');
   let shown = '', done = 0;
   for (let mark; (mark = marks.exec(text)); ) {
-    const [, fence, span, startsLine] = mark;
-    if (span) continue;
+    const [found, fence, , startsLine] = mark;
+    if (!fence && !found.endsWith('<!--')) continue;
     let end = text.length;
     if (fence) {
       const fences = /\n[ \t]*(`{3,}|~{3,})[ \t]*$/gm;

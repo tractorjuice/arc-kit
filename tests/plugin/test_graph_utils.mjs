@@ -174,6 +174,8 @@ test('controlFields keeps every labelled row for search, with Document Control\'
 | **Document ID** | ARC-001-RISK-v1.0 |
 | **Owner** | EA Team |
 | **Next Review Date** | 2026-03-01 |
+| **Approved By** |  | after Priya's review |
+| **Version** | 1.0
 
 ## R-001
 
@@ -189,6 +191,8 @@ test('controlFields keeps every labelled row for search, with Document Control\'
       'Document ID': 'ARC-001-RISK-v1.0',
       Owner: 'EA Team',
       'Next Review Date': '2026-03-01',
+      'Approved By': "| after Priya's review", // a note beside an empty cell
+      Version: '1.0', // a row with no closing pipe
       Mitigation: 'Second supplier',
     });
   } finally {

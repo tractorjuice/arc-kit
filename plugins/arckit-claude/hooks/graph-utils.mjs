@@ -46,24 +46,23 @@ const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document (?:Contro
  * The rows of the document's own Document Control table: the one whose Document
  * ID is the file's name, as it stands or at another version, which the cell often
  * has. Some documents have another ID, or none: then it's the one straight under
- * the heading. '' if there is none. These values are published, and any other
- * table may be about another document.
+ * the heading. These values are published, and any other table may be about
+ * another document.
  *
  * The first row with a given label counts, because a template's own fields can
  * follow the shared ones.
  */
 function docControlTable(content, fileName) {
   const tables = [];
-  let before = '', rows = null;
+  let underHeading = false, rows = null;
   for (const line of visibleText(content, 'code').split('\n')) { // an example in code isn't the real one
     if (line.startsWith('|')) {
-      if (!rows) tables.push({ before, rows: rows = new Map() });
-      const cells = line.split('|', 3); // the label and its value, not a note beside them
-      const label = cells[1].replace(/\*/g, '').trim().toLowerCase();
-      if (!rows.has(label)) rows.set(label, `${cells.join('|')}|`);
+      if (!rows) tables.push({ underHeading, rows: rows = new Map() });
+      const label = line.split('|', 2)[1].replace(/\*/g, '').trim().toLowerCase();
+      if (!rows.has(label)) rows.set(label, line);
     } else {
       rows = null;
-      if (line.trim()) before = line.trim();
+      if (line.trim()) underHeading = DOC_CONTROL_HEADING_RE.test(line.trim());
     }
   }
   const fileId = fileName.replace(/\.md$/i, '').toLowerCase();
@@ -71,8 +70,8 @@ function docControlTable(content, fileName) {
   const bare = (id) => id?.replace(/-v[\d.]+$/, '');
   const own = tables.find((table) => idOf(table) === fileId)
     ?? tables.find((table) => bare(idOf(table)) === bare(fileId))
-    ?? tables.find((table) => DOC_CONTROL_HEADING_RE.test(table.before));
-  return own ? [...own.rows.values()].join('\n') : '';
+    ?? tables.find((table) => table.underHeading);
+  return own ? [...own.rows.values()] : [];
 }
 
 /**
@@ -219,7 +218,9 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       // Later tables have an Owner, a Status or a Classification of their own
       // (a risk's owner, a data contract's ODCS status), and /arckit:pages
       // publishes these values (GHSA-f8vj-r9wv-68p7).
-      const controlTable = docControlTable(content, f);
+      const ownRows = docControlTable(content, f);
+      // The label and its value: a note beside an empty cell isn't the value.
+      const controlTable = ownRows.map((row) => `${row.split('|', 3).join('|')}|`).join('\n');
       const fields = extractDocControlFields(controlTable);
       const title = extractFirstHeading(content) || fields['Document Title'] || f;
       // The label is matched as detect-stale-artifacts.sh matches it (any case,
@@ -259,9 +260,10 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
         node.vendor = vendor;
         node.subdir = subdir;
         // Every bold-labelled row in the document, because most matches in
-        // /arckit:search are in these. Never publish it: writeManifest() in
-        // hook-utils.mjs takes it out of the site's index.
-        node.controlFields = { ...extractDocControlFields(content), ...fields };
+        // /arckit:search are in these, even in a note beside an empty cell. The
+        // document's own rows come last, so they win. Never publish it:
+        // writeManifest() in hook-utils.mjs takes it out of the site's index.
+        node.controlFields = { ...extractDocControlFields(content), ...fields, ...extractDocControlFields(ownRows.join('\n')) };
         node.reqIds = Array.from(reqIdsSet);
       }
       if (o.withContent) {
