@@ -10,7 +10,9 @@ metadata, and JSON output formatting.
 import json
 import os
 import re
+import subprocess
 import sys
+import time
 
 # ── Document Type Codes (mirrors arckit-claude/config/doc-types.mjs) ──
 #
@@ -660,6 +662,40 @@ def project_rel_path(root, file_path):
             held = _is_held_inside(os.path.join(projects, parts[0]), os.path.join(projects, *parts))
             return None if held else "/".join(parts)
     return None
+
+
+def git_ignores(root, path, end=None):
+    """Whether Git ignores a document, as gitIgnoredPaths() in hook-utils.mjs decides.
+
+    Git refuses a path in a submodule or past a link. Then the link is asked about
+    in its place, or the submodule about its own file. When Git can't answer, or
+    not within two seconds for all the calls, the document counts as not ignored.
+    """
+    end = end or time.monotonic() + 2
+
+    def git(*args):
+        try:
+            asked = subprocess.run(["git", "-c", "core.fsmonitor=", *args], cwd=root, capture_output=True,
+                                   timeout=max(0.01, end - time.monotonic()))
+            return asked.returncode, os.fsdecode(asked.stdout)
+        except (OSError, subprocess.SubprocessError):
+            return None, ""
+
+    status, _ = git("check-ignore", "-q", "--", path)
+    if status != 128:
+        return status == 0
+    # In Git's list of files a submodule has mode 160000, fetched or not.
+    submodules = {line.split("\t", 1)[1] for line in git("ls-files", "--stage", "-z")[1].split("\0")
+                  if line.startswith("160000 ")}
+    parts = path.split("/")
+    for depth in range(1, len(parts)):
+        above = "/".join(parts[:depth])
+        folder = os.path.join(root, above)
+        if above in submodules or os.path.islink(folder):
+            if git("check-ignore", "-q", "--", above)[0] == 0:
+                return True
+            return above in submodules and _is_checkout(folder) and git_ignores(folder, "/".join(parts[depth:]), end)
+    return False
 
 
 def extract_doc_type(filename):

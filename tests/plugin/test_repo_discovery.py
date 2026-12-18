@@ -7,6 +7,7 @@ import re
 import runpy
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 import pytest
@@ -16,6 +17,7 @@ PLUGIN = ROOT / "plugins/arckit-claude"
 CODEX = ROOT / "extensions/arckit-codex"
 GEMINI = ROOT / "extensions/arckit-gemini/hooks/scripts"
 CASES = json.loads((ROOT / "tests/plugin/fixtures/repo-discovery-cases.json").read_text())["cases"]
+TITLE_CASES = json.loads((ROOT / "tests/plugin/fixtures/title-cases.json").read_text())["cases"]
 
 
 def add_projects(root: Path) -> None:
@@ -462,6 +464,89 @@ def test_gemini_manifest_follows_the_file_from_a_nested_checkout(tmp_path: Path)
     assert paths == ["projects/001-example/ARC-001-REQ-v1.0.md",
                      "projects/001-example/vendors/acme/round2/ARC-001-HLDR-v1.0.md",
                      "projects/shared/ARC-001-STKE-v1.0.md"]
+
+
+def test_gemini_takes_table_rows_out_of_an_older_index(tmp_path: Path) -> None:
+    """An index from an older /arckit:pages repeats text from the documents; a published one must not."""
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    node = {"title": "Risk Register", "owner": "Jane Architect"}
+    for path in ("projects/001-example/ARC-001-REQ-v1.0.md", "projects/000-global/ARC-000-PRIN-v1.0.md"):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(json.dumps({"dependencyGraph": {"nodes": {
+            "ARC-001-RISK-v1.0": {**node, "controlFields": {"Description": "marmalade"}}}, "edges": []}}))
+        _gemini_write(tmp_path, tmp_path / path)
+        index = json.loads(manifest.read_text())
+        assert path in json.dumps(index), "the new document is in the index"
+        assert index["dependencyGraph"] == {"nodes": {"ARC-001-RISK-v1.0": node}, "edges": []}
+
+
+@pytest.mark.parametrize("case", TITLE_CASES, ids=[case["name"] for case in TITLE_CASES])
+def test_gemini_gives_a_document_the_title_its_readers_see(tmp_path: Path, case: dict) -> None:
+    add_projects(tmp_path)
+    document = tmp_path / "projects/001-example/decisions/ARC-001-ADR-001-v1.0.md"
+    document.parent.mkdir(parents=True)
+
+    def title(content: str) -> str:
+        manifest = _manifest(tmp_path)
+        _gemini_write(tmp_path, document, content)
+        return json.loads(manifest.read_text())["projects"][0]["decisions"][0]["title"]
+
+    assert title(case["text"]) == (case["title"] or title("No heading.\n"))
+
+
+def test_gemini_indexes_a_document_full_of_open_comments_in_time(tmp_path: Path) -> None:
+    """Gemini stops the hook after five seconds, and looking for the end of each "<!--" took longer."""
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    document = tmp_path / "projects/001-example/decisions/ARC-001-ADR-001-v1.0.md"
+    document.parent.mkdir(parents=True)
+    started = time.monotonic()
+    _gemini_write(tmp_path, document, "# Use Postgres\n" + "x <!--\n" * 100000)
+    assert time.monotonic() - started < 4
+    assert "Use Postgres" in manifest.read_text()
+
+
+@pytest.mark.parametrize("kind", ["folder", "link", "submodule"])
+def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Path, kind: str) -> None:
+    """Git gives no answer for a file past a link or in a submodule, so the hook asks about the link, or in the submodule."""
+    repo = tmp_path / "repo"
+    add_projects(repo)
+    secret = repo / "projects/002-secret"
+    if kind == "link":
+        (tmp_path / "shared").mkdir()
+        secret.symlink_to(tmp_path / "shared", target_is_directory=True)
+    else:
+        secret.mkdir()
+    _git(repo, "init", "-q")
+    if kind == "submodule":
+        _git(secret, "init", "-q")
+        (secret / ".gitignore").write_text("*-REQ-*\n")
+        for checkout, path in ((secret, "."), (repo, "projects/002-secret")):
+            _git(checkout, "add", path)
+            _git(checkout, "commit", "-qm", "init")
+    else:
+        (repo / ".gitignore").write_text("projects/002-secret\n")
+    manifest = _manifest(repo)
+    for path in ("002-secret/ARC-002-REQ-v1.0.md", "001-example/ARC-001-REQ-v1.0.md"):
+        _gemini_write(repo, repo / "projects" / path)
+    if kind == "submodule":
+        _gemini_write(repo, secret / "ARC-002-STKE-v1.0.md")
+    listed = [d["documentId"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"]]
+    assert listed == ["ARC-001-REQ-v1.0"] + (["ARC-002-STKE-v1.0"] if kind == "submodule" else [])
+
+
+def test_gemini_indexes_a_document_when_git_never_answers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    (tmp_path / "bin").mkdir()
+    (tmp_path / "bin/git").write_text("#!/bin/sh\nexec sleep 30\n")
+    (tmp_path / "bin/git").chmod(0o755)
+    monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}")
+    started = time.monotonic()
+    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    assert time.monotonic() - started < 4
+    assert "ARC-001-REQ-v1.0" in manifest.read_text()
 
 
 def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: Path) -> None:

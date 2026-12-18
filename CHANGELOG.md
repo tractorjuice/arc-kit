@@ -30,6 +30,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **A file name can't add lines to the summary that Claude reads after `/arckit:pages`.** The summary names documents marked above OFFICIAL, and a file name can hold line breaks, so a supplier's file could add text that looked like part of ArcKit's own. Line breaks and hidden characters in those names now become spaces, as they already do elsewhere in ArcKit.
 - **A release no longer risks publishing a command file that no longer exists.** The converter now clears the Codex, OpenCode, Gemini CLI and GitHub Copilot command folders, and Codex's `commands/` copy, before it writes them, as it already did for Mistral Vibe, Kimi Code and Antigravity. These folders are gitignored and `push-extensions.sh` publishes the working tree, so a renamed or removed command's old file stayed behind: 6.28.0 nearly shipped the four pre-rename `wardley.*` files, and only the extension tests caught them. `tests/plugin/test_converter_clears_stale_output.py` requires every command folder to be cleared and to hold no tracked file.
 
+### Security
+
+- **A project site's index no longer repeats text from your documents** (GHSA-f8vj-r9wv-68p7). `/arckit:pages` copied rows from the tables in your documents into `docs/manifest.json`, the index behind the site: the rows with a label in bold, such as a risk's **Description**. The site never showed them, but anyone who could open the site could read the file. A GitHub Pages site can be public while its repository is private, and the summary after a run didn't say that the rows were there.
+  - The index now holds each document's title and path, the owner, status, classification and dates in its Document Control, and the requirement and document IDs in it. The summary tells you so.
+  - **Run `/arckit:pages` again after updating, then commit and push `docs/`**, to take the rows out of a site you have already published. They stay in the repository's Git history.
+  - A row called Owner, Classification or Last Modified further down a document could replace the document's own in the index, and in commands such as `/arckit:analyze` and `/arckit:health`. These details now come from the Document Control table only. `/arckit:search` still finds words in the other rows.
+  - A document with no title could be listed under a comment from its code, its front matter or its HTML. It's now listed by its type, its Document Title or its file name.
+  - The summary could miss a marking above OFFICIAL when the Document Control table came late in a long document. It now finds it.
+  - In Codex and Gemini CLI, saving a document that Git ignores added its title and path to the index. It now stays out, as it already did in Claude Code.
+- **A project site's health file no longer repeats your documents** (GHSA-f8vj-r9wv-68p7). `/arckit:health` put every finding in full in `docs/health.json`, the file behind the dashboard's health panel. A finding can quote a document: an ADR's title, the wording of a condition that a review left open, or the name of a supplier's file. The file also covered projects and documents that Git ignores, which `/arckit:pages` leaves out of the site.
+  - The file now holds each project's findings by rule and severity, which is all that the dashboard shows, and leaves out what Git ignores.
+  - Every finding in full goes to `.arckit/memory/health/report.json`, in a folder that keeps itself out of Git. If a script of yours reads the findings from `docs/health.json`, point it there.
+  - `/arckit:pages` takes the text out of an older file, so the same run puts both files right. If it can't read the file, its summary tells you to delete it. Older versions of this file stay in the repository's Git history too.
+  - In the formats where the AI builds the site itself (Gemini CLI, OpenCode, GitHub Copilot, Kimi Code, Mistral Vibe and Antigravity), `/arckit:pages` now tells it to cut an older health file down to counts, and to leave everything that Git ignores out of the site, as the guide says.
+
 ## [6.28.0] — 2026-12-14
 
 ### Added

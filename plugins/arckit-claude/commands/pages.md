@@ -45,7 +45,8 @@ Generate a documentation site for this ArcKit repository.
 5. Processes `pages-template.html` → writes `docs/index.html`
 6. Scans all projects, artifacts, vendors, external files → writes `docs/manifest.json` (the vendor-score ranking only with `VENDOR_SCORES=true`)
 7. Writes `docs/llms.txt` (llmstxt.org format) only with `LLMS=true`; otherwise removes one an earlier run generated, and never touches a hand-curated one
-8. Reads each indexed artefact's Document Control classification and reports the result in a CONFIDENTIALITY section
+8. Takes the text of findings out of a `docs/health.json` that ArcKit 6.28.0 or earlier wrote
+9. Reads each indexed artefact's Document Control classification and reports the result in a CONFIDENTIALITY section
 
 **If no hook context is present** for this run (neither "Pages Pre-processor Complete" nor "ArcKit Pages: nothing written"), the hook has not built the site, so never report that it has. The hook's output from an earlier run in the conversation doesn't count. Say that the site was not built, and that `docs/` may be out of date or incomplete. If you started the command yourself, ask the user to type `/arckit:pages` at the start of a message. If they already did, the hook failed or is turned off: suggest checking that Node.js is installed and hooks are allowed. Then stop. Do not call any tools and do not write the site yourself. Skip everything below.
 

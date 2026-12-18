@@ -21,7 +21,7 @@ import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
-    parse_hook_input, is_file, find_write_root, project_rel_path,
+    parse_hook_input, is_file, find_write_root, project_rel_path, git_ignores,
     DOC_TYPES, SUBDIR_MAP, SUBDIR_TO_KEY, COMPOUND_TYPES, ARC_PATTERN,
 )
 
@@ -54,10 +54,41 @@ def base_id(document_id):
 
 
 def extract_first_heading(content):
-    """Extract first # heading from markdown content."""
+    """Extract first # heading from markdown content.
+
+    A comment in HTML, front matter or code can look like one, and titles are
+    published, so the first two are skipped and the search ends at any code.
+    Keep in step with extractFirstHeading() in okf-frontmatter.mjs.
+    """
     if not content:
         return None
-    for line in content.split("\n", 20)[:20]:
+    body = content.lstrip("\ufeff")
+    # Two "---" can also be rules with text between them. In front matter the
+    # first line, blank ones and comments aside, has a key.
+    block = re.match(r"---[ \t]*\r?\n(?:(.*?)\n)??(?:[ \t]*---|\.\.\.)[ \t]*(?:\r?\n|\Z)", body, flags=re.S)
+    if block:
+        lines = [line.strip() for line in (block.group(1) or "").split("\n")]
+        first = next((line for line in lines if line and not line.startswith("#")), None)
+        if first is None or re.match(r"(?!-\s|[*>|`]|!\[|<!--)(?:[{?&!]|.*:(?:\s|\Z))", first):
+            body = body[block.end():]
+    # Comments go, as visibleText() in okf-frontmatter.mjs takes them out: not
+    # after a backslash or in code in a line, and one that never ends counts only
+    # at the start of a line. Don't look for the end of each "<!--" with one
+    # expression: 20,000 of them took most of the five seconds this hook has.
+    marks = re.compile(r"\\[\\`<]|(`+)(?!`)[^\n]{0,1000}?(?<!`)\1(?!`)|`+|(^ {0,3}<!--)|<!--", re.M)
+    last_end, shown, done = body.rfind("-->"), [], 0
+    mark = marks.search(body)
+    while mark:
+        end = mark.end()
+        if mark[0].endswith("<!--") and (mark[2] or end <= last_end):
+            end = body.find("-->", end) + 3 if end <= last_end else len(body)
+            shown.append(body[done:mark.start()])
+            done = end
+        mark = marks.search(body, end)
+    body = "".join(shown) + body[done:]
+    for line in body.split("\n", 20)[:20]:
+        if re.match(r"[ \t]*(?:`{3,}(?!`)(?!.*`)|~{3})", line):
+            return None
         m = re.match(r"^#\s+(.+)", line)
         if m:
             return m.group(1).strip()
@@ -98,12 +129,22 @@ manifest_path = os.path.join(repo_root, "docs", "manifest.json")
 if not is_file(manifest_path):
     sys.exit(0)
 
+# Guard: the index can be public, so a document that Git ignores stays out of it.
+if git_ignores(repo_root, f"projects/{after_projects}"):
+    sys.exit(0)
+
 # Parse manifest
 try:
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = json.load(f)
 except (OSError, json.JSONDecodeError):
     sys.exit(0)
+
+# An index from an older /arckit:pages repeats table rows from the documents,
+# and a site can be public while its repository is private
+# (GHSA-f8vj-r9wv-68p7). writeManifest() in hook-utils.mjs drops them too.
+for node in ((manifest.get("dependencyGraph") or {}).get("nodes") or {}).values():
+    node.pop("controlFields", None)
 
 # Extract file metadata
 doc_type = extract_doc_type(filename)

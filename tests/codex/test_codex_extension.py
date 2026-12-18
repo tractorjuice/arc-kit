@@ -589,7 +589,7 @@ def test_codex_health_asks_nothing_of_a_retired_artefact(tmp_path):
 
     run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
                                         "prompt": "$arckit-health"})
-    findings = json.loads((tmp_path / "docs" / "health.json").read_text(encoding="utf-8"))["projects"][0]["findings"]
+    findings = json.loads((tmp_path / ".arckit" / "memory" / "health" / "report.json").read_text(encoding="utf-8"))["projects"][0]["findings"]
 
     def flagged(rule: str) -> list[str]:
         return sorted(f["file"] for f in findings if f["rule"] == rule)

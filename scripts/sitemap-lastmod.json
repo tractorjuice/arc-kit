@@ -140,8 +140,8 @@
     "text_sha256": "b3cfcca30698d98698c2317a6231dcf9f31110289ba74357eec045a58bf39fc8"
   },
   "guide/artifact-health.html": {
-    "lastmod": "2026-12-10",
-    "text_sha256": "fed7905ef74dbedd72c06fe05defde4dba4a155472a5bf7b13f9a774d9729f50"
+    "lastmod": "2026-12-17",
+    "text_sha256": "72f676602bb117b1f8f5f2aeab1ee99b63e6b6b29d6453fd3bcb3dee2aebd489"
   },
   "guide/at-barrierefreiheit.html": {
     "lastmod": "2026-10-27",
@@ -528,8 +528,8 @@
     "text_sha256": "2ca2178cf518653bba0c92c1b0bc059587d1ff39955998ca2e487ab6122b1960"
   },
   "guide/health.html": {
-    "lastmod": "2026-12-10",
-    "text_sha256": "e4d317156dc25fdea5b6bb5849d8936c7af4025c3264189bcb357fff59530c49"
+    "lastmod": "2026-12-17",
+    "text_sha256": "0c7b2932b2c64660cc53f00871513b1f4a25e3d262c7a52f6946de2dffb0afd5"
   },
   "guide/hld-review.html": {
     "lastmod": "2026-12-10",
@@ -636,8 +636,8 @@
     "text_sha256": "e8edee4357ac6830d741b8bf5d57d711b45cb32d52c529686312a033bb778214"
   },
   "guide/pages.html": {
-    "lastmod": "2026-12-16",
-    "text_sha256": "86d63586f8195701649b9e3f8fc0b27e976858c0dbf5a7b46dedf9f98f516e95"
+    "lastmod": "2026-12-17",
+    "text_sha256": "3ab4bddb5d022c9bfdaf526fbfd4ff6fb03cc6a7264b4323ef2d6caff762a773"
   },
   "guide/pinecone-mcp.html": {
     "lastmod": "2026-11-25",

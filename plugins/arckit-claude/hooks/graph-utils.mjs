@@ -20,9 +20,10 @@ import {
   extractRequirementDetails, extractPrinciples, extractRiskEntries,
 } from './hook-utils.mjs';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
+import { extractFirstHeading, visibleText } from './okf-frontmatter.mjs';
 
 const DEFAULT_OPTS = Object.freeze({
-  withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields, reqIds
+  withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields (see scanProjectDir), reqIds
   withContent: false,      // full text + mtimeMs
   withPreview: false,      // ~500-char post-control preview
   withRequirements: false, // full requirement records per project
@@ -38,12 +39,39 @@ function resolveOpts(opts) {
   return { ...DEFAULT_OPTS, ...(opts || {}) };
 }
 
+// The first templates called it "Document Information".
+const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document (?:Control|Information)(?:[ \t]+#+)?$/i;
+
 /**
- * Extract first markdown heading from content.
+ * The rows of the document's own Document Control table: the one whose Document
+ * ID is the file's name, as it stands or at another version, which the cell often
+ * has. Some documents have another ID, or none: then it's the one straight under
+ * the heading. These values are published, and any other table may be about
+ * another document.
+ *
+ * The first row with a given label counts, because a template's own fields can
+ * follow the shared ones.
  */
-export function extractTitle(content) {
-  const match = content.match(/^#\s+(.+)/m);
-  return match ? match[1].trim() : null;
+function docControlTable(content, fileName) {
+  const tables = [];
+  let underHeading = false, rows = null;
+  for (const line of visibleText(content, 'code').split('\n')) { // an example in code isn't the real one
+    if (line.startsWith('|')) {
+      if (!rows) tables.push({ underHeading, rows: rows = new Map() });
+      const label = line.split('|', 2)[1].replace(/\*/g, '').trim().toLowerCase();
+      if (!rows.has(label)) rows.set(label, line);
+    } else {
+      rows = null;
+      if (line.trim()) underHeading = DOC_CONTROL_HEADING_RE.test(line.trim());
+    }
+  }
+  const fileId = fileName.replace(/\.md$/i, '').toLowerCase();
+  const idOf = (table) => table.rows.get('document id')?.split('|')[2]?.replace(/[*`\s]/g, '').toLowerCase();
+  const bare = (id) => id?.replace(/-v[\d.]+$/, '');
+  const own = tables.find((table) => idOf(table) === fileId)
+    ?? tables.find((table) => bare(idOf(table)) === bare(fileId))
+    ?? tables.find((table) => table.underHeading);
+  return own ? [...own.rows.values()] : [];
 }
 
 /**
@@ -186,14 +214,19 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       if (!content) continue;
 
       const docType = extractDocType(f);
-      const fields = extractDocControlFields(content);
-      const title = extractTitle(content) || fields['Document Title'] || f;
-      // Document Control comes first, so its Status row is the first one. Later
-      // tables can carry a Status of their own (a data contract's ODCS status),
-      // which `fields` would keep because the last row wins there. The label is
-      // matched as detect-stale-artifacts.sh matches it (any case, bold or not),
-      // and the cell is read within its own line, so an empty cell is ''.
-      const status = content.match(/^\|[ \t]*\*{0,2}[ \t]*Status[ \t]*\*{0,2}[ \t]*\|[ \t]*([^|\n]*?)[ \t]*\|/im)?.[1] || '';
+      // What describes the document comes from its Document Control table only.
+      // Later tables have an Owner, a Status or a Classification of their own
+      // (a risk's owner, a data contract's ODCS status), and /arckit:pages
+      // publishes these values (GHSA-f8vj-r9wv-68p7).
+      const ownRows = docControlTable(content, f);
+      // The label and its value: a note beside an empty cell isn't the value.
+      const controlTable = ownRows.map((row) => `${row.split('|', 3).join('|')}|`).join('\n');
+      const fields = extractDocControlFields(controlTable);
+      const title = extractFirstHeading(content) || fields['Document Title'] || f;
+      // The label is matched as detect-stale-artifacts.sh matches it (any case,
+      // bold or not), and the cell is read within its own line, so an empty
+      // cell is ''.
+      const status = controlTable.match(/^\|[ \t*]*Status[ \t*]*\|([^|\n]*)\|/im)?.[1].trim() || '';
       const { subdir, vendor } = locationFromPrefix(prefix);
 
       const shortId = f.replace(/-v[\d.]+\.md$/, '');
@@ -226,7 +259,11 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
         node.classification = fields['Classification'] || '';
         node.vendor = vendor;
         node.subdir = subdir;
-        node.controlFields = fields;
+        // Every bold-labelled row in the document, because most matches in
+        // /arckit:search are in these, even in a note beside an empty cell. The
+        // document's own rows come last, so they win. Never publish it:
+        // writeManifest() in hook-utils.mjs takes it out of the site's index.
+        node.controlFields = { ...extractDocControlFields(content), ...fields, ...extractDocControlFields(ownRows.join('\n')) };
         node.reqIds = Array.from(reqIdsSet);
       }
       if (o.withContent) {

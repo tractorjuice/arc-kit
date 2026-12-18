@@ -443,7 +443,7 @@
 <blockquote>
 <p><strong>Guide Origin</strong>: Official</p>
 </blockquote>
-<p><code>/arckit:health</code> scans all ArcKit projects for stale research, forgotten ADRs, unresolved review conditions, orphaned artifacts, missing traceability, version drift, overdue reviews, long-running drafts and out-of-date generated views -- reporting findings to the console and writing <code>docs/health.json</code> for dashboard integration.</p>
+<p><code>/arckit:health</code> scans all ArcKit projects for stale research, forgotten ADRs, unresolved review conditions, orphaned artifacts, missing traceability, version drift, overdue reviews, long-running drafts and out-of-date generated views -- reporting findings to the console and writing counts to <code>docs/health.json</code> for the dashboard.</p>
 <hr />
 <h2 id="purpose">Purpose</h2>
 <p>Architecture governance produces dozens of artifacts over weeks and months. Without regular health checks, projects accumulate governance debt:</p>
@@ -464,7 +464,8 @@
 <li>Applies ten detection rules across all projects and artifacts</li>
 <li>Assigns severity levels (HIGH, MEDIUM, LOW) to each finding</li>
 <li>Provides specific remediation actions for every issue</li>
-<li>Writes <code>docs/health.json</code> for dashboard integration with <code>/arckit:pages</code></li>
+<li>Writes counts to <code>docs/health.json</code> for the dashboard that <code>/arckit:pages</code> builds</li>
+<li>Keeps every finding in full in <code>.arckit/memory/health/report.json</code>, which stays out of Git</li>
 <li>Runs as a lightweight, repeatable check suitable for daily or weekly use</li>
 </ul>
 <hr />
@@ -532,7 +533,26 @@
 # Check what will be stale by a future date
 /arckit:health SINCE=2026-06-01
 </code></pre>
-<p>Outputs: Console report plus <code>docs/health.json</code> for dashboard integration. No project governance artifacts are created.</p>
+<p>Outputs: a console report and two files. No project governance artifacts are created.</p>
+<table>
+<thead>
+<tr>
+<th>File</th>
+<th>What it holds</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docs/health.json</code></td>
+<td>Counts for the dashboard: each project's findings by rule and severity. A site can be public while its repository is private, so the file has no file names and no text from your documents, and it leaves out what Git ignores.</td>
+</tr>
+<tr>
+<td><code>.arckit/memory/health/report.json</code></td>
+<td>Every finding in full. A finding can quote a document, so the folder has a <code>.gitignore</code> that keeps it out of Git.</td>
+</tr>
+</tbody>
+</table>
+<p>ArcKit 6.28.0 and earlier put every finding in full in <code>docs/health.json</code>. If you published a site with one of those versions, run <code>/arckit:pages</code> again, then commit and push <code>docs/</code>. Older versions of the file stay in the repository's Git history, where anyone who can read the repository can still find them.</p>
 <hr />
 <h2 id="detection-rules">Detection Rules</h2>
 <table>

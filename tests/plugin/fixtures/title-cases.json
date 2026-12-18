@@ -1,0 +1,214 @@
+{
+  "about": [
+    "Documents, and the title that each copy of the title rule must give them (GHSA-f8vj-r9wv-68p7).",
+    "test_okf_frontmatter.mjs runs them against okf-frontmatter.mjs, and test_repo_discovery.py against the Gemini hook's copy in Python.",
+    "A title is published, so it must be one that a reader of the document sees. null: the document has none."
+  ],
+  "cases": [
+    {
+      "name": "front matter",
+      "text": "---\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with Windows line endings",
+      "text": "---\r\n# zebrafish\r\ntitle: x\r\n---\r\n# Plan\r\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that ArcKit can't parse",
+      "text": "---\ntags: [a, {b: c}]\n  - d\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key ArcKit can't parse",
+      "text": "---\n\"Document ID\": x\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key has a prefix",
+      "text": "---\n# zebrafish\ndc:title: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key has an accent",
+      "text": "---\n# zebrafish\n\u00c9tat: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key starts with a sign",
+      "text": "---\n# zebrafish\n$schema: https://example.org/x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter on one line",
+      "text": "---\n# zebrafish\n{title: x}\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter in JSON",
+      "text": "---\n# zebrafish\n{\n  \"title\": \"x\"\n}\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that marks its first key",
+      "text": "---\n# zebrafish\n? title\n: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with an anchor first",
+      "text": "---\n# zebrafish\n&all\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with a tag first",
+      "text": "---\n# zebrafish\n!!map\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with spaces after its first line",
+      "text": "---  \n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that ends with three dots",
+      "text": "---\n# zebrafish\ntitle: x\n...\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with nothing but a comment",
+      "text": "---\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with a line that only looks empty",
+      "text": "---\n\u00a0\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter after a byte-order mark",
+      "text": "\ufeff---\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a byte-order mark",
+      "text": "\ufeff# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules",
+      "text": "---\n# Plan\n\nFor the next release.\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with a label in bold",
+      "text": "---\n\n# Plan\n\n**Status**: DRAFT\n\n---\n\n## One\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a list",
+      "text": "---\n# Plan\n\n- Scope: the service\n- Cost\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a quotation",
+      "text": "---\n# Plan\n\n> **Template Origin**: Official\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a table",
+      "text": "---\n# Plan\n\n| Note: | x |\n|---|---|\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a link",
+      "text": "---\n# Plan\n\nSee https://example.org for more.\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a picture",
+      "text": "---\n# Plan\n\n![Logo](logo.png)\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a comment",
+      "text": "---\n# Plan\n\n<!-- Owner: x -->\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment",
+      "text": "<!--\n# zebrafish\n-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment with a space before it",
+      "text": "   <!--\n# zebrafish\n-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment that never ends",
+      "text": "<!--\n# zebrafish\n\nText.\n",
+      "title": null
+    },
+    {
+      "name": "a title with code in it",
+      "text": "# The `arckit` command\n",
+      "title": "The `arckit` command"
+    },
+    {
+      "name": "a title after a line that starts with code",
+      "text": "```arckit init``` comes first.\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with a space before it",
+      "text": "Text.\n\n   <!--\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same, indented as code",
+      "text": "    <!--\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment after backticks that are indented as code",
+      "text": "    ```\n\n<!--\n# zebrafish\n-->\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "the start of a comment, shown as code",
+      "text": "Write `<!--` first.\n\n# Plan\n\nThen `-->`.\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, in code that holds more backticks than start it",
+      "text": "# Use ` a `` <!-- ` first\n\nThen `-->`.\n",
+      "title": "Use ` a `` <!-- ` first"
+    },
+    {
+      "name": "a comment after a backtick that a backslash turns into text",
+      "text": "# Type \\` first <!-- zebrafish ` -->\n",
+      "title": "Type \\` first"
+    },
+    {
+      "name": "code after a backslash that another one turns into text",
+      "text": "# Ends in \\\\`<!--` here\n\nThen `-->`.\n",
+      "title": "Ends in \\\\`<!--` here"
+    },
+    {
+      "name": "the start of a comment that a backslash turns into text",
+      "text": "# Write \\<!-- first\n\nThen -->.\n",
+      "title": "Write \\<!-- first"
+    },
+    {
+      "name": "a comment after backticks that start no code",
+      "text": "# Use `` first <!-- zebrafish ` -->` here\n",
+      "title": "Use `` first ` here"
+    },
+    {
+      "name": "a comment in a code block",
+      "text": "```bash\n# zebrafish\n```\n\n# Plan\n",
+      "title": null
+    }
+  ]
+}

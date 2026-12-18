@@ -4,6 +4,7 @@
  */
 
 import { KNOWN_TYPES } from '../config/doc-types.mjs';
+import { visibleText } from './okf-frontmatter.mjs';
 export const REVIEW_VERDICTS = Object.freeze([
   'APPROVED', 'APPROVED WITH CONDITIONS', 'REJECTED', 'PENDING', 'NEEDS HLD RE-REVIEW',
 ]);
@@ -46,16 +47,10 @@ export const normaliseConditionId = id => id.toUpperCase().replace(/-0*(\d+)$/, 
 // once its fields have started, so "### 1.1 Overall Assessment" after a
 // "## Document Control" table isn't read as part of it.
 export function reviewLines(content) {
-  let fence = null, control = false, controlLevel = 0, tableEnded = false, table = false, started = false;
-  return (content || '').replace(/\r\n?/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
+  let control = false, controlLevel = 0, tableEnded = false, table = false, started = false;
+  return visibleText(content || '')
     .split('\n').map(line => {
       const t = line.trim();
-      const f = t.match(/^(`{3,}|~{3,})(.*)$/);
-      if (fence) {
-        if (f && f[1][0] === fence[0] && f[1].length >= fence.length && !f[2].trim()) fence = null;
-        return '';
-      }
-      if (f) { fence = f[1]; return ''; }
       const h = t.match(HEADING);
       if (h) {
         if (h[1].length <= controlLevel || started) control = false;

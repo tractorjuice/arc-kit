@@ -17,6 +17,12 @@
  *    guard block must stay byte-identical in both copies, and both hooks are
  *    run against the same fixtures here.
  *
+ * 3. A site can be public while its repository is private, so docs/ must not
+ *    repeat what a document says (GHSA-f8vj-r9wv-68p7). Each node in
+ *    dependencyGraph used to carry every table row whose first cell is bold,
+ *    and a row labelled Owner, Status or Classification further down replaced
+ *    the document's own.
+ *
  * The Codex hook is run from a temporary plugin root that pairs its tracked
  * hooks/ with the canonical config/, docs/guides/ and templates/, so this suite
  * does not depend on scripts/converter.py having been run.
@@ -28,7 +34,7 @@ import {
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
 
@@ -55,11 +61,13 @@ const HOOKS = {
     script: join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'),
     env: { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT },
     command: '/arckit:pages',
+    oneWrite: [join(CLAUDE_ROOT, 'hooks/update-manifest.mjs')],
   },
   codex: {
     script: join(codexRoot, 'hooks/sync-guides.mjs'),
     env: { CODEX_PLUGIN_ROOT: codexRoot },
     command: '$arckit-pages',
+    oneWrite: [join(codexRoot, 'hooks/arckit-codex-hook.mjs'), 'PostToolUse'],
   },
 };
 
@@ -82,6 +90,18 @@ function runHook(hook, repoRoot, args = '', extraEnv = {}) {
   });
   assert.equal(r.status, 0, `hook failed: ${r.stderr}`);
   return JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
+}
+
+// The hook that adds a document to the index when it's saved.
+function saveDocument(hook, repoRoot, file, content) {
+  const r = spawnSync('node', hook.oneWrite, {
+    cwd: repoRoot,
+    input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: repoRoot, tool_input: { file_path: file, content } }),
+    encoding: 'utf8',
+    env: { ...process.env, ...hook.env },
+    timeout: 60000,
+  });
+  assert.equal(r.status, 0, r.stderr);
 }
 
 const doc = (id, classification, extra = '') => `# ${id}
@@ -129,21 +149,145 @@ function withRepo(fn, { ignore = '', priorLlms = null } = {}) {
   }
 }
 
+// A word in every kind of place docs/ must not copy from: the rows named like
+// Document Control's own, and one of Document Control's that the site leaves out.
+const WORD = 'marmalade';
+// FILE-ID stands for the ID in the file's own name.
+const CONTROL = `| Field | Value |
+|-------|-------|
+| **Document ID** | FILE-ID |
+| **Classification** | OFFICIAL-SENSITIVE |
+| **Status** | DRAFT |
+| **Created Date** | 2026-11-02 |
+| **Last Modified** | 2026-12-01 |
+| **Owner** | Jane Architect |
+| **Distribution** | ${WORD} |
+`;
+// Some documents have an ID that isn't in their file name.
+const OLDER = CONTROL.replace('FILE-ID', 'ARC-GLOBAL-PRIN-v1.2');
+const BODY = `
+## 1. Risks: ${WORD}
+
+${WORD} in a sentence, and **${WORD}** in bold.
+
+| Field | Value |
+|-------|-------|
+| **Description** | ${WORD} |
+| **Document Title** | ${WORD} |
+| **Document Owner** | ${WORD} |
+| **Owner** | ${WORD} |
+| **Classification** | ${WORD} |
+| **Status** | ${WORD} |
+| **Version** | ${WORD} |
+| **Created Date** | ${WORD} |
+| **Last Modified** | ${WORD} |
+| **Next Review Date** | ${WORD} |
+
+| Status | ${WORD} |
+|--------|--------|
+| Owner | ${WORD} |
+
+- **Status**: ${WORD}
+
+\`\`\`text
+# ${WORD}
+| **Owner** | ${WORD} |
+\`\`\`
+`;
+const OTHER = BODY.replace('| **Description**', '| **Document ID** | SUPPLIER-HLD-7 |\n| **Description**');
+const ROWS = `| **Owner** | ${WORD} |\n| **Status** | ${WORD} |\n`;
+// What looks like a title and isn't one: a comment in code, in HTML or in front matter.
+const UNTITLED = [
+  `\`\`\`bash\n# ${WORD}\n\`\`\`\n`,
+  `<!--\n# ${WORD}\n-->\n`,
+  `---\n# ${WORD}\ntags: [a, {b: c}]\n  - d\n---\n`,
+];
+const KNOWN = {
+  owner: 'Jane Architect', classification: 'OFFICIAL-SENSITIVE', status: 'DRAFT',
+  createdDate: '2026-11-02', lastModified: '2026-12-01',
+};
+const UNKNOWN = { owner: '', classification: '', status: '', createdDate: null, lastModified: null };
+// Each layout, and what the index should say about a document that has it.
+const LAYOUTS = Object.fromEntries(Object.entries({
+  'ARC-001-RISK-v1.0': [`# Risk Register\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Risk Register', ...KNOWN }],
+  'ARC-001-DPIA-v1.0': [`# DPIA\n\n## Booking service\n\n${CONTROL}${BODY}`, { title: 'DPIA', ...KNOWN }],
+  // Without the heading or any bold, until a label is repeated.
+  'ARC-001-STKE-v1.0': [`# Stakeholders\n\n| Document ID | ARC-001-STKE-v1.0 |\n|---|---|\n| Status | DRAFT |\n| Owner | Jane Architect |\n| **Owner** | ${WORD} |\n${BODY}`, { title: 'Stakeholders', ...UNKNOWN, status: 'DRAFT' }],
+  // Straight after another table, with the template's own fields after the shared ones.
+  'ARC-001-DATA-v1.0': [`# Data Model\n\n## Document Control\n\n${ROWS}\n${CONTROL}${ROWS}${BODY}`, { title: 'Data Model', ...KNOWN }],
+  // With a note beside an empty cell.
+  'ARC-001-RISK-v2.0': [`# Risks\n\n${CONTROL.replace('| Jane Architect |', `|  | ${WORD} |`)}${BODY}`, { title: 'Risks', ...KNOWN, owner: '' }],
+  // With the ID it had in its last version, and an annex that quotes a supplier's document.
+  'ARC-001-REQ-v1.1': [`# Requirements\n\n${CONTROL.replace('FILE-ID', 'ARC-001-REQ-v1.0')}\n## Annex A\n\n### Document Control\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Requirements', ...KNOWN }],
+  // Late in the document, after a table about another document.
+  'ARC-001-PLAN-v1.0': [`# Plan\n${OTHER}\n## 9. Document Control\n\n${CONTROL}\n## 10. Annex\n\n${ROWS}`, { title: 'Plan', ...KNOWN }],
+  // After an example of one.
+  'ARC-001-GLOS-v1.0': [`# Glossary\n\n\`\`\`markdown\n## Document Control\n\n| **Document ID** | X |\n${ROWS}\`\`\`\n\n## Document Control\n\n${CONTROL}`, { title: 'Glossary', ...KNOWN }],
+  // Under a heading with another name, after a table with no Document ID.
+  'ARC-001-TCOP-v1.0': [`# TCoP\n\n## Summary\n\n${ROWS}\n## Appendix A: Document Control\n\n${CONTROL}${BODY}`, { title: 'TCoP', ...KNOWN }],
+  // After a table about something else in the same section.
+  'ARC-001-STRAT-v1.0': [`# Strategy\n\n## Document Control\n\n### Revision History\n\n${ROWS}\n### Details\n\n${CONTROL}${BODY}`, { title: 'Strategy', ...KNOWN }],
+  'ARC-001-OPS-v1.0': [`# Readiness\n\n## Appendix A: Document Control\n\n${ROWS}\nDetails:\n\n${CONTROL}${BODY}`, { title: 'Readiness', ...KNOWN }],
+  // Between two mentions of a comment's markers.
+  'ARC-001-SECD-v1.0': [`# Secure by Design\n\nA note starts with \`<!--\`.\n\n## Document Control\n\n${CONTROL}\nIt ends with \`-->\`.\n`, { title: 'Secure by Design', ...KNOWN }],
+  // After an example, in code, of how a comment starts.
+  'ARC-001-DFD-v1.0': [`# Data Flows\n\n\`\`\`html\n<!-- note\n\`\`\`\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Flows', ...KNOWN }],
+  // The same, with the block's two fences at different depths, and a hidden table after it.
+  'ARC-001-DATA-v2.0': [`# Data Model\n\n   \`\`\`html\n<!-- note\n    \`\`\`\n\n<!--\n## Document Control\n\n| **Document ID** | FILE-ID |\n${ROWS}-->\n\n  <!-- by hand -->\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Model', ...KNOWN }],
+  // After a hidden table, in a comment that starts after a backtick which a backslash turns into text.
+  'ARC-001-DFD-v2.0': [`# Data Flows\n\nWrite \\\`<!--\`\n| **Document ID** | FILE-ID |\n${ROWS}-->\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Flows', ...KNOWN }],
+  // In small letters, and after a table about the version before and a sentence.
+  'ARC-001-SOW-v2.0': [`# Work\n\n| **Document ID** | ARC-001-SOW-v1.0 |\n${ROWS}\nDetails:\n\n${CONTROL.replace('FILE-ID', '\`arc-001-sow-v2.0\`')}${BODY}`, { title: 'Work', ...KNOWN }],
+  // After another document's Document Control.
+  'ARC-001-SECD-v2.0': [`# Secure by Design\n\n## Document Control\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}\n## Annex\n\n${CONTROL}${BODY}`, { title: 'Secure by Design', ...KNOWN }],
+  // With an ID that isn't the file's, straight under the heading, or under its older name.
+  'ARC-001-WARD-v1.0': [`# Map\n\n${ROWS}\n## 1. Document Control\n\n${OLDER}${BODY}`, { title: 'Map', ...KNOWN }],
+  'ARC-001-DEVO-v1.0': [`# DevOps\n\n## Document Information\n\n${OLDER}\n## 5. Document Control Process\n\n${ROWS}\n### Example\n${OTHER}`, { title: 'DevOps', ...KNOWN }],
+  // No section for it, and a later table about another document, or a first one.
+  'ARC-001-FINOPS-v1.0': [`# FinOps\n\n${ROWS}${OTHER}`, { title: 'FinOps', ...UNKNOWN }],
+  'ARC-001-DLDR-v1.0': [`# Review\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Review', ...UNKNOWN }],
+  // Not filled in, or with rows missing: nothing else may supply them.
+  'ARC-001-ANAL-v1.0': [`# Analysis\n\n## Document Control\n\nNot filled in.\n${OTHER}`, { title: 'Analysis', ...UNKNOWN }],
+  'ARC-001-AIPB-v1.0': [`# Playbook\n\n## Document Control\n\nNot filled in.\n\n### Revision History\n\n| **Version** | 1.0 |\n${OTHER}`, { title: 'Playbook', ...UNKNOWN }],
+  'ARC-001-REQ-v1.0': [`# Requirements\n\n## Document Control\n\n### 1.1 Risks\n\n${ROWS}`, { title: 'Requirements', ...UNKNOWN }],
+  'ARC-001-GAPS-v1.0': [`# Gaps\n\n## Document Control\n\nNot filled in.\n\n${ROWS}`, { title: 'Gaps', ...UNKNOWN }],
+  'ARC-001-TRAC-v1.0': [`# Traceability\n\n## Document Control System\n\n${ROWS}`, { title: 'Traceability', ...UNKNOWN }],
+  'ARC-001-ROAD-v1.0': [`# Roadmap\n\n# Document Control\n\n## 1. Risks\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Roadmap', ...UNKNOWN }],
+  ...Object.fromEntries([
+    ['SOBC', '## 1. Risks'], ['PRIN', '### Risks'], ['SOW', '**Risks**'], ['EVAL', 'Risks\n-----'], ['BKLG', '```\ncode\n```'],
+  ].map(([type, next]) => [`ARC-001-${type}-v1.0`, [
+    `# ${type}\n\n## Document Control\n\n| **Document ID** | ARC-001-${type}-v1.0 |\n\n${next}\n\n${ROWS}`, { title: type, ...UNKNOWN },
+  ]])),
+  // None at all, and no title.
+  'ARC-001-STRY-v1.0': [`${ROWS}${BODY}`, { title: 'ARC-001-STRY-v1.0.md', ...UNKNOWN }],
+}).map(([id, [text, expected]]) => [id, [text.replaceAll('FILE-ID', id), expected]]));
+
+function filesUnder(folder) {
+  return readdirSync(folder, { withFileTypes: true, recursive: true })
+    .filter((entry) => entry.isFile()).map((entry) => join(entry.parentPath, entry.name));
+}
+
 const manifestOf = (dir) => JSON.parse(readFileSync(join(dir, 'docs/manifest.json'), 'utf8'));
 const graphOf = (m) => m.dependencyGraph || { nodes: {}, edges: [] };
 
 const GUARD_RE = /\/\/ ── Guard: never publish an index entry[\s\S]*?\/\/ ── END publish guard ──/;
+const WRITER_RE = /\/\/ ── The site's data files ──[\s\S]*?\/\/ ── END of the site's data files ──/;
 const IGNORED_RE = /\/\/ ── Ignored files ──[\s\S]*?\/\/ ── END of ignored files ──/;
 // pages-remote-url.test.mjs tests the Claude copy.
 const ADDRESS_RE = /function parseRepoInfo\([\s\S]*?\n}\n/;
 // pages-confidentiality.test.mjs tests the Claude copy.
 const SCAN_RE = /\/\/ Classification scan:[\s\S]*?\n(?=const docsDir = )/;
+const WHOLE_FILE_RE = /^[\s\S]+$/;
 
 for (const [what, file, block] of [
   ['publish guard', 'sync-guides.mjs', GUARD_RE],
   ['publish guard', 'hook-utils.mjs', IGNORED_RE],
+  ["writing of the site's data files", 'hook-utils.mjs', WRITER_RE],
   ['reading of the repository address', 'sync-guides.mjs', ADDRESS_RE],
   ['classification scan', 'sync-guides.mjs', SCAN_RE],
+  ['reading of Document Control', 'graph-utils.mjs', WHOLE_FILE_RE],
+  ['reading of titles', 'okf-frontmatter.mjs', WHOLE_FILE_RE],
+  ['reading of reviews and comments', 'review-record.mjs', WHOLE_FILE_RE],
 ]) {
   test(`the ${what} in ${file} is identical in the Claude and Codex hooks`, () => {
     const claude = readFileSync(join(CLAUDE_ROOT, 'hooks', file), 'utf8').match(block);
@@ -154,6 +298,47 @@ for (const [what, file, block] of [
   });
 }
 
+// Codex can save several documents with one patch.
+for (const [what, fakeGit, listed] of [
+  ['leaves out the ones that Git ignores', null, ['001-tender']],
+  ["isn't held up more than once by a Git that never answers", '#!/bin/sh\nexec sleep 30\n', ['001-tender', '002-secret']],
+]) {
+  test(`codex: saving many documents at once ${what}`, { skip: process.platform === 'win32' }, () => {
+    withRepo((dir) => {
+      mkdirSync(join(dir, 'docs'));
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      const files = ['REQ', 'RISK', 'STKE'].flatMap((type) => [`projects/001-tender/ARC-001-${type}-v1.0.md`, `projects/002-secret/ARC-002-${type}-v1.0.md`]);
+      // Git answers for no path in the question if one leads out of the repository, even when it comes back.
+      const detour = `${dir}/projects/../../${basename(dir)}/old/${files[0]}`;
+      mkdirSync(join(dir, 'old/projects/001-tender'), { recursive: true });
+      for (const file of [...files, `old/${files[0]}`]) writeFileSync(join(dir, file), '# Plan\n');
+      const env = { ...process.env, ...HOOKS.codex.env };
+      if (fakeGit) {
+        mkdirSync(join(dir, 'bin'));
+        writeFileSync(join(dir, 'bin/git'), fakeGit, { mode: 0o755 });
+        env.PATH = `${join(dir, 'bin')}:${env.PATH}`;
+      }
+      const start = Date.now();
+      const r = spawnSync(process.execPath, HOOKS.codex.oneWrite, {
+        cwd: dir, encoding: 'utf8', env, timeout: 60000,
+        input: JSON.stringify({
+          hook_event_name: 'PostToolUse', tool_name: 'apply_patch', cwd: dir,
+          tool_input: { command: `*** Begin Patch\n${[...files, detour].map((file) => `*** Add File: ${file}\n+# Plan\n`).join('')}*** End Patch\n` },
+        }),
+      });
+      assert.equal(r.status, 0, r.stderr);
+      assert.ok(Date.now() - start < 6000, `${Date.now() - start} ms`);
+      const { projects } = manifestOf(dir);
+      assert.deepEqual(projects.map((project) => [project.id, project.documents.length]), listed.map((id) => [id, 3]));
+    }, { ignore: 'projects/002-secret/\n' });
+  });
+}
+
+test('the Gemini extension reads titles with the same file', () => {
+  const [claude, gemini] = [CLAUDE_ROOT, join(REPO, 'extensions/arckit-gemini')].map((root) => readFileSync(join(root, 'hooks/okf-frontmatter.mjs'), 'utf8'));
+  assert.equal(gemini, claude);
+});
+
 test('both hooks call buildManifest with the omission counter', () => {
   for (const file of [join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'), join(CODEX_HOOKS, 'sync-guides.mjs')]) {
     const src = readFileSync(file, 'utf8');
@@ -163,6 +348,106 @@ test('both hooks call buildManifest with the omission counter', () => {
 });
 
 for (const [name, hook] of Object.entries(HOOKS)) {
+  test(`${name}: nothing in docs/ repeats what a document says`, () => {
+    withRepo((dir) => {
+      const project = join(dir, 'projects/001-tender');
+      for (const [id, [text]] of Object.entries(LAYOUTS)) writeFileSync(join(project, `${id}.md`), text);
+      mkdirSync(join(dir, 'projects/000-global/policies'), { recursive: true });
+      writeFileSync(join(dir, 'projects/000-global/ARC-000-PRIN-v1.0.md'), LAYOUTS['ARC-001-RISK-v1.0'][0]);
+      writeFileSync(join(dir, 'projects/000-global/policies/security.md'), LAYOUTS['ARC-001-RISK-v1.0'][0]);
+      writeFileSync(join(project, 'vendors/acme/ARC-001-HLDR-v1.0.md'), LAYOUTS['ARC-001-RISK-v1.0'][0]);
+      writeFileSync(join(project, 'vendors/acme/proposal.md'), `# Acme Tender Proposal\n${BODY}`);
+      writeFileSync(join(project, 'vendors/acme/minutes.md'), `${'We met on Tuesday.\n'.repeat(10)}# ${WORD}\n`);
+      mkdirSync(join(project, 'decisions'));
+      UNTITLED.forEach((text, i) => {
+        for (const path of [`decisions/ARC-001-ADR-00${i + 1}-v1.0.md`, `vendors/acme/notes-${i}.md`]) writeFileSync(join(project, path), text);
+      });
+
+      runHook(hook, dir, 'LLMS=true VENDOR_SCORES=true');
+      const files = filesUnder(join(dir, 'docs'));
+      assert.ok(files.some((f) => f.endsWith('llms.txt')) && files.some((f) => f.endsWith('manifest.json')));
+      for (const file of files) {
+        const lines = readFileSync(file, 'utf8').split('\n').filter((line) => line.includes(WORD));
+        assert.deepEqual(lines, [], `${file} repeats text from a document`);
+      }
+    });
+  });
+
+  test(`${name}: what the index says about a document comes from its own Document Control`, () => {
+    withRepo((dir) => {
+      for (const [id, [text]] of Object.entries(LAYOUTS)) writeFileSync(join(dir, `projects/001-tender/${id}.md`), text);
+      runHook(hook, dir);
+      const { nodes } = graphOf(manifestOf(dir));
+      for (const [id, [, expected]] of Object.entries(LAYOUTS)) {
+        const { title, owner, classification, status, createdDate, lastModified } = nodes[id];
+        assert.deepEqual({ title, owner, classification, status, createdDate, lastModified }, expected, id);
+      }
+    });
+  });
+
+  test(`${name}: the report says what the index holds about a document`, () => {
+    withRepo((dir) => {
+      writeFileSync(join(dir, 'projects/001-tender/ARC-001-RISK-v1.0.md'), LAYOUTS['ARC-001-RISK-v1.0'][0]);
+      const ctx = runHook(hook, dir);
+      assert.match(ctx, /> - The index holds each one's title and path.*owner.*status.*classification.*dates.*requirement and document IDs.*none of its other text/);
+      // A new field belongs in that sentence too.
+      assert.deepEqual(Object.keys(graphOf(manifestOf(dir)).nodes['ARC-001-RISK-v1.0']).sort(), [
+        'classification', 'createdDate', 'health', 'lastModified', 'owner', 'path', 'project', 'reqIds',
+        'severity', 'status', 'subdir', 'title', 'type', 'vendor', 'version',
+      ]);
+    });
+  });
+
+  // The hook that adds one document rewrites the whole file, so an index from
+  // an older ArcKit loses the rows then, without another /arckit:pages.
+  for (const [folder, id] of [['001-tender', 'ARC-001-REQ-v1.0'], ['000-global', 'ARC-000-PRIN-v1.0']]) {
+    test(`${name}: adding ${id} takes the table rows out of an older index`, () => {
+      withRepo((dir) => {
+        const file = join(dir, `projects/${folder}/${id}.md`);
+        mkdirSync(join(dir, `projects/${folder}`), { recursive: true });
+        writeFileSync(file, doc(id, 'OFFICIAL'));
+        const node = { type: 'RISK', project: '001-tender', title: 'Risk Register', owner: 'Jane Architect', reqIds: ['FR-001'] };
+        mkdirSync(join(dir, 'docs'));
+        writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({
+          global: [], projects: [],
+          dependencyGraph: { nodes: { 'ARC-001-RISK-v1.0': { ...node, controlFields: { Description: WORD } } }, edges: [] },
+        }));
+        saveDocument(hook, dir, file, doc(id, 'OFFICIAL'));
+        const m = manifestOf(dir);
+        assert.match(JSON.stringify([m.global, m.projects]), new RegExp(id), 'the new document is in the index');
+        assert.deepEqual(m.dependencyGraph, { nodes: { 'ARC-001-RISK-v1.0': node }, edges: [] });
+      });
+    });
+  }
+
+  test(`${name}: adding a document with no title doesn't take one from a comment`, () => {
+    withRepo((dir) => {
+      const file = join(dir, 'projects/001-tender/decisions/ARC-001-ADR-001-v1.0.md');
+      mkdirSync(join(dir, 'projects/001-tender/decisions'));
+      mkdirSync(join(dir, 'docs'));
+      for (const text of UNTITLED) {
+        writeFileSync(file, text);
+        writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+        saveDocument(hook, dir, file, text);
+        const index = JSON.stringify(manifestOf(dir));
+        assert.match(index, /ARC-001-ADR-001-v1\.0/, 'the new document is in the index');
+        assert.doesNotMatch(index, new RegExp(WORD), text);
+      }
+    });
+  });
+
+  test(`${name}: saving a document that Git ignores doesn't add it to the index`, () => {
+    withRepo((dir) => {
+      mkdirSync(join(dir, 'docs'));
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      for (const id of ['ARC-001-REQ-v1.0', 'ARC-002-REQ-v1.0']) {
+        const folder = id.startsWith('ARC-001') ? '001-tender' : '002-secret';
+        saveDocument(hook, dir, join(dir, `projects/${folder}/${id}.md`), doc(id, 'OFFICIAL'));
+      }
+      assert.deepEqual(manifestOf(dir).projects.map((project) => project.id), ['001-tender']);
+    }, { ignore: 'projects/002-secret/\n' });
+  });
+
   test(`${name}: a gitignored vendors/ folder inside a published project is not indexed`, () => {
     withRepo((dir) => {
       const ctx = runHook(hook, dir, 'VENDOR_SCORES=true');

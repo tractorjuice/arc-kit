@@ -6,6 +6,8 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProjectContext, sanitizeContextValue } from "./project-context-builder.mjs";
 import { runGraphInjectHook } from "./graph-inject.mjs";
+import { gitIgnoredPaths, writeManifest } from "./hook-utils.mjs";
+import { extractFirstHeading } from "./okf-frontmatter.mjs";
 import { runSyncGuidesHook } from "./sync-guides.mjs";
 
 const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url));
@@ -414,11 +416,6 @@ function extractDocId(filename) {
 
 function baseDocId(documentId) {
   return documentId.replace(/-v\d+(?:\.\d+)?$/, "");
-}
-
-function extractFirstHeading(content) {
-  const match = content.match(/^#\s+(.+)$/m);
-  return match ? match[1].trim() : "";
 }
 
 function extractControlFields(content) {
@@ -1044,7 +1041,7 @@ function resolveChangedPath(workspaceRoot, candidate) {
     return null;
   }
   const stripped = candidate.replace(/^['"]|['"]$/g, "");
-  const absolute = stripped.startsWith("/") ? stripped : resolve(workspaceRoot, stripped);
+  const absolute = resolve(workspaceRoot, stripped);
   return existsSync(absolute) ? absolute : null;
 }
 
@@ -1063,7 +1060,7 @@ function isArcProjectArtifact(filePath) {
     && /^ARC-\d{3}-.+-v\d+(?:\.\d+)?\.md$/.test(basename(normalized));
 }
 
-function updateManifestForArtifact(workspaceRoot, filePath) {
+function updateManifestForArtifact(workspaceRoot, filePath, ignored) {
   const manifestPath = join(workspaceRoot, "docs", "manifest.json");
   if (!existsSync(manifestPath)) {
     return null;
@@ -1079,6 +1076,10 @@ function updateManifestForArtifact(workspaceRoot, filePath) {
   const relPath = pathToProjectRelative(workspaceRoot, filePath);
   const parts = relPath.split("/");
   if (parts[0] !== "projects" || parts.length < 3) {
+    return null;
+  }
+  // The index can be public, so a document that Git ignores stays out of it.
+  if (ignored.has(relPath)) {
     return null;
   }
 
@@ -1129,7 +1130,7 @@ function updateManifestForArtifact(workspaceRoot, filePath) {
   }
 
   manifest.generated = new Date().toISOString();
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf8");
+  writeManifest(manifestPath, manifest);
   return `${documentId} -> ${relPath}`;
 }
 
@@ -1187,12 +1188,14 @@ function handlePostToolUse(data) {
     return;
   }
 
+  // Asked once for the whole patch: Git can take the two seconds each time, and this hook has ten.
+  const ignored = gitIgnoredPaths(workspaceRoot, changedArtifacts.map((path) => pathToProjectRelative(workspaceRoot, path)), 2000);
   const notes = [];
   for (const artifactPath of changedArtifacts) {
     if (stampProvenance(artifactPath, data)) {
       notes.push(`Provenance stamped: ${pathToProjectRelative(workspaceRoot, artifactPath)}`);
     }
-    const manifestUpdate = updateManifestForArtifact(workspaceRoot, artifactPath);
+    const manifestUpdate = updateManifestForArtifact(workspaceRoot, artifactPath, ignored);
     if (manifestUpdate) {
       notes.push(`Manifest updated: ${manifestUpdate}`);
     }
