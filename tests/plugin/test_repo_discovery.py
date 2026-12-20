@@ -561,17 +561,19 @@ def test_gemini_reads_empty_lines_after_one_that_changes_nothing_quickly(opens: 
 @pytest.mark.parametrize(("opens", "closes"), EMPTY_LINES_IN)
 @pytest.mark.parametrize("ending", [True, False], ids=["then-a-title", "to-the-end"])
 def test_gemini_takes_the_empty_lines_after_one_that_changes_nothing_in_one_go(opens: str, closes: str, ending: bool) -> None:
-    """A record for each of millions of empty lines takes the hook past its five seconds on a slower computer, so they share one."""
+    """A step or a record for each of millions of empty lines takes the hook past its five seconds on a slower computer."""
     text = opens + "\n \t" * 1000 + "\n" + (closes + "# Use Postgres\n" if ending else "")
     blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](text)
-    reads = 0
-    def read(text, read=blocks.read):
-        nonlocal reads
-        reads += 1
-        return read(text)
-    blocks.read = read
+    steps = 0
+    def counted(step):
+        def counting(*args):
+            nonlocal steps
+            steps += 1
+            return step(*args)
+        return counting
+    blocks.read, blocks.take_empty_lines = counted(blocks.read), counted(blocks.take_empty_lines)
     blocks.title()
-    assert reads < 50
+    assert steps < 50
     assert len(set(map(id, blocks.lines))) < 50
 
 
@@ -609,7 +611,7 @@ def test_gemini_gives_each_empty_line_it_takes_in_one_go_the_record_that_reading
     "# Use Postgres " + "<?x <!X " * 60000 + "\n",
     "- " * 99 + "x\n" + "\n" * 4000000 + "# Use Postgres\n",
     "- " * 99 + "x\n" + " \n\t\n" * 2000000 + "# Use Postgres\n",
-    "x\n\n\n" * 40000 + "# Use Postgres\n",
+    "x\n\n\n\n" * 40000 + "# Use Postgres\n",
 ], ids=["open-comments", "tabs-after-a-fence", "open-code-in-lists", "empty-lines-in-deep-lists", "the-same-in-a-quotation", "open-instructions",
         "four-megabytes-of-empty-lines", "the-same-with-spaces-and-tabs", "many-short-runs-of-empty-lines"])
 def test_gemini_indexes_a_hostile_document_in_time(tmp_path: Path, content: str) -> None:
