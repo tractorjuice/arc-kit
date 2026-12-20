@@ -111,7 +111,7 @@ class Blocks:
         self.awaited = ""  # the end mark of the comment that the line is in
         self.last_ends = {}  # the last line with the end of each tag
         self.line, self.at, self.next = "", 0, 0  # the line, how much of it is read, and where its next text is
-        self.still = False  # whether an empty line would change nothing
+        self.still = None  # what an empty line is, if it would change nothing
 
     def indent(self):
         self.next = INDENT_RE.match(self.line, max(self.next, self.at)).end()
@@ -174,9 +174,18 @@ class Blocks:
         return self.last_ends[tag] >= len(self.lines)
 
     def read(self, text):
-        if self.still and not text.strip(" \t"):
-            return self.add("")
-        self.still = False
+        empty = not text.strip(" \t")
+        if empty and self.still is not None:
+            return self.add(self.still)
+        around, leaf, awaited = len(self.around), self.leaf, self.awaited
+        self.read_line(text)
+        # What an empty line does depends only on what is open, so once one has changed
+        # nothing, the empty lines after it are the same as it.
+        unchanged = (around, awaited) == (len(self.around), self.awaited) and leaf is self.leaf
+        self.still = self.lines[-1].kind if empty and unchanged else None
+        return None
+
+    def read_line(self, text):
         until = self.leaf and self.leaf.get("until")
         ended = until in self.texts[len(self.lines) - 1] if until else not text.strip(" \t")
         if ended and self.awaited == ">":
@@ -285,8 +294,6 @@ class Blocks:
             if tag and self.closes_later(tag):
                 self.leaf = {"kind": "code", "tag": tag, "ends": lambda later: f"</{tag}" in later.lower()}
             del self.around[self.depth:]
-            # An empty line that leaves nothing open ends all it can, so the next one changes nothing.
-            self.still = not self.leaf and not text.strip(" \t")
             return self.add("")
         margin = self.next - self.at
         if margin > 3 and kind != "text":

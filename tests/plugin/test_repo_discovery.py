@@ -533,6 +533,28 @@ def test_gemini_knows_what_each_line_is(case: dict) -> None:
     assert [line.kind for line in blocks.lines] == [names.get(kind, kind) for kind in kinds]
 
 
+@pytest.mark.parametrize(("opens", "closes"), [
+    ("", ""), ("- " * 99 + "x\n", ""), ("> - x\n", ""), ("    x\n", ""), ("| a | b |\n|---|---|\n", ""), ("<div>\n", ""),
+    ("```\n", "```\n"), ("<pre>\n", "</pre>\n"), ("<div><pre>\n\n", "</pre>\n"), ("<?x\n", "?>\n"), ("<!X\n", ">\n"),
+    ("<![CDATA[\n", "]]>\n"), ("<!--\n", "-->\n"), ("a <!--\n", "-->\n"), ("<div>\n```\n", "```\n</div>\n"),
+])
+def test_gemini_reads_empty_lines_after_one_that_changes_nothing_quickly(opens: str, closes: str) -> None:
+    """Once an empty line has changed nothing, the ones after it can't either, so they aren't read through."""
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](opens + "\n \t" * 1000 + "\n" + closes + "# Use Postgres\n")
+    read_through = 0
+    def indent(measure=blocks.indent):
+        nonlocal read_through
+        read_through += 1
+        return measure()
+    blocks.indent = indent
+    on_empty_lines = 0
+    for line in blocks.texts:
+        before = read_through
+        blocks.read(line)
+        on_empty_lines += 0 if line.strip(" \t") else read_through - before
+    assert on_empty_lines < 50
+
+
 @pytest.mark.parametrize("content", [
     "# Use Postgres\n" + "x <!--\n" * 100000,
     "```" + "\t" * 50000 + "x\n```\n# Use Postgres\n",
