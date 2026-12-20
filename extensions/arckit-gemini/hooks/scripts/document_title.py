@@ -9,6 +9,7 @@ same titles.
 """
 
 import re
+from itertools import islice, repeat
 
 # What "\s" is in JavaScript. "." isn't a line or paragraph separator there.
 SPACE = "\t\n\v\f\r \u00a0\u1680" + "".join(map(chr, range(0x2000, 0x200B))) + "\u2028\u2029\u202f\u205f\u3000\ufeff"
@@ -44,6 +45,7 @@ YAML_KEY_RE = re.compile(
 DIVIDER_RE = re.compile(r"(?:\| *)?:?-+:? *(?:\| *:?-+:? *)*(?:\| *)?\Z")
 MARK_RE = re.compile(r"\\[\\`<]|`+|<(?:\?|!(?:--|\[CDATA\[|[A-Za-z]))")
 IN_HTML_RE = re.compile(r"<!--(?:-?>|.*?(?:-->|\Z))|<[!?][^>]*>", re.S)
+SHOWN_RE = re.compile(r"[^ \t\n]")  # what an empty line can't hold
 WRAPPER_RE = re.compile(r"(`+|~+) *(markdown|md)?\Z", re.I | re.A)
 CONTROL_RE = re.compile(
     f"(?:#{{1,6}}[{SPACE}]{ANY}*\\bDocument (?:Control|Information)[^a-z]*\\Z"
@@ -98,10 +100,22 @@ class Line:
         self.kind, self.level, self.title, self.opens, self.closes = kind, level, title, opens, closes
 
 
+class Plain(dict):
+    """The one record of each kind of line that has nothing else to it. Lines share it, as no record changes."""
+
+    def __missing__(self, kind):
+        self[kind] = Line(kind)
+        return self[kind]
+
+
+PLAIN = Plain()
+
+
 class Blocks:
     """The lines of a document."""
 
     def __init__(self, source):
+        self.source = source
         self.texts = source.split("\n")
         self.lines = []
         self.first = None  # the index of the first one that shows anything
@@ -111,7 +125,8 @@ class Blocks:
         self.awaited = ""  # the end mark of the comment that the line is in
         self.last_ends = {}  # the last line with the end of each tag
         self.line, self.at, self.next = "", 0, 0  # the line, how much of it is read, and where its next text is
-        self.still = None  # what an empty line is, if it would change nothing
+        self.still = None  # the record of an empty line that changed nothing, which the empty lines after it share
+        self.known = 0, 0  # a line, and where it starts in the source
 
     def indent(self):
         self.next = INDENT_RE.match(self.line, max(self.next, self.at)).end()
@@ -120,7 +135,7 @@ class Blocks:
     def add(self, kind, **details):
         if self.first is None and kind and kind != "comment":
             self.first = len(self.lines)
-        self.lines.append(Line(kind, **details))
+        self.lines.append(Line(kind, **details) if any(details.values()) else PLAIN[kind])
 
     def start(self, kind, **details):
         self.leaf = None
@@ -176,14 +191,24 @@ class Blocks:
     def read(self, text):
         empty = not text.strip(" \t")
         if empty and self.still is not None:
-            return self.add(self.still)
+            return self.lines.append(self.still)  # like the line before, it can't be the first that shows anything
         around, leaf, awaited = len(self.around), self.leaf, self.awaited
         self.read_line(text)
         # What an empty line does depends only on what is open, so once one has changed
         # nothing, the empty lines after it are the same as it.
         unchanged = (around, awaited) == (len(self.around), self.awaited) and leaf is self.leaf
-        self.still = self.lines[-1].kind if empty and unchanged else None
+        self.still = PLAIN[self.lines[-1].kind] if empty and unchanged else None
         return None
+
+    def take_empty_lines(self, rest):
+        """Adds the run of empty lines that starts with the one just taken from rest, and takes the rest of the run from it."""
+        line, start = self.known
+        line, start = len(self.lines), start + sum(map(len, self.texts[line:len(self.lines)])) + len(self.lines) - line
+        self.known = line, start
+        shown = SHOWN_RE.search(self.source, start)
+        run = len(self.texts) - line if shown is None else self.source.count("\n", start, shown.start())
+        self.lines.extend(repeat(self.still, run))
+        next(islice(rest, run - 1, run - 1), None)
 
     def read_line(self, text):
         until = self.leaf and self.leaf.get("until")
@@ -311,8 +336,11 @@ class Blocks:
 
     def title(self):
         """The first title, or None. It stops there, unless the document can be in a block of code."""
-        found = None
-        for text in self.texts:
+        found, rest = None, iter(self.texts)
+        for text in rest:
+            if self.still is not None and not text.strip(" \t"):
+                self.take_empty_lines(rest)  # each is the same as the empty line before
+                continue
             self.read(text)
             found = found or self.lines[-1].title
             if found and not self.wrapper():

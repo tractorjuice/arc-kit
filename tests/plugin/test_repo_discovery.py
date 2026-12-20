@@ -533,11 +533,14 @@ def test_gemini_knows_what_each_line_is(case: dict) -> None:
     assert [line.kind for line in blocks.lines] == [names.get(kind, kind) for kind in kinds]
 
 
-@pytest.mark.parametrize(("opens", "closes"), [
+EMPTY_LINES_IN = [
     ("", ""), ("- " * 99 + "x\n", ""), ("> - x\n", ""), ("    x\n", ""), ("| a | b |\n|---|---|\n", ""), ("<div>\n", ""),
     ("```\n", "```\n"), ("<pre>\n", "</pre>\n"), ("<div><pre>\n\n", "</pre>\n"), ("<?x\n", "?>\n"), ("<!X\n", ">\n"),
     ("<![CDATA[\n", "]]>\n"), ("<!--\n", "-->\n"), ("a <!--\n", "-->\n"), ("<div>\n```\n", "```\n</div>\n"),
-])
+]
+
+
+@pytest.mark.parametrize(("opens", "closes"), EMPTY_LINES_IN)
 def test_gemini_reads_empty_lines_after_one_that_changes_nothing_quickly(opens: str, closes: str) -> None:
     """Once an empty line has changed nothing, the ones after it can't either, so they aren't read through."""
     blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](opens + "\n \t" * 1000 + "\n" + closes + "# Use Postgres\n")
@@ -555,6 +558,48 @@ def test_gemini_reads_empty_lines_after_one_that_changes_nothing_quickly(opens: 
     assert on_empty_lines < 50
 
 
+@pytest.mark.parametrize(("opens", "closes"), EMPTY_LINES_IN)
+@pytest.mark.parametrize("ending", [True, False], ids=["then-a-title", "to-the-end"])
+def test_gemini_takes_the_empty_lines_after_one_that_changes_nothing_in_one_go(opens: str, closes: str, ending: bool) -> None:
+    """A record for each of millions of empty lines takes the hook past its five seconds on a slower computer, so they share one."""
+    text = opens + "\n \t" * 1000 + "\n" + (closes + "# Use Postgres\n" if ending else "")
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](text)
+    reads = 0
+    def read(text, read=blocks.read):
+        nonlocal reads
+        reads += 1
+        return read(text)
+    blocks.read = read
+    blocks.title()
+    assert reads < 50
+    assert len(set(map(id, blocks.lines))) < 50
+
+
+def test_gemini_keeps_one_record_for_the_lines_of_a_kind_that_have_nothing_else_to_them() -> None:
+    """Making a record for each of millions of short lines takes time and memory, so they share one."""
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"]("a\n" * 500 + ">\n" * 500 + "- a\n" * 500 + "```\n" + "x\n" * 500 + "```\n# Use Postgres\n")
+    assert blocks.title() == "Use Postgres"
+    assert len(set(map(id, blocks.lines))) < 50
+
+
+def test_gemini_gives_each_empty_line_it_takes_in_one_go_the_record_that_reading_it_would() -> None:
+    """Taking a run of empty lines at once mustn't change what any line is, or which line comes next."""
+    blocks_of = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"]
+    texts = [case["text"] for case in MARKDOWN_CASES["kinds"] + MARKDOWN_CASES["unlike"] + MARKDOWN_CASES["shown"] + TITLE_CASES]
+    texts += [opens + "\n \t" * 3 + "\n" + closes + more for opens, closes in EMPTY_LINES_IN
+              for more in ("# Use Postgres\n", "x\n\n \n\t\ny\n\n# Use Postgres\n", "\n\n", "", "```markdown\n# Use Postgres\n\n\n\n```\n")]
+    # To Markdown, a line of other space isn't empty
+    texts += [opens + ("\n \t" * 3 + "\n" + odd) * 2 + "\n" + closes + "# Use Postgres\n" for opens, closes in EMPTY_LINES_IN
+              for odd in ("\u00a0", "\f", "\v", "\u3000", "\u2028", "\x85")]
+    for text in map(lambda text: re.sub("\r\n?", "\n", text), texts):
+        one_by_one, at_once = blocks_of(text), blocks_of(text)
+        for line in one_by_one.texts:
+            one_by_one.read(line)
+        at_once.title()
+        records = [[(line.kind, line.level, line.title, line.opens, line.closes) for line in blocks.lines] for blocks in (one_by_one, at_once)]
+        assert records[1] == records[0][:len(records[1])], text
+
+
 @pytest.mark.parametrize("content", [
     "# Use Postgres\n" + "x <!--\n" * 100000,
     "```" + "\t" * 50000 + "x\n```\n# Use Postgres\n",
@@ -564,8 +609,9 @@ def test_gemini_reads_empty_lines_after_one_that_changes_nothing_quickly(opens: 
     "# Use Postgres " + "<?x <!X " * 60000 + "\n",
     "- " * 99 + "x\n" + "\n" * 4000000 + "# Use Postgres\n",
     "- " * 99 + "x\n" + " \n\t\n" * 2000000 + "# Use Postgres\n",
+    "x\n\n\n" * 40000 + "# Use Postgres\n",
 ], ids=["open-comments", "tabs-after-a-fence", "open-code-in-lists", "empty-lines-in-deep-lists", "the-same-in-a-quotation", "open-instructions",
-        "four-megabytes-of-empty-lines", "the-same-with-spaces-and-tabs"])
+        "four-megabytes-of-empty-lines", "the-same-with-spaces-and-tabs", "many-short-runs-of-empty-lines"])
 def test_gemini_indexes_a_hostile_document_in_time(tmp_path: Path, content: str) -> None:
     """Gemini stops the hook after five seconds, and each of these took longer."""
     add_projects(tmp_path)
