@@ -323,6 +323,10 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       const cut = readFileSync(join(dir, SITE), 'utf8');
       assert.match(pages(hook, dir), /> - `docs\/health\.json`(?!.*took it out)/, 'a second run has nothing to take out');
       assert.equal(readFileSync(join(dir, SITE), 'utf8'), cut, 'and leaves the file as it is');
+
+      for (const { findings } of old.projects) findings[0] = { severity: findings[0].severity, rule: findings[0].rule };
+      put(dir, SITE, JSON.stringify(old));
+      assert.match(pages(hook, dir), /took it out/, 'also when only some findings have text');
     });
   });
 

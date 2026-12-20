@@ -295,13 +295,15 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     [CONTROL.replace('Jane Architect |', `Jane Architect <!-- was\n${WORD} --> |`), KNOWN],
     [CONTROL.replace('Jane Architect |', `Jane Architect <!-- ${WORD} |`), KNOWN],
     [CONTROL.replace('Jane Architect |', 'Jane Architect <!--|'), KNOWN],
+    ...['<?was WORD ?>', '<!WAS WORD>', '<![CDATA[ WORD ]]>'].map((hidden) => [CONTROL.replace('Jane Architect |', `Jane Architect ${hidden.replace('WORD', WORD)} |`), KNOWN]),
+    [CONTROL.replace('Jane Architect |', 'Jane <?Architect |').replace('OFFICIAL-SENSITIVE |', 'OFFICIAL-SENSITIVE ?> |'), { ...KNOWN, owner: 'Jane <?Architect', classification: 'OFFICIAL-SENSITIVE ?>' }],
     [CONTROL.replace('**Owner** | Jane Architect |', `**Owner** <!-- was | Jane Architect <!-- ${WORD} |`), KNOWN],
     [`${CONTROL.replace(/\| \*\*Owner.*\n/, '')}| **Owner** | Jane Architect\n${WORD}\n`, KNOWN],
     ...[ // a heading that isn't quite "Document Control", over a table with another ID
       '## Document Control:', '## 📋 Document Control', '## A. Document Control', '## iv) Document Control ##', '## Document\u00a0Control',
       '## Annex B – Document Control and Approval', '## Document Control (mandatory)', '## Document Control Information', '## **Document Control**',
       '## <a id="control"></a>Document Control', '## [Document Control](#control)', '<h2>Document Control</h2>',
-      '## Appendices\n\n### A. Document Control', '## 1. About this document\n\n**Document Control**', '## Document Information\n\n### Document Control',
+      '## Appendices\n\n### A. Document Control', '## Appendix 2\n\n### Document Control', '## 1. About this document\n\n**Document Control**', '## Document Information\n\n### Document Control',
       'Document Control\n----------------', '## Document Control\n\n### Details', '## Document Control\n\n**OFFICIAL-SENSITIVE**',
       '## Document Control\n\nJane looks after it.', '## Document Control\n\n<!-- keep it up to date -->', '## Document Control\n\n```text\nSee below.\n```',
       '## Document Control\n\n| Version | Date |\n|---|---|\n| 1.0 | 2026 |', '## Document Control\n\n| ID | Change |\n|---|---|\n| 1 | New |',
@@ -316,7 +318,7 @@ const LAYOUTS = Object.fromEntries(Object.entries({
       '**Last modified: 3 May**', 'Agreed by **the board**', '**Note** that it is a draft.'] // what is no heading, straight under the title, and no ID
       .map((line) => [`${line}\n\n${FEW}`, KNOWN_FEW]),
     ...[ // a section about something else, or another document's Document Control
-      '<h1>Risks</h1>', '<H2>Risks</H2>', '<div>\n# Risks\n</div>', '## Risks\n\n> ## Document Control', '```\nrun\n```\n\n**Risks**', 'Text.\n\n**Risks**', 'Text.\n\n**风险**', 'Text.\n\n<details>\n<summary>Risks</summary>', '## Risks', '<h2>Risks</h2>', '### 1.1 Risks', 'Risks\n=====', '# Risks', '<div>\n## Risks\n</div>',
+      '<h1>Risks</h1>', '<H2>Risks</H2>', '<div>\n# Risks\n</div>', '## Risks\n\n> ## Document Control', '```\nrun\n```\n\n**Risks**', 'Text.\n\n   **Risks**', 'Text.\n\n**风险**', 'Text.\n\n<details>\n<summary>Risks</summary>', '## Risks', '<h2>Risks</h2>', '### 1.1 Risks', 'Risks\n=====', '# Risks', '<div>\n   ## Risks\n</div>',
       '## Annex A\n\n### Document Control', '## 3. Our supplier\n\n**Document Control**', "## Supplier's Document Control", '## Document Control of our supplier',
     ].flatMap((heading) => [TABLE, THEIRS].map((table) => [`${heading}\n\n${table}`, UNKNOWN])),
     ...['**Risks**', '<details>\n<summary>Risks</summary>', '**风险**', '**Risk 1**', '**Official visits**', '**Risk owner: Jane**'].map((heading) => [`${heading}\n\n${TABLE}`, UNKNOWN]), // straight under the title, and no ID
@@ -337,7 +339,7 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Document Owner** | Jane Architect |\n\n${HEAD}| **Owner** | ${WORD} |\n| **Status** | DRAFT |\n`, KNOWN_FEW],
     // With nothing to add from a supplier's table there, or from one whose labels aren't in bold.
     [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Classification** | OFFICIAL |\n\n${THEIRS}`, { ...UNKNOWN, classification: 'OFFICIAL' }],
-    [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Owner** | Jane Architect |\n\n### Approvals\n\n| Step | Result |\n|---|---|\n| Status | ${WORD} |\n`, { ...UNKNOWN, owner: 'Jane Architect' }],
+    [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Owner** | Jane Architect |\n\n### Approvals\n\n| Step | Result |\n|---|---|\n| Status | ${WORD} |\n| Classification | **${WORD}** |\n`, { ...UNKNOWN, owner: 'Jane Architect' }],
     // Rows that are no part of a table: in code by their indent, in HTML, straight under a list, or with no line of dashes.
     // And cells that no reader sees, because the table has fewer columns.
     ...['    ', '\t'].map((indent) => [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Status** | DRAFT |\n${indent}| **Owner** | ${WORD} |\n`, { ...UNKNOWN, status: 'DRAFT' }]),

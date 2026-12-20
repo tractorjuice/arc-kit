@@ -239,10 +239,12 @@ const startsTable = (names, divider) => names.margin < 4 && divider.margin < 4
 
 // A paragraph, a heading or a row of a table without the comments that end in it:
 // any other "<!--" is only text, and so is one after a backslash or in code. In a
-// row, neither goes past its cell.
+// row, neither goes past its cell. To a browser, the rest of the HTML that starts
+// with "<?" or "<!" is a comment as well, and the first ">" ends it.
+const IN_HTML_RE = /<!--(?:-?>|[^]*?(?:-->|$))|<[!?][^>]*>/g;
 function dropComments(lines, isRow = false) {
   const text = lines.map((line) => line.text).join('\n');
-  if (!text.includes('<!--')) return;
+  if (!/<[!?]/.test(text)) return;
 
   // Where the runs of backticks stand, by length, and the pipes between cells, the last one first
   const runs = new Map();
@@ -255,19 +257,24 @@ function dropComments(lines, isRow = false) {
     while (places?.at(-1) <= index) places.pop();
     return places?.at(-1) ?? Infinity;
   };
-  const marks = /\\[\\`<]|`+|<!--/g;
-  let kept = '', done = 0, end = 0;
+  const marks = /\\[\\`<]|`+|<(?:\?|!(?:--|\[CDATA\[|[A-Za-z]))/g;
+  const ends = {}; // where each end mark is next
+  let kept = '', done = 0;
   for (let mark; (mark = marks.exec(text));) {
     const { 0: found, index } = mark;
     if (found[0] === '`') {
       const closing = following(runs.get(found.length), index);
       if (closing < following(pipes, index)) marks.lastIndex = closing + found.length;
-    } else if (found === '<!--') {
-      if (end < index + 2) end = text.indexOf('-->', index + 2); // "<!-->" is a whole comment
-      if (end < 0) break;
-      if (end > following(pipes, index)) continue;
-      kept += text.slice(done, index);
-      marks.lastIndex = done = end + 3;
+    } else if (found[0] === '<') {
+      const [, , until] = HTML_BLOCKS.find(([begins]) => begins.test(found));
+      if (!(ends[until] >= index + 2)) { // "<!-->" is a whole comment
+        const end = text.indexOf(until, index + 2);
+        ends[until] = end < 0 ? Infinity : end;
+      }
+      if (ends[until] >= following(pipes, index)) continue;
+      marks.lastIndex = ends[until] + until.length;
+      kept += text.slice(done, index) + text.slice(index, marks.lastIndex).replace(IN_HTML_RE, '');
+      done = marks.lastIndex;
     }
   }
   const shown = (kept + text.slice(done)).split('\n');

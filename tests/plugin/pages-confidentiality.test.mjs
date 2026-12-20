@@ -227,6 +227,8 @@ test("no text in a supplier's file can hold up the site", () => {
     writeFileSync(join(vendor, 'ARC-001-SOBC-v1.0.md'), `# Offer\n\n**x**${spaces}x\n`);
     writeFileSync(join(vendor, 'ARC-001-PLAN-v1.0.md'), `\`\`\`${'\t'.repeat(50000)}x\n`);
     writeFileSync(join(vendor, 'ARC-001-RISK-v1.0.md'), `# Risks\n\n${'- <code>\n\n'.repeat(40000)}</code>\n`);
+    writeFileSync(join(vendor, 'ARC-001-ADR-001-v1.0.md'), `${'- '.repeat(99)}x\n${'\n'.repeat(500000)}# Use Postgres\n`);
+    writeFileSync(join(vendor, 'ARC-001-HLDR-v2.0.md'), `# Review${' <?x'.repeat(250000)}\n\n| **Owner** | ${'<![CDATA[ <!X '.repeat(70000)}|\n`);
     // And these while every line was looked at again for each quotation, list, tag, heading or sentence around it.
     const deep = {
       quotes: '> ', lists: '- ', numbers: '1. ', tags: '<h1 <pre ', comments: '<a> <!-- ', bold: '**', tabs: '\t', pipes: '|\\', rules: '* _ ',

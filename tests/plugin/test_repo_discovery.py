@@ -537,7 +537,13 @@ def test_gemini_knows_what_each_line_is(case: dict) -> None:
     "# Use Postgres\n" + "x <!--\n" * 100000,
     "```" + "\t" * 50000 + "x\n```\n# Use Postgres\n",
     "- <code>\n\n" * 40000 + "</code>\n\n# Use Postgres\n",
-], ids=["open-comments", "tabs-after-a-fence", "open-code-in-lists"])
+    "- " * 99 + "x\n" + "\n" * 500000 + "# Use Postgres\n",
+    "> " + "- " * 98 + "x\n" + ">\n" * 500000 + "\n# Use Postgres\n",
+    "# Use Postgres " + "<?x <!X " * 60000 + "\n",
+    "- " * 99 + "x\n" + "\n" * 4000000 + "# Use Postgres\n",
+    "- " * 99 + "x\n" + " \n\t\n" * 2000000 + "# Use Postgres\n",
+], ids=["open-comments", "tabs-after-a-fence", "open-code-in-lists", "empty-lines-in-deep-lists", "the-same-in-a-quotation", "open-instructions",
+        "four-megabytes-of-empty-lines", "the-same-with-spaces-and-tabs"])
 def test_gemini_indexes_a_hostile_document_in_time(tmp_path: Path, content: str) -> None:
     """Gemini stops the hook after five seconds, and each of these took longer."""
     add_projects(tmp_path)

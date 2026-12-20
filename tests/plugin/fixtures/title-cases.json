@@ -281,6 +281,61 @@
       "title": "Plan <!-- x"
     },
     {
+      "name": "an instruction, a declaration and CDATA in a title",
+      "text": "# <?x zebrafish ?>Plan <!X zebrafish>for <![CDATA[ zebrafish ]]>2027 <?x zebrafish ?>\n",
+      "title": "Plan for 2027"
+    },
+    {
+      "name": "a \">\" in an instruction in a title, which ends it in a browser",
+      "text": "# Plan <?x zebrafish > for 2027 ?>\n",
+      "title": "Plan  for 2027 ?>"
+    },
+    {
+      "name": "the same, and more that a browser hides after it",
+      "text": "# Plan <?x><!- zebrafish ?>for <![CDATA[><!-- zebrafish > --> 2027<? zebrafish ]]>\n",
+      "title": "Plan for  2027"
+    },
+    {
+      "name": "the same, with the two shortest comments",
+      "text": "# Plan <?x><!--> for <!---> 2027 ?>\n",
+      "title": "Plan  for  2027 ?>"
+    },
+    {
+      "name": "an instruction that starts \"<?>\", which doesn't end it",
+      "text": "# Plan <?> a <!- zebrafish > b ?> 2027\n",
+      "title": "Plan  a  b ?> 2027"
+    },
+    {
+      "name": "a comment that starts in an instruction, and doesn't end there",
+      "text": "# Plan <?x> <!-- a > zebrafish ?> 2027\n",
+      "title": "Plan   2027"
+    },
+    {
+      "name": "comments straight after an instruction, a declaration and CDATA",
+      "text": "# Plan <?x?><!-- zebrafish --> for <!X a><!-- zebrafish --> 20<![CDATA[ b ]]><!-- zebrafish -->27\n",
+      "title": "Plan  for  2027"
+    },
+    {
+      "name": "the two shortest comments in a title",
+      "text": "# Plan <!---> for <!--> 2027\n",
+      "title": "Plan  for  2027"
+    },
+    {
+      "name": "an instruction in a title's code, and after a backslash",
+      "text": "# Use `<?php ?>` or \\<?xml ?>\n",
+      "title": "Use `<?php ?>` or \\<?xml ?>"
+    },
+    {
+      "name": "what only looks like an instruction, a declaration or CDATA",
+      "text": "# Plan <?x or <! x > or <- x -> or <![CDATA[ x ]>\n",
+      "title": "Plan <?x or <! x > or <- x -> or <![CDATA[ x ]>"
+    },
+    {
+      "name": "an instruction after a comment that doesn't end",
+      "text": "# Plan <!-- x <?x zebrafish ?>\n",
+      "title": "Plan <!-- x"
+    },
+    {
       "name": "a comment in a code block",
       "text": "```bash\n# zebrafish\n```\n\n# Plan\n",
       "title": "Plan"
@@ -573,6 +628,16 @@
     {
       "name": "a whole document in a code block, after a comment",
       "text": "\n<!-- x -->\n```Markdown\n# Plan\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with other code in it and a space before its last mark",
+      "text": "```markdown\n# Plan\n\n```text\nA\n```\n\nText.\n ```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with a line separator after the block's name",
+      "text": "```markdown\u2028\n# Plan\n```\n",
       "title": "Plan"
     },
     {

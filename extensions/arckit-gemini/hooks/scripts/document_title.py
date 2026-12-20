@@ -42,7 +42,8 @@ YAML_KEY_RE = re.compile(
     f"(?!(?:[-+]|[0-9]+[.)])[{SPACE}]|[*>`[]|__{ANY}*__|!(?:\\[|!!)|<(?!<)|&#?\\w+;|\\{{[{{%:])"
     f"(?:[{{?&!]|{ANY}*:(?:[{SPACE}]|\\Z))", re.A)
 DIVIDER_RE = re.compile(r"(?:\| *)?:?-+:? *(?:\| *:?-+:? *)*(?:\| *)?\Z")
-MARK_RE = re.compile(r"\\[\\`<]|`+|<!--")
+MARK_RE = re.compile(r"\\[\\`<]|`+|<(?:\?|!(?:--|\[CDATA\[|[A-Za-z]))")
+IN_HTML_RE = re.compile(r"<!--(?:-?>|.*?(?:-->|\Z))|<[!?][^>]*>", re.S)
 WRAPPER_RE = re.compile(r"(`+|~+) *(markdown|md)?\Z", re.I | re.A)
 CONTROL_RE = re.compile(
     f"(?:#{{1,6}}[{SPACE}]{ANY}*\\bDocument (?:Control|Information)[^a-z]*\\Z"
@@ -62,9 +63,9 @@ def starts_table(names, divider):
 
 def without_comments(heading):
     """A heading without the comments that end in it."""
-    if "<!--" not in heading:
+    if not HIDDEN_RE.search(heading):
         return heading
-    runs = {}
+    runs, ends = {}, {}
     for run in reversed(list(re.finditer("`+", heading))):
         runs.setdefault(len(run[0]), []).append(run.start())
     kept, done = [], 0
@@ -77,12 +78,15 @@ def without_comments(heading):
                 places.pop()
             if places:
                 after = places[-1] + len(found)
-        elif found == "<!--":
-            end = heading.find("-->", index + 2)
-            if end < 0:
-                break
-            kept.append(heading[done:index])
-            after = done = end + 3
+        elif found[0] == "<":
+            until = next(end for begins, end in UNTIL if begins.match(found))
+            if ends.get(until, 0) < index + 2:
+                end = heading.find(until, index + 2)
+                ends[until] = len(heading) if end < 0 else end
+            if ends[until] < len(heading):
+                after = ends[until] + len(until)
+                kept += heading[done:index], IN_HTML_RE.sub("", heading[index:after])
+                done = after
         mark = MARK_RE.search(heading, after)
     return "".join(kept) + heading[done:]
 
@@ -107,6 +111,7 @@ class Blocks:
         self.awaited = ""  # the end mark of the comment that the line is in
         self.last_ends = {}  # the last line with the end of each tag
         self.line, self.at, self.next = "", 0, 0  # the line, how much of it is read, and where its next text is
+        self.still = False  # whether an empty line would change nothing
 
     def indent(self):
         self.next = INDENT_RE.match(self.line, max(self.next, self.at)).end()
@@ -169,6 +174,9 @@ class Blocks:
         return self.last_ends[tag] >= len(self.lines)
 
     def read(self, text):
+        if self.still and not text.strip(" \t"):
+            return self.add("")
+        self.still = False
         until = self.leaf and self.leaf.get("until")
         ended = until in self.texts[len(self.lines) - 1] if until else not text.strip(" \t")
         if ended and self.awaited == ">":
@@ -195,6 +203,10 @@ class Blocks:
                 item[1] = False
                 self.at += item[0]
             elif item[1]:
+                break
+            elif None not in self.around[self.depth:]:
+                # Nothing is left of the line. Only the last item can be empty, and it isn't in that one.
+                self.depth = len(self.around) - (1 if self.around[-1][1] else 0)
                 break
             self.depth += 1
         self.indent()
@@ -273,6 +285,8 @@ class Blocks:
             if tag and self.closes_later(tag):
                 self.leaf = {"kind": "code", "tag": tag, "ends": lambda later: f"</{tag}" in later.lower()}
             del self.around[self.depth:]
+            # An empty line that leaves nothing open ends all it can, so the next one changes nothing.
+            self.still = not self.leaf and not text.strip(" \t")
             return self.add("")
         margin = self.next - self.at
         if margin > 3 and kind != "text":
@@ -286,7 +300,7 @@ class Blocks:
 
     def wrapper(self):
         """The mark of the block of code that the document can be in."""
-        return None if self.first is None else WRAPPER_RE.match(self.lines[self.first].opens.rstrip(" "))
+        return None if self.first is None else WRAPPER_RE.match(self.lines[self.first].opens.rstrip(SPACE))
 
     def title(self):
         """The first title, or None. It stops there, unless the document can be in a block of code."""
