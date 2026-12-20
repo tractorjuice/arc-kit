@@ -210,39 +210,42 @@ test("a marking on something in the document isn't taken for its own", () => {
   });
 });
 
-// Each of these took minutes while a search began again at every "<!--", space or backtick.
+// Each of these took minutes while a search began again at every "<!--", space or backtick. Pages reads
+// each in a site of its own: all of them in one took up to four times as long on GitHub's computers as here.
 test("no text in a supplier's file can hold up the site", () => {
-  withRepo((dir) => {
-    const vendor = join(dir, 'projects/001-tender/vendors/acme');
-    mkdirSync(vendor, { recursive: true });
-    writeFileSync(join(vendor, 'proposal.md'), `# Acme proposal\n\n${'x <!--\n'.repeat(400000)}`);
-    writeFileSync(join(vendor, 'bid.md'), `# Acme bid\n\n## Document Control\n\n| Classification | x${' '.repeat(400000)}`);
-    writeFileSync(join(vendor, 'annex.md'), `---\n${' '.repeat(400000)}x\n---\n# Acme annex\n`);
-    writeFileSync(join(vendor, 'form.md'), `# Acme form\n\n| Classification |${' '.repeat(400000)}`);
-    const spaces = ' '.repeat(200000);
-    writeFileSync(join(vendor, 'ARC-001-HLDR-v1.0.md'), `# Review\n\n## Document Control\n\n| **Owner** | x${spaces}\n| **Status** | x${spaces}\n| **Version** |${spaces}\n|${spaces}x\n\n## Document Control${spaces}x\n\n| a | b |\n`);
-    writeFileSync(join(vendor, 'ARC-001-DLDR-v1.0.md'), `#${spaces}x\n\n${'|\n\n'.repeat(130000)}`);
-    writeFileSync(join(vendor, 'prices.md'), Array.from({ length: 3500 }, (_, i) => '`'.repeat(i + 1)).join('a'));
-    writeFileSync(join(vendor, 'ticks.md'), `${'`'.repeat(400000)} x \`\n`);
-    writeFileSync(join(vendor, 'ARC-001-SOBC-v1.0.md'), `# Offer\n\n**x**${spaces}x\n`);
-    writeFileSync(join(vendor, 'ARC-001-PLAN-v1.0.md'), `\`\`\`${'\t'.repeat(50000)}x\n`);
-    writeFileSync(join(vendor, 'ARC-001-RISK-v1.0.md'), `# Risks\n\n${'- <code>\n\n'.repeat(40000)}</code>\n`);
-    writeFileSync(join(vendor, 'ARC-001-ADR-001-v1.0.md'), `${'- '.repeat(99)}x\n${'\n'.repeat(500000)}# Use Postgres\n`);
-    writeFileSync(join(vendor, 'ARC-001-HLDR-v2.0.md'), `# Review${' <?x'.repeat(250000)}\n\n| **Owner** | ${'<![CDATA[ <!X '.repeat(70000)}|\n`);
-    // And these while every line was looked at again for each quotation, list, tag, heading or sentence around it.
-    const deep = {
-      quotes: '> ', lists: '- ', numbers: '1. ', tags: '<h1 <pre ', comments: '<a> <!-- ', bold: '**', tabs: '\t', pipes: '|\\', rules: '* _ ',
-      headings: '# a ', mentions: 'x <!-- \n', open: '<a><pre>\n',
-    };
-    for (const [name, mark] of Object.entries(deep)) {
-      const line = mark.repeat(Math.ceil(200000 / mark.length));
-      writeFileSync(join(vendor, `ARC-001-HLDR-${name}-v1.0.md`), `# Review\n\n${line}x\n\n<div>\n${line}\n</div>\n\n${line.slice(0, 2000)}\n${'x\n\n'.repeat(50000)}`);
-      writeFileSync(join(vendor, `${name}.md`), `${mark}\n`.repeat(100000));
-    }
-    const start = Date.now();
-    runHook(dir, '/arckit:pages');
-    assert.ok(Date.now() - start < 8000, `${Date.now() - start} ms`);
-  });
+  const files = {};
+  files['proposal.md'] = `# Acme proposal\n\n${'x <!--\n'.repeat(400000)}`;
+  files['bid.md'] = `# Acme bid\n\n## Document Control\n\n| Classification | x${' '.repeat(400000)}`;
+  files['annex.md'] = `---\n${' '.repeat(400000)}x\n---\n# Acme annex\n`;
+  files['form.md'] = `# Acme form\n\n| Classification |${' '.repeat(400000)}`;
+  const spaces = ' '.repeat(200000);
+  files['ARC-001-HLDR-v1.0.md'] = `# Review\n\n## Document Control\n\n| **Owner** | x${spaces}\n| **Status** | x${spaces}\n| **Version** |${spaces}\n|${spaces}x\n\n## Document Control${spaces}x\n\n| a | b |\n`;
+  files['ARC-001-DLDR-v1.0.md'] = `#${spaces}x\n\n${'|\n\n'.repeat(130000)}`;
+  files['prices.md'] = Array.from({ length: 3500 }, (_, i) => '`'.repeat(i + 1)).join('a');
+  files['ticks.md'] = `${'`'.repeat(400000)} x \`\n`;
+  files['ARC-001-SOBC-v1.0.md'] = `# Offer\n\n**x**${spaces}x\n`;
+  files['ARC-001-PLAN-v1.0.md'] = `\`\`\`${'\t'.repeat(50000)}x\n`;
+  files['ARC-001-RISK-v1.0.md'] = `# Risks\n\n${'- <code>\n\n'.repeat(40000)}</code>\n`;
+  files['ARC-001-ADR-001-v1.0.md'] = `${'- '.repeat(99)}x\n${'\n'.repeat(500000)}# Use Postgres\n`;
+  files['ARC-001-HLDR-v2.0.md'] = `# Review${' <?x'.repeat(250000)}\n\n| **Owner** | ${'<![CDATA[ <!X '.repeat(70000)}|\n`;
+  // And these while every line was looked at again for each quotation, list, tag, heading or sentence around it.
+  const deep = {
+    quotes: '> ', lists: '- ', numbers: '1. ', tags: '<h1 <pre ', comments: '<a> <!-- ', bold: '**', tabs: '\t', pipes: '|\\', rules: '* _ ',
+    headings: '# a ', mentions: 'x <!-- \n', open: '<a><pre>\n',
+  };
+  for (const [name, mark] of Object.entries(deep)) {
+    const line = mark.repeat(Math.ceil(200000 / mark.length));
+    files[`ARC-001-HLDR-${name}-v1.0.md`] = `# Review\n\n${line}x\n\n<div>\n${line}\n</div>\n\n${line.slice(0, 2000)}\n${'x\n\n'.repeat(50000)}`;
+    files[`${name}.md`] = `${mark}\n`.repeat(100000);
+  }
+  for (const [name, text] of Object.entries(files)) {
+    withRepo((dir) => {
+      writeFileSync(join(dir, 'projects/001-tender/vendors/acme', name), text);
+      const start = Date.now();
+      runHook(dir, '/arckit:pages');
+      assert.ok(Date.now() - start < 8000, `${name}: ${Date.now() - start} ms`);
+    });
+  }
 });
 
 test('only the marking is repeated, not the rest of the Classification cell', () => {
