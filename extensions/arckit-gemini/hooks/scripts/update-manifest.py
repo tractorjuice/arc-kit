@@ -139,12 +139,17 @@ try:
         manifest = json.load(f)
 except (OSError, json.JSONDecodeError):
     sys.exit(0)
+if not isinstance(manifest, dict):
+    sys.exit(0)
 
 # An index from an older /arckit:pages repeats table rows from the documents,
 # and a site can be public while its repository is private
 # (GHSA-f8vj-r9wv-68p7). writeManifest() in hook-utils.mjs drops them too.
-for node in ((manifest.get("dependencyGraph") or {}).get("nodes") or {}).values():
-    node.pop("controlFields", None)
+graph = manifest.get("dependencyGraph")
+nodes = graph.get("nodes") if isinstance(graph, dict) else None
+for node in nodes.values() if isinstance(nodes, dict) else nodes if isinstance(nodes, list) else []:
+    if isinstance(node, dict):
+        node.pop("controlFields", None)
 
 # Extract file metadata
 doc_type = extract_doc_type(filename)

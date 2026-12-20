@@ -336,7 +336,8 @@ const SUBDIR_KEYS = [...new Set(Object.values(SUBDIR_MAP))].map(subdirKey);
 // Every candidate path is now asked about: the `projects` tree, each project
 // directory, every {path} in global[], globalExternal[], globalPolicies[] and
 // projects[] (vendor documents included), each project's vendors/scores.json,
-// and every dependencyGraph node. gitIgnoredPaths() in hook-utils.mjs answers
+// every dependencyGraph node, and the repository's own guides in
+// .arckit/guides-custom/. gitIgnoredPaths() in hook-utils.mjs answers
 // for all of them, also in a project kept as a submodule (#1259); git reports
 // a path inside an ignored directory as ignored, so a directory rule such as
 // `projects/*/vendors/` is honoured. dependencyGraph.nodes is an object keyed
@@ -354,12 +355,18 @@ function collectIndexedPaths(node, out) {
   }
 }
 
+// One of the repository's own guides, not one that ArcKit ships.
+function isOwnGuide(guide) {
+  return guide.path.startsWith('.arckit/');
+}
+
 // Removes every gitignored entry from the scan results in place and returns
-// how many project directories and individual paths were left out.
+// how many project directories and individual paths were left out, or why git
+// gave no answer, and then nothing may be written.
 function dropGitIgnored(repoRoot, projectEntries, scan) {
-  const omitted = { projectDirs: 0, paths: 0 };
+  const omitted = { projectDirs: 0, paths: 0, problem: null };
   const candidates = new Set(['projects', ...projectEntries.map((e) => `projects/${e}`)]);
-  collectIndexedPaths([scan.global, scan.globalExternal, scan.globalPolicies, scan.projects], candidates);
+  collectIndexedPaths([scan.global, scan.globalExternal, scan.globalPolicies, scan.projects, scan.guides.filter(isOwnGuide)], candidates);
   for (const p of scan.projects) {
     if (p.vendorScores) candidates.add(`projects/${p.id}/vendors/scores.json`);
   }
@@ -369,7 +376,8 @@ function dropGitIgnored(repoRoot, projectEntries, scan) {
     }
   }
 
-  const ignored = gitIgnoredPaths(repoRoot, [...candidates]);
+  const { ignored, problem } = gitIgnoredPaths(repoRoot, [...candidates]);
+  if (problem) return { ...omitted, problem };
   if (ignored.size === 0) return omitted;
 
   const dirIgnored = (dir) => ignored.has('projects') || ignored.has(`projects/${dir}`);
@@ -381,6 +389,7 @@ function dropGitIgnored(repoRoot, projectEntries, scan) {
     return true;
   };
 
+  scan.guides = scan.guides.filter(keep);
   if (dirIgnored('000-global')) {
     if (scan.global.length || scan.globalExternal.length || scan.globalPolicies.length) {
       omitted.projectDirs++;
@@ -922,14 +931,15 @@ function buildLlmsTxt(manifest, repoInfo, version) {
   return lines.join('\n');
 }
 
-function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs: 0, paths: 0 }) {
-  const { guides, roleGuides } = buildGuides(guideTitles);
+function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
+  const { guides: allGuides, roleGuides } = buildGuides(guideTitles);
 
   const projectsDir = join(repoRoot, 'projects');
   const allEntries = listDir(projectsDir).filter((e) => isDir(join(projectsDir, e)));
 
   // Scan everything first, then let one git query decide what may be indexed.
   const scan = {
+    guides: allGuides,
     ...scanGlobalDocs(repoRoot),
     projects: allEntries
       .filter((entry) => entry !== '000-global' && /^\d{3}-/.test(entry))
@@ -939,11 +949,9 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs:
     // separate scan.
     graph: isDir(projectsDir) ? scanAllArtifacts(projectsDir, { withNodeMetadata: true }) : null,
   };
-  const dropped = dropGitIgnored(repoRoot, allEntries, scan);
-  omitted.projectDirs += dropped.projectDirs;
-  omitted.paths += dropped.paths;
+  Object.assign(omitted, dropGitIgnored(repoRoot, allEntries, scan));
 
-  const { global: globalDocs, globalExternal, globalPolicies, projects, graph } = scan;
+  const { guides, global: globalDocs, globalExternal, globalPolicies, projects, graph } = scan;
 
   // Find default document (principles if exists)
   const defaultDoc = globalDocs.find(d => d.documentId && d.documentId.includes('PRIN'));
@@ -1046,16 +1054,55 @@ if (!repoRoot) return nothingWritten(`No ArcKit project was found from this fold
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
-// ── 1. Sync guides + extract titles ──
+// ── 1. Guide titles ──
 
 const sourceFiles = walkMdFiles(sourceDir);
 if (sourceFiles.length === 0) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
+
+const guideTitles = {};
+for (const { abs: srcPath, rel: relPath } of sourceFiles) {
+  const title = extractTitle(readFileSync(srcPath, 'utf8'), relPath);
+  if (title) {
+    guideTitles[`docs/guides/${relPath}`] = title;
+  }
+}
+
+// ── 1b. Discover community guides from .arckit/guides-custom/ ──
+
+const communityGuidesDir = join(repoRoot, '.arckit', 'guides-custom');
+if (isDir(communityGuidesDir)) {
+  for (const f of listDir(communityGuidesDir)) {
+    if (!f.endsWith('.md') || !isFile(join(communityGuidesDir, f))) continue;
+    const content = readText(join(communityGuidesDir, f));
+    if (!content) continue;
+    const title = extractTitle(content, f);
+    if (title) {
+      // Use a special prefix so buildGuides can detect community guides
+      guideTitles[`community-guide:${f}`] = title;
+    }
+  }
+}
+
+// ── 2. Repo info + version ──
+
+const repoInfo = parseRepoInfo(repoRoot);
+const version = (readText(join(pluginRoot, 'VERSION')) || '').trim();
+
+// ── 3. Scan the projects ──
+//
+// Before anything is written, so a run that has to stop here leaves docs/ as it
+// was: without an answer from git, nobody knows what must stay out of the index.
+
+const omittedByGit = {};
+const manifest = buildManifest(repoRoot, repoInfo, guideTitles, omittedByGit);
+if (omittedByGit.problem) return nothingWritten(`Git didn't say which files it ignores, so Pages can't tell which documents to keep out of the site. ${sanitizeContextValue(omittedByGit.problem)}.`, `Put that right, then run $arckit-pages again.`);
+
+// ── 4. Copy the guides ──
 
 let copied = 0;
 let skipped = 0;
 let dirsCreated = 0;
 const createdDirs = new Set();
-const guideTitles = {};
 
 for (const { abs: srcPath, rel: relPath } of sourceFiles) {
   const destPath = join(destDir, relPath);
@@ -1069,12 +1116,6 @@ for (const { abs: srcPath, rel: relPath } of sourceFiles) {
     createdDirs.add(destDirPath);
   }
 
-  const content = readFileSync(srcPath, 'utf8');
-  const title = extractTitle(content, relPath);
-  if (title) {
-    guideTitles[`docs/guides/${relPath}`] = title;
-  }
-
   const srcMtime = mtimeMs(srcPath);
   const destMtime = mtimeMs(destPath);
   if (destMtime >= srcMtime && destMtime > 0) {
@@ -1082,34 +1123,11 @@ for (const { abs: srcPath, rel: relPath } of sourceFiles) {
     continue;
   }
 
-  writeFileSync(destPath, content, 'utf8');
+  writeFileSync(destPath, readFileSync(srcPath, 'utf8'), 'utf8');
   copied = copied + 1;
 }
 
-// ── 1b. Discover community guides from .arckit/guides-custom/ ──
-
-let communityGuideCount = 0;
-const communityGuidesDir = join(repoRoot, '.arckit', 'guides-custom');
-if (isDir(communityGuidesDir)) {
-  for (const f of listDir(communityGuidesDir)) {
-    if (!f.endsWith('.md') || !isFile(join(communityGuidesDir, f))) continue;
-    const content = readText(join(communityGuidesDir, f));
-    if (!content) continue;
-    const title = extractTitle(content, f);
-    if (title) {
-      // Use a special prefix so buildGuides can detect community guides
-      guideTitles[`community-guide:${f}`] = title;
-      communityGuideCount = communityGuideCount + 1;
-    }
-  }
-}
-
-// ── 2. Repo info + version ──
-
-const repoInfo = parseRepoInfo(repoRoot);
-const version = (readText(join(pluginRoot, 'VERSION')) || '').trim();
-
-// ── 3. Template → index.html ──
+// ── 5. Template → index.html ──
 
 let templateProcessed = false;
 let templateSource = '';
@@ -1148,10 +1166,7 @@ if (templatePath) {
   templateProcessed = true;
 }
 
-// ── 4. Manifest ──
-
-const omittedByGit = { projectDirs: 0, paths: 0 };
-const manifest = buildManifest(repoRoot, repoInfo, guideTitles, omittedByGit);
+// ── 6. Manifest ──
 
 // Vendor scores: the ranked summary of vendors/scores.json is left out of
 // manifest.json unless the user opted in with VENDOR_SCORES=true.
@@ -1236,7 +1251,7 @@ if (!isDir(docsDir)) mkdirSync(docsDir, { recursive: true });
 writeManifest(join(repoRoot, 'docs', 'manifest.json'), manifest);
 const siteHealth = trimSiteHealth(repoRoot, manifest);
 
-// ── 4b. llms.txt (llmstxt.org standard) ──
+// ── 7. llms.txt (llmstxt.org standard) ──
 //
 // Generate docs/llms.txt for LLM/agent discovery. Only overwrite when the
 // generation marker is present — preserves hand-curated llms.txt files.
@@ -1266,6 +1281,7 @@ if (existingLlmsTxt && !existingLlmsTxt.includes(LLMS_TXT_MARKER)) {
 
 // Count stats
 const guideCount = manifest.guides.length;
+const communityGuideCount = manifest.guides.filter(isOwnGuide).length;
 const roleCount = manifest.roleGuides.length;
 const globalCount = manifest.global.length;
 let projectDocCount = 0;
@@ -1309,7 +1325,7 @@ for (const p of manifest.projects) {
   if (p.vendorScores) scoredVendorCount = scoredVendorCount + p.vendorScores.vendors.length;
 }
 
-// ── 5. Output ──
+// ── 8. Output ──
 
 const total = copied + skipped;
 const message = [

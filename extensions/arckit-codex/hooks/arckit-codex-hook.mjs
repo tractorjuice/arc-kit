@@ -6,7 +6,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProjectContext, sanitizeContextValue } from "./project-context-builder.mjs";
 import { runGraphInjectHook } from "./graph-inject.mjs";
-import { gitIgnoredPaths, writeManifest } from "./hook-utils.mjs";
+import { gitIgnoredPaths, projectRelPath, writeManifest } from "./hook-utils.mjs";
 import { extractFirstHeading } from "./okf-frontmatter.mjs";
 import { runSyncGuidesHook } from "./sync-guides.mjs";
 
@@ -842,13 +842,12 @@ function walkFiles(root, predicate, limit = 600) {
   return files;
 }
 
-function pathToProjectRelative(workspaceRoot, filePath) {
-  const rel = relative(workspaceRoot, filePath).replaceAll("\\", "/");
-  if (rel.startsWith("projects/")) {
-    return rel;
-  }
-  const marker = filePath.replaceAll("\\", "/").split("/projects/")[1];
-  return marker ? `projects/${marker}` : rel;
+// A document's path in the workspace's projects/, or null for one that isn't
+// there. A worktree or another repository has a projects/ of its own, and the
+// index can be public, so its documents must not pass for the workspace's.
+function pathInProjects(workspaceRoot, filePath) {
+  const path = projectRelPath(workspaceRoot, filePath);
+  return path && `projects/${path}`;
 }
 
 function scanArtifactGraph(workspaceRoot) {
@@ -865,7 +864,7 @@ function scanArtifactGraph(workspaceRoot) {
   for (const { path: filePath, stats } of walkFiles(projectsDir, (candidate) => basename(candidate).startsWith("ARC-") && candidate.endsWith(".md"))) {
     const filename = basename(filePath);
     const content = readTextIfExists(filePath, 160000);
-    const relPath = pathToProjectRelative(workspaceRoot, filePath);
+    const relPath = relative(workspaceRoot, filePath).replaceAll("\\", "/");
     const parts = relPath.split("/");
     const project = parts[1] || "unknown";
     const type = extractArcDocType(filename);
@@ -1073,15 +1072,12 @@ function updateManifestForArtifact(workspaceRoot, filePath, ignored) {
     return null;
   }
 
-  const relPath = pathToProjectRelative(workspaceRoot, filePath);
-  const parts = relPath.split("/");
-  if (parts[0] !== "projects" || parts.length < 3) {
-    return null;
-  }
   // The index can be public, so a document that Git ignores stays out of it.
-  if (ignored.has(relPath)) {
+  const relPath = pathInProjects(workspaceRoot, filePath);
+  if (!relPath || ignored.has(relPath)) {
     return null;
   }
+  const parts = relPath.split("/");
 
   const filename = basename(filePath);
   const documentId = extractDocId(filename);
@@ -1189,11 +1185,11 @@ function handlePostToolUse(data) {
   }
 
   // Asked once for the whole patch: Git can take the two seconds each time, and this hook has ten.
-  const ignored = gitIgnoredPaths(workspaceRoot, changedArtifacts.map((path) => pathToProjectRelative(workspaceRoot, path)), 2000);
+  const { ignored } = gitIgnoredPaths(workspaceRoot, changedArtifacts.map((path) => pathInProjects(workspaceRoot, path)).filter(Boolean), 2000);
   const notes = [];
   for (const artifactPath of changedArtifacts) {
     if (stampProvenance(artifactPath, data)) {
-      notes.push(`Provenance stamped: ${pathToProjectRelative(workspaceRoot, artifactPath)}`);
+      notes.push(`Provenance stamped: ${pathInProjects(workspaceRoot, artifactPath) || artifactPath}`);
     }
     const manifestUpdate = updateManifestForArtifact(workspaceRoot, artifactPath, ignored);
     if (manifestUpdate) {

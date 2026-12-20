@@ -1381,7 +1381,7 @@ function formatHealth(graph, prompt, repoRoot) {
   // /arckit:pages leaves out what Git ignores, so docs/health.json does too.
   const externalsOf = name => (graph.externalFiles || {})[name] || [];
   const externalPath = (name, file) => `projects/${name}/external/${file.filename}`;
-  const ignored = gitIgnoredPaths(repoRoot, [
+  const { ignored, problem: noAnswer } = gitIgnoredPaths(repoRoot, [
     ...graph.projects.flatMap(name => [`projects/${name}`, ...externalsOf(name).map(file => externalPath(name, file))]),
     ...Object.values(graph.nodes).map(n => n.path),
   ], 5000);
@@ -1842,7 +1842,9 @@ function formatHealth(graph, prompt, repoRoot) {
 
   const generated = baseline.toISOString();
   const jsonData = healthReport(generated, HEALTH_RULES, projectResults);
-  const healthSkip = writeSiteHealth(repoRoot, generated, HEALTH_RULES, siteProjects);
+  const healthSkip = noAnswer
+    ? `Git didn't say which files it ignores, and they must stay out of it. ${inline(noAnswer)}`
+    : writeSiteHealth(repoRoot, generated, HEALTH_RULES, siteProjects);
   const reportSkip = writeNoFollow(repoRoot, `${HEALTH_FOLDER}/.gitignore`, HEALTH_GITIGNORE)
     || writeNoFollow(repoRoot, `${HEALTH_FOLDER}/report.json`, JSON.stringify(jsonData, null, 2));
 

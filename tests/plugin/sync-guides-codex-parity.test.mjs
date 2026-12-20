@@ -30,7 +30,7 @@
 
 import {
   mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync,
-  readdirSync, copyFileSync, symlinkSync, realpathSync,
+  readdirSync, copyFileSync, renameSync, symlinkSync, realpathSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -81,7 +81,7 @@ function runHook(hook, repoRoot, args = '', extraEnv = {}) {
   delete env.CLAUDE_PLUGIN_ROOT;
   delete env.CODEX_PLUGIN_ROOT;
   Object.assign(env, hook.env, extraEnv);
-  const r = spawnSync('node', [hook.script], {
+  const r = spawnSync(process.execPath, [hook.script], {
     cwd: repoRoot,
     input: JSON.stringify({ prompt: `${hook.command}${args ? ` ${args}` : ''}`, cwd: repoRoot }),
     encoding: 'utf8',
@@ -93,12 +93,12 @@ function runHook(hook, repoRoot, args = '', extraEnv = {}) {
 }
 
 // The hook that adds a document to the index when it's saved.
-function saveDocument(hook, repoRoot, file, content) {
-  const r = spawnSync('node', hook.oneWrite, {
+function saveDocument(hook, repoRoot, file, content, extraEnv = {}) {
+  const r = spawnSync(process.execPath, hook.oneWrite, {
     cwd: repoRoot,
     input: JSON.stringify({ hook_event_name: 'PostToolUse', tool_name: 'Write', cwd: repoRoot, tool_input: { file_path: file, content } }),
     encoding: 'utf8',
-    env: { ...process.env, ...hook.env },
+    env: { ...process.env, ...hook.env, ...extraEnv },
     timeout: 60000,
   });
   assert.equal(r.status, 0, r.stderr);
@@ -301,7 +301,7 @@ for (const [what, file, block] of [
 // Codex can save several documents with one patch.
 for (const [what, fakeGit, listed] of [
   ['leaves out the ones that Git ignores', null, ['001-tender']],
-  ["isn't held up more than once by a Git that never answers", '#!/bin/sh\nexec sleep 30\n', ['001-tender', '002-secret']],
+  ["isn't held up more than once by a Git that never answers", '#!/bin/sh\nexec sleep 30\n', []],
 ]) {
   test(`codex: saving many documents at once ${what}`, { skip: process.platform === 'win32' }, () => {
     withRepo((dir) => {
@@ -746,11 +746,202 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     }, { priorLlms: `${MARKER}\n# old index\n` });
   });
 
+  // Git answers for a link, not for what it leads to, which is the same ignored document.
+  test(`${name}: a link to something that Git ignores is not indexed`, () => {
+    withRepo((top) => {
+      // ArcKit's folder can be below the top of the repository, and the link can lead above it.
+      const dir = join(top, 'architecture');
+      mkdirSync(join(dir, 'docs'), { recursive: true });
+      renameSync(join(top, 'projects'), join(dir, 'projects'));
+      const tender = join(dir, 'projects/001-tender');
+      const secrets = ['private/ARC-001-STKE-v1.0.md', 'private/pack.md', 'private/supplier/offer.md', 'architecture/drafts/004/ARC-004-REQ-v1.0.md'];
+      for (const path of secrets) {
+        mkdirSync(join(top, path, '..'), { recursive: true });
+        writeFileSync(join(top, path), doc(WORD, 'OFFICIAL'));
+      }
+      const clone = join(dir, 'clones/shared');
+      mkdirSync(join(clone, 'projects/001-shared'), { recursive: true });
+      writeFileSync(join(clone, 'projects/001-shared/ARC-006-REQ-v1.0.md'), doc('ARC-006-REQ-v1.0', 'OFFICIAL'));
+      git(clone, 'init', '-q');
+      const links = {
+        'projects/003-alias': '002-secret',
+        'projects/004-draft': '../drafts/004',
+        'projects/005-itself': '..',
+        'projects/006-shared': '../clones/shared/projects/001-shared', // from a clone that Git doesn't ignore
+        'projects/001-tender/ARC-001-STKE-v1.0.md': '../../../private/ARC-001-STKE-v1.0.md',
+        'projects/001-tender/external/pack.md': '../../../../private/pack.md',
+        'projects/001-tender/vendors/supplier': '../../../../private/supplier',
+        'projects/001-tender/external/plan.md': '../ARC-001-REQ-v1.0.md', // to a document that isn't ignored
+      };
+      for (const [link, target] of Object.entries(links)) symlinkSync(target, join(dir, link));
+      runHook(hook, dir);
+      const m = manifestOf(dir);
+      assert.deepEqual(m.projects.map((p) => p.id), ['001-tender', '005-itself', '006-shared']);
+      const raw = JSON.stringify([m.projects, graphOf(m)]);
+      assert.match(raw, /projects\/006-shared\/ARC-006-REQ-v1\.0\.md/);
+      assert.doesNotMatch(raw, new RegExp(`${WORD}|STKE-v1\\.0\\.md|pack\\.md|supplier/`));
+      assert.match(raw, /external\/plan\.md/);
+
+      // Saved through the link, as well.
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      for (const path of ['projects/003-alias/ARC-002-REQ-v1.0.md', 'projects/001-tender/ARC-001-STKE-v1.0.md', 'projects/001-tender/ARC-001-REQ-v1.0.md']) {
+        saveDocument(hook, dir, join(dir, path), doc('X', 'OFFICIAL'));
+      }
+      assert.deepEqual(manifestOf(dir).projects.map((p) => [p.id, p.documents.map((d) => d.documentId)]), [['001-tender', ['ARC-001-REQ-v1.0']]]);
+    }, { ignore: 'architecture/projects/002-secret/\nprivate/\ndrafts/\n' });
+  });
+
+  // Many Mac apps write an accent as a character of its own, and a rule somebody
+  // typed has it in its letter. Git takes the two for one, only on a Mac, and not
+  // in a name on standard input.
+  test(`${name}: an ignored name with an accent in it is not indexed`, { skip: process.platform !== 'darwin' }, () => {
+    const name = (text) => text.normalize('NFD');
+    withRepo((dir) => {
+      const files = [
+        'projects/003-Société/ARC-003-REQ-v1.0.md', 'projects/001-tender/vendors/Société/offre.md', 'projects/001-tender/external/Coûts.pdf',
+        'projects/001-tender/tech-notes/Café.md', 'projects/000-global/policies/Sécurité.md', 'projects/001-tender/decisions/ARC-001-ADR-001-v1.0.md',
+      ].map(name);
+      const inGit = name('projects/001-tender/external/Été.pdf'); // ignored by a rule, but added all the same
+      for (const path of [...files, inGit]) {
+        mkdirSync(join(dir, path, '..'), { recursive: true });
+        writeFileSync(join(dir, path), `# ${WORD}\n`);
+      }
+      git(dir, 'add', '-f', inGit);
+      runHook(hook, dir);
+      const raw = JSON.stringify(manifestOf(dir)).normalize('NFC');
+      assert.doesNotMatch(raw, new RegExp(`Société|Coûts|Café|Sécurité`));
+      assert.match(raw, /Été\.pdf/);
+
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      saveDocument(hook, dir, join(dir, files[0]), '# Plan\n');
+      assert.deepEqual(manifestOf(dir).projects, []);
+    }, { ignore: 'projects/003-Société/\nSociété/\nCoûts.pdf\nCafé.md\nSécurité.md\nÉté.pdf\n'.normalize('NFC') });
+  });
+
+  // Git takes the name it is asked about for a pattern, and then finds another file in Git that fits it.
+  test(`${name}: an ignored name that reads as a pattern is not indexed`, { skip: process.platform === 'win32' }, () => {
+    withRepo((dir) => {
+      const external = join(dir, 'projects/001-tender/external');
+      for (const file of ['quote[1].pdf', 'quote1.pdf', 'what?.pdf', 'whats.pdf']) writeFileSync(join(external, file), 'pdf');
+      git(dir, 'add', join(external, 'quote1.pdf'), join(external, 'whats.pdf'));
+      runHook(hook, dir);
+      assert.deepEqual(manifestOf(dir).projects[0].external.map((f) => f.title), ['bid-pack.pdf', 'quote1.pdf', 'whats.pdf']);
+    }, { ignore: 'quote\\[1\\].pdf\nwhat\\?.pdf\n' });
+  });
+
+  // Git keeps the old name then, and shows no change.
+  test(`${name}: a folder renamed in letter case only is still indexed`, (t) => {
+    withRepo((dir) => {
+      if (!existsSync(join(dir, 'PROJECTS'))) return t.skip('letter case counts on this disk');
+      const rename = (from, to) => {
+        renameSync(join(dir, from), join(dir, 'between'));
+        renameSync(join(dir, 'between'), join(dir, to));
+      };
+      git(dir, 'add', '-A');
+      rename('projects/001-tender', 'projects/001-TENDER');
+      rename('projects', 'Projects');
+      mkdirSync(join(dir, 'projects/003-new'));
+      writeFileSync(join(dir, 'projects/003-new/ARC-003-REQ-v1.0.md'), doc('ARC-003-REQ-v1.0', 'OFFICIAL'));
+      runHook(hook, dir);
+      assert.deepEqual(manifestOf(dir).projects.map((p) => [p.id, p.documents.length]), [['001-TENDER', 2], ['003-new', 1]]);
+    }, { ignore: 'projects/002-secret/\n' });
+  });
+
+  // Git has no such folder either, so its name mustn't show.
+  test(`${name}: a project is not indexed when Git ignores everything in it`, () => {
+    for (const ignore of ['projects/002-secret/*\n', 'projects/002-secret/**\n', 'ARC-002-*\n']) {
+      withRepo((dir) => {
+        mkdirSync(join(dir, 'projects/002-secret/external'));
+        mkdirSync(join(dir, 'projects/003-new')); // nothing in it yet
+        mkdirSync(join(dir, 'projects/004-supplier/external'), { recursive: true });
+        writeFileSync(join(dir, 'projects/004-supplier/external/rfi.pdf'), 'pdf');
+        writeFileSync(join(dir, 'projects/004-supplier/ARC-002-REQ-v1.0.md'), doc('ARC-002-REQ-v1.0', 'OFFICIAL'));
+        const ctx = runHook(hook, dir);
+        const m = manifestOf(dir);
+        assert.deepEqual(m.projects.map((p) => p.id), ['001-tender', '003-new', '004-supplier'], ignore);
+        assert.doesNotMatch(JSON.stringify(m), /002-secret/, ignore);
+        assert.match(ctx, /\*\*1\*\* gitignored project director/, ignore);
+      }, { ignore });
+    }
+  });
+
+  test(`${name}: the repository's own guides stay out of the index when Git ignores them`, () => {
+    withRepo((dir) => {
+      mkdirSync(join(dir, '.arckit/guides-custom'), { recursive: true });
+      for (const guide of ['runbook', 'welcome']) writeFileSync(join(dir, `.arckit/guides-custom/${guide}.md`), `# ${guide === 'runbook' ? WORD : 'Welcome'}\n`);
+      const ctx = runHook(hook, dir);
+      const { guides } = manifestOf(dir);
+      assert.deepEqual(guides.filter((guide) => guide.category === 'Community').map((guide) => guide.title), ['Welcome']);
+      assert.ok(guides.length > 50, "ArcKit's own guides are still listed");
+      assert.match(ctx, /\*\*1\*\* community guide/);
+    }, { ignore: '.arckit/guides-custom/runbook.md\n' });
+  });
+
+  // The folder can belong to another user, or a worktree's repository can be
+  // out of reach, both as in a container. On a Mac without Apple's developer
+  // tools, git is a placeholder that asks for them.
+  const placeholder = '#!/bin/sh\necho "xcode-select: note: No developer tools were found, requesting install." >&2\nexit 1\n';
+  for (const [what, { env = {}, fakeGit = null, gitFile = null }, reason] of [
+    ['refuses to answer', { env: { GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' } }, /dubious ownership.*safe\.directory/],
+    ["can't find its folder", { gitFile: 'gitdir: /no/such/place\n' }, /not a git repository: \/no\/such\/place/],
+    ["isn't there", { env: { PATH: join(tmpdir(), 'no-such-folder') } }, /Git isn't installed/],
+    ['is only a placeholder', { fakeGit: placeholder }, /No developer tools were found/],
+  ]) {
+    test(`${name}: nothing is written when Git ${what}, because it may ignore a document`, { skip: process.platform === 'win32' }, () => {
+      withRepo((dir) => {
+        if (fakeGit) {
+          mkdirSync(join(dir, 'bin'));
+          writeFileSync(join(dir, 'bin/git'), fakeGit, { mode: 0o755 });
+          env.PATH = `${join(dir, 'bin')}:/bin`;
+        }
+        if (gitFile) {
+          rmSync(join(dir, '.git'), { recursive: true });
+          writeFileSync(join(dir, '.git'), gitFile);
+        }
+        const ctx = runHook(hook, dir, '', env);
+        assert.match(ctx, /^## ArcKit Pages: nothing written/);
+        assert.match(ctx, /which files it ignores/);
+        assert.match(ctx, reason);
+        assert.equal(existsSync(join(dir, 'docs')), false);
+
+        // Nor is a document added when it's saved.
+        mkdirSync(join(dir, 'docs'));
+        const empty = JSON.stringify({ global: [], projects: [] });
+        writeFileSync(join(dir, 'docs/manifest.json'), empty);
+        saveDocument(hook, dir, join(dir, 'projects/002-secret/ARC-002-REQ-v1.0.md'), doc('ARC-002-REQ-v1.0', 'OFFICIAL'), env);
+        assert.equal(readFileSync(join(dir, 'docs/manifest.json'), 'utf8'), empty);
+      }, { ignore: 'projects/002-secret/\n' });
+    });
+  }
+
+  // A worktree, a copy or another repository has its own projects/.
+  test(`${name}: saving a document that isn't in the repository's own projects/ doesn't add it to the index`, () => {
+    withRepo((other) => withRepo((dir) => {
+      const worktree = '.worktrees/draft/projects/001-tender/decisions/ARC-001-ADR-001-v1.0.md';
+      const copy = 'old/projects/001-tender/decisions/ARC-001-ADR-001-v1.0.md';
+      const own = 'projects/001-tender/decisions/ARC-001-ADR-002-v1.0.md';
+      for (const path of [worktree, copy, own, 'docs/manifest.json']) mkdirSync(join(dir, path, '..'), { recursive: true });
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      for (const file of [join(dir, worktree), join(dir, copy), join(other, 'projects/001-tender/ARC-001-REQ-v1.0.md'), join(dir, own)]) {
+        writeFileSync(file, '# Use Postgres\n');
+        saveDocument(hook, dir, file, '# Use Postgres\n');
+      }
+      const { projects } = manifestOf(dir);
+      assert.deepEqual(projects.map((p) => [p.id, p.documents, p.decisions.map((d) => d.path)]), [['001-tender', [], [own]]]);
+    }, { ignore: '.worktrees/\n' }));
+  });
+
   test(`${name}: the guard fails open outside a git repository`, () => {
     const dir = mkdtempSync(join(tmpdir(), 'arckit-nogit-'));
     try {
       mkdirSync(join(dir, 'projects/001-demo'), { recursive: true });
       writeFileSync(join(dir, 'projects/001-demo/ARC-001-REQ-v1.0.md'), '# Requirements\n');
+      for (const env of [{}, { PATH: join(tmpdir(), 'no-such-folder') }]) {
+        runHook(hook, dir, '', env);
+        assert.equal(manifestOf(dir).projects.length, 1);
+        rmSync(join(dir, 'docs'), { recursive: true });
+      }
+      mkdirSync(join(dir, '.git')); // an empty one, as a sandbox can leave behind
       runHook(hook, dir);
       assert.equal(manifestOf(dir).projects.length, 1);
     } finally {

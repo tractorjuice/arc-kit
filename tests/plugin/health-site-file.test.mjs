@@ -47,8 +47,8 @@ const HOOKS = {
 delete process.env.CLAUDE_PROJECT_DIR; // findRepoRoot reads it
 for (const hook of Object.values(HOOKS)) ({ findRepoRoot: hook.findRepoRoot } = await import(join(hook.root, 'hooks/hook-utils.mjs')));
 
-function run(hook, script, prompt, cwd) {
-  const env = { ...process.env };
+function run(hook, script, prompt, cwd, extraEnv = {}) {
+  const env = { ...process.env, ...extraEnv };
   for (const name of ['CLAUDE_PLUGIN_ROOT', 'CODEX_PLUGIN_ROOT', 'CLAUDE_PROJECT_DIR']) delete env[name];
   env[hook.env] = hook.root;
   const r = spawnSync('node', [join(hook.root, 'hooks', script)], {
@@ -57,7 +57,7 @@ function run(hook, script, prompt, cwd) {
   assert.equal(r.status, 0, `hook failed: ${r.stderr}`);
   return JSON.parse(r.stdout).hookSpecificOutput.additionalContext;
 }
-const health = (hook, dir, args = '') => run(hook, 'graph-inject.mjs', `${hook.health}${args && ` ${args}`}`, dir);
+const health = (hook, dir, args = '', env = {}) => run(hook, 'graph-inject.mjs', `${hook.health}${args && ` ${args}`}`, dir, env);
 const pages = (hook, dir) => run(hook, 'sync-guides.mjs', hook.pages, dir);
 
 function git(cwd, ...args) {
@@ -227,6 +227,8 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     const files = { ...FILES, [second]: `# Stakeholders\n\n${control('ARC-002-STKE-v1.0', 'APPROVED')}` };
     for (const [ignore, forced] of [
       [''], ['projects/\n'], ['projects/*/vendors/\n'], ['ARC-001-*\n'], ['projects/002-other/\n'],
+      // No rule for the folder itself, but Git ignores everything in it.
+      ['projects/002-other/*\n'], ['ARC-002-*\n'], ['projects/*/*\n'],
       // One document of an ignored project is in Git all the same, so pages lists it.
       ['projects/002-other/\n', second],
     ]) {
@@ -241,6 +243,18 @@ for (const [name, hook] of Object.entries(HOOKS)) {
         assert.deepEqual(read(dir, SITE), site, 'pages has nothing to change in it');
       }, { ignore, files });
     }
+  });
+
+  // Nobody knows then what must stay out of the site, and the report isn't on it.
+  test(`${name}: docs/health.json isn't written when Git gives no answer`, () => {
+    withRepo((dir) => {
+      mkdirSync(join(dir, 'docs'));
+      writeFileSync(join(dir, SITE), 'from an earlier run');
+      const context = health(hook, dir, '', { GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' });
+      assert.match(context, /\*\*Site file\*\*: docs\/health\.json NOT written.*which files it ignores.*dubious ownership.*safe\.directory/);
+      assert.equal(readFileSync(join(dir, SITE), 'utf8'), 'from an earlier run');
+      assert.equal(read(dir, REPORT).summary.total, 4);
+    }, { ignore: 'projects/002-other/\n' });
   });
 
   test(`${name}: both files are written where there is no Git`, () => {

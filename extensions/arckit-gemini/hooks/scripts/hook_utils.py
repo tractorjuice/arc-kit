@@ -13,6 +13,7 @@ import re
 import subprocess
 import sys
 import time
+import unicodedata
 
 # ── Document Type Codes (mirrors arckit-claude/config/doc-types.mjs) ──
 #
@@ -664,38 +665,86 @@ def project_rel_path(root, file_path):
     return None
 
 
-def git_ignores(root, path, end=None):
-    """Whether Git ignores a document, as gitIgnoredPaths() in hook-utils.mjs decides.
+def git_ignores(root, path):
+    """Whether Git ignores a document, as gitIgnoredPaths() in hook-utils.mjs
+    decides: also when a link leads to it and it is ignored where it really is,
+    and when Git gives no answer in a repository, within two seconds for all the
+    calls. The index can be public, and nobody knows then what must stay out of
+    it. Outside a repository nothing is ignored."""
+    here = os.path.realpath(root)
+    repository = _repository_around(here)
+    place = os.path.realpath(os.path.join(root, path))
+    names = {path}
+    if _contains(repository or here, place):
+        names.add(os.path.relpath(place, here).replace(os.sep, "/"))
+    end = time.monotonic() + 2
+    try:
+        return any(_git_ignores_name(root, name, end) for name in names)
+    except (OSError, subprocess.SubprocessError):
+        return repository is not None
 
-    Git refuses a path in a submodule or past a link. Then the link is asked about
-    in its place, or the submodule about its own file. When Git can't answer, or
-    not within two seconds for all the calls, the document counts as not ignored.
-    """
-    end = end or time.monotonic() + 2
 
-    def git(*args):
-        try:
-            asked = subprocess.run(["git", "-c", "core.fsmonitor=", *args], cwd=root, capture_output=True,
-                                   timeout=max(0.01, end - time.monotonic()))
-            return asked.returncode, os.fsdecode(asked.stdout)
-        except (OSError, subprocess.SubprocessError):
-            return None, ""
+def _git_ignores_name(root, name, end):
+    """The same for one name, asked in one repository and its submodules.
 
-    status, _ = git("check-ignore", "-q", "--", path)
-    if status != 128:
-        return status == 0
-    # In Git's list of files a submodule has mode 160000, fetched or not.
-    submodules = {line.split("\t", 1)[1] for line in git("ls-files", "--stage", "-z")[1].split("\0")
-                  if line.startswith("160000 ")}
-    parts = path.split("/")
+    Git refuses a path past a link or in a submodule. So the link is asked about
+    in its place, and the submodule about its own file. Raises an error when Git
+    gives no answer."""
+    def git(*args, given=""):
+        asked = subprocess.run(["git", "-c", "core.fsmonitor=", *args], cwd=root, capture_output=True,
+                               input=os.fsencode(given), timeout=max(0.01, end - time.monotonic()))
+        # With 1, check-ignore and config say that there is nothing.
+        if asked.returncode != 1 or args[0] == "ls-files":
+            asked.check_returncode()
+        return [entry for entry in os.fsdecode(asked.stdout).split("\0") if entry]
+
+    # Where the case of a letter doesn't count, Git keeps the old name of a folder
+    # renamed in case only. On a Mac, many names have an accent as a character of
+    # its own: Git reads it as part of its letter, as in a rule somebody typed,
+    # but not in a name on standard input.
+    settings = dict(setting.split("\n") for setting in git(
+        "config", "-z", "--type=bool", "--get-regexp", r"^core\.(ignorecase|precomposeunicode)$"))
+    ignores_case = settings.get("core.ignorecase") == "true"
+
+    def spell(given):
+        joins_accents = sys.platform == "darwin" and settings.get("core.precomposeunicode") == "true"
+        return unicodedata.normalize("NFC", given) if joins_accents else given
+
+    def key(given):
+        return spell(given).lower() if ignores_case else spell(given)
+
+    # What is in Git. A submodule, fetched or not, has mode 160000.
+    magic = ":(literal,icase)" if ignores_case else ":(literal)"
+    in_git = {}
+    for entry in git("ls-files", "--stage", "-z", "--", magic + name.split("/")[0]):
+        details, held = entry.split("\t", 1)
+        in_git[key(held)] = details.split(" ")[0]
+
+    parts = name.split("/")
     for depth in range(1, len(parts)):
         above = "/".join(parts[:depth])
         folder = os.path.join(root, above)
-        if above in submodules or os.path.islink(folder):
-            if git("check-ignore", "-q", "--", above)[0] == 0:
-                return True
-            return above in submodules and _is_checkout(folder) and git_ignores(folder, "/".join(parts[depth:]), end)
-    return False
+        is_submodule = in_git.get(key(above)) == "160000"
+        if is_submodule and _is_checkout(folder):
+            return _git_ignores_name(folder, "/".join(parts[depth:]), end)
+        if is_submodule or os.path.islink(folder):
+            name = above
+            break
+    if key(name) in in_git:
+        return False
+    # Only the rules are asked about here. With the files in Git as well, the name
+    # is a pattern: an ignored bid[1]/ would pass because bid1/ is in Git.
+    return bool(git("check-ignore", "--no-index", "-z", "--stdin", given=spell(name) + "\0"))
+
+
+def _repository_around(path):
+    """The folder of the repository that Git would take path to be in, or None. A
+    .git folder without a HEAD isn't one: a sandbox can leave an empty one behind."""
+    while not (is_file(os.path.join(path, ".git")) or os.path.exists(os.path.join(path, ".git", "HEAD"))):
+        if os.path.dirname(path) == path:
+            return None
+        path = os.path.dirname(path)
+    return path
 
 
 def extract_doc_type(filename):

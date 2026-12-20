@@ -5,9 +5,11 @@ import json
 import os
 import re
 import runpy
+import shutil
 import subprocess
 import sys
 import time
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -481,6 +483,29 @@ def test_gemini_takes_table_rows_out_of_an_older_index(tmp_path: Path) -> None:
         assert index["dependencyGraph"] == {"nodes": {"ARC-001-RISK-v1.0": node}, "edges": []}
 
 
+@pytest.mark.parametrize("graph, cleaned", [
+    ({"nodes": [{"title": "Plan", "controlFields": {"Description": "marmalade"}}]}, {"nodes": [{"title": "Plan"}]}),
+    ({"nodes": {"ARC-001-RISK-v1.0": "marmalade jar", "ARC-001-REQ-v1.0": None}}, None),
+    ({"nodes": "none"}, None), ([], None), ("none", None), (None, None),
+], ids=["list-of-nodes", "nodes-without-details", "nodes-as-text", "list", "text", "null"])
+def test_gemini_records_a_document_whatever_the_shape_of_the_graph(tmp_path: Path, graph: object, cleaned: object) -> None:
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    manifest.write_text(json.dumps({"dependencyGraph": graph, "projects": []}))
+    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    index = json.loads(manifest.read_text())
+    assert [p["id"] for p in index["projects"]] == ["001-example"]
+    assert index["dependencyGraph"] == (cleaned or graph)
+
+
+def test_gemini_leaves_an_index_that_is_not_an_object_alone(tmp_path: Path) -> None:
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    manifest.write_text("[]")
+    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    assert manifest.read_text() == "[]"
+
+
 @pytest.mark.parametrize("case", TITLE_CASES, ids=[case["name"] for case in TITLE_CASES])
 def test_gemini_gives_a_document_the_title_its_readers_see(tmp_path: Path, case: dict) -> None:
     add_projects(tmp_path)
@@ -536,16 +561,68 @@ def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Pa
     assert listed == ["ARC-001-REQ-v1.0"] + (["ARC-002-STKE-v1.0"] if kind == "submodule" else [])
 
 
-def test_gemini_indexes_a_document_when_git_never_answers(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+@pytest.mark.parametrize("rule, document, link", [
+    ("projects/002-secret/", "projects/003-alias/ARC-002-REQ-v1.0.md", ("projects/003-alias", "002-secret")),
+    ("private/", "projects/001-example/ARC-001-STKE-v1.0.md",
+     ("projects/001-example/ARC-001-STKE-v1.0.md", "../../private/ARC-001-STKE-v1.0.md")),
+    # Git takes the name for a pattern, and the folder beside it, which is in Git, fits it.
+    ("projects/004-bid\\[1\\]/", "projects/004-bid[1]/ARC-004-REQ-v1.0.md", None),
+    # Many Mac apps write an accent as a character of its own, and the rule has it in its letter.
+    pytest.param(unicodedata.normalize("NFC", "projects/005-Société/"), unicodedata.normalize("NFD", "projects/005-Société/ARC-005-REQ-v1.0.md"), None,
+                 marks=pytest.mark.skipif(sys.platform != "darwin", reason="only Git on a Mac takes the two for one")),
+], ids=["past-a-link", "a-link", "a-pattern", "an-accent"])
+def test_gemini_asks_about_the_document_itself(tmp_path: Path, rule: str, document: str, link: tuple) -> None:
+    add_projects(tmp_path)
+    for path in ("projects/002-secret/ARC-002-REQ-v1.0.md", "private/ARC-001-STKE-v1.0.md", "projects/004-bid1/ARC-004-REQ-v1.0.md"):
+        (tmp_path / path).parent.mkdir(parents=True)
+        (tmp_path / path).write_text("# Plan\n")
+    if link:
+        (tmp_path / link[0]).symlink_to(link[1])
+    else:
+        (tmp_path / document).parent.mkdir()
+        (tmp_path / document).write_text("# Plan\n")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "projects/004-bid1")
+    (tmp_path / ".gitignore").write_text(rule + "\n", encoding="utf-8")
+    manifest = _manifest(tmp_path)
+    _gemini_write(tmp_path, tmp_path / document)
+    assert json.loads(manifest.read_text()) == {"projects": []}
+    # A document in Git is published, whatever the rules say.
+    if not link:
+        _git(tmp_path, "add", "-f", document)
+        _gemini_write(tmp_path, tmp_path / document)
+        assert len(json.loads(manifest.read_text())["projects"]) == 1
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-ins for Git are shell scripts")
+@pytest.mark.parametrize("stand_in, env", [
+    ("exec sleep 30", {}),
+    ("echo 'xcode-select: note: No developer tools were found' >&2; exit 1", {}),
+    (None, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}),
+    ("", {}),
+], ids=["never-answers", "is-a-placeholder", "refuses", "is-not-installed"])
+def test_gemini_leaves_a_document_out_when_git_gives_no_answer(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stand_in: str, env: dict) -> None:
+    """Git may ignore it, and the index can be public. Outside a repository nothing is ignored."""
     add_projects(tmp_path)
     manifest = _manifest(tmp_path)
-    (tmp_path / "bin").mkdir()
-    (tmp_path / "bin/git").write_text("#!/bin/sh\nexec sleep 30\n")
-    (tmp_path / "bin/git").chmod(0o755)
-    monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}")
+    _git(tmp_path, "init", "-q")
+    if stand_in is not None:
+        (tmp_path / "bin").mkdir()
+        if stand_in:
+            (tmp_path / "bin/git").write_text(f"#!/bin/sh\n{stand_in}\n")
+            (tmp_path / "bin/git").chmod(0o755)
+        monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}/bin")
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    document = tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md"
     started = time.monotonic()
-    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    _gemini_write(tmp_path, document)
     assert time.monotonic() - started < 4
+    assert json.loads(manifest.read_text()) == {"projects": []}
+    shutil.rmtree(tmp_path / ".git")
+    (tmp_path / ".git").mkdir()  # an empty one, as a sandbox can leave behind
+    _gemini_write(tmp_path, document)
     assert "ARC-001-REQ-v1.0" in manifest.read_text()
 
 
