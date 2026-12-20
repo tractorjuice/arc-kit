@@ -20,7 +20,7 @@ import {
   extractRequirementDetails, extractPrinciples, extractRiskEntries,
 } from './hook-utils.mjs';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { extractFirstHeading, visibleText } from './okf-frontmatter.mjs';
+import { documentLines, extractFirstHeading } from './okf-frontmatter.mjs';
 
 const DEFAULT_OPTS = Object.freeze({
   withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields (see scanProjectDir), reqIds
@@ -39,39 +39,177 @@ function resolveOpts(opts) {
   return { ...DEFAULT_OPTS, ...(opts || {}) };
 }
 
+// ── A document's own details ──
+//
+// They are published, so they may come only from the table that describes this
+// document. A document can hold many others, about a risk, a requirement or
+// another document, and each has an Owner, a Status or a Classification too.
+
+// Labels that say what a document is. A Version alone can be a revision history's.
+const CONTROL_LABELS = new Set([
+  'document id', 'doc id', 'document identifier', 'document type', 'document title', 'project', 'classification', 'status', 'owner', 'document owner',
+  'created date', 'last modified', 'review cycle', 'next review date', 'reviewed by', 'approved by', 'distribution',
+]);
+const ID_LABELS = ['document id', 'doc id', 'document identifier', 'id'];
+// A first row like "| Owner | Role |" has the names of columns, and no details.
+const COLUMN_RE = /^(?:role|name|title|type|date|version|author|description|details|comments|notes|value)$/;
+
+// Names of sections, as wordsOf() gives them, after any number, letter or picture.
 // The first templates called it "Document Information".
-const DOC_CONTROL_HEADING_RE = /^#{1,6}[ \t]+(?:[\d.]+[ \t]+)?Document (?:Control|Information)(?:[ \t]+#+)?$/i;
+const NUMBER = String.raw`^[^\p{L}]*(?:(?:appendix|annexe?|section|part|chapter|schedule|attachment)\b[^\p{L}]*)?(?:(?:[ivxl]+|[a-z])\b[^\p{L}]+)?`;
+const DETAILS = 'details?|information|properties|metadata|data|identification|attributes|fields|summary|table|sheet|section|block|page|record|header';
+const CONTROL_NAME_RE = new RegExp(`${NUMBER}(?:about (?:this|the) document|document (?:controls?|administration|overview|status|${DETAILS})(?: (?:${DETAILS}))*)(?:$|,| ?[^\\p{L}\\p{N} ]| and\\b)`, 'u');
+// What else Document Control can be divided into
+const PART_NAME_RE = new RegExp(`${NUMBER}(?:(?:general|basic|key|main|document|other|further) )?(?:${DETAILS}|ownership|owners?|approvals?|approvers?|dates|classification|status|distribution|sign[- ]?off|authori[sz]ation|responsibilit(?:y|ies)|contacts?)[^\\p{L}]*$`, 'u');
+// What it can stand in: a section about this document, and not about a topic or another one
+const FRAME_NAME_RE = new RegExp(`${NUMBER}(?:introduction|overview|preface|preliminaries|front matter|administration|governance|general|about|appendi(?:x|ces)|annex(?:es)?)[^\\p{L}]*$`, 'u');
+// Lines in bold that are no heading, because they only repeat a marking, a version or another detail
+const MARKING_RE = /^(?:[^\p{L}\p{N}]|v?\d|\b(?:official|sensitive|secret|top|public|protected|restricted|confidential|internal|unclassified|cui|diffusion|restreinte|vertraulich|vertrouwelijk|commercial|personal|in|confidence|draft|final|approved|version|status|marking|classification|only|use|for|not|publication)\b)+$/u;
+const DETAIL_LINE_RE = /^(?:(?:document |project )?(?:id|type|title|owner|status|version|date|author|classification)|project|(?:created|prepared|reviewed|approved|issued) (?:date|by|on)|last modified|distribution) ?:/;
+
+// The words of a heading or a cell in small letters, without tags, links and emphasis.
+const wordsOf = (text) => text.replace(/<[^<>]*>|\]\([^()]*\)|[[\]*_`]/g, '').replace(/[\s#]+/g, ' ').trim().toLowerCase();
+
+// The heading in a line. One in bold, or the <summary> of some <details>, is only
+// a minor one.
+function headingOf({ kind, text, first, top, level, name }) {
+  if (!top) return null;
+  if (kind === 'heading') return { level, words: wordsOf(name) };
+  if (kind === 'html') {
+    const [, hashes, words] = /^ {0,3}(#{1,6})\s(.*)/.exec(text) ?? [];
+    if (hashes) return { level: hashes.length, words: wordsOf(words) };
+    const [, tag, title] = /<(?:h([1-6])|summary)\b[^<>]*>(.*?)(?:<\/(?:h[1-6]|summary)|$)/i.exec(text) ?? [];
+    return title === undefined ? null : { level: Number(tag ?? 7), words: wordsOf(title) };
+  }
+  const bold = kind === 'text' && first && /^ {0,3}(\*\*|__)((?:(?!\1).)+)\1 *:? *$/.exec(text);
+  return bold ? { level: 7, words: wordsOf(bold[2]) } : null;
+}
+
+// Whose Document ID a cell has: this document's own, another version's, or another document's.
+function whoseId(cell, fileName) {
+  const [id, file] = [cell, fileName].map((text) => wordsOf(text).replace(/ /g, '').replace(/[\u2010-\u2015\u2212]/g, '-'));
+  const [, name, version] = /^(.*?)(?:-v([\d.]*\d))?(?:\.md)?$/.exec(file);
+  if (!id.startsWith(name)) return 'other';
+  const rest = id.slice(name.length);
+  const [, itsVersion] = /^-?(?:v(?=\d)|(?=\d+\.\d))([\d.]*\d)/.exec(rest) ?? [];
+  if (itsVersion === undefined && /^-?[a-z\d]/.test(rest)) return 'other'; // ADR-0011 isn't ADR-001
+  return itsVersion !== undefined && itsVersion === version ? 'own' : 'version';
+}
+
+// The tables that say what a document is: where each one stands, whose ID it has
+// ('' for none), its rows by their labels, and the group it's in, which is all of
+// Document Control, or else the tables with nothing between them.
+function controlTables(content, fileName) {
+  const tables = [];
+  const path = []; // the sections that the line is in
+  let section = { place: 'top' };
+  let isFirst = true, hasTitle = false, hasSections = false; // of the headings
+  let isUnderHeading = true, isNext = false; // there's no text since the last heading, or since the last table
+  let table = null;
+
+  const addRow = (text) => {
+    if (table.open && text[0] !== '|' && !/\|./.test(text)) { // the rest of a cell that goes on to the next line
+      table.open.rest += ` ${text}`;
+      if (!text.endsWith('|')) return;
+      table.open.text += table.open.rest;
+      table.open = null;
+      return;
+    }
+    const row = { text: text[0] === '|' ? text : `|${text}`, rest: '' };
+    const [label, value] = row.text.split('|', 3).slice(1).map((cell) => wordsOf(cell).replace(/ ?:$/, ''));
+    table.open = row.text.endsWith('|') ? null : row;
+    if (!table.rows.size && (CONTROL_LABELS.has(value) || COLUMN_RE.test(value))) return;
+    // The first row with a label counts: a template's own fields can follow the shared ones.
+    if (!table.rows.has(label)) table.rows.set(label, row);
+  };
+
+  for (const line of documentLines(content)) {
+    const { level, words } = headingOf(line) ?? {};
+    if (level) {
+      table = null;
+      isNext = false;
+      const isControl = CONTROL_NAME_RE.test(words);
+      if (level === 7 && !isControl) {
+        if (MARKING_RE.test(words) || DETAIL_LINE_RE.test(words)) continue;
+        section.hasSubtitle ||= isUnderHeading; // or "Show details"
+        if (isUnderHeading) continue;
+      }
+
+      while (path.at(-1)?.level >= level) path.pop();
+      if (!isControl && (level === 1 ? !hasTitle : isFirst)) { // the title is no section
+        hasTitle = level === 1;
+        section = { place: hasSections ? 'section' : 'top' };
+      } else {
+        const parent = path.at(-1);
+        const isInControl = parent?.place === 'control';
+        const isOwn = isControl ? path.every(({ place, isFrame }) => place === 'control' || isFrame) : isInControl && PART_NAME_RE.test(words);
+        section = {
+          level, place: isOwn ? 'control' : 'section', group: isOwn ? (isInControl ? parent.group : {}) : null,
+          isFrame: FRAME_NAME_RE.test(words) || (level === 1 && isUnderHeading && !hasSections), // or the title's second line
+        };
+        path.push(section);
+        hasSections = true;
+      }
+      isFirst = false;
+      isUnderHeading = true;
+      continue;
+    }
+
+    const isText = line.top && (line.kind === 'text' || line.kind === 'html');
+    if (isText && (table && !line.first ? line.text.trim() : /^ {0,3}\|/.test(line.text))) {
+      if (!table || line.first) {
+        table = { section, group: section.group ?? (isNext ? tables.at(-1).group : {}), rows: new Map(), open: null };
+        tables.push(table);
+      }
+      addRow(line.text.trim());
+      isNext = true;
+      isUnderHeading = false;
+      continue;
+    }
+    table = null;
+    if (line.kind && line.kind !== 'comment') isNext = false;
+    if (line.kind === 'text' || line.kind === 'code' || (line.kind === 'html' && wordsOf(line.text))) isUnderHeading = false;
+  }
+
+  return tables.filter(({ rows }) => [...rows.keys()].some((label) => CONTROL_LABELS.has(label))).map(({ section: { place, hasSubtitle }, group, rows }) => {
+    for (const [label, { text }] of rows) rows.set(label, text.replace(/<!--[^|]*/g, '')); // a comment that doesn't end in its row
+    const id = ID_LABELS.map((label) => rows.get(label)).find((row) => row !== undefined);
+    if (id !== undefined) return { place, group, rows, id: whoseId(id.split('|')[2] ?? '', fileName) };
+    // Under the title, what looks like a subtitle can also be the heading of a table about something else.
+    return { place: place === 'top' && hasSubtitle ? 'section' : place, group, rows, id: '' };
+  });
+}
+
+// Which table describes the document: the first of the first kind that it has.
+// One with the document's own ID does, wherever it is. Otherwise Document Control
+// does, whatever ID is in it, because an organisation can have numbers of its own
+// and the cell often has the last version's; or else a table at the top, above any
+// section. Any other can be about something else, and then a document has no details.
+const OWN_TABLE = [
+  ['control', 'own'], ['top', 'own'], ['section', 'own'],
+  ['control', 'version'], ['control', 'other'], ['control', ''],
+  ['top', 'version'], ['top', 'other'], ['top', ''],
+  ['section', 'version'],
+];
 
 /**
- * The rows of the document's own Document Control table: the one whose Document
- * ID is the file's name, as it stands or at another version, which the cell often
- * has. Some documents have another ID, or none: then it's the one straight under
- * the heading. These values are published, and any other table may be about
- * another document.
- *
- * The first row with a given label counts, because a template's own fields can
- * follow the shared ones.
+ * The rows of the document's own Document Control table. When that is in more than
+ * one table, the others add what the first one doesn't have.
  */
 function docControlTable(content, fileName) {
-  const tables = [];
-  let underHeading = false, rows = null;
-  for (const line of visibleText(content, 'code').split('\n')) { // an example in code isn't the real one
-    if (line.startsWith('|')) {
-      if (!rows) tables.push({ underHeading, rows: rows = new Map() });
-      const label = line.split('|', 2)[1].replace(/\*/g, '').trim().toLowerCase();
-      if (!rows.has(label)) rows.set(label, line);
-    } else {
-      rows = null;
-      if (line.trim()) underHeading = DOC_CONTROL_HEADING_RE.test(line.trim());
+  const tables = controlTables(content, fileName);
+  const own = OWN_TABLE.map(([place, id]) => tables.find((each) => each.place === place && each.id === id)).find(Boolean);
+  if (!own) return [];
+
+  const rows = new Map(own.rows);
+  const hasOwner = rows.has('owner') || rows.has('document owner');
+  for (const each of tables) {
+    if (each === own || each.group !== own.group || (each.id && own.id)) continue;
+    for (const [label, row] of each.rows) {
+      if (/^\|\s*\*\*/.test(row) && !rows.has(label) && !(hasOwner && label.endsWith('owner'))) rows.set(label, row);
     }
   }
-  const fileId = fileName.replace(/\.md$/i, '').toLowerCase();
-  const idOf = (table) => table.rows.get('document id')?.split('|')[2]?.replace(/[*`\s]/g, '').toLowerCase();
-  const bare = (id) => id?.replace(/-v[\d.]+$/, '');
-  const own = tables.find((table) => idOf(table) === fileId)
-    ?? tables.find((table) => bare(idOf(table)) === bare(fileId))
-    ?? tables.find((table) => table.underHeading);
-  return own ? [...own.rows.values()] : [];
+  return [...rows.values()];
 }
 
 /**

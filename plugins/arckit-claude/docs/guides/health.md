@@ -71,7 +71,7 @@ Outputs: a console report and two files. No project governance artifacts are cre
 
 | File | What it holds |
 |------|---------------|
-| `docs/health.json` | Counts for the dashboard: each project's findings by rule and severity. A site can be public while its repository is private, so the file has no file names and no text from your documents, and it leaves out what Git ignores. |
+| `docs/health.json` | Counts for the dashboard: each project's findings by rule and severity. A site can be public while its repository is private, so the file has no file names and no text from your documents, and it leaves out what Git ignores. If Git doesn't say what that is, the file stays as it was. |
 | `.arckit/memory/health/report.json` | Every finding in full. A finding can quote a document, so the folder has a `.gitignore` that keeps it out of Git. |
 
 ArcKit 6.28.0 and earlier put every finding in full in `docs/health.json`. If you published a site with one of those versions, run `/arckit:pages` again, then commit and push `docs/`. Older versions of the file stay in the repository's Git history, where anyone who can read the repository can still find them.

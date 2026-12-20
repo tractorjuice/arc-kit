@@ -136,6 +136,66 @@
       "title": "Plan"
     },
     {
+      "name": "a title between two rules, then a numbered list",
+      "text": "---\n# Plan\n\n1. Scope: the service\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a list with the third mark",
+      "text": "---\n# Plan\n\n+ Scope: the service\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a footnote",
+      "text": "---\n# Plan\n\n[^1]: As agreed.\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then bold text with the other mark",
+      "text": "---\n# Plan\n\n__Status__: DRAFT\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then HTML",
+      "text": "---\n# Plan\n\n<p style=\"color: red\">Draft</p>\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a space in HTML",
+      "text": "---\n# Plan\n\n&nbsp;\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a template's words",
+      "text": "---\n# Plan\n\n{{ toc }}\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a template's tag",
+      "text": "---\n# Plan\n\n{% include note.html text: x %}\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then its attributes",
+      "text": "---\n# Plan\n\n{: .no_toc }\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a note",
+      "text": "---\n# Plan\n\n!!! note \"Scope: x\"\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key merges another",
+      "text": "---\n# zebrafish\n<<: *shared\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key starts with an underscore",
+      "text": "---\n# zebrafish\n_id: 12\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
       "name": "a comment",
       "text": "<!--\n# zebrafish\n-->\n# Plan\n",
       "title": "Plan"
@@ -173,7 +233,7 @@
     {
       "name": "a comment after backticks that are indented as code",
       "text": "    ```\n\n<!--\n# zebrafish\n-->\n\n# Plan\n",
-      "title": null
+      "title": "Plan"
     },
     {
       "name": "the start of a comment, shown as code",
@@ -208,7 +268,377 @@
     {
       "name": "a comment in a code block",
       "text": "```bash\n# zebrafish\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in a code block that never ends",
+      "text": "```bash\n# zebrafish\n",
       "title": null
+    },
+    {
+      "name": "a comment in code after code in a list",
+      "text": "1. ```bash\n   arckit init\n   ```\n\n```\n# zebrafish\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code that ends with the quotation around it",
+      "text": "> ```\n> arckit init\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in code that has shorter marks in it",
+      "text": "````text\n```\n# zebrafish\n```\n# zebrafish\n````\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in code between tildes",
+      "text": "~~~ `x`\n# zebrafish\n~~~\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code's marks, indented as code",
+      "text": "Type this:\n\n    ```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, after a tab",
+      "text": "Type this:\n\n\t```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in <pre>",
+      "text": "<pre>\n# zebrafish\n</pre>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in <style>",
+      "text": "<style>\n# zebrafish\n\n# zebrafish\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in <SCRIPT>",
+      "text": "  <SCRIPT type=\"x\">\n# zebrafish\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code's marks in <pre>",
+      "text": "<pre>\n```\n</pre>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code's marks in other HTML",
+      "text": "<div>\n```\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code in <pre>, after other code in it",
+      "text": "<div><pre><code>a</code>\n# zebrafish\n</pre></div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<pre> in other HTML, with empty lines in it",
+      "text": "<details>\n<summary>Example</summary>\n<pre>\na\n\n# zebrafish\n</pre>\n</details>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<pre> in other HTML that is never closed",
+      "text": "<div><pre>\na\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "two lots of <pre> in HTML",
+      "text": "<div><pre>\n</pre><pre>\n# zebrafish\n</pre></div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code's marks in HTML, indented",
+      "text": "<div>\n      ```\n# zebrafish\n      ```\n# Plan\n</div>\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code's marks in HTML after a comment in it",
+      "text": "<div>\n<!-- a\nb -->\n    ```\n# zebrafish\n    ```\n# Plan\n</div>\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a line separator beside code's marks",
+      "text": "~~~ a\u2028b\n# zebrafish\n~~~\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in code in HTML",
+      "text": "<details>\n<summary>Set up</summary>\n```bash\n# zebrafish\n```\n</details>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title in HTML",
+      "text": "<div align=\"center\">\n# Plan\n</div>\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the shortest comment",
+      "text": "<!-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the second shortest comment",
+      "text": "<!--->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "text on the line where a comment ends",
+      "text": "<!-- x\n--># zebrafish\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, for a comment in a sentence",
+      "text": "Text <!-- x\n--># zebrafish\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment that starts where another ends",
+      "text": "<!-- x --> <!-- y\n# zebrafish\n-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in HTML, with empty lines in it",
+      "text": "<details>\n<!-- old\n\n# zebrafish\n\n-->\n</details>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment that starts in a list",
+      "text": "- <!-- old\n\n# zebrafish\n\n-->\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an instruction that starts in a list and never ends",
+      "text": "- <? to be agreed\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an instruction in HTML that never ends",
+      "text": "<div>\n<? to be agreed\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment's two marks, each in a sentence",
+      "text": "It starts with <!-- here.\n\n# Plan\n\nIt ends with --> here.\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example at the start",
+      "text": "```markdown\n# zebrafish\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example with Document Control at the start",
+      "text": "```markdown\n# zebrafish\n\n## Document Control\n\n| **Document ID** | X |\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block",
+      "text": "```markdown\n# Plan\n\nText.\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with other code in it",
+      "text": "```markdown\n# Plan\n\n## Document Control\n\n| **Document ID** | X |\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n# Annex\n\n```bash\n# zebrafish\n```\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with plain code in it",
+      "text": "~~~md\n# Plan\n\n## Document Control\n\n| **Document ID** | X |\n\n~~~\nA\n~~~\n\nText.\n~~~\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, without a language",
+      "text": "```\n# Plan\n\n## Document Control\n\n| **Document ID** | X |\n```\n\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with ArcKit's own section after it",
+      "text": "```markdown\n# Plan\n\nText.\n```\n\n<!-- arckit-provenance:start -->\n\n## Build Provenance\n\n| Field | Value |\n|-------|-------|\n| Effort | high |\n\n<!-- arckit-provenance:end -->\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with other code and a second title in it",
+      "text": "```markdown\n# Plan\n\n## Document Control\n\n```bash\nrun\n```\n\n# Annex\n\nText.\n```\n\n<!-- arckit-provenance:start -->\n\n## Build Provenance\n\n| Field | Value |\n|-------|-------|\n| Effort | high |\n\n<!-- arckit-provenance:end -->\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, between two lots of front matter",
+      "text": "---\ntitle: x\n---\n```md\n---\n# zebrafish\ntitle: y\n---\n# Plan\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "nothing but code",
+      "text": "```\n# zebrafish\n```\n",
+      "title": null
+    },
+    {
+      "name": "a title after a no-break space",
+      "text": "#\u00a0Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an empty heading with Windows line endings",
+      "text": "# \r\n# Plan\r\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an escaped backtick before others, and a comment",
+      "text": "Type \\``` <!-- the fence\nmark --> first.\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment straight after a hash",
+      "text": "#<!-- 12 --> people have read this.\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment straight after a hash, in a block of HTML",
+      "text": "<div>\n#<!-- 12 --> people have read this.\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a hash, a no-break space and a comment",
+      "text": "#\u00a0<!-- the plan --> Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment that goes on after dashes indented like code",
+      "text": "Text <!-- old:\n     ---\n#\u00a0Draft -->\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment's marks in two rows of a table",
+      "text": "a | b <!-- c\n--- | ---\n#\u00a0Plan | d -->\n",
+      "title": "Plan | d -->"
+    },
+    {
+      "name": "a title of one letter",
+      "text": "# X\n",
+      "title": "X"
+    },
+    {
+      "name": "front matter with a line that only starts like its end",
+      "text": "---\nowner: x\n--- y\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, after a comment",
+      "text": "\n<!-- x -->\n```Markdown\n# Plan\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block that says so in its first line",
+      "text": "```\n|Document ID|ARC-001-PLAN-v1.0|\n\n# Plan\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block that is never closed",
+      "text": "```\n# Plan\n\n| **Document ID** | ARC-001-PLAN-v1.0 |",
+      "title": "Plan"
+    },
+    {
+      "name": "an example in another language, with Document Control",
+      "text": "```text\n# zebrafish\n\n## Document Control\n```\n",
+      "title": null
+    },
+    {
+      "name": "an example in Markdown, then one line of text",
+      "text": "```markdown\n# zebrafish\n```\nText",
+      "title": null
+    },
+    {
+      "name": "front matter with a pipe in it",
+      "text": "---\ntitle: zebrafish | giraffe\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, with its headings in capitals",
+      "text": "```\n# PLAN\n\n## DOCUMENT CONTROL\n```\n",
+      "title": "PLAN"
+    },
+    {
+      "name": "old Mac line endings",
+      "text": "Text\r\r# Plan\r",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after code with Windows line endings",
+      "text": "Text\r\n\r\n```\r\n# zebrafish\r\n```\r\n\r\n# Plan\r\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title over Document Control",
+      "text": "# Plan\n\n| **Document ID** | ARC-001-PLAN-v1.0 |\n|---|---|\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title straight under a line of text",
+      "text": "Text\n#\u00a0Plan",
+      "title": "Plan"
+    },
+    {
+      "name": "a title straight under a comment over lines",
+      "text": "Text <!-- old:\nx --> more <!-- y\nz -->\n#\u00a0Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, over a row of dashes",
+      "text": "Text <!-- old:\n--> more\n#\u00a0Plan | x\n--- | ---\n",
+      "title": "Plan | x"
+    },
+    {
+      "name": "a comment straight after a hash, under a comment over lines",
+      "text": "Text <!-- old:\n-->\n#<!-- 12 --> people have read this.\n#\u00a0Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment that ends in the last line",
+      "text": "Text <!-- old:\n#\u00a0zebrafish -->",
+      "title": null
+    },
+    {
+      "name": "a tag that moves up to where a title's mark was",
+      "text": "Text <!-- old:\n#\u00a0zebrafish -->\n#giraffe",
+      "title": null
+    },
+    {
+      "name": "an empty example, then the title",
+      "text": "```md\n```\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example with Document Control, then the title straight away",
+      "text": "```\n# zebrafish\n\n## Document Control\n```\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, then a comment and more on its last line",
+      "text": "```\n# Plan\n\n## Document Control\n```\n<!-- x\n--># zebrafish\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, called Document Control",
+      "text": "```\n# Document Control\n```\n",
+      "title": "Document Control"
+    },
+    {
+      "name": "an example that only nearly names Document Control",
+      "text": "```\n# zebrafish\n\n####### Document Control\n\n## MyDocument Control\n\n## Document Controls\n\n| Document IDs | x |\n\n| MyDocument ID | x |\n```\n",
+      "title": null
+    },
+    {
+      "name": "an example in another language, with more marks after it",
+      "text": "~~~ text ~~~\n# zebrafish\n\n## Document Control\n~~~\n",
+      "title": null
+    },
+    {
+      "name": "a whole document in a code block, then text with a hash in it",
+      "text": "```\n# Plan\n\n## Document Control\n```\n\n## Two\n\nIssue # 4 is open.\n",
+      "title": "Plan"
     }
   ]
 }

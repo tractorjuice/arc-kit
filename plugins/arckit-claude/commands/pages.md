@@ -26,7 +26,7 @@ Two outputs are **off unless you ask for them**, because a governance site can h
 
 Both count only when the user types them after the command. If you start the command yourself, the site is built without them, so if the user asked for one, tell them what to type.
 
-Every run reports what went into `docs/`, names any artefact marked above OFFICIAL, and reminds you that `docs/` only goes public when you commit and push it. Nothing is committed or published by this command. Project directories that git ignores are skipped entirely.
+Every run reports what went into `docs/`, names any artefact marked above OFFICIAL, and reminds you that `docs/` only goes public when you commit and push it. Nothing is committed or published by this command. Files and folders that git ignores stay out of the site.
 
 ## Your Task
 
@@ -50,7 +50,7 @@ Generate a documentation site for this ArcKit repository.
 
 **If no hook context is present** for this run (neither "Pages Pre-processor Complete" nor "ArcKit Pages: nothing written"), the hook has not built the site, so never report that it has. The hook's output from an earlier run in the conversation doesn't count. Say that the site was not built, and that `docs/` may be out of date or incomplete. If you started the command yourself, ask the user to type `/arckit:pages` at the start of a message. If they already did, the hook failed or is turned off: suggest checking that Node.js is installed and hooks are allowed. Then stop. Do not call any tools and do not write the site yourself. Skip everything below.
 
-**If the hook context is headed "ArcKit Pages: nothing written"**, the hook found no ArcKit project from this folder, or couldn't build the site, and wrote nothing. Follow its "What to do" section: tell the user that Pages wrote nothing, why, and how to fix it, then stop. Do not call any tools and do not write the site yourself. Skip everything below.
+**If the hook context is headed "ArcKit Pages: nothing written"**, the hook found no ArcKit project from this folder, couldn't tell which files git ignores, or couldn't build the site, and wrote nothing. Follow its "What to do" section: tell the user that Pages wrote nothing, why, and how to fix it, then stop. Do not call any tools and do not write the site yourself. Skip everything below.
 
 **CRITICAL: Otherwise, the hook's hook context contains ALL document stats you need. Use ONLY those stats for the Step 5 summary. Do NOT call any tools — no Read, Write, Glob, Grep, or Bash. Do NOT read manifest.json or any other file. The hook has already written docs/index.html and docs/manifest.json (and docs/llms.txt only if the user passed LLMS=true). Go directly to Step 5: output the hook's CONFIDENTIALITY section verbatim, then the summary using the stats from the hook context.**
 

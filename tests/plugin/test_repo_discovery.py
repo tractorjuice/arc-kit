@@ -20,6 +20,7 @@ CODEX = ROOT / "extensions/arckit-codex"
 GEMINI = ROOT / "extensions/arckit-gemini/hooks/scripts"
 CASES = json.loads((ROOT / "tests/plugin/fixtures/repo-discovery-cases.json").read_text())["cases"]
 TITLE_CASES = json.loads((ROOT / "tests/plugin/fixtures/title-cases.json").read_text())["cases"]
+MARKDOWN_CASES = json.loads((ROOT / "tests/plugin/fixtures/markdown-cases.json").read_text())
 
 
 def add_projects(root: Path) -> None:
@@ -498,12 +499,13 @@ def test_gemini_records_a_document_whatever_the_shape_of_the_graph(tmp_path: Pat
     assert index["dependencyGraph"] == (cleaned or graph)
 
 
-def test_gemini_leaves_an_index_that_is_not_an_object_alone(tmp_path: Path) -> None:
+@pytest.mark.parametrize("index", ["[]", "{"])
+def test_gemini_leaves_an_index_that_is_not_an_object_alone(tmp_path: Path, index: str) -> None:
     add_projects(tmp_path)
     manifest = _manifest(tmp_path)
-    manifest.write_text("[]")
+    manifest.write_text(index)
     _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
-    assert manifest.read_text() == "[]"
+    assert manifest.read_text() == index
 
 
 @pytest.mark.parametrize("case", TITLE_CASES, ids=[case["name"] for case in TITLE_CASES])
@@ -520,6 +522,29 @@ def test_gemini_gives_a_document_the_title_its_readers_see(tmp_path: Path, case:
     assert title(case["text"]) == (case["title"] or title("No heading.\n"))
 
 
+def _gemini_lines(text: str) -> list:
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](re.sub("\r\n?", "\n", text))
+    blocks.title()
+    for rest in blocks.texts[len(blocks.lines):]:  # title() stops at the first one
+        blocks.read(rest)
+    blocks.close()
+    return [tuple(line[:2]) for line in blocks.lines]
+
+
+@pytest.mark.parametrize("case", MARKDOWN_CASES["kinds"] + MARKDOWN_CASES["unlike"], ids=lambda case: case["name"])
+def test_gemini_knows_what_each_line_is(case: dict) -> None:
+    """Its copy doesn't tell a heading's underline from a rule, because neither is a title."""
+    names = {"p": "text", "+": "text", "h": "text", "html+": "html", "-": "", "heading": "rule"}
+    kinds = [re.sub(r"^h\d.*", "heading", kind.lstrip(">")) for kind in case["kinds"].split(", ")]
+    assert [names.get(kind, kind) for kind, _ in _gemini_lines(case["text"])] == [names.get(kind, kind) for kind in kinds]
+
+
+@pytest.mark.parametrize("case", MARKDOWN_CASES["shown"], ids=lambda case: case["name"])
+def test_gemini_reads_a_document_without_its_comments(case: dict) -> None:
+    for (kind, text), shown in zip(_gemini_lines(case["text"]), case["shown"].split("\n"), strict=True):
+        assert text == ("" if kind == "code" else shown)  # no code is kept here
+
+
 def test_gemini_indexes_a_document_full_of_open_comments_in_time(tmp_path: Path) -> None:
     """Gemini stops the hook after five seconds, and looking for the end of each "<!--" took longer."""
     add_projects(tmp_path)
@@ -532,7 +557,7 @@ def test_gemini_indexes_a_document_full_of_open_comments_in_time(tmp_path: Path)
     assert "Use Postgres" in manifest.read_text()
 
 
-@pytest.mark.parametrize("kind", ["folder", "link", "submodule"])
+@pytest.mark.parametrize("kind", ["folder", "link", "clone", "submodule"])
 def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Path, kind: str) -> None:
     """Git gives no answer for a file past a link or in a submodule, so the hook asks about the link, or in the submodule."""
     repo = tmp_path / "repo"
@@ -544,9 +569,13 @@ def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Pa
     else:
         secret.mkdir()
     _git(repo, "init", "-q")
+    if kind == "clone":
+        _git(secret, "init", "-q")
     if kind == "submodule":
         _git(secret, "init", "-q")
-        (secret / ".gitignore").write_text("*-REQ-*\n")
+        (secret / ".gitignore").write_text("*-REQ-*\n*-RISK-*\n")
+        (secret / "ARC-002-RISK-v1.0.md").write_text("# Risks\n")
+        _git(secret, "add", "-f", "ARC-002-RISK-v1.0.md")  # in Git, whatever the rules say
         for checkout, path in ((secret, "."), (repo, "projects/002-secret")):
             _git(checkout, "add", path)
             _git(checkout, "commit", "-qm", "init")
@@ -556,9 +585,27 @@ def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Pa
     for path in ("002-secret/ARC-002-REQ-v1.0.md", "001-example/ARC-001-REQ-v1.0.md"):
         _gemini_write(repo, repo / "projects" / path)
     if kind == "submodule":
-        _gemini_write(repo, secret / "ARC-002-STKE-v1.0.md")
-    listed = [d["documentId"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"]]
-    assert listed == ["ARC-001-REQ-v1.0"] + (["ARC-002-STKE-v1.0"] if kind == "submodule" else [])
+        for name in ("ARC-002-STKE-v1.0.md", "ARC-002-RISK-v1.0.md"):
+            _gemini_write(repo, secret / name)
+    listed = sorted(d["documentId"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"])
+    assert listed == ["ARC-001-REQ-v1.0"] + (["ARC-002-RISK-v1.0", "ARC-002-STKE-v1.0"] if kind == "submodule" else [])
+
+
+def test_gemini_knows_a_folder_renamed_in_letter_case_only(tmp_path: Path) -> None:
+    """Git keeps the old name then. The document is in Git, whatever the rules say."""
+    document = tmp_path / "projects/001-Example/ARC-001-REQ-v1.0.md"
+    document.parent.mkdir(parents=True)
+    if not (tmp_path / "PROJECTS").exists():
+        pytest.skip("letter case counts on this disk")
+    document.write_text("# Plan\n")
+    (tmp_path / ".gitignore").write_text("*-REQ-*\n")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-f", "projects/001-Example/ARC-001-REQ-v1.0.md")
+    document.parent.rename(tmp_path / "between")
+    (tmp_path / "between").rename(tmp_path / "projects/001-example")
+    manifest = _manifest(tmp_path)
+    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    assert [p["id"] for p in json.loads(manifest.read_text())["projects"]] == ["001-example"]
 
 
 @pytest.mark.parametrize("rule, document, link", [
@@ -595,17 +642,19 @@ def test_gemini_asks_about_the_document_itself(tmp_path: Path, rule: str, docume
 
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the stand-ins for Git are shell scripts")
-@pytest.mark.parametrize("stand_in, env", [
-    ("exec sleep 30", {}),
-    ("echo 'xcode-select: note: No developer tools were found' >&2; exit 1", {}),
-    (None, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}),
-    ("", {}),
-], ids=["never-answers", "is-a-placeholder", "refuses", "is-not-installed"])
+@pytest.mark.parametrize("stand_in, env, folder", [
+    ("exec sleep 30", {}, "."),
+    ("echo 'xcode-select: note: No developer tools were found' >&2; exit 1", {}, "."),
+    (None, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}, "."),
+    ("", {}, "."),
+    ("", {}, "services/booking"),
+], ids=["never-answers", "is-a-placeholder", "refuses", "is-not-installed", "is-not-installed-for-a-folder-in-a-repository"])
 def test_gemini_leaves_a_document_out_when_git_gives_no_answer(
-        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stand_in: str, env: dict) -> None:
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stand_in: str, env: dict, folder: str) -> None:
     """Git may ignore it, and the index can be public. Outside a repository nothing is ignored."""
-    add_projects(tmp_path)
-    manifest = _manifest(tmp_path)
+    repo = tmp_path / folder
+    add_projects(repo)
+    manifest = _manifest(repo)
     _git(tmp_path, "init", "-q")
     if stand_in is not None:
         (tmp_path / "bin").mkdir()
@@ -615,14 +664,14 @@ def test_gemini_leaves_a_document_out_when_git_gives_no_answer(
         monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}/bin")
     for name, value in env.items():
         monkeypatch.setenv(name, value)
-    document = tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md"
+    document = repo / "projects/001-example/ARC-001-REQ-v1.0.md"
     started = time.monotonic()
-    _gemini_write(tmp_path, document)
+    _gemini_write(repo, document)
     assert time.monotonic() - started < 4
     assert json.loads(manifest.read_text()) == {"projects": []}
     shutil.rmtree(tmp_path / ".git")
     (tmp_path / ".git").mkdir()  # an empty one, as a sandbox can leave behind
-    _gemini_write(tmp_path, document)
+    _gemini_write(repo, document)
     assert "ARC-001-REQ-v1.0" in manifest.read_text()
 
 
@@ -645,11 +694,12 @@ def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: 
     assert [p["id"] for p in json.loads(manifest.read_text())["projects"]] == ["001-demo"]
 
 
-def test_gemini_manifest_records_a_linked_project_folder(tmp_path: Path) -> None:
+@pytest.mark.parametrize("linked", ["projects/000-global", "projects"])
+def test_gemini_manifest_records_a_linked_project_folder(tmp_path: Path, linked: str) -> None:
     repo = tmp_path / "repo"
-    (repo / "projects").mkdir(parents=True)
-    (tmp_path / "shared/000-global").mkdir(parents=True)
-    (repo / "projects/000-global").symlink_to(Path("../../shared/000-global"))
+    (repo / linked).parent.mkdir(parents=True)
+    (tmp_path / "shared/projects/000-global").mkdir(parents=True)
+    (repo / linked).symlink_to(tmp_path / "shared" / linked)
     _git(repo, "init", "-q")
     manifest = _manifest(repo)
     artefact = repo / "projects/000-global/ARC-000-PRIN-v1.0.md"

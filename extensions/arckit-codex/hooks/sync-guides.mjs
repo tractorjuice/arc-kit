@@ -7,12 +7,15 @@
  * via tool calls, keeping everything outside the context window.
  *
  * What it does:
- * 1. Syncs guide .md files from plugin → repo docs/guides/ (mtime skip)
- * 2. Extracts first # heading from each guide → guideTitles map
- * 3. Reads .git/config → repo name, owner, URL, content base URL
- * 4. Reads plugin VERSION file
+ * 1. Reads the title of each guide
+ * 2. Reads .git/config (the repository's name, owner and addresses) and the
+ *    plugin's VERSION
+ * 3. Scans projects/. If Git doesn't say which files it ignores, it stops here,
+ *    with nothing written
+ * 4. Copies the guides to docs/guides/ (mtime skip)
  * 5. Processes pages-template.html → writes docs/index.html
- * 6. Scans projects/ → builds and writes docs/manifest.json
+ * 6. Writes docs/manifest.json, and takes what Git ignores out of docs/health.json
+ * 7. Writes docs/llms.txt, if it's asked for
  *
  * Hook Type: UserPromptSubmit (sync, not async)
  * Input (stdin): JSON with prompt, cwd, etc.
@@ -1229,8 +1232,11 @@ for (const relPath of indexedDocPaths) {
   // The marking in the index, then the first one near the top, because a supplier's
   // document may have no Document Control or a lower marking in it, and after every
   // Document ID and every heading that mentions Document Control, as far each time.
-  // A marking that is missed does more harm than a needless warning.
-  const cells = [published.get(relPath) || ''];
+  // The first is looked for in two ways: its cell can also be on the next line, or
+  // in a heading. A marking that is missed does more harm than a needless warning.
+  const first = [...text.slice(0, 6000).matchAll(/\|\s*\**Classification\**\s*\|(?=([^|]*)\|)/gi)]
+    .map(([, cell]) => cell.trim()).find((cell) => cell && !cell.includes('\n'));
+  const cells = [published.get(relPath) || '', first || ''];
   let until = 6000; // the next Classification counts if it stands before this
   for (const { index, 1: cell, 2: end } of text.matchAll(/^#{1,6}[ \t].*\bDocument (?:Control|Information)\b|^\|[ \t*]*Document ID\b|\|\s*\**Classification\**\s*\|[^\S\n]*([^|\s][^|\n]*)(\|?)/gim)) {
     if (cell !== undefined && index < until) cells.push(cell);
