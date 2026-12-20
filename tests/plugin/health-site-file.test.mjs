@@ -246,11 +246,12 @@ for (const [name, hook] of Object.entries(HOOKS)) {
   });
 
   // Nobody knows then what must stay out of the site, and the report isn't on it.
+  // Git's settings can trust every folder, as on GitHub's machines, so they're left out.
   test(`${name}: docs/health.json isn't written when Git gives no answer`, () => {
     withRepo((dir) => {
       mkdirSync(join(dir, 'docs'));
       writeFileSync(join(dir, SITE), 'from an earlier run');
-      const context = health(hook, dir, '', { GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' });
+      const context = health(hook, dir, '', { GIT_TEST_ASSUME_DIFFERENT_OWNER: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' });
       assert.match(context, /\*\*Site file\*\*: docs\/health\.json NOT written.*which files it ignores.*dubious ownership.*safe\.directory/);
       assert.equal(readFileSync(join(dir, SITE), 'utf8'), 'from an earlier run');
       assert.equal(read(dir, REPORT).summary.total, 4);

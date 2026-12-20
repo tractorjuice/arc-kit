@@ -212,7 +212,10 @@ const DEEPEST = 100; // quotations and lists in each other: a line of 200,000 ">
 
 // How each kind of HTML block starts, what it is, and how it ends, if not at an empty line.
 const HTML_BLOCKS = [
-  [/^<(?:!--|\?|![a-z]|!\[CDATA\[)/i, 'comment'],
+  [/^<!--/, 'html', '-->'],
+  [/^<\?/, 'html', '?>'],
+  [/^<!\[CDATA\[/, 'html', ']]>'],
+  [/^<![a-z]/i, 'html', '>'],
   [/^<(?:pre|script|style|textarea)(?=[ >]|$)/i, 'code', /<\/(?:pre|script|style|textarea)>/i],
   [/^<\/?(?:address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul)(?=[ >]|\/>|$)/i, 'html'],
 ];
@@ -224,66 +227,59 @@ const CODE_TAG_RE = /<(\/?)(pre|script|style|textarea|code|title|template)\b/g;
 // The text with each tab as the spaces that take its place.
 const untabbed = (text) => text.split('\t').reduce((out, part) => `${out}${' '.repeat(4 - out.length % 4)}${part}`);
 
-// A table starts with a line if the one under it, in the same list or quotation and
-// not indented as code is, has dashes in as many cells.
+// A table starts with a line if the one under it, in the same list or quotation, has
+// dashes in as many cells. Neither of them is indented as code is.
 const DIVIDER_RE = /^(?:\| *)?:?-+:? *(?:\| *:?-+:? *)*(?:\| *)?$/;
-const countCells = (row) => row.replace(/\\\|/g, '').trim().replace(/^\||\|$/g, '').split('|').length;
-const startsTable = (names, divider) => divider?.margin < 4 && DIVIDER_RE.test(divider.inner) && countCells(divider.inner) === countCells(names.inner);
+const countCells = (row) => {
+  const cells = row.replace(/\\\||[^\S ]/g, '-').trim(); // any space but a plain one is in a cell
+  return cells === '|' ? 0 : cells.replace(/^\||\|$/g, '').split('|').length;
+};
+const startsTable = (names, divider) => names.margin < 4 && divider.margin < 4
+  && DIVIDER_RE.test(divider.inner) && countCells(divider.inner) === countCells(names.inner);
 
-// A paragraph or a heading without the comments that end in it: any other "<!--"
-// is only text, and so is one after a backslash or in code. A paragraph ends where
-// a table starts. There, each row stands alone, and code ends with its cell.
-function dropComments(lines, from) {
-  let table = from;
-  while (table < lines.length && !startsTable(lines[table], lines[table + 1])) table++;
-  for (let to; from < lines.length; from = to) {
-    const row = from >= table;
-    to = row ? from + 1 : table;
-    const text = lines.slice(from, to).map((line) => line.text).join('\n');
-    if (!text.includes('<!--')) continue;
+// A paragraph, a heading or a row of a table without the comments that end in it:
+// any other "<!--" is only text, and so is one after a backslash or in code. In a
+// row, neither goes past its cell.
+function dropComments(lines, isRow = false) {
+  const text = lines.map((line) => line.text).join('\n');
+  if (!text.includes('<!--')) return;
 
-    // Where the runs of backticks stand, by length, and the pipes between cells, the last one first
-    const runs = new Map();
-    for (const { 0: { length }, index } of [...text.matchAll(/`+/g)].reverse()) {
-      if (!runs.has(length)) runs.set(length, []);
-      runs.get(length).push(index);
-    }
-    const pipes = row ? [...text.matchAll(/\\.|\|/g)].filter(([mark]) => mark === '|').map(({ index }) => index).reverse() : [];
-    const following = (places, index) => {
-      while (places?.at(-1) <= index) places.pop();
-      return places?.at(-1) ?? Infinity;
-    };
-    const marks = /\\[\\`<]|`+|<!--/g;
-    let kept = '', done = 0;
-    for (let mark; (mark = marks.exec(text));) {
-      const { 0: found, index } = mark;
-      if (found[0] === '`') {
-        const end = following(runs.get(found.length), index);
-        if (end < following(pipes, index)) marks.lastIndex = end + found.length;
-      } else if (found === '<!--') {
-        const end = text.indexOf('-->', index + 2); // "<!-->" is a whole comment
-        if (end < 0) break;
-        kept += text.slice(done, index) + '\r'.repeat(text.slice(index, end).split('\n').length - 1);
-        marks.lastIndex = done = end + 3;
-      }
-    }
-    // The text after a comment over lines moves up, and so does what is `written`
-    // there: each "\r", which no line has, stands for a line that the comment took.
-    const shown = (kept + text.slice(done)).split('\n');
-    for (let i = from, source = from; i < to; i++, source++) {
-      const marked = shown[i - from] ?? '';
-      lines[i].text = marked.replace(/\r/g, '');
-      lines[i].written = lines[source]?.written ?? '';
-      source += marked.length - lines[i].text.length;
+  // Where the runs of backticks stand, by length, and the pipes between cells, the last one first
+  const runs = new Map();
+  for (const { 0: { length }, index } of [...text.matchAll(/`+/g)].reverse()) {
+    if (!runs.has(length)) runs.set(length, []);
+    runs.get(length).push(index);
+  }
+  const pipes = isRow ? [...text.matchAll(/\\?\|/g)].filter(([mark]) => mark === '|').map(({ index }) => index).reverse() : [];
+  const following = (places, index) => {
+    while (places?.at(-1) <= index) places.pop();
+    return places?.at(-1) ?? Infinity;
+  };
+  const marks = /\\[\\`<]|`+|<!--/g;
+  let kept = '', done = 0, end = 0;
+  for (let mark; (mark = marks.exec(text));) {
+    const { 0: found, index } = mark;
+    if (found[0] === '`') {
+      const closing = following(runs.get(found.length), index);
+      if (closing < following(pipes, index)) marks.lastIndex = closing + found.length;
+    } else if (found === '<!--') {
+      if (end < index + 2) end = text.indexOf('-->', index + 2); // "<!-->" is a whole comment
+      if (end < 0) break;
+      if (end > following(pipes, index)) continue;
+      kept += text.slice(done, index);
+      marks.lastIndex = done = end + 3;
     }
   }
+  const shown = (kept + text.slice(done)).split('\n');
+  lines.forEach((line, i) => { line.text = shown[i] ?? ''; });
 }
 
 // For each line of the source: its `kind` ('' if it's empty), the line as it's
-// `written`, its `text` without comments, whether it's the `first` of its paragraph,
-// and whether it's at the `top`, in no list or quotation. A heading has its `level`
-// and `name` in the line with the "#" or under its words. Code has no text, except
-// the indented kind: a review's verdict can be indented that far by mistake.
+// `written`, its `text` without comments, whether it's the `first` of its paragraph
+// or table, and whether it's at the `top`, in no list or quotation. A heading has its
+// `level` and `name` in the line with the "#" or under its words, and a table has the
+// number of its `columns` in its first line. Code has no text, except the indented
+// kind: a review's verdict can be indented that far by mistake.
 function readBlocks(source, inCode = false) {
   const lines = [];
   const around = []; // the quotations (null) and the list items that the line is in
@@ -292,14 +288,14 @@ function readBlocks(source, inCode = false) {
   let awaited = '';  // the end mark of the comment that the line is in
   let line, at, next; // the line, how much of it is read, and where its next text is
   const texts = source.split('\n');
-  const unclosed = new Set();
+  const lastEnds = new Map(); // the last line with the end of each tag
 
   const indent = () => {
     for (next = Math.max(next, at); line[next] === ' ';) next++;
     return next - at;
   };
   const add = (kind, text, first = false) => {
-    const added = { kind, written: texts[lines.length], text, first, top: !around.length, level: 0, name: '', opens: '', closes: false };
+    const added = { kind, written: texts[lines.length], text, first, top: !around.length, level: 0, name: '', columns: 0, opens: '', closes: false };
     lines.push(added);
     return added;
   };
@@ -310,7 +306,7 @@ function readBlocks(source, inCode = false) {
   };
   // The end of a block, which is where it's clear what its comments hide
   const close = () => {
-    if (leaf?.kind === 'text' && leaf.marked) dropComments(lines, leaf.from);
+    if (leaf?.kind === 'text') dropComments(lines.slice(leaf.from));
     if (leaf?.kind === 'indented' && !inCode) {
       const code = lines.slice(leaf.from);
       const margin = code.reduce((least, { text }) => (text ? Math.min(least, text.search(/[^ ]|$/)) : least), Infinity);
@@ -337,12 +333,12 @@ function readBlocks(source, inCode = false) {
     for (let mark; (mark = opens.exec(html));) {
       kept += html.slice(from, mark.index);
       awaited = mark[0] === '<!--' ? '-->' : '>';
-      const end = html.indexOf(awaited, mark.index + 2);
-      if (end < 0) {
-        if (awaited === '>' && around.length) awaited = '';
+      const at = html.indexOf(awaited, mark.index + 1);
+      if (at < 0) {
+        if (awaited !== '-->' && around.length) awaited = '';
         return kept;
       }
-      opens.lastIndex = from = end + awaited.length;
+      opens.lastIndex = from = at + awaited.length;
       awaited = '';
     }
     return kept + html.slice(from);
@@ -365,24 +361,26 @@ function readBlocks(source, inCode = false) {
       else if (name === inside.tag) inside.tag = '';
     }
     if (isCode) return void add('code', '');
-    add(line.startsWith('<!--', next) ? 'comment' : 'html', text, inside.from === lines.length);
+    const isComment = /^<[!?]/.test(line.slice(next)) && !/\S/.test(text.slice(html.indexOf('<')));
+    add(isComment ? 'comment' : 'html', text, inside.from === lines.length);
   };
 
   // An empty line ends a block of HTML, but not what a browser has open in it.
   const closesLater = (tag) => {
-    for (let i = lines.length; !unclosed.has(tag) && i < texts.length; i++) {
-      if (texts[i].toLowerCase().includes(`</${tag}`)) return true;
-    }
-    unclosed.add(tag);
-    return false;
+    if (!lastEnds.has(tag)) lastEnds.set(tag, texts.map((text) => text.toLowerCase().includes(`</${tag}`)).lastIndexOf(true));
+    return lastEnds.get(tag) >= lines.length;
   };
 
   const read = (text) => {
-    if (awaited === '>' && leaf && !/[^ \t]/.test(text)) awaited = ''; // an empty line ends this HTML, and a tag follows
+    // A block of HTML ends after its end mark, or else at an empty line. A tag
+    // follows it, with the ">" that a browser waits for.
+    const ended = leaf?.until ? texts[lines.length - 1].includes(leaf.until) : !/[^ \t]/.test(text);
+    if (ended && awaited === '>') awaited = '';
+    if (ended && (awaited || leaf?.until)) leaf = null;
     if (awaited) {
-      if (!/[^ \t]/.test(text)) leaf = null; // the block of HTML around it ends here
       const end = text.indexOf(awaited);
-      return void add('comment', end < 0 ? '' : uncommented(text.slice(end + awaited.length)));
+      const shown = end < 0 ? '' : uncommented(text.slice(end + awaited.length));
+      return void add(/\S/.test(shown) ? 'html' : 'comment', shown); // what stands beside a comment is shown
     }
     line = text.includes('\t') ? untabbed(text) : text;
     at = next = 0;
@@ -405,12 +403,17 @@ function readBlocks(source, inCode = false) {
       around.length = depth;
     }
     if (leaf?.kind === 'code') {
-      const ended = leaf.ends(text);
-      add('code', '').closes = ended;
+      const { ends, tag } = leaf;
+      const ended = ends(text);
       if (ended) leaf = null;
+      if (ended && tag) { // to Markdown, this line isn't code, so what it starts goes on
+        read(text);
+        lines.pop();
+      }
+      add('code', '').closes = ended;
       return;
     }
-    if (leaf?.kind === 'html' && next < line.length) return void addHtml(text);
+    if (leaf?.kind === 'html' && (leaf.until || next < line.length)) return void addHtml(text);
 
     // The blocks that start in this line
     while (indent() < 4 && '>#`~<=-_*+0123456789'.includes(line[next] ?? ' ')) {
@@ -427,10 +430,9 @@ function readBlocks(source, inCode = false) {
       }
       const hashes = /^#{1,6}(?= |$)/.exec(rest);
       if (hashes) {
-        start('heading', text).level = hashes[0].length;
-        dropComments(lines, lines.length - 1);
-        lines.at(-1).name = lines.at(-1).text.replace(/^[^#]*#+/, '');
-        return;
+        const heading = start('heading', text);
+        dropComments([heading]);
+        return void Object.assign(heading, { level: hashes[0].length, name: heading.text.replace(/^[^#]*#+/, '') });
       }
       const fence = FENCE_RE.exec(rest);
       if (fence) {
@@ -441,12 +443,7 @@ function readBlocks(source, inCode = false) {
       if (rest[0] === '<') {
         const [, kind, end] = HTML_BLOCKS.find(([begins]) => begins.test(rest))
           ?? (leaf?.kind !== 'text' && TAG_LINE_RE.test(rest) ? [, 'html'] : []);
-        if (kind === 'comment') {
-          const added = start(kind, '');
-          added.text = uncommented(text); // which must know what is around it
-          return;
-        }
-        if (end) {
+        if (kind === 'code') {
           start(kind, '');
           if (!end.test(rest)) leaf = { kind, ends: (later) => end.test(later) };
           return;
@@ -454,13 +451,12 @@ function readBlocks(source, inCode = false) {
         if (kind) {
           close();
           around.length = depth;
-          leaf = { kind, from: lines.length, ends: null, tag: '' };
+          leaf = { kind, from: lines.length, ends: null, tag: '', until: end };
           return void addHtml(text);
         }
       }
       if (inText && /^(?:=+|-+) *$/.test(rest)) {
-        const { from, hasRows } = leaf;
-        if (hasRows) return void start('rule', text); // rows are no heading, whatever is under them
+        const { from } = leaf;
         const heading = start('heading', text);
         const above = lines.slice(from, -1);
         for (const each of above) each.kind = 'heading';
@@ -483,24 +479,30 @@ function readBlocks(source, inCode = false) {
     if (next >= line.length) { // an empty line
       const tag = leaf?.tag;
       if (leaf?.kind !== 'indented') close();
-      if (tag && closesLater(tag)) leaf = { kind: 'code', ends: (later) => later.toLowerCase().includes(`</${tag}`) };
+      if (tag && closesLater(tag)) leaf = { kind: 'code', tag, ends: (later) => later.toLowerCase().includes(`</${tag}`) };
       around.length = depth;
       return void add('', '');
     }
+    if (next - at > 3 && leaf?.kind !== 'text') {
+      if (leaf?.kind === 'table') close();
+      leaf ??= { kind: 'indented', from: lines.length };
+      return void add('code', line.slice(at));
+    }
+    if (leaf?.kind === 'table') return void dropComments([add('table', text)], true);
     if (leaf?.kind !== 'text') {
-      if (next - at > 3) {
-        leaf ??= { kind: 'indented', from: lines.length };
-        return void add('code', line.slice(at));
-      }
       close();
       leaf = { kind: 'text', from: lines.length };
     }
-    leaf.hasRows ||= line[next] === '|';
-    leaf.marked ||= text.includes('<!--');
+    const names = lines.at(-1);
     const added = add('text', text, leaf.from === lines.length);
     added.inner = line.slice(next); // without the marks of the lists and quotations around it
     added.margin = depth < around.length ? Infinity : next - at;
-    if (text[0] === '|') added.top = true; // a table straight under a list
+    if (added.first || !startsTable(names, added)) return;
+    dropComments(lines.slice(leaf.from, -2)); // the paragraph above it
+    dropComments([names], true);
+    Object.assign(names, { first: true, columns: countCells(names.inner) });
+    names.kind = added.kind = 'table';
+    leaf = { kind: 'table' };
   };
 
   for (const text of texts) read(text);
@@ -518,38 +520,53 @@ export function visibleText(content) {
 
 // The text without front matter, including any that parseFrontmatter() can't
 // read, because its comments look like titles. Two "---" can also be rules with
-// text between them. Front matter is a YAML mapping, so its first line, blank
-// ones and comments aside, has a key: a colon with a space or nothing after it,
-// or one of YAML's own signs. A line that starts a Markdown list, quotation, bold
-// text, code, link, picture or note, HTML, or a template's tag, is none of its
-// keys. None of its lines starts with a "|", as a table's do.
+// text or a title between them. Front matter is a YAML mapping, so its first line,
+// blank ones and comments aside, has a key: a colon with a space or nothing after
+// it, or one of YAML's own signs. A line that starts a Markdown list, quotation,
+// bold text, code, link, picture or note, HTML, or a template's tag, is none of
+// its keys. None of its lines starts with a "|", as a table's do.
 const YAML_KEY_RE = /^(?!(?:[-+]|\d+[.)])\s|[*>`[]|__.*__|!(?:\[|!!)|<(?!<)|&#?\w+;|\{[{%:])(?:[{?&!]|.*:(?:\s|$))/;
 
 function withoutFrontmatter(text) {
   const block = /^---[ \t]*\n(?:([\s\S]*?)\n)??(?:[ \t]*---|\.\.\.)[ \t]*(?:\n|$)/.exec(text);
   const first = block?.[1]?.split('\n').map((line) => line.trim()).find((line) => line && !line.startsWith('#'));
-  return block && (first === undefined || YAML_KEY_RE.test(first)) && !/^\|/m.test(block[1]) ? text.slice(block[0].length) : text;
+  return first !== undefined && YAML_KEY_RE.test(first) && !/^\|/m.test(block[1]) ? text.slice(block[0].length) : text;
 }
 
-const MENTIONS_CONTROL_RE = /^(?:#{1,6}\s.*\bDocument (?:Control|Information)\b|\|[\s*]*Document ID\b)/i;
+// What says which document this is: the heading of Document Control, or a row with
+// its ID. A heading about "Document Control Procedure" doesn't, nor does the name of
+// a column.
+const CONTROL_RE = /^(?:#{1,6}\s.*\bDocument (?:Control|Information)[^a-z]*$|\|[\s*]*Document ID[\s*]*\|[^|]*\d)/i;
 
 // A model can write a whole document as one block of code. That block is the
-// document if it opens on the first line and nothing comes after it, or nothing
-// that says what document this is. Markdown ends it at the first code inside it, so
-// the mark at its own end can then look like the start of more. The section that
-// provenance-stamp.mjs adds doesn't count.
+// document if it opens on the first line and ends on the last. Markdown ends it at
+// the first mark of its own kind, which can be the end of some code inside it, so
+// that one is found by the name of its language. Where this can't tell, the block is
+// still the document if nothing after it says which document this is. The section
+// that provenance-stamp.mjs adds doesn't count.
 function documentInCode(source, lines) {
   const first = lines.findIndex(({ kind }) => kind && kind !== 'comment');
-  const [opens, fence, isMarkdown] = /^(`+|~+) *(markdown|md)? *$/i.exec(lines[first]?.opens) ?? [];
+  const [opens, fence, isMarkdown] = /^(`+|~+) *(markdown|md)?$/i.exec(lines[first]?.opens.trimEnd()) ?? [];
   if (!opens) return null;
-  const texts = source.split('<!-- arckit-provenance:start -->', 1)[0].trimEnd().split('\n');
-  const end = lines.findIndex(({ closes }, i) => closes && i > first);
-  const hasControl = texts.slice(first + 1, end < 0 ? undefined : end).some((text) => MENTIONS_CONTROL_RE.test(text));
-  const after = end < 0 ? [] : lines.slice(end + 1, texts.length).filter(({ kind }) => kind !== 'code' && kind !== 'comment').map(({ text }) => text);
-  const isWhole = end < 0 || end >= texts.length - 1 ? isMarkdown || hasControl
-    : hasControl && !after.some((text) => MENTIONS_CONTROL_RE.test(text))
-      && (lines[texts.length - 1].opens.trim() === fence || !after.some((text) => /^#\s+\S/.test(text)));
-  return isWhole ? texts.slice(first + 1).join('\n') : null;
+  const texts = source.split('<!-- arckit-provenance:start -->', 1)[0].trimEnd().split('\n').slice(first + 1);
+
+  let inside = ''; // the mark of the code in the block that the line is in
+  const itsEnd = texts.findIndex((line) => {
+    const text = line.trim();
+    const [, ticks, tildes] = FENCE_RE.exec(text) ?? [];
+    const mark = ticks ?? tildes ?? '';
+    if (mark === text && mark.startsWith(fence) && inside[0] !== fence[0]) return true; // also after a lone mark of the other kind
+    if (!inside || (mark === text && mark.startsWith(inside))) inside = inside ? '' : mark;
+    return false;
+  });
+  const last = texts.length - 1;
+  const end = lines.findIndex(({ closes }, i) => closes && i > first) - first - 1; // in Markdown
+  const saysWhich = (text) => CONTROL_RE.test(text);
+  const isDocument = end < 0 || end >= last || itsEnd === last
+    ? isMarkdown || texts.some(saysWhich)
+    : texts.slice(0, end).some(saysWhich) && !lines.slice(first + end + 2, first + last + 2)
+      .some(({ kind, level, written }) => level === 1 || (kind !== 'code' && kind !== 'comment' && saysWhich(written)));
+  return isDocument ? texts.join('\n') : null;
 }
 
 let lastRead = {}; // its title and its details are read one after the other
@@ -571,8 +588,8 @@ export function documentLines(content) {
  * look like one.
  */
 export function extractFirstHeading(content, maxLines) {
-  for (const { kind, written, text } of documentLines(content).slice(0, maxLines)) {
-    const title = kind !== 'code' && kind !== 'comment' && /^#\s/.test(written) && /^#\s+(\S.*)/.exec(text);
+  for (const { level, written, text } of documentLines(content).slice(0, maxLines)) {
+    const title = level === 1 && written[0] === '#' && /^#\s+(\S.*)/.exec(text);
     if (title) return title[1].trim();
   }
   return null;

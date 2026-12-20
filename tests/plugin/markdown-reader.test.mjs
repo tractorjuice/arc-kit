@@ -20,6 +20,7 @@ function kindOf({ kind, first, top, level, name }) {
   const word = {
     text: first ? 'p' : '+',
     heading: level ? `h${level} ${name.trim()}`.trim() : 'h',
+    table: first ? 'table' : 'table+',
     html: first ? 'html' : 'html+',
   }[kind] ?? kind;
   return top ? word : `>${word}`;

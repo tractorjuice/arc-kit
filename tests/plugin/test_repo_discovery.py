@@ -522,37 +522,30 @@ def test_gemini_gives_a_document_the_title_its_readers_see(tmp_path: Path, case:
     assert title(case["text"]) == (case["title"] or title("No heading.\n"))
 
 
-def _gemini_lines(text: str) -> list:
-    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](re.sub("\r\n?", "\n", text))
-    blocks.title()
-    for rest in blocks.texts[len(blocks.lines):]:  # title() stops at the first one
-        blocks.read(rest)
-    blocks.close()
-    return [tuple(line[:2]) for line in blocks.lines]
-
-
 @pytest.mark.parametrize("case", MARKDOWN_CASES["kinds"] + MARKDOWN_CASES["unlike"], ids=lambda case: case["name"])
 def test_gemini_knows_what_each_line_is(case: dict) -> None:
-    """Its copy doesn't tell a heading's underline from a rule, because neither is a title."""
-    names = {"p": "text", "+": "text", "h": "text", "html+": "html", "-": "", "heading": "rule"}
+    """To its copy, the names of a table's columns are text, because no title is in either."""
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](re.sub("\r\n?", "\n", case["text"]))
+    for line in blocks.texts:
+        blocks.read(line)
+    names = {"p": "text", "+": "text", "h": "text", "html+": "html", "-": "", "table": "text", "table+": "table"}
     kinds = [re.sub(r"^h\d.*", "heading", kind.lstrip(">")) for kind in case["kinds"].split(", ")]
-    assert [names.get(kind, kind) for kind, _ in _gemini_lines(case["text"])] == [names.get(kind, kind) for kind in kinds]
+    assert [line.kind for line in blocks.lines] == [names.get(kind, kind) for kind in kinds]
 
 
-@pytest.mark.parametrize("case", MARKDOWN_CASES["shown"], ids=lambda case: case["name"])
-def test_gemini_reads_a_document_without_its_comments(case: dict) -> None:
-    for (kind, text), shown in zip(_gemini_lines(case["text"]), case["shown"].split("\n"), strict=True):
-        assert text == ("" if kind == "code" else shown)  # no code is kept here
-
-
-def test_gemini_indexes_a_document_full_of_open_comments_in_time(tmp_path: Path) -> None:
-    """Gemini stops the hook after five seconds, and looking for the end of each "<!--" took longer."""
+@pytest.mark.parametrize("content", [
+    "# Use Postgres\n" + "x <!--\n" * 100000,
+    "```" + "\t" * 50000 + "x\n```\n# Use Postgres\n",
+    "- <code>\n\n" * 40000 + "</code>\n\n# Use Postgres\n",
+], ids=["open-comments", "tabs-after-a-fence", "open-code-in-lists"])
+def test_gemini_indexes_a_hostile_document_in_time(tmp_path: Path, content: str) -> None:
+    """Gemini stops the hook after five seconds, and each of these took longer."""
     add_projects(tmp_path)
     manifest = _manifest(tmp_path)
     document = tmp_path / "projects/001-example/decisions/ARC-001-ADR-001-v1.0.md"
     document.parent.mkdir(parents=True)
     started = time.monotonic()
-    _gemini_write(tmp_path, document, "# Use Postgres\n" + "x <!--\n" * 100000)
+    _gemini_write(tmp_path, document, content)
     assert time.monotonic() - started < 4
     assert "Use Postgres" in manifest.read_text()
 
@@ -643,9 +636,10 @@ def test_gemini_asks_about_the_document_itself(tmp_path: Path, rule: str, docume
 
 @pytest.mark.skipif(sys.platform == "win32", reason="the stand-ins for Git are shell scripts")
 @pytest.mark.parametrize("stand_in, env, folder", [
-    ("exec sleep 30", {}, "."),
+    ("exec /bin/sleep 30", {}, "."),
     ("echo 'xcode-select: note: No developer tools were found' >&2; exit 1", {}, "."),
-    (None, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1"}, "."),
+    # Git's settings can trust every folder, as on GitHub's machines, so they're left out.
+    (None, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}, "."),
     ("", {}, "."),
     ("", {}, "services/booking"),
 ], ids=["never-answers", "is-a-placeholder", "refuses", "is-not-installed", "is-not-installed-for-a-folder-in-a-repository"])
@@ -661,7 +655,7 @@ def test_gemini_leaves_a_document_out_when_git_gives_no_answer(
         if stand_in:
             (tmp_path / "bin/git").write_text(f"#!/bin/sh\n{stand_in}\n")
             (tmp_path / "bin/git").chmod(0o755)
-        monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}/bin")
+        monkeypatch.setenv("PATH", str(tmp_path / "bin"))  # on Linux, Git is in /bin too
     for name, value in env.items():
         monkeypatch.setenv(name, value)
     document = repo / "projects/001-example/ARC-001-REQ-v1.0.md"
@@ -673,6 +667,26 @@ def test_gemini_leaves_a_document_out_when_git_gives_no_answer(
     (tmp_path / ".git").mkdir()  # an empty one, as a sandbox can leave behind
     _gemini_write(repo, document)
     assert "ARC-001-REQ-v1.0" in manifest.read_text()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the command is a shell script")
+def test_gemini_runs_no_command_from_the_settings_of_a_repository(tmp_path: Path) -> None:
+    """core.fsmonitor names one, which Git runs to list what is in the index."""
+    repo = tmp_path / "repo"
+    add_projects(repo)
+    (tmp_path / "monitor").write_text(f"#!/bin/sh\ntouch '{tmp_path}/ran'\nprintf '/\\0'\n")
+    (tmp_path / "monitor").chmod(0o755)
+    _git(repo, "init", "-q")
+    _git(repo, "add", "-A")
+    _git(repo, "config", "core.fsmonitor", str(tmp_path / "monitor"))
+    _git(repo, "update-index", "--fsmonitor")
+    _git(repo, "ls-files")
+    assert (tmp_path / "ran").exists(), "precondition: Git runs the command in this repository"
+    (tmp_path / "ran").unlink()
+    manifest = _manifest(repo)
+    _gemini_write(repo, repo / "projects/001-example/ARC-001-REQ-v1.0.md")
+    assert "ARC-001-REQ-v1.0" in manifest.read_text()
+    assert not (tmp_path / "ran").exists()
 
 
 def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: Path) -> None:

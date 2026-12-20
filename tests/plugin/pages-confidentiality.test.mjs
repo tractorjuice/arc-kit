@@ -170,7 +170,7 @@ test('a marking is found in Document Control, wherever that is, and near the top
       'ARC-001-DATA-v1.0.md': `# Data Model\n\n${body}## 9. Document Control\n\nJane looks after it.\n\n| **Owner** | Jane |\n\n### Handling\n\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
       'ARC-001-STKE-v1.0.md': `# Stakeholders\n\n${body}| **Document ID** | X |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
       // After an example that readers don't see.
-      'ARC-001-DPIA-v1.0.md': `# DPIA\n\n## Document Control\n\n<!-- | **Classification** | PUBLIC | -->\n\n| **Owner** | Jane |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
+      'ARC-001-DPIA-v1.0.md': `# DPIA\n\n## Document Control\n\n<!-- | **Classification** | PUBLIC | -->\n\n| **Owner** | Jane |\n|---|---|\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
       // A supplier's document may have a marking and no Document Control, or one that says less.
       'vendors/acme/proposal.md': '# Acme proposal\n\n| Classification | SECRET |\n',
       'vendors/acme/bid.md': `# Acme bid\n\n| Classification | SECRET |\n\n${control('2. Document Control', 'TBC')}`,
@@ -224,6 +224,9 @@ test("no text in a supplier's file can hold up the site", () => {
     writeFileSync(join(vendor, 'ARC-001-DLDR-v1.0.md'), `#${spaces}x\n\n${'|\n\n'.repeat(130000)}`);
     writeFileSync(join(vendor, 'prices.md'), Array.from({ length: 3500 }, (_, i) => '`'.repeat(i + 1)).join('a'));
     writeFileSync(join(vendor, 'ticks.md'), `${'`'.repeat(400000)} x \`\n`);
+    writeFileSync(join(vendor, 'ARC-001-SOBC-v1.0.md'), `# Offer\n\n**x**${spaces}x\n`);
+    writeFileSync(join(vendor, 'ARC-001-PLAN-v1.0.md'), `\`\`\`${'\t'.repeat(50000)}x\n`);
+    writeFileSync(join(vendor, 'ARC-001-RISK-v1.0.md'), `# Risks\n\n${'- <code>\n\n'.repeat(40000)}</code>\n`);
     // And these while every line was looked at again for each quotation, list, tag, heading or sentence around it.
     const deep = {
       quotes: '> ', lists: '- ', numbers: '1. ', tags: '<h1 <pre ', comments: '<a> <!-- ', bold: '**', tabs: '\t', pipes: '|\\', rules: '* _ ',

@@ -153,10 +153,9 @@ function withRepo(fn, { ignore = '', priorLlms = null } = {}) {
 // A word in every kind of place docs/ must not copy from: the rows named like
 // Document Control's own, and one of Document Control's that the site leaves out.
 const WORD = 'marmalade';
+const HEAD = '| Field | Value |\n|-------|-------|\n';
 // FILE-ID stands for the ID in the file's own name.
-const CONTROL = `| Field | Value |
-|-------|-------|
-| **Document ID** | FILE-ID |
+const CONTROL = `${HEAD}| **Document ID** | FILE-ID |
 | **Classification** | OFFICIAL-SENSITIVE |
 | **Status** | DRAFT |
 | **Created Date** | 2026-11-02 |
@@ -197,11 +196,13 @@ ${WORD} in a sentence, and **${WORD}** in bold.
 `;
 const OTHER = BODY.replace('| **Description**', '| **Document ID** | SUPPLIER-HLD-7 |\n| **Description**');
 const ROWS = `| **Owner** | ${WORD} |\n| **Status** | ${WORD} |\n`;
-const FEW = '| **Owner** | Jane Architect |\n| **Status** | DRAFT |\n';
+const TABLE = `${HEAD}${ROWS}`;
+const FEW = `${HEAD}| **Owner** | Jane Architect |\n| **Status** | DRAFT |\n`;
 // With the number that an organisation gives its own documents.
 const OURS = CONTROL.replace('FILE-ID', 'ARCH-2026-017');
-// A copy that only shows how it's done, or that was taken out.
-const COPY = `| **Document ID** | FILE-ID |\n${ROWS}`;
+// A copy that only shows how it's done, or that was taken out, and another document's.
+const COPY = `${HEAD}| **Document ID** | FILE-ID |\n${ROWS}`;
+const THEIRS = COPY.replace('FILE-ID', 'SUPPLIER-HLD-7');
 // What looks like a title and isn't one: a comment in code, in HTML or in front matter.
 const UNTITLED = [
   `\`\`\`bash\n# ${WORD}\n\`\`\`\n`,
@@ -219,37 +220,35 @@ const LAYOUTS = Object.fromEntries(Object.entries({
   'ARC-001-RISK-v1.0': [`# Risk Register\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Risk Register', ...KNOWN }],
   'ARC-001-DPIA-v1.0': [`# DPIA\n\n## Booking service\n\n${CONTROL}${BODY}`, { title: 'DPIA', ...KNOWN }],
   // Without the heading or any bold, until a label is repeated.
-  'ARC-001-STKE-v1.0': [`# Stakeholders\n\n| Document ID | ARC-001-STKE-v1.0 |\n|---|---|\n| Status | DRAFT |\n| Owner | Jane Architect |\n| **Owner** | ${WORD} |\n${BODY}`, { title: 'Stakeholders', ...UNKNOWN, status: 'DRAFT' }],
+  'ARC-001-STKE-v1.0': [`# Stakeholders\n\n| Status | DRAFT |\n|---|---|\n| Document ID | ARC-001-STKE-v1.0 |\n| Owner | Jane Architect |\n| **Owner** | ${WORD} |\n${BODY}`, { title: 'Stakeholders', ...UNKNOWN, status: 'DRAFT' }],
   // Straight after another table, with the template's own fields after the shared ones.
-  'ARC-001-DATA-v1.0': [`# Data Model\n\n## Document Control\n\n${ROWS}\n${CONTROL}${ROWS}${BODY}`, { title: 'Data Model', ...KNOWN }],
+  'ARC-001-DATA-v1.0': [`# Data Model\n\n## Document Control\n\n${TABLE}\n${CONTROL}${ROWS}${BODY}`, { title: 'Data Model', ...KNOWN }],
   // With a note beside an empty cell.
   'ARC-001-RISK-v2.0': [`# Risks\n\n${CONTROL.replace('| Jane Architect |', `|  | ${WORD} |`)}${BODY}`, { title: 'Risks', ...KNOWN, owner: '' }],
   // With the ID it had in its last version, and an annex that quotes a supplier's document.
-  'ARC-001-REQ-v1.1': [`# Requirements\n\n${CONTROL.replace('FILE-ID', 'ARC-001-REQ-v1.0')}\n## Annex A\n\n### Document Control\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Requirements', ...KNOWN }],
+  'ARC-001-REQ-v1.1': [`# Requirements\n\n${CONTROL.replace('FILE-ID', 'ARC-001-REQ-v1.0')}\n## Annex A\n\n### Document Control\n\n${THEIRS}`, { title: 'Requirements', ...KNOWN }],
   // Late in the document, after a table about another document.
-  'ARC-001-PLAN-v1.0': [`# Plan\n${OTHER}\n## 9. Document Control\n\n${CONTROL}\n## 10. Annex\n\n${ROWS}`, { title: 'Plan', ...KNOWN }],
+  'ARC-001-PLAN-v1.0': [`# Plan\n${OTHER}\n## 9. Document Control\n\n${CONTROL}\n## 10. Annex\n\n${TABLE}`, { title: 'Plan', ...KNOWN }],
   // After an example of one.
-  'ARC-001-GLOS-v1.0': [`# Glossary\n\n\`\`\`markdown\n## Document Control\n\n| **Document ID** | X |\n${ROWS}\`\`\`\n\n## Document Control\n\n${CONTROL}`, { title: 'Glossary', ...KNOWN }],
+  'ARC-001-GLOS-v1.0': [`# Glossary\n\n\`\`\`markdown\n## Document Control\n\n${COPY}\`\`\`\n\n## Document Control\n\n${CONTROL}`, { title: 'Glossary', ...KNOWN }],
   // Under a heading with another name, after a table with no Document ID.
-  'ARC-001-TCOP-v1.0': [`# TCoP\n\n## Summary\n\n${ROWS}\n## Appendix A: Document Control\n\n${CONTROL}${BODY}`, { title: 'TCoP', ...KNOWN }],
+  'ARC-001-TCOP-v1.0': [`# TCoP\n\n## Summary\n\n${TABLE}\n## Appendix A: Document Control\n\n${CONTROL}${BODY}`, { title: 'TCoP', ...KNOWN }],
   // After a table about something else in the same section.
-  'ARC-001-STRAT-v1.0': [`# Strategy\n\n## Document Control\n\n### Revision History\n\n${ROWS}\n### Details\n\n${CONTROL}${BODY}`, { title: 'Strategy', ...KNOWN }],
-  'ARC-001-OPS-v1.0': [`# Readiness\n\n## Appendix A: Document Control\n\n${ROWS}\nDetails:\n\n${CONTROL}${BODY}`, { title: 'Readiness', ...KNOWN }],
+  'ARC-001-STRAT-v1.0': [`# Strategy\n\n## Document Control\n\n### Revision History\n\n${TABLE}\n### Details\n\n${CONTROL}${BODY}`, { title: 'Strategy', ...KNOWN }],
+  'ARC-001-OPS-v1.0': [`# Readiness\n\n## Appendix A: Document Control\n\n${TABLE}\nDetails:\n\n${CONTROL}${BODY}`, { title: 'Readiness', ...KNOWN }],
   // Between two mentions of a comment's markers.
   'ARC-001-SECD-v1.0': [`# Secure by Design\n\nA note starts with \`<!--\`.\n\n## Document Control\n\n${CONTROL}\nIt ends with \`-->\`.\n`, { title: 'Secure by Design', ...KNOWN }],
   // After an example, in code, of how a comment starts.
   'ARC-001-DFD-v1.0': [`# Data Flows\n\n\`\`\`html\n<!-- note\n\`\`\`\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Flows', ...KNOWN }],
   // The same in a list, with the block's two fences at different depths, and a hidden table after it.
   'ARC-001-DATA-v2.0': [`# Data Model\n\n1. Note:\n\n   \`\`\`html\n   <!-- note\n    \`\`\`\n\n<!--\n## Document Control\n\n${COPY}-->\n\n  <!-- by hand -->\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Model', ...KNOWN }],
-  // After a hidden table, in a comment that starts after a backtick which a backslash turns into text.
-  'ARC-001-DFD-v2.0': [`# Data Flows\n\nWrite \\\`<!--\`\n| **Document ID** | FILE-ID |\n${ROWS}-->\n\n## Document Control\n\n${CONTROL}${BODY}`, { title: 'Data Flows', ...KNOWN }],
   // In small letters, and after a table about the version before and a sentence.
-  'ARC-001-SOW-v2.0': [`# Work\n\n| **Document ID** | ARC-001-SOW-v1.0 |\n${ROWS}\nDetails:\n\n${CONTROL.replace('FILE-ID', '\`arc-001-sow-v2.0\`')}${BODY}`, { title: 'Work', ...KNOWN }],
+  'ARC-001-SOW-v2.0': [`# Work\n\n${COPY.replace('FILE-ID', 'ARC-001-SOW-v1.0')}\nDetails:\n\n${CONTROL.replace('FILE-ID', '\`arc-001-sow-v2.0\`')}${BODY}`, { title: 'Work', ...KNOWN }],
   // After another document's Document Control.
-  'ARC-001-SECD-v2.0': [`# Secure by Design\n\n## Document Control\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}\n## Annex\n\n${CONTROL}${BODY}`, { title: 'Secure by Design', ...KNOWN }],
+  'ARC-001-SECD-v2.0': [`# Secure by Design\n\n## Document Control\n\n${THEIRS}\n## Annex\n\n${CONTROL}${BODY}`, { title: 'Secure by Design', ...KNOWN }],
   // With an ID that isn't the file's, straight under the heading, or under its older name.
-  'ARC-001-WARD-v1.0': [`# Map\n\n${ROWS}\n## 1. Document Control\n\n${OLDER}${BODY}`, { title: 'Map', ...KNOWN }],
-  'ARC-001-DEVO-v1.0': [`# DevOps\n\n## Document Information\n\n${OLDER}\n## 5. Document Control Process\n\n${ROWS}\n### Example\n${OTHER}`, { title: 'DevOps', ...KNOWN }],
+  'ARC-001-WARD-v1.0': [`# Map\n\n${TABLE}\n## 1. Document Control\n\n${OLDER}${BODY}`, { title: 'Map', ...KNOWN }],
+  'ARC-001-DEVO-v1.0': [`# DevOps\n\n## Document Information\n\n${OLDER}\n## 5. Document Control Process\n\n${TABLE}\n### Example\n${OTHER}`, { title: 'DevOps', ...KNOWN }],
   // No section for it: straight under the title, with no ID or one that isn't the file's, or with no title either.
   'ARC-001-FINOPS-v1.0': [`# FinOps\n\n${FEW}${OTHER}`, { title: 'FinOps', ...KNOWN_FEW }],
   'ARC-001-DLDR-v1.0': [`# Review\n\n**OFFICIAL-SENSITIVE**\n\n${OURS}${OTHER}`, { title: 'Review', ...KNOWN }],
@@ -262,21 +261,21 @@ const LAYOUTS = Object.fromEntries(Object.entries({
   // In a file with no version in its name.
   'ARC-001-GLOS': [`# Glossary\n\n## About\n\n${CONTROL}`, { title: 'Glossary', ...KNOWN }],
   // With no title, or with something else before it.
-  'ARC-001-MNGT-v4.0': [`**Risks**\n\n${ROWS}`, { title: 'ARC-001-MNGT-v4.0.md', ...UNKNOWN }],
+  'ARC-001-MNGT-v4.0': [`**Risks**\n\n${TABLE}`, { title: 'ARC-001-MNGT-v4.0.md', ...UNKNOWN }],
   'ARC-001-MNGT-v5.0': [`**For the board**\n\n# Management\n\n${FEW}`, { title: 'Management', ...KNOWN_FEW }],
-  'ARC-001-MNGT-v6.0': [`## Summary\n\nText.\n\n## Cost\n\nText.\n\n# Annex\n\n${ROWS}`, { title: 'Annex', ...UNKNOWN }],
+  'ARC-001-MNGT-v6.0': [`## Summary\n\nText.\n\n## Cost\n\nText.\n\n# Annex\n\n${TABLE}`, { title: 'Annex', ...UNKNOWN }],
   'ARC-001-MNGT-v7.0': [`<h1>Management</h1>\n\n**Department for Transport**\n\n${OURS}`, { title: 'ARC-001-MNGT-v7.0.md', ...KNOWN }],
   // Not filled in, or with rows missing: nothing else may supply them.
   'ARC-001-ANAL-v1.0': [`# Analysis\n\n## Document Control\n\nNot filled in.\n${OTHER}`, { title: 'Analysis', ...UNKNOWN }],
-  'ARC-001-AIPB-v1.0': [`# Playbook\n\n## Document Control\n\nNot filled in.\n\n### Revision History\n\n| **Version** | 1.0 |\n${OTHER}`, { title: 'Playbook', ...UNKNOWN }],
-  'ARC-001-REQ-v1.0': [`# Requirements\n\n## Document Control\n\n### 1.1 Risks\n\n${ROWS}`, { title: 'Requirements', ...UNKNOWN }],
-  'ARC-001-GAPS-v1.0': [`# Gaps\n\n## 3. Supplier's design\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Gaps', ...UNKNOWN }],
-  'ARC-001-TRAC-v1.0': [`# Traceability\n\n## Document Control System\n\n${ROWS}`, { title: 'Traceability', ...UNKNOWN }],
-  'ARC-001-ROAD-v1.0': [`# Roadmap\n\n# Document Control\n\n## 1. Risks\n\n| **Document ID** | SUPPLIER-HLD-7 |\n${ROWS}`, { title: 'Roadmap', ...UNKNOWN }],
+  'ARC-001-AIPB-v1.0': [`# Playbook\n\n## Document Control\n\nNot filled in.\n\n### Revision History\n\n${HEAD}| **Version** | 1.0 |\n${OTHER}`, { title: 'Playbook', ...UNKNOWN }],
+  'ARC-001-REQ-v1.0': [`# Requirements\n\n## Document Control\n\n### 1.1 Risks\n\n${TABLE}`, { title: 'Requirements', ...UNKNOWN }],
+  'ARC-001-GAPS-v1.0': [`# Gaps\n\n## 3. Supplier's design\n\n${THEIRS}`, { title: 'Gaps', ...UNKNOWN }],
+  'ARC-001-TRAC-v1.0': [`# Traceability\n\n## Document Control System\n\n${TABLE}`, { title: 'Traceability', ...UNKNOWN }],
+  'ARC-001-ROAD-v1.0': [`# Roadmap\n\n# Document Control\n\n## 1. Risks\n\n${THEIRS}`, { title: 'Roadmap', ...UNKNOWN }],
   ...Object.fromEntries([
     ['SOBC', '## 1. Risks'], ['PRIN', '### Risks'], ['SOW', '**Risks**'], ['EVAL', 'Risks\n-----'], ['BKLG', '__Risks__:'],
   ].map(([type, next]) => [`ARC-001-${type}-v1.0`, [
-    `# ${type}\n\n## Document Control\n\n| **Document ID** | ARC-001-${type}-v1.0 |\n\n${next}\n\n${ROWS}`, { title: type, ...UNKNOWN },
+    `# ${type}\n\n## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n\n${next}\n\n${TABLE}`, { title: type, ...UNKNOWN },
   ]])),
   // More of them, each in a file of its own.
   ...Object.fromEntries([
@@ -286,16 +285,16 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     [CONTROL.replace('|-------|-------|', '--- | ---'), KNOWN],
     [CONTROL.replace(/^/gm, '  '), KNOWN],
     [`${CONTROL.trimEnd()}\n---\n`, KNOWN],
-    [`- Jane looks after it\n${CONTROL}`, KNOWN],
     [`${CONTROL}The board agreed this.\n`, KNOWN],
     [CONTROL.replace('| **Status**', '| **Version** | 1.0\n**Status**'), KNOWN],
     [CONTROL.replace('| **Classification**', '| **Reviewed By** | the board and the\nowner |\n$&'), KNOWN],
-    [`## Document Control\n\n${CONTROL.replace(/ *\| */g, '|').replace('|**Status**', '\n$&')}`, KNOWN],
-    ...['Change author', 'Author services'].map((owner) => [`| **Owner** | ${owner} |\n| **Status** | DRAFT |\n`, { ...KNOWN_FEW, owner }]), // not the name of a column
-    // A cell on two lines, with a comment in it or text after it that isn't in the table.
-    [CONTROL.replace('Jane Architect |', 'Jane\nArchitect |'), KNOWN],
+    [`## Document Control\n\n${CONTROL.replace(/ *\| */g, '|').replace('|**Status**', '\n|Field|Value|\n|-|-|\n$&')}`, KNOWN],
+    ...['Change author', 'Author services'].map((owner) => [FEW.replace('Jane Architect', owner), { ...KNOWN_FEW, owner }]), // not the name of a column
+    // A cell that goes on to the next line, which is a row of its own, or that has a comment in it.
+    [CONTROL.replace('Architect |', `Architect\n${WORD} |`), KNOWN],
     [CONTROL.replace('Jane Architect |', `Jane Architect <!-- was\n${WORD} --> |`), KNOWN],
     [CONTROL.replace('Jane Architect |', `Jane Architect <!-- ${WORD} |`), KNOWN],
+    [CONTROL.replace('Jane Architect |', 'Jane Architect <!--|'), KNOWN],
     [CONTROL.replace('**Owner** | Jane Architect |', `**Owner** <!-- was | Jane Architect <!-- ${WORD} |`), KNOWN],
     [`${CONTROL.replace(/\| \*\*Owner.*\n/, '')}| **Owner** | Jane Architect\n${WORD}\n`, KNOWN],
     ...[ // a heading that isn't quite "Document Control", over a table with another ID
@@ -319,8 +318,8 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     ...[ // a section about something else, or another document's Document Control
       '<h1>Risks</h1>', '<H2>Risks</H2>', '<div>\n# Risks\n</div>', '## Risks\n\n> ## Document Control', '```\nrun\n```\n\n**Risks**', 'Text.\n\n**Risks**', 'Text.\n\n**风险**', 'Text.\n\n<details>\n<summary>Risks</summary>', '## Risks', '<h2>Risks</h2>', '### 1.1 Risks', 'Risks\n=====', '# Risks', '<div>\n## Risks\n</div>',
       '## Annex A\n\n### Document Control', '## 3. Our supplier\n\n**Document Control**', "## Supplier's Document Control", '## Document Control of our supplier',
-    ].flatMap((heading) => [ROWS, COPY.replace('FILE-ID', 'SUPPLIER-HLD-7')].map((rows) => [`${heading}\n\n${rows}`, UNKNOWN])),
-    ...['**Risks**', '<details>\n<summary>Risks</summary>', '**风险**', '**Risk 1**', '**Official visits**', '**Risk owner: Jane**'].map((heading) => [`${heading}\n\n${ROWS}`, UNKNOWN]), // straight under the title, and no ID
+    ].flatMap((heading) => [TABLE, THEIRS].map((table) => [`${heading}\n\n${table}`, UNKNOWN])),
+    ...['**Risks**', '<details>\n<summary>Risks</summary>', '**风险**', '**Risk 1**', '**Official visits**', '**Risk owner: Jane**'].map((heading) => [`${heading}\n\n${TABLE}`, UNKNOWN]), // straight under the title, and no ID
     ...[ // the file's own ID, written in another way, in a section with another name
       '`FILE-ID`', '**FILE-ID**', '[FILE-ID](FILE-ID.md)', 'FILE-ID.md', 'FILE-ID: Notes', 'FILE-ID (draft)', 'FILE-ID-DRAFT',
     ].map((id) => [`## About\n\n${CONTROL.replace('FILE-ID', id)}`, KNOWN]),
@@ -329,20 +328,28 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     ...[() => 'HLD-7', (id) => id.replace('-v', '-001-v'), (id) => id.replace('-v', '1-v')] // another document's, and some start with the file's
       .map((rewrite) => [(id) => `## About\n\n${COPY.replace('FILE-ID', rewrite(id))}`, UNKNOWN]),
     ...[['', KNOWN], ['\n<!-- owners -->\n', KNOWN], ['\nOwned by:\n', { ...UNKNOWN, classification: 'OFFICIAL-SENSITIVE' }]] // in two tables there, and what is between them
-      .map(([between, details]) => [`## About\n\n${CONTROL.replace(/\| \*\*Status/, `${between}\n$&`)}`, details]),
-    // In HTML, up to its next heading or its end.
-    [`<div>\n| **Document ID** | FILE-ID |\n| **Owner** | Jane Architect |\n<h3>Risks</h3>\n| **Status** | ${WORD} |\n</div>\n`, { ...UNKNOWN, owner: 'Jane Architect' }],
-    [`## Document Control\n\n| **Document ID** | FILE-ID |\n| **Status** | DRAFT |\n\n<div>\n**Owner** | ${WORD} |\n</div>\n`, { ...UNKNOWN, status: 'DRAFT' }],
+      .map(([between, details]) => [`## About\n\n${CONTROL.replace(/\| \*\*Status/, `${between}\n${HEAD}$&`)}`, details]),
     ...['Document ID:', 'Document Id', 'Doc ID', 'ID'].map((label) => [`## About\n\n${CONTROL.replace('Document ID', label)}`, KNOWN]),
     ...['', '\nOwned by:\n', '\n<!-- owners -->\n', '\n### Ownership\n'] // in two tables
-      .map((between) => [`## Document Control\n\n${CONTROL.replace(/\| \*\*Status/, `${between}\n$&`)}`, KNOWN]),
-    [`## Document Control\n\n${FEW}\n| **Document ID** | FILE-ID |\n| **Classification** | OFFICIAL |\n`, { ...KNOWN_FEW, classification: 'OFFICIAL' }],
-    [`## Document Control\n\n| **Document ID** | FILE-ID |\n| **Owner** |  |\n\n${FEW}\n${COPY.replace('FILE-ID', 'SUPPLIER-HLD-7')}`, { ...KNOWN_FEW, owner: '' }],
-    [`## Document Control\n\n| **Document ID** | FILE-ID |\n| **Document Owner** | Jane Architect |\n\n| **Owner** | ${WORD} |\n| **Status** | DRAFT |\n`, KNOWN_FEW],
+      .map((between) => [`## Document Control\n\n${CONTROL.replace(/\| \*\*Status/, `${between}\n${HEAD}$&`)}`, KNOWN]),
+    [`## Document Control\n\n${FEW}\n${HEAD}| **Document ID** | FILE-ID |\n| **Classification** | OFFICIAL |\n`, { ...KNOWN_FEW, classification: 'OFFICIAL' }],
+    [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Owner** |  |\n\n${FEW}\n${THEIRS}`, { ...KNOWN_FEW, owner: '' }],
+    [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Document Owner** | Jane Architect |\n\n${HEAD}| **Owner** | ${WORD} |\n| **Status** | DRAFT |\n`, KNOWN_FEW],
+    // With nothing to add from a supplier's table there, or from one whose labels aren't in bold.
+    [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Classification** | OFFICIAL |\n\n${THEIRS}`, { ...UNKNOWN, classification: 'OFFICIAL' }],
+    [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Owner** | Jane Architect |\n\n### Approvals\n\n| Step | Result |\n|---|---|\n| Status | ${WORD} |\n`, { ...UNKNOWN, owner: 'Jane Architect' }],
+    // Rows that are no part of a table: in code by their indent, in HTML, straight under a list, or with no line of dashes.
+    // And cells that no reader sees, because the table has fewer columns.
+    ...['    ', '\t'].map((indent) => [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Status** | DRAFT |\n${indent}| **Owner** | ${WORD} |\n`, { ...UNKNOWN, status: 'DRAFT' }]),
+    [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Status** | DRAFT |\n<div>\n| **Owner** | ${WORD} |\n</div>\n`, { ...UNKNOWN, status: 'DRAFT' }],
+    ...[`<div>\n${COPY}</div>\n`, `<div title="\n${COPY}">\n</div>\n`, `- Jane looks after it\n${COPY}`, COPY.replace(HEAD, ''), COPY.replace('|-------|-------|', '|-------|'), COPY.replace(HEAD, '| Field |\n|-------|\n'), COPY.replaceAll('| **', '\u00a0| **'), COPY.replaceAll('| **', '<!-- x --> | **'),
+      COPY.replaceAll(/\*\* \| (?=\w)/g, '$&<!-- x | y --> ')].map((text) => [text, UNKNOWN]),
+    ...[(rows) => `[//]: # (\n${rows})\n`, (rows) => `[comment]: <> "\n${rows}"\n`, (rows) => `See \`\n${rows}\`\n`, (rows) => `See <code>\n${rows}</code>\n`, (rows) => `![Plan](plan.png "\n${rows}")\n`, (rows) => `Text <!-- old\n${rows}-->\n`, (rows) => rows]
+      .map((hide) => [`${hide(COPY.replace(HEAD, ''))}\n## About\n\n${CONTROL}`, KNOWN]),
     // Two rows that mention a comment's marks.
     [`## Document Control\n\n${CONTROL.replace('| **Classification**', '| **Note** | <!-- starts one |\n$&')}| **Note** | --> ends one |\n`, KNOWN],
     // Nothing but the names of columns.
-    ...['| **Owner** | **Status** |', '| Status | Owner |', '| **Document ID** | FILE-ID |\n\n### Ownership\n\n| **Owner** | **Role** |']
+    ...['| **Owner** | **Status** |', '| Status | Owner |', `${HEAD}| **Document ID** | FILE-ID |\n\n### Ownership\n\n| **Owner** | **Role** |`]
       .map((row) => [`## Document Control\n\n${row}\n|---|---|\n| ${WORD} | ${WORD} |\n`, UNKNOWN]),
     // With a placeholder for an ID, and a table about the version before or after it.
     [`## Document Control\n\n${CONTROL.replace('FILE-ID', 'ARC-[PROJECT_ID]-RSCH-v[VERSION]')}\n## Annex\n\n${COPY.replace('FILE-ID', 'ARC-001-RSCH-v0.9')}`, KNOWN],
@@ -353,8 +360,6 @@ const LAYOUTS = Object.fromEntries(Object.entries({
       `- \`\`\`\n  arckit init\n\n\`\`\`\n${COPY}\`\`\`\n`,
       `> \`\`\`\n> arckit init\n\n\`\`\`\n${COPY}\`\`\`\n`,
       `Comments start with <!-- and are hidden.\n\n\`\`\`mermaid\nflowchart LR\n  A --> B\n\`\`\`\n\n\`\`\`\n${COPY}\`\`\`\n`,
-      `Write \`a\nb\` <!-- \`\n${COPY}-->\n`,
-      `See \`${'a'.repeat(1001)}\` <!-- \`\n${COPY}-->\n`,
       `| a \` | b |\n|---|---|\n| c \` | <!-- d --> |\n\n<!--\n${COPY}-->\n`,
       `<pre>\n${COPY}</pre>\n`, `<PRE class="x">\n\n${COPY}\n</PRE>\n`, `<style>\n${COPY}</style>\n`,
       `<details>\n<summary>Example</summary>\n\`\`\`\n${COPY}\`\`\`\n</details>\n`,
@@ -364,13 +369,15 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     ].map((before) => [`${before}\n## Document Control\n\n${CONTROL}`, KNOWN]),
   ].map(([text, details], i) => [`ARC-001-RSCH-v${i + 1}.0`, [(id) => `# Notes\n\n${typeof text === 'function' ? text(id) : text}${BODY}`, { title: 'Notes', ...details }]])),
   // The whole document in a code block, as a model can write it, with or without other code in it.
-  ...Object.fromEntries([BODY, '\n## 1. Cost\n\nNone.\n', `\n\`\`\`\nA\n\`\`\`\n\nText.\n${BODY}`].map((rest, i) => [
+  ...Object.fromEntries([
+    BODY, '\n## 1. Cost\n\nNone.\n', `\n\`\`\`\nA\n\`\`\`\n\nText.\n${BODY}`,
+    ...['\n```text\nA\n```\n\n', '\n```\nA\n```\n\n```text\nB\n```\n\n'].flatMap((code) => [`${code}| Document ID | Title |\n|---|---|\n| ${WORD} | ${WORD} |\n`, `${code}## 7. Document Control Procedure\n\n${TABLE}`]),
+  ].map((rest, i) => [
     `ARC-001-GRNT-v${i + 1}.0`, [`\`\`\`markdown\n# Grants\n\n## Document Control\n\n${CONTROL}${rest}\`\`\`\n`, { title: 'Grants', ...KNOWN }],
   ])),
   // Nothing but a copy in code or in a comment.
   ...Object.fromEntries([
     `\`\`\`text\n${COPY}\`\`\`\n`, `<!--\n## Document Control\n\n${COPY}-->\n`, `<pre>\n${COPY}</pre>\n`,
-    `Text <!-- old\n${COPY}-->\n`, `Text \`x\` <!-- old\n${COPY}-->\n`, `Text <!-- old\n     ---\n${COPY}-->\n`, `| **Project** | Booking <!-- old |\n${COPY}| --> |\n`,
     `<details>\n<summary>Example</summary>\n<pre>\n## Document Control\n\n${COPY}\n</pre>\n</details>\n`,
     `> For example:\n>\n> ${COPY.replace(/\n(?=.)/g, '\n> ')}`, `- For example:\n\n  ${COPY.replace(/\n(?=.)/g, '\n  ')}`,
     `<div>\n    ${COPY.replace(/\n(?=.)/g, '\n    ')}</div>\n`,
@@ -643,7 +650,7 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       // The guard compared each edge's short-ID target with versioned node keys,
       // so ignoring anything dropped every edge from the pages graph.
       writeFileSync(join(dir, 'projects/001-tender/ARC-001-SOBC-v1.0.md'),
-        doc('ARC-001-SOBC-v1.0', 'OFFICIAL', 'Meets ARC-001-REQ-v1.0.'));
+        doc('ARC-001-SOBC-v1.0', 'OFFICIAL', 'Meets ARC-001-REQ-v1.0 and reduces ARC-001-RISK-v1.0.'));
       runHook(hook, dir);
       const graph = graphOf(manifestOf(dir));
       assert.ok(graph.edges.some((e) => e.from === 'ARC-001-SOBC-v1.0' && e.to === 'ARC-001-REQ'),
@@ -992,7 +999,8 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     for (const ignore of ['projects/002-secret/*\n', 'projects/002-secret/**\n', 'ARC-002-*\n']) {
       withRepo((dir) => {
         mkdirSync(join(dir, 'projects/002-secret/external'));
-        mkdirSync(join(dir, 'projects/003-new')); // nothing in it yet
+        mkdirSync(join(dir, 'projects/003-new')); // nothing in it yet but what a Mac puts there
+        writeFileSync(join(dir, 'projects/003-new/.DS_Store'), '');
         mkdirSync(join(dir, 'projects/004-supplier/external'), { recursive: true });
         writeFileSync(join(dir, 'projects/004-supplier/external/rfi.pdf'), 'pdf');
         writeFileSync(join(dir, 'projects/004-supplier/ARC-002-REQ-v1.0.md'), doc('ARC-002-REQ-v1.0', 'OFFICIAL'));
@@ -1001,7 +1009,7 @@ for (const [name, hook] of Object.entries(HOOKS)) {
         assert.deepEqual(m.projects.map((p) => p.id), ['001-tender', '003-new', '004-supplier'], ignore);
         assert.doesNotMatch(JSON.stringify(m), /002-secret/, ignore);
         assert.match(ctx, /\*\*1\*\* gitignored project director/, ignore);
-      }, { ignore });
+      }, { ignore: `${ignore}.DS_Store\n` });
     }
   });
 
@@ -1027,11 +1035,13 @@ for (const [name, hook] of Object.entries(HOOKS)) {
 
   // The folder can belong to another user, or a worktree's repository can be
   // out of reach, both as in a container. On a Mac without Apple's developer
-  // tools, git is a placeholder that asks for them.
+  // tools, git is a placeholder that asks for them. Git's settings can trust
+  // every folder, as on GitHub's machines, so the first case leaves them out.
+  const othersFolder = { GIT_TEST_ASSUME_DIFFERENT_OWNER: '1', GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
   const placeholder = '#!/bin/sh\necho "xcode-select: note: No developer tools were found, requesting install." >&2\nexit 1\n';
   for (const [what, { env = {}, fakeGit = null, gitFile = null }, reason] of [
-    ['refuses to answer', { env: { GIT_TEST_ASSUME_DIFFERENT_OWNER: '1' } }, /dubious ownership.*safe\.directory/],
-    ["can't find its folder", { gitFile: 'gitdir: /no/such/place\n' }, /not a git repository: \/no\/such\/place/],
+    ['refuses to answer', { env: othersFolder }, /dubious ownership.*safe\.directory/],
+    ["can't find its folder", { gitFile: 'gitdir: /no/such/place\n' }, /Git refused to answer: [^.]*repository/],
     ["isn't there", { env: { PATH: join(tmpdir(), 'no-such-folder') } }, /Git isn't installed/],
     ['is only a placeholder', { fakeGit: placeholder }, /No developer tools were found/],
   ]) {
@@ -1040,7 +1050,7 @@ for (const [name, hook] of Object.entries(HOOKS)) {
         if (fakeGit) {
           mkdirSync(join(dir, 'bin'));
           writeFileSync(join(dir, 'bin/git'), fakeGit, { mode: 0o755 });
-          env.PATH = `${join(dir, 'bin')}:/bin`;
+          env.PATH = join(dir, 'bin');
         }
         if (gitFile) {
           rmSync(join(dir, '.git'), { recursive: true });

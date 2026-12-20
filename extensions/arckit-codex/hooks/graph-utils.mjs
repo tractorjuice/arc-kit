@@ -76,12 +76,12 @@ function headingOf({ kind, text, first, top, level, name }) {
   if (!top) return null;
   if (kind === 'heading') return { level, words: wordsOf(name) };
   if (kind === 'html') {
-    const [, hashes, words] = /^ {0,3}(#{1,6})\s(.*)/.exec(text) ?? [];
+    const [, hashes, words] = /^ {0,3}(#{1,6})\s(.*)/.exec(text) ?? []; // shown as text, but still the start of a section
     if (hashes) return { level: hashes.length, words: wordsOf(words) };
     const [, tag, title] = /<(?:h([1-6])|summary)\b[^<>]*>(.*?)(?:<\/(?:h[1-6]|summary)|$)/i.exec(text) ?? [];
     return title === undefined ? null : { level: Number(tag ?? 7), words: wordsOf(title) };
   }
-  const bold = kind === 'text' && first && /^ {0,3}(\*\*|__)((?:(?!\1).)+)\1 *:? *$/.exec(text);
+  const bold = kind === 'text' && first && /^ {0,3}(\*\*|__)((?:(?!\1).)+)\1(?: *:)?$/.exec(text.trimEnd());
   return bold ? { level: 7, words: wordsOf(bold[2]) } : null;
 }
 
@@ -96,6 +96,18 @@ function whoseId(cell, fileName) {
   return itsVersion !== undefined && itsVersion === version ? 'own' : 'version';
 }
 
+// Add a row of a table to the ones before it, by its label. The first one with a
+// label counts, because a template's own fields can follow the shared ones. The names
+// of columns are no details, and nor is a row with one cell.
+function addRow(rows, { text, written, first }) {
+  const cellsOf = text.replace(/<!--[^|]*/g, '').trimEnd(); // without a comment that doesn't end in its cell
+  const row = /^[ \t]*\|/.test(written) ? cellsOf.trimStart() : `|${cellsOf}`; // a comment before the first "|" is a cell
+  const cells = row.split('|', 4);
+  const [label, value] = cells.slice(1).map((cell) => wordsOf(cell).replace(/ ?:$/, ''));
+  if (first && (CONTROL_LABELS.has(value) || COLUMN_RE.test(value))) return;
+  if ((cells.length > 3 || value) && !rows.has(label)) rows.set(label, row);
+}
+
 // The tables that say what a document is: where each one stands, whose ID it has
 // ('' for none), its rows by their labels, and the group it's in, which is all of
 // Document Control, or else the tables with nothing between them.
@@ -105,28 +117,10 @@ function controlTables(content, fileName) {
   let section = { place: 'top' };
   let isFirst = true, hasTitle = false, hasSections = false; // of the headings
   let isUnderHeading = true, isNext = false; // there's no text since the last heading, or since the last table
-  let table = null;
-
-  const addRow = (text) => {
-    if (table.open && text[0] !== '|' && !/\|./.test(text)) { // the rest of a cell that goes on to the next line
-      table.open.rest += ` ${text}`;
-      if (!text.endsWith('|')) return;
-      table.open.text += table.open.rest;
-      table.open = null;
-      return;
-    }
-    const row = { text: text[0] === '|' ? text : `|${text}`, rest: '' };
-    const [label, value] = row.text.split('|', 3).slice(1).map((cell) => wordsOf(cell).replace(/ ?:$/, ''));
-    table.open = row.text.endsWith('|') ? null : row;
-    if (!table.rows.size && (CONTROL_LABELS.has(value) || COLUMN_RE.test(value))) return;
-    // The first row with a label counts: a template's own fields can follow the shared ones.
-    if (!table.rows.has(label)) table.rows.set(label, row);
-  };
 
   for (const line of documentLines(content)) {
     const { level, words } = headingOf(line) ?? {};
     if (level) {
-      table = null;
       isNext = false;
       const isControl = CONTROL_NAME_RE.test(words);
       if (level === 7 && !isControl) {
@@ -155,24 +149,18 @@ function controlTables(content, fileName) {
       continue;
     }
 
-    const isText = line.top && (line.kind === 'text' || line.kind === 'html');
-    if (isText && (table && !line.first ? line.text.trim() : /^ {0,3}\|/.test(line.text))) {
-      if (!table || line.first) {
-        table = { section, group: section.group ?? (isNext ? tables.at(-1).group : {}), rows: new Map(), open: null };
-        tables.push(table);
-      }
-      addRow(line.text.trim());
+    if (line.top && line.kind === 'table') {
+      if (line.first) tables.push({ section, group: section.group ?? (isNext ? tables.at(-1).group : {}), rows: new Map(), columns: line.columns });
+      if (tables.at(-1).columns > 1) addRow(tables.at(-1).rows, line); // no more cells are shown than there are columns
       isNext = true;
       isUnderHeading = false;
       continue;
     }
-    table = null;
     if (line.kind && line.kind !== 'comment') isNext = false;
     if (line.kind === 'text' || line.kind === 'code' || (line.kind === 'html' && wordsOf(line.text))) isUnderHeading = false;
   }
 
   return tables.filter(({ rows }) => [...rows.keys()].some((label) => CONTROL_LABELS.has(label))).map(({ section: { place, hasSubtitle }, group, rows }) => {
-    for (const [label, { text }] of rows) rows.set(label, text.replace(/<!--[^|]*/g, '')); // a comment that doesn't end in its row
     const id = ID_LABELS.map((label) => rows.get(label)).find((row) => row !== undefined);
     if (id !== undefined) return { place, group, rows, id: whoseId(id.split('|')[2] ?? '', fileName) };
     // Under the title, what looks like a subtitle can also be the heading of a table about something else.

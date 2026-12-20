@@ -14,7 +14,6 @@ import re
 SPACE = "\t\n\v\f\r \u00a0\u1680" + "".join(map(chr, range(0x2000, 0x200B))) + "\u2028\u2029\u202f\u205f\u3000\ufeff"
 ANY = "[^\r\n\u2028\u2029]"
 
-HASH_RE = re.compile(f"#[{SPACE}]")
 TITLE_RE = re.compile(f"#[{SPACE}]+([^{SPACE}]{ANY}*)")
 INDENT_RE = re.compile(" *")
 FENCE_RE = re.compile(r"(`{3,})[^`]*\Z|(~{3,})")
@@ -25,7 +24,7 @@ RULE_RE = re.compile(r"(?:(?:\* *){3,}|(?:_ *){3,}|(?:- *){3,})\Z")
 ITEM_RE = re.compile(r"(?:[-+*]|([0-9]{1,9})[.)])(?= |\Z)")
 DEEPEST = 100
 
-COMMENT_RE = re.compile(r"<(?:!--|\?|![a-z]|!\[CDATA\[)", re.I | re.A)
+UNTIL = [(re.compile("<!--"), "-->"), (re.compile(r"<\?"), "?>"), (re.compile(r"<!\[CDATA\["), "]]>"), (re.compile("<![A-Za-z]"), ">")]
 CODE_RE = re.compile(r"<(?:pre|script|style|textarea)(?=[ >]|\Z)", re.I | re.A)
 CODE_END_RE = re.compile(r"</(?:pre|script|style|textarea)>", re.I | re.A)
 HTML_RE = re.compile(
@@ -43,68 +42,60 @@ YAML_KEY_RE = re.compile(
     f"(?!(?:[-+]|[0-9]+[.)])[{SPACE}]|[*>`[]|__{ANY}*__|!(?:\\[|!!)|<(?!<)|&#?\\w+;|\\{{[{{%:])"
     f"(?:[{{?&!]|{ANY}*:(?:[{SPACE}]|\\Z))", re.A)
 DIVIDER_RE = re.compile(r"(?:\| *)?:?-+:? *(?:\| *:?-+:? *)*(?:\| *)?\Z")
-PIPE_RE = re.compile(rf"\\{ANY}|\|")
 MARK_RE = re.compile(r"\\[\\`<]|`+|<!--")
-WRAPPER_RE = re.compile(r"(`+|~+) *(markdown|md)? *\Z", re.I | re.A)
+WRAPPER_RE = re.compile(r"(`+|~+) *(markdown|md)?\Z", re.I | re.A)
 CONTROL_RE = re.compile(
-    f"(?:#{{1,6}}[{SPACE}]{ANY}*\\bDocument (?:Control|Information)\\b|\\|[{SPACE}*]*Document ID\\b)", re.I | re.A)
+    f"(?:#{{1,6}}[{SPACE}]{ANY}*\\bDocument (?:Control|Information)[^a-z]*\\Z"
+    f"|\\|[{SPACE}*]*Document ID[{SPACE}*]*\\|[^|]*[0-9])", re.I | re.A)
 
 
 def count_cells(row):
-    return len(re.sub(r"^\||\|\Z", "", row.replace("\\|", "").strip(SPACE)).split("|"))
+    cells = re.sub(f"\\\\\\||[{SPACE.replace(' ', '')}]", "-", row).strip(" ")
+    return 0 if cells == "|" else len(re.sub(r"^\||\|\Z", "", cells).split("|"))
 
 
 def starts_table(names, divider):
-    return divider[1] < 4 and DIVIDER_RE.match(divider[0]) and count_cells(divider[0]) == count_cells(names[0])
+    """Whether a table starts with two lines. Of each: its text, and how far in it is."""
+    return (names[1] < 4 and divider[1] < 4
+            and DIVIDER_RE.match(divider[0]) and count_cells(divider[0]) == count_cells(names[0]))
 
 
-def following(places, index):
-    while places and places[-1] <= index:
-        places.pop()
-    return places[-1] if places else float("inf")
-
-
-def drop_comments(lines, inner):
-    """Take out of a paragraph the comments that end in it, or in their row of a table."""
-    table = next((i for i in range(len(inner) - 1) if starts_table(inner[i], inner[i + 1])), len(lines))
-    for i, part in enumerate([lines[:table]] + [[row] for row in lines[table:]]):
-        source = part[0][4] if part else 0
-        for line, shown in zip(part, without_comments([line[1] for line in part], i > 0)):
-            line[1], line[4] = shown.replace("\r", ""), source
-            source += 1 + shown.count("\r")
-
-
-def without_comments(lines, is_row=False):
-    """The lines without their comments. Each line end in one leaves a "\\r", which no line has."""
-    text = "\n".join(lines)
-    if "<!--" not in text:
-        return lines
+def without_comments(heading):
+    """A heading without the comments that end in it."""
+    if "<!--" not in heading:
+        return heading
     runs = {}
-    for run in reversed(list(re.finditer("`+", text))):
+    for run in reversed(list(re.finditer("`+", heading))):
         runs.setdefault(len(run[0]), []).append(run.start())
-    pipes = [mark.start() for mark in PIPE_RE.finditer(text) if mark[0] == "|"][::-1] if is_row else []
     kept, done = [], 0
-    mark = MARK_RE.search(text)
+    mark = MARK_RE.search(heading)
     while mark:
         found, index, after = mark[0], mark.start(), mark.end()
         if found[0] == "`":
-            end = following(runs.get(len(found), []), index)  # none if a backslash took the first one
-            if end < following(pipes, index):
-                after = end + len(found)
+            places = runs.get(len(found), [])  # none if a backslash took the first one
+            while places and places[-1] <= index:
+                places.pop()
+            if places:
+                after = places[-1] + len(found)
         elif found == "<!--":
-            end = text.find("-->", index + 2)
+            end = heading.find("-->", index + 2)
             if end < 0:
                 break
-            kept.append(text[done:index] + "\r" * text.count("\n", index, end))
+            kept.append(heading[done:index])
             after = done = end + 3
-        mark = MARK_RE.search(text, after)
-    shown = ("".join(kept) + text[done:]).split("\n")
-    return shown + [""] * (len(lines) - len(shown))
+        mark = MARK_RE.search(heading, after)
+    return "".join(kept) + heading[done:]
+
+
+class Line:
+    """One line of a document. Only a heading has a level, and only a "# " one a title."""
+
+    def __init__(self, kind, level=0, title=None, opens="", closes=False):
+        self.kind, self.level, self.title, self.opens, self.closes = kind, level, title, opens, closes
 
 
 class Blocks:
-    """The lines of a document: [kind, text, opens, closes, source] for each, where source is
-    the index of the line that the text comes from: it moves up after a comment over lines."""
+    """The lines of a document."""
 
     def __init__(self, source):
         self.texts = source.split("\n")
@@ -114,27 +105,22 @@ class Blocks:
         self.depth = 0     # how many of them go on in this line
         self.leaf = None   # the block that the next line can be part of
         self.awaited = ""  # the end mark of the comment that the line is in
-        self.unclosed = set()
+        self.last_ends = {}  # the last line with the end of each tag
         self.line, self.at, self.next = "", 0, 0  # the line, how much of it is read, and where its next text is
 
     def indent(self):
         self.next = INDENT_RE.match(self.line, max(self.next, self.at)).end()
         return self.next - self.at
 
-    def add(self, kind, text, opens="", closes=False):
+    def add(self, kind, **details):
         if self.first is None and kind and kind != "comment":
             self.first = len(self.lines)
-        self.lines.append([kind, text, opens, closes, len(self.lines)])
+        self.lines.append(Line(kind, **details))
 
-    def start(self, kind, text, opens=""):
-        self.close()
-        del self.around[self.depth:]
-        self.add(kind, text, opens)
-
-    def close(self):
-        if self.leaf and self.leaf["kind"] == "text" and self.leaf["marked"]:
-            drop_comments(self.lines[self.leaf["from"]:], self.leaf["inner"])
+    def start(self, kind, **details):
         self.leaf = None
+        del self.around[self.depth:]
+        self.add(kind, **details)
 
     def ends_fence(self, fence, margin=3):
         end = FENCE_END_RE.match(self.line, self.next)
@@ -147,9 +133,9 @@ class Blocks:
         while mark:
             kept.append(html[start:mark.start()])
             self.awaited = "-->" if mark[0] == "<!--" else ">"
-            end = html.find(self.awaited, mark.start() + 2)
+            end = html.find(self.awaited, mark.start() + 1)
             if end < 0:
-                if self.awaited == ">" and self.around:
+                if self.awaited != "-->" and self.around:
                     self.awaited = ""
                 return "".join(kept)
             start = end + len(self.awaited)
@@ -162,11 +148,11 @@ class Blocks:
         if inside["fence"]:
             if self.ends_fence(inside["fence"], float("inf")):
                 inside["fence"] = ""
-            return self.add("code", "")
+            return self.add("code")
         fence = not inside["tag"] and FENCE_RE.match(self.line, self.next)
         if fence:
             inside["fence"] = fence[1] or fence[2]
-            return self.add("code", "")
+            return self.add("code")
         is_code = bool(inside["tag"])
         text = html if is_code else self.uncommented(html)
         for end, name in CODE_TAG_RE.findall(text.lower()):
@@ -174,26 +160,25 @@ class Blocks:
                 inside["tag"] = inside["tag"] or name
             elif name == inside["tag"]:
                 inside["tag"] = ""
-        if is_code:
-            return self.add("code", "")
-        self.add("comment" if self.line.startswith("<!--", self.next) else "html", text)
+        is_comment = self.line.startswith(("<!", "<?"), self.next) and not text[html.index("<"):].strip(SPACE)
+        self.add("code" if is_code else "comment" if is_comment else "html")
 
     def closes_later(self, tag):
-        if tag not in self.unclosed:
-            for i in range(len(self.lines), len(self.texts)):
-                if f"</{tag}" in self.texts[i].lower():
-                    return True
-        self.unclosed.add(tag)
-        return False
+        if tag not in self.last_ends:
+            self.last_ends[tag] = max((i for i, text in enumerate(self.texts) if f"</{tag}" in text.lower()), default=-1)
+        return self.last_ends[tag] >= len(self.lines)
 
     def read(self, text):
-        if self.awaited == ">" and self.leaf and not text.strip(" \t"):
+        until = self.leaf and self.leaf.get("until")
+        ended = until in self.texts[len(self.lines) - 1] if until else not text.strip(" \t")
+        if ended and self.awaited == ">":
             self.awaited = ""
+        if ended and (self.awaited or until):
+            self.leaf = None
         if self.awaited:
-            if not text.strip(" \t"):
-                self.leaf = None
             end = text.find(self.awaited)
-            return self.add("comment", "" if end < 0 else self.uncommented(text[end + len(self.awaited):]))
+            shown = "" if end < 0 else self.uncommented(text[end + len(self.awaited):])
+            return self.add("html" if shown.strip(SPACE) else "comment")  # what stands beside a comment is shown
         self.line = line = text.expandtabs(4)
         self.at = self.next = 0
 
@@ -215,16 +200,20 @@ class Blocks:
         self.indent()
         kind = self.leaf and self.leaf["kind"]
         if kind != "text" and self.depth < len(self.around):
-            self.close()
             del self.around[self.depth:]
-            kind = None
+            self.leaf = kind = None
         if kind == "code":
-            ended = self.leaf["ends"](text)
-            self.add("code", "", closes=ended)
+            ended, tag = self.leaf["ends"](text), self.leaf.get("tag")
             if ended:
                 self.leaf = None
+            if ended and tag:  # to Markdown, this line isn't code, so what it starts goes on
+                self.read(text)
+                self.lines.pop()
+            self.add("code", closes=ended)
+            if self.leaf and self.leaf["kind"] == "text":
+                self.leaf["last"] = ("", 4)
             return None
-        if kind == "html" and self.next < len(line):
+        if kind == "html" and (self.leaf["until"] or self.next < len(line)):
             return self.add_html(text)
 
         while self.indent() < 4 and self.next < len(line) and line[self.next] in ">#`~<=-_*+0123456789":
@@ -235,42 +224,40 @@ class Blocks:
             if rest[0] == ">":
                 if self.depth == DEEPEST:
                     break
-                self.close()
+                self.leaf = None
                 self.around[self.depth:] = [None]
                 self.depth += 1
                 self.at = self.next + (2 if rest[1:2] == " " else 1)
                 continue
-            if HEADING_RE.match(rest):
-                return self.start("heading", without_comments([text])[0])
+            hashes = HEADING_RE.match(rest)
+            if hashes:
+                title = TITLE_RE.match(without_comments(text))
+                return self.start("heading", level=hashes.end(), title=title and title[1].strip(SPACE))
             fence = FENCE_RE.match(rest)
             if fence:
-                self.start("code", "", rest)
+                self.start("code", opens=rest)
                 self.leaf = {"kind": "code", "ends": lambda later, fence=fence[1] or fence[2]: self.ends_fence(fence)}
                 return None
             if rest[0] == "<":
-                if COMMENT_RE.match(rest):
-                    self.start("comment", "")
-                    self.lines[-1][1] = self.uncommented(text)
-                    return None
                 if CODE_RE.match(rest):
-                    self.start("code", "")
+                    self.start("code")
                     if not CODE_END_RE.search(rest):
                         self.leaf = {"kind": "code", "ends": lambda later: bool(CODE_END_RE.search(later))}
                     return None
-                if HTML_RE.match(rest) or (not is_text and TAG_LINE_RE.match(rest)):
-                    self.close()
+                until = next((end for begins, end in UNTIL if begins.match(rest)), "")
+                if until or HTML_RE.match(rest) or (not is_text and TAG_LINE_RE.match(rest)):
                     del self.around[self.depth:]
-                    self.leaf = {"kind": "html", "fence": "", "tag": ""}
+                    self.leaf = {"kind": "html", "fence": "", "tag": "", "until": until}
                     return self.add_html(text)
             if in_text and UNDERLINE_RE.match(rest):
-                return self.start("heading", text)
+                return self.start("heading", level=1 if rest[0] == "=" else 2)
             if RULE_RE.match(rest):
-                return self.start("rule", text)
+                return self.start("rule")
             item = ITEM_RE.match(rest)
             empty = bool(item) and not rest[item.end():].strip(" ")
             if not item or self.depth == DEEPEST or (in_text and (empty or int(item[1] or 1) != 1)):
                 break
-            self.close()
+            self.leaf = None
             marked = self.next - self.at + item.end()
             self.at = self.next + item.end()
             gap = self.indent()
@@ -282,45 +269,34 @@ class Blocks:
         kind = self.leaf and self.leaf["kind"]
         if self.next >= len(line):
             tag = self.leaf["tag"] if kind == "html" else ""
-            self.close()
+            self.leaf = None
             if tag and self.closes_later(tag):
-                self.leaf = {"kind": "code", "ends": lambda later: f"</{tag}" in later.lower()}
+                self.leaf = {"kind": "code", "tag": tag, "ends": lambda later: f"</{tag}" in later.lower()}
             del self.around[self.depth:]
-            return self.add("", "")
-        if kind != "text":
-            if self.next - self.at > 3:
-                return self.add("code", "")
-            self.leaf = {"kind": "text", "from": len(self.lines), "marked": False, "inner": []}
-        self.leaf["marked"] = self.leaf["marked"] or "<!--" in text
-        self.leaf["inner"].append((line[self.next:], self.next - self.at if self.depth == len(self.around) else 4))
-        return self.add("text", text)
+            return self.add("")
+        margin = self.next - self.at
+        if margin > 3 and kind != "text":
+            self.leaf = None
+            return self.add("code")
+        if kind != "table":
+            last = (line[self.next:], margin if self.depth == len(self.around) else 4)
+            is_table = kind == "text" and starts_table(self.leaf["last"], last)
+            self.leaf = {"kind": "table"} if is_table else {"kind": "text", "last": last}
+        return self.add(self.leaf["kind"])
 
     def wrapper(self):
         """The mark of the block of code that the document can be in."""
-        return None if self.first is None else WRAPPER_RE.match(self.lines[self.first][2])
+        return None if self.first is None else WRAPPER_RE.match(self.lines[self.first].opens.rstrip(" "))
 
     def title(self):
         """The first title, or None. It stops there, unless the document can be in a block of code."""
-        done, found = 0, None
+        found = None
         for text in self.texts:
             self.read(text)
-            if self.leaf and self.leaf["kind"] == "text":
-                continue  # its comments can still end
-            while done < len(self.lines) and not found:
-                found = self.title_at(done)
-                done += 1
+            found = found or self.lines[-1].title
             if found and not self.wrapper():
-                return found
-        self.close()
-        while done < len(self.lines) and not found:
-            found = self.title_at(done)
-            done += 1
+                break
         return found
-
-    def title_at(self, i):
-        kind, text, _, _, source = self.lines[i]
-        title = kind not in ("code", "comment") and TITLE_RE.match(text)
-        return title[1].strip(SPACE) if title and HASH_RE.match(self.texts[source]) else None
 
 
 def without_frontmatter(text):
@@ -329,25 +305,36 @@ def without_frontmatter(text):
         return text
     inside = block[1] or ""
     lines = [line.strip(SPACE) for line in inside.split("\n")]
-    first = next((line for line in lines if line and not line.startswith("#")), None)
-    is_yaml = (first is None or YAML_KEY_RE.match(first)) and not re.search("(?:\\A|[\n\u2028\u2029])\\|", inside)
+    first = next((line for line in lines if line and not line.startswith("#")), "")
+    is_yaml = YAML_KEY_RE.match(first) and not re.search("(?:\\A|[\n\u2028\u2029])\\|", inside)
     return text[block.end():] if is_yaml else text
 
 
 def document_in_code(source, blocks):
-    opens, first, lines = blocks.wrapper(), blocks.first, blocks.lines
+    opens = blocks.wrapper()
     if not opens:
         return None
-    texts = source.split("<!-- arckit-provenance:start -->", 1)[0].rstrip(SPACE).split("\n")
-    end = next((i for i in range(first + 1, len(lines)) if lines[i][3]), -1)
-    has_control = any(map(CONTROL_RE.match, texts[first + 1:end if end >= 0 else None]))
-    if end < 0 or end >= len(texts) - 1:
-        is_whole = opens[2] or has_control
+    start = blocks.first + 1
+    texts = source.split("<!-- arckit-provenance:start -->", 1)[0].rstrip(SPACE).split("\n")[start:]
+    lines = blocks.lines[start:start + len(texts)]
+
+    last, its_end, inside = len(texts) - 1, None, ""
+    for i, text in enumerate(text.strip(SPACE) for text in texts):
+        fence = FENCE_RE.match(text)
+        mark = (fence[1] or fence[2]) if fence else ""
+        if mark == text and mark.startswith(opens[1]) and inside[:1] != opens[1][0]:
+            its_end = i
+            break
+        if not inside or (mark == text and mark.startswith(inside)):
+            inside = "" if inside else mark
+    end = next((i for i, line in enumerate(lines) if line.closes), last)
+    if last in (end, its_end):
+        is_document = opens[2] or any(map(CONTROL_RE.match, texts))
     else:
-        after = [line[1] for line in lines[end + 1:len(texts)] if line[0] not in ("code", "comment")]
-        is_whole = (has_control and not any(map(CONTROL_RE.match, after))
-                    and (lines[len(texts) - 1][2].strip(SPACE) == opens[1] or not any(map(TITLE_RE.match, after))))
-    return "\n".join(texts[first + 1:]) if is_whole else None
+        is_document = any(map(CONTROL_RE.match, texts[:end])) and not any(
+            line.level == 1 or (line.kind not in ("code", "comment") and CONTROL_RE.match(text))
+            for line, text in zip(lines[end + 1:], texts[end + 1:]))
+    return "\n".join(texts) if is_document else None
 
 
 def extract_first_heading(content):
