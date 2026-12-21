@@ -421,11 +421,14 @@ test('legacy verdict reader skips bulleted Document Control but retains a verdic
 });
 test('the start of a comment in a code block hides nothing after it',()=>{
   const list='1. Example:\n\n';
-  for(const block of ['```html\n<!-- note\n```','~~~~\n<!-- note\n~~~~~ ','   ```\n<!-- note\n  ```','````\n```\n<!-- note\n````','<pre>\n<!-- note\n</pre>',
+  for(const block of ['```html\n<!-- note\n```','~~~~\n<!-- note\n~~~~~ ','   ```\n<!-- note\n  ```','````\n```\n<!-- note\n````',
     `${list}      \`\`\`\n      <!-- note\n      \`\`\``,`${list}   \`\`\`\n   <!-- note`,'> ```\n> <!-- note','    <!-- note','- a\n  - b\n\n\t\t<!-- note']) {
     assert.equal(extractReviewVerdict(`## 1. Summary\n\n${block}\n\n**Status**: REJECTED`),'REJECTED',block);
   }
   assert.equal(extractReviewVerdict('## 1. Summary\n\n  <!-- note -->\n\n**Status**: REJECTED'),'REJECTED','a comment that ends');
+  // What a <pre> in a block of HTML holds is HTML to a browser, so a comment that starts there hides the rest.
+  assert.equal(extractReviewVerdict('## 1. Summary\n\n<pre>\n<!-- note\n</pre>\n\n**Status**: REJECTED'),null);
+  assert.equal(extractReviewVerdict('## 1. Summary\n\n<pre>\n<!-- note -->\n</pre>\n\n**Status**: REJECTED'),'REJECTED');
   // After the block it is one, wherever the two fences stand, and it can hold code too.
   for(const block of ['```\n<!-- note\n```','~~~\n<!-- note\n~~~~ ',`${list}   \`\`\`\n   <!-- note\n    \`\`\``,`${list}    \`\`\`\n    <!-- note\n   \`\`\``,`${list}   \`\`\`\n   <!-- note\n\t\`\`\``]) {
     assert.equal(extractReviewVerdict(`## 1. Summary\n\n${block}\n\n<!--\n**Status**: REJECTED\n-->\n\n**Status**: APPROVED`),'APPROVED',block);
@@ -443,9 +446,11 @@ test('a comment in a sentence ends with its paragraph, and an example in HTML or
   assert.equal(verdict('<!-->\n**Status**: REJECTED'),'REJECTED');
   assert.equal(verdict('<!-- by the board --> **Status**: REJECTED'),'REJECTED');
   for(const example of ['<pre>\n**Status**: REJECTED\n</pre>','<div>\n<pre>\n**Status**: REJECTED\n</pre>\n</div>','<div>\n```\n**Status**: REJECTED\n```\n</div>',
-    'Write:\n\n    ```\n    **Status**: REJECTED\n    ```','Write:\n\n    <!--\n    **Status**: REJECTED\n    -->','<details>\n<!-- was\n\n**Status**: REJECTED\n\n-->\n</details>']) {
+    'Write:\n\n    ```\n    **Status**: REJECTED\n    ```','Write:\n\n    <!--\n    **Status**: REJECTED\n    -->','<details>\n<!-- was\n**Status**: REJECTED\n-->\n</details>']) {
     assert.equal(verdict(`${example}\n\n**Status**: APPROVED`),'APPROVED',example);
   }
+  // After an empty line the "-->" is a paragraph's, which a viewer writes as "--&gt;", so the comment hides the rest.
+  assert.equal(verdict('<details>\n<!-- was\n\n**Status**: REJECTED\n\n-->\n</details>\n\n**Status**: APPROVED'),null);
   // Not an example: main read these too.
   for(const real of ['    **Status**: REJECTED','<div>\n**Status**: REJECTED\n</div>']) assert.equal(verdict(real),'REJECTED',real);
 });

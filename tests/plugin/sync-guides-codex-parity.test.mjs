@@ -290,14 +290,20 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     [CONTROL.replace('| **Classification**', '| **Reviewed By** | the board and the\nowner |\n$&'), KNOWN],
     [`## Document Control\n\n${CONTROL.replace(/ *\| */g, '|').replace('|**Status**', '\n|Field|Value|\n|-|-|\n$&')}`, KNOWN],
     ...['Change author', 'Author services'].map((owner) => [FEW.replace('Jane Architect', owner), { ...KNOWN_FEW, owner }]), // not the name of a column
-    // A cell that goes on to the next line, which is a row of its own, or that has a comment in it.
+    // A cell that goes on to the next line, which is a row of its own, or that has a comment in it. A "<!--"
+    // that no "-->" ends in its cell is text there, as every viewer shows it.
     [CONTROL.replace('Architect |', `Architect\n${WORD} |`), KNOWN],
-    [CONTROL.replace('Jane Architect |', `Jane Architect <!-- was\n${WORD} --> |`), KNOWN],
-    [CONTROL.replace('Jane Architect |', `Jane Architect <!-- ${WORD} |`), KNOWN],
-    [CONTROL.replace('Jane Architect |', 'Jane Architect <!--|'), KNOWN],
+    [CONTROL.replace('Jane Architect |', `Jane Architect <!-- was\n${WORD} --> |`), { ...KNOWN, owner: 'Jane Architect <!-- was' }],
+    [CONTROL.replace('Jane Architect |', 'Jane Architect <!-- for now |'), { ...KNOWN, owner: 'Jane Architect <!-- for now' }],
+    [CONTROL.replace('Jane Architect |', 'Jane Architect <!--|'), { ...KNOWN, owner: 'Jane Architect <!--' }],
     ...['<?was WORD ?>', '<!WAS WORD>', '<![CDATA[ WORD ]]>'].map((hidden) => [CONTROL.replace('Jane Architect |', `Jane Architect ${hidden.replace('WORD', WORD)} |`), KNOWN]),
     [CONTROL.replace('Jane Architect |', 'Jane <?Architect |').replace('OFFICIAL-SENSITIVE |', 'OFFICIAL-SENSITIVE ?> |'), { ...KNOWN, owner: 'Jane <?Architect', classification: 'OFFICIAL-SENSITIVE ?>' }],
-    [CONTROL.replace('**Owner** | Jane Architect |', `**Owner** <!-- was | Jane Architect <!-- ${WORD} |`), KNOWN],
+    // The marks of a comment in a tag or a link, where they start none, and an end that a browser takes as one.
+    [CONTROL.replace('Jane Architect |', `Jane <abbr title="<?">Architect</abbr> <!-- note ?> ${WORD} --> |`), { ...KNOWN, owner: 'Jane <abbr title="<?">Architect</abbr>' }],
+    [CONTROL.replace('OFFICIAL-SENSITIVE |', '[policy](https://example.org/<!x) OFFICIAL-SENSITIVE > see note |'), { ...KNOWN, classification: '[policy](https://example.org/<!x) OFFICIAL-SENSITIVE > see note' }],
+    [CONTROL.replace('Jane Architect |', 'Jane <!-- x --!> Architect --> |'), { ...KNOWN, owner: 'Jane  Architect -->' }],
+    [CONTROL.replace('Jane Architect |', 'Jane <b title="<!--">Architect</b> --> |'), { ...KNOWN, owner: 'Jane <b title="<!--">Architect</b> -->' }],
+    [CONTROL.replace('**Owner** | Jane Architect |', `**Owner** <!-- was | Jane Architect <!-- ${WORD} |`), { ...KNOWN, owner: '' }], // a row that isn't labelled Owner
     [`${CONTROL.replace(/\| \*\*Owner.*\n/, '')}| **Owner** | Jane Architect\n${WORD}\n`, KNOWN],
     ...[ // a heading that isn't quite "Document Control", over a table with another ID
       '## Document Control:', '## 📋 Document Control', '## A. Document Control', '## iv) Document Control ##', '## Document\u00a0Control',
@@ -344,8 +350,12 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     // And cells that no reader sees, because the table has fewer columns.
     ...['    ', '\t'].map((indent) => [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Status** | DRAFT |\n${indent}| **Owner** | ${WORD} |\n`, { ...UNKNOWN, status: 'DRAFT' }]),
     [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Status** | DRAFT |\n<div>\n| **Owner** | ${WORD} |\n</div>\n`, { ...UNKNOWN, status: 'DRAFT' }],
-    ...[`<div>\n${COPY}</div>\n`, `<div title="\n${COPY}">\n</div>\n`, `- Jane looks after it\n${COPY}`, COPY.replace(HEAD, ''), COPY.replace('|-------|-------|', '|-------|'), COPY.replace(HEAD, '| Field |\n|-------|\n'), COPY.replaceAll('| **', '\u00a0| **'), COPY.replaceAll('| **', '<!-- x --> | **'),
-      COPY.replaceAll(/\*\* \| (?=\w)/g, '$&<!-- x | y --> ')].map((text) => [text, UNKNOWN]),
+    // A row whose end a script or the like hides, with words that only look like a tag.
+    [`## Document Control\n\n${HEAD}| **Document ID** | FILE-ID |\n| **Owner** | Jane Architect |\n| **Status** | <?draft --><noframes/> |\n`, { ...UNKNOWN, owner: 'Jane Architect', status: '<?draft -->' }],
+    ...[`<div>\n${COPY}</div>\n`, `<div title="\n${COPY}">\n</div>\n`, `- Jane looks after it\n${COPY}`, COPY.replace(HEAD, ''), COPY.replace('|-------|-------|', '|-------|'), COPY.replace(HEAD, '| Field |\n|-------|\n'), COPY.replaceAll('| **', '\u00a0| **'), COPY.replaceAll('| **', '<!-- x --> | **')]
+      .map((text) => [text, UNKNOWN]),
+    // A "<!--" that no "-->" ends in its cell is text there, and the rest of the row is in a cell that no reader sees.
+    [COPY.replaceAll(/\*\* \| (?=\w)/g, '$&<!-- x | y --> '), { ...UNKNOWN, owner: '<!-- x', status: '<!-- x' }],
     ...[(rows) => `[//]: # (\n${rows})\n`, (rows) => `[comment]: <> "\n${rows}"\n`, (rows) => `See \`\n${rows}\`\n`, (rows) => `See <code>\n${rows}</code>\n`, (rows) => `![Plan](plan.png "\n${rows}")\n`, (rows) => `Text <!-- old\n${rows}-->\n`, (rows) => rows]
       .map((hide) => [`${hide(COPY.replace(HEAD, ''))}\n## About\n\n${CONTROL}`, KNOWN]),
     // Two rows that mention a comment's marks.
@@ -357,7 +367,7 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     [`## Document Control\n\n${CONTROL.replace('FILE-ID', 'ARC-[PROJECT_ID]-RSCH-v[VERSION]')}\n## Annex\n\n${COPY.replace('FILE-ID', 'ARC-001-RSCH-v0.9')}`, KNOWN],
     [`## Replaces\n\n${COPY.replace('FILE-ID', 'ARC-001-RSCH-v0.9')}\n## Document Control\n\n${CONTROL.replace('FILE-ID', 'TBC')}`, KNOWN],
     [`${COPY.replace('FILE-ID', 'ARC-001-RSCH-v0.9')}\n## Document Control\n\n${OURS}`, KNOWN],
-    ...[ // after a copy of it in code or in a comment, or after something that only looks like the start of one
+    ...[ // after a copy of it in code, in a comment, a script, a template or a tag, or after something that only looks like the start of one
       `1. \`\`\`bash\n   arckit init\n   \`\`\`\n\nFor example:\n\n\`\`\`\n${COPY}\`\`\`\n`,
       `- \`\`\`\n  arckit init\n\n\`\`\`\n${COPY}\`\`\`\n`,
       `> \`\`\`\n> arckit init\n\n\`\`\`\n${COPY}\`\`\`\n`,
@@ -365,10 +375,18 @@ const LAYOUTS = Object.fromEntries(Object.entries({
       `| a \` | b |\n|---|---|\n| c \` | <!-- d --> |\n\n<!--\n${COPY}-->\n`,
       `<pre>\n${COPY}</pre>\n`, `<PRE class="x">\n\n${COPY}\n</PRE>\n`, `<style>\n${COPY}</style>\n`,
       `<details>\n<summary>Example</summary>\n\`\`\`\n${COPY}\`\`\`\n</details>\n`,
-      `<details>\n<!-- old\n\n${COPY}\n-->\n</details>\n`, `- <!-- old\n\n${COPY}\n-->\n`, `<!-- a --> <!-- b\n${COPY}-->\n`,
       `> ${COPY.replace(/\n(?=.)/g, '\n> ')}`, `- ${COPY.replace(/\n(?=.)/g, '\n  ')}`, `Run:\n\n    ${COPY.replace(/\n(?=.)/g, '\n    ')}`,
       'Type this:\n\n    ```\n', 'Type this:\n\n\t<!--\n', '<pre>\n```\n</pre>\n', '<div>\n```\n</div>\n', '<!-->\n', '<!--->\n', 'A key: `\n\nIt ends with `<!--`.\n',
+      `Notes <script>\n\n${COPY}\n</script>\n`, `<!-- a --!> <b title="-->\n${COPY}\n<div title="x">\n</div>\n`, `<template>\n\n${COPY}\n</template>\n`,
+      `Notes <?x> <!-- a ?>\n\n${COPY}\n<div>--></div>\n`,
     ].map((before) => [`${before}\n## Document Control\n\n${CONTROL}`, KNOWN]),
+    ...[ // after a comment that no "-->" ends, as a viewer shows one in a paragraph or a cell as text: a browser hides the rest
+      `<details>\n<!-- old\n\n${COPY}\n-->\n</details>\n`, `- <!-- old\n\n${COPY}\n-->\n`, `<!-- a --> <!-- b\n${COPY}-->\n`,
+    ].map((before) => [`${before}\n## Document Control\n\n${CONTROL}`, UNKNOWN]),
+    // After what a viewer writes in a tag that an instruction left open: a quotation mark in it, or a tag of its own,
+    // can end the tag where the reader can't see, and the comment after it then hides the rest.
+    ...[["'", "it's *new*"], ["'", 'See `it\'s`'], ["'", "    it's code"], ["'", "```it's\nx\n```"], ["'", "[x](/it's)"], ['"', '- [ ] a task'], ['"', 'See www.example.com']]
+      .map(([quote, words]) => [`Notes <?a> <b title=${quote}?>\n\n${words}\n\n<div><!-- ${quote}>\n\n## Document Control\n\n${CONTROL}`, UNKNOWN]),
   ].map(([text, details], i) => [`ARC-001-RSCH-v${i + 1}.0`, [(id) => `# Notes\n\n${typeof text === 'function' ? text(id) : text}${BODY}`, { title: 'Notes', ...details }]])),
   // The whole document in a code block, as a model can write it, with or without other code in it.
   ...Object.fromEntries([

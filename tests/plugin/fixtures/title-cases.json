@@ -308,7 +308,7 @@
     {
       "name": "a comment that starts in an instruction, and doesn't end there",
       "text": "# Plan <?x> <!-- a > zebrafish ?> 2027\n",
-      "title": "Plan   2027"
+      "title": "Plan"
     },
     {
       "name": "comments straight after an instruction, a declaration and CDATA",
@@ -463,17 +463,17 @@
     {
       "name": "a comment that starts where another ends",
       "text": "<!-- x --> <!-- y\n# zebrafish\n-->\n# Plan\n",
-      "title": "Plan"
+      "title": null
     },
     {
       "name": "a comment in HTML, with empty lines in it",
       "text": "<details>\n<!-- old\n\n# zebrafish\n\n-->\n</details>\n\n# Plan\n",
-      "title": "Plan"
+      "title": null
     },
     {
       "name": "a comment that starts in a list",
       "text": "- <!-- old\n\n# zebrafish\n\n-->\n\n# Plan\n",
-      "title": "Plan"
+      "title": null
     },
     {
       "name": "an instruction that starts in a list and never ends",
@@ -483,7 +483,7 @@
     {
       "name": "an instruction in HTML that never ends",
       "text": "<div>\n<? to be agreed\n\n# Plan\n",
-      "title": "Plan"
+      "title": null
     },
     {
       "name": "a comment's two marks, each in a sentence",
@@ -774,6 +774,386 @@
       "name": "a title between two blocks of code with a mark of the other kind in them",
       "text": "~~~\n```\n~~~\n\n# Use Postgres\n\n| Field | Value |\n|---|---|\n| Document ID | ARC-001-ADR-001-v1.0 |\n\n~~~\n```\n~~~\n",
       "title": "Use Postgres"
+    },
+    {
+      "name": "a \"<?\" in an attribute in a title, before a comment with \"?>\" in it",
+      "text": "# Plan <abbr title=\"<?\">for 2027</abbr> <!-- note ?> zebrafish -->\n",
+      "title": "Plan <abbr title=\"<?\">for 2027</abbr>"
+    },
+    {
+      "name": "a \"<!\" in a link's title in a title, before a comment with \">\" in it",
+      "text": "# Plan [for 2027](https://example.org \"<!x\") <!-- old -> new: zebrafish -->\n",
+      "title": "Plan [for 2027](https://example.org \"<!x\")"
+    },
+    {
+      "name": "a \"<![CDATA[\" in an attribute in a title, before a comment with \"]]>\" in it",
+      "text": "# Plan <abbr title=\"<![CDATA[\">for 2027</abbr> <!-- note ]]> zebrafish -->\n",
+      "title": "Plan <abbr title=\"<![CDATA[\">for 2027</abbr>"
+    },
+    {
+      "name": "a \"<?\" in a link's address in a title, before a comment with \"?>\" in it",
+      "text": "# Plan [for 2027](https://example.org/a<?b) <!-- note ?> zebrafish -->\n",
+      "title": "Plan [for 2027](https://example.org/a<?b)"
+    },
+    {
+      "name": "a \"<!\" in a link's address in a title, before a \">\"",
+      "text": "# Plan [for](https://example.org/<!x) May > June\n",
+      "title": "Plan [for](https://example.org/<!x) May > June"
+    },
+    {
+      "name": "a comment ended by \"--!>\" in an instruction in a title",
+      "text": "# Plan <?a > <!-- zebrafish --!> for 2027 ?>\n",
+      "title": "Plan   for 2027 ?>"
+    },
+    {
+      "name": "a comment ended by \"--!>\" in a title",
+      "text": "# Plan <!-- zebrafish --!> for 2027 -->\n",
+      "title": "Plan  for 2027 -->"
+    },
+    {
+      "name": "a \"<!--\" in an attribute in a title, before a \"-->\"",
+      "text": "# Plan <abbr title=\"<!--\">for</abbr> 2027 -->\n",
+      "title": "Plan <abbr title=\"<!--\">for</abbr> 2027 -->"
+    },
+    {
+      "name": "a tag in an instruction in a title, with \"<!--\" in its attribute",
+      "text": "# Plan <?a > <b title=\"<!--\"> for 2027 ?>\n",
+      "title": "Plan  <b title=\"<!--\"> for 2027 ?>"
+    },
+    {
+      "name": "a \"`\" in a link in angle brackets, before a comment and a \"`\"",
+      "text": "# Plan <https://example.org/`> <!-- zebrafish --> `\n",
+      "title": "Plan <https://example.org/`>  `"
+    },
+    {
+      "name": "a \"`\" in an attribute, before a comment and a \"`\"",
+      "text": "# Plan <a title=\"`\"> <!-- zebrafish --> `\n",
+      "title": "Plan <a title=\"`\">  `"
+    },
+    {
+      "name": "<script> in a title",
+      "text": "# Plan <script>zebrafish</script> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "<style> in a title, never closed",
+      "text": "# Plan <style>zebrafish\n\n# zebrafish\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<textarea> in a title, which a browser shows",
+      "text": "# Plan <textarea>for</textarea> 2027\n",
+      "title": "Plan <textarea>for</textarea> 2027"
+    },
+    {
+      "name": "a comment in <textarea> in a title, which a browser shows as text",
+      "text": "# Plan <textarea><!-- for 2027 --></textarea>\n",
+      "title": "Plan <textarea><!-- for 2027 --></textarea>"
+    },
+    {
+      "name": "<template> in a title",
+      "text": "# Plan <template>zebrafish</template> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "<title> in a title",
+      "text": "# Plan <title>zebrafish</title> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "<TITLE> in a title, closed with a tab",
+      "text": "# Plan <TITLE>zebrafish</title\t> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "an end tag that only starts like the one for <script>",
+      "text": "# Plan <script>zebrafish</scripts> zebrafish</script> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "a title in <script> that a paragraph opens",
+      "text": "Notes <script>\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title in <script> that a paragraph opens and nothing closes",
+      "text": "Notes <script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "<script> in code in a paragraph",
+      "text": "Use `<script>` here.\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in code",
+      "text": "Notes <script>\n\n`</script>`\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in a block of code",
+      "text": "Notes <script>\n\n```\n</script>\n```\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> in the words of a picture",
+      "text": "See ![<script>](a.png)\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> and <style> in a link's address and title",
+      "text": "See [a](<script>) and [b](u \"<style>\")\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<xmp> in HTML, never closed, which shows a title as text",
+      "text": "<div>\n<xmp>\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "<script> in a cell past the last column",
+      "text": "| a | b |\n|---|---|\n| c | d | e <script> |\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<template> in a list",
+      "text": "- Notes <template>\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<noscript> in a heading",
+      "text": "## Notes <noscript>\n\n# zebrafish\n\n</noscript>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<iframe> in a heading over a line",
+      "text": "Notes <iframe>\n===\n\n# zebrafish\n\n</iframe>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<plaintext> in a paragraph",
+      "text": "Notes <plaintext>\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "a title in <textarea>, which a browser shows as text",
+      "text": "Notes <textarea>\n\n# Plan 2026\n\n</textarea>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<style> closed in a title",
+      "text": "Notes <style>\n\n# zebrafish </style> Plan\n",
+      "title": null
+    },
+    {
+      "name": "<template> in <template>",
+      "text": "Notes <template><template></template>\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <template> in a comment in it",
+      "text": "Notes <template><!-- </template> -->\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> in <xmp>",
+      "text": "Notes <xmp><script></xmp>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<title> closed with a space",
+      "text": "Notes <title>\n\n# zebrafish\n\n</title >\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in HTML",
+      "text": "Notes <script>\n\n<div>\n</script>\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<style> in <style>",
+      "text": "Notes <style>\n\n<style>\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a table in <template>",
+      "text": "Notes <template>\n\n| a | b |\n|---|---|\n| c | d |\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> in a cell",
+      "text": "| a | b |\n|---|---|\n| c <script> | d |\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<style> in a cell, before another row",
+      "text": "| a | b |\n|---|---|\n| c <style> | d |\n| e | f |\n\n# zebrafish\n\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in a comment in it",
+      "text": "Notes <script>\n\n<!-- <script>\n</script>\n-->\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> in <pre>",
+      "text": "<pre>\n<script>\n</pre>\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in <pre>, never closed",
+      "text": "<pre>\n<!--\n</pre>\n\n# zebrafish\n\n-->\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "an end tag for <style> in <script>",
+      "text": "<script>\n</style>\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <style> in code, in HTML",
+      "text": "<div><style>\n\n`</style>`\n\n# zebrafish\n\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<template> in <template>, in HTML",
+      "text": "<div><template><template></template>\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in a quotation",
+      "text": "Notes <script>\n\n> </script> # zebrafish\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <style> in indented code",
+      "text": "Notes <style>\n\n    </style>\n\n# zebrafish\n\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an escaped end tag for <style>",
+      "text": "Notes <style>\n\n\\</style>\n\n# zebrafish\n\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <style> in an attribute",
+      "text": "Notes <style>\n\n<b title=\"</style>\">\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment after an end tag for <style> in an attribute",
+      "text": "Notes <style>\n\na <b title=\"</style><!--\"> b\n\n# zebrafish\n\n-->\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in text, which ends an attribute that an instruction left open, before a comment",
+      "text": "Notes <?a> <b title='?>\n\nit's *new*\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in code, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\nSee `it's`\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in indented code, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\n    it's code\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in the language of a block of code, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\n```it's\nx\n```\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in a link's address, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\n[x](/it's)\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a box to tick, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\n- [ ] a task\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a web address that a viewer links, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nSee www.example.com\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe as an entity, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\nit&apos;s new\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a full web address that a viewer links, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nSee https://example.com\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an email address that a viewer links, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nMail jane@example.com\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a tag that one viewer takes as HTML and the reader as text, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nSee <x_y title=\"z\">\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after plain words in a value in quotation marks that an instruction left open, which they can't end",
+      "text": "Notes <?a> <b title=\"?>\n\nplain words\n\n<div title=\"x\">\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a heading in an attribute in quotation marks that an instruction left open, which the site's viewer ends with the heading's name",
+      "text": "Notes <?a> <b title=\"?>\n\n## About\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a heading underlined with dashes, in an attribute in quotation marks that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nAbout\n-----\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "code with no language, in an attribute in quotation marks that an instruction left open, which the site's viewer ends with its class",
+      "text": "Notes <?a> <b title=\"?>\n\n```\nx\n```\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "indented code, in an attribute in quotation marks that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\n    x\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a comment's start that one viewer takes as HTML to the end of its paragraph, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nSee <!-- a \"b\" c\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after an entity that is no apostrophe, in a value in apostrophes that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\nA &lt; B\n\n<div title='x'>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a \"<?\" that ends nowhere, in a value in quotation marks that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nA <? B\n\n<div title=\"x\">\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a line of no-break spaces in a block of HTML, and empty lines",
+      "text": "<div>\n\u00a0\n\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "an apostrophe in a cell, in an attribute that a block of HTML left open",
+      "text": "<div title='\n\n| a | it's |\n|---|---|\n| b | c |\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after words in a value in apostrophes that a block of HTML left open: words with no apostrophe can't end it",
+      "text": "<div title='\n\nNotes\n\n<p x='>\n\n# Plan\n",
+      "title": "Plan"
     }
   ]
 }

@@ -528,6 +528,7 @@ def test_gemini_knows_what_each_line_is(case: dict) -> None:
     blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](re.sub("\r\n?", "\n", case["text"]))
     for line in blocks.texts:
         blocks.read(line)
+    blocks.finish()
     names = {"p": "text", "+": "text", "h": "text", "html+": "html", "-": "", "table": "text", "table+": "table"}
     kinds = [re.sub(r"^h\d.*", "heading", kind.lstrip(">")) for kind in case["kinds"].split(", ")]
     assert [line.kind for line in blocks.lines] == [names.get(kind, kind) for kind in kinds]
@@ -597,6 +598,7 @@ def test_gemini_gives_each_empty_line_it_takes_in_one_go_the_record_that_reading
         one_by_one, at_once = blocks_of(text), blocks_of(text)
         for line in one_by_one.texts:
             one_by_one.read(line)
+        one_by_one.finish()
         at_once.title()
         records = [[(line.kind, line.level, line.title, line.opens, line.closes) for line in blocks.lines] for blocks in (one_by_one, at_once)]
         assert records[1] == records[0][:len(records[1])], text

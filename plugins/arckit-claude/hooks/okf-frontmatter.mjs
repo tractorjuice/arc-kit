@@ -196,10 +196,22 @@ export function mergeOkfFrontmatter(content, fields = {}) {
 
 // ── What a document shows ──
 //
-// Which lines of a Markdown document are headings, text, code or comments, by the
-// rules of CommonMark (https://spec.commonmark.org), which the site's viewer has.
-// Nothing else may decide where a block or a comment ends: when two places did,
-// and disagreed, a commented-out table was read as the document's own.
+// Which lines of a Markdown document are headings, text, code or comments, and the
+// text that its readers see in each. The blocks are those of CommonMark
+// (https://spec.commonmark.org) and of GitHub's tables, which the site's viewer has.
+// What its HTML hides is a browser's to say (https://html.spec.whatwg.org/#tokenization):
+// a comment, a script or a <template> that a paragraph opens can hide the rest of the
+// document, and what only looks like the start of one, in an attribute, a link or
+// code, starts nothing. So the reader gives a browser, in effect, what a viewer
+// writes: the document's own HTML, and a tag for each of its blocks, links and
+// pictures. Outside a tag, the words between them can't change what a browser does,
+// because a viewer writes their "<", ">" and '"' as "&lt;", "&gt;" and "&quot;". In a
+// tag that the document's HTML leaves open, they can: most viewers write an
+// apostrophe as it is, which ends a value in apostrophes, and their own tags, for a
+// web address or a box to tick, end a value in quotation marks, as the site's viewer
+// does with the name it gives each heading and code. So where a viewer can write what
+// ends the tag, the reader takes the rest of the document as hidden, from the tag's
+// start, as a browser hides a tag that the document ends in.
 //
 // It goes through the text once, because a supplier's file can hold anything: an
 // expression that looked for the end of each "<!--" took minutes on a few megabytes
@@ -221,8 +233,8 @@ const HTML_BLOCKS = [
 ];
 // Any other tag on a line of its own starts one too, except in a paragraph.
 const TAG_LINE_RE = /^<(?:[a-z][a-z\d-]*(?: +[a-z_:][\w.:-]*(?: *= *(?:[^ "'=<>`]+|'[^']*'|"[^"]*"))?)* *\/?|\/[a-z][a-z\d-]* *)> *$/i;
-// In a block of HTML, what stands in one of these is no text of the document.
-const CODE_TAG_RE = /<(\/?)(pre|script|style|textarea|code|title|template)\b/g;
+// In a block of HTML, what stands in one of these is code to its writer, whatever a browser makes of it.
+const CODE_TAG_RE = /<(\/?)(pre|code)\b/g;
 
 // The text with each tab as the spaces that take its place.
 const untabbed = (text) => text.split('\t').reduce((out, part) => `${out}${' '.repeat(4 - out.length % 4)}${part}`);
@@ -237,90 +249,569 @@ const countCells = (row) => {
 const startsTable = (names, divider) => names.margin < 4 && divider.margin < 4
   && DIVIDER_RE.test(divider.inner) && countCells(divider.inner) === countCells(names.inner);
 
-// A paragraph, a heading or a row of a table without the comments that end in it:
-// any other "<!--" is only text, and so is one after a backslash or in code. In a
-// row, neither goes past its cell. To a browser, the rest of the HTML that starts
-// with "<?" or "<!" is a comment as well, and the first ">" ends it.
-const IN_HTML_RE = /<!--(?:-?>|[^]*?(?:-->|$))|<[!?][^>]*>/g;
-function dropComments(lines, isRow = false) {
-  const text = lines.map((line) => line.text).join('\n');
-  if (!/<[!?]/.test(text)) return;
+// The elements whose text a browser doesn't show, and those whose text runs to their
+// end tag with no HTML in it. A <template> holds elements, and shows none of them.
+const HIDING_TAGS = new Set(['script', 'style', 'title', 'iframe', 'noembed', 'noframes', 'noscript', 'template']);
+const TEXT_TAGS = new Set(['style', 'title', 'iframe', 'noembed', 'noframes', 'noscript', 'textarea', 'xmp']);
+const COMMENT_END_RE = /--!?>/g;
+// What a viewer writes, and the reader doesn't give a browser, that can end a value in
+// apostrophes: an apostrophe, as it is or as an entity; or one in quotation marks: its
+// own tags, for a link by reference, a web or email address, a box to tick or a
+// footnote, and HTML that the reader takes as text. Outside a value, all but space can
+// end a tag.
+const ENDS_VALUE = { "'": /'|&(?:apos|#0*39|#[xX]0*27);/, '"': /[[@]|<[A-Za-z]|<!--|:\/\/|www\./i };
+// In a script, what a browser looks for: before "<!--", after it, and in a <script> after that.
+const SCRIPT_MARKS = [/<!--|<\/script[\t\n\f />]/gi, /-->|<\/script[\t\n\f />]|<script[\t\n\f />]/gi, /-->|<\/script[\t\n\f />]/gi];
+const TAG_NAME_RE = /[^\t\n\f />]*/y;
+const TAG_SPACE_RE = /[\t\n\f ]*/y;
+const ATTRIBUTE_RE = /[^\t\n\f />=]*/y;
+const UNQUOTED_RE = /[^\t\n\f >]*/y;
+const textEnds = new Map();
+const textEnd = (name) => {
+  if (!textEnds.has(name)) textEnds.set(name, new RegExp(`</${name}[\\t\\n\\f />]`, 'gi'));
+  return textEnds.get(name);
+};
 
-  // Where the runs of backticks stand, by length, and the pipes between cells, the last one first
-  const runs = new Map();
-  for (const { 0: { length }, index } of [...text.matchAll(/`+/g)].reverse()) {
-    if (!runs.has(length)) runs.set(length, []);
-    runs.get(length).push(index);
-  }
-  const pipes = isRow ? [...text.matchAll(/\\?\|/g)].filter(([mark]) => mark === '|').map(({ index }) => index).reverse() : [];
-  const following = (places, index) => {
-    while (places?.at(-1) <= index) places.pop();
-    return places?.at(-1) ?? Infinity;
+// Reads HTML as a browser does, a piece at a time, and keeps each stretch of the
+// source that it doesn't show, as [from, to). A piece is HTML from the source, whose
+// characters stand where `place` says, or a tag that a viewer writes, which stands at
+// one place. A tag shows nothing either, but it stays in the text, as the source's
+// own HTML does: graph-utils.mjs and the reviews read what is between them.
+function browser() {
+  const hidden = [];
+  let from = -1; // where the stretch that is hidden now started
+  let state = 'data', depth = 0, raw = '', escape = 0, tag = null;
+  let place, after;
+
+  const hides = () => depth > 0 || state === 'comment' || state === 'bogus' || state === 'script' || state === 'lost'
+    || (state === 'raw' && HIDING_TAGS.has(raw)) || (state === 'tag' && tag.hides);
+  const hide = (start, end) => {
+    if (end <= start || (from >= 0 && from <= start)) return;
+    const last = hidden.at(-1);
+    if (last && last[1] >= start) last[1] = Math.max(last[1], end);
+    else hidden.push([start, end]);
   };
-  const marks = /\\[\\`<]|`+|<(?:\?|!(?:--|\[CDATA\[|[A-Za-z]))/g;
-  const ends = {}; // where each end mark is next
-  let kept = '', done = 0;
-  for (let mark; (mark = marks.exec(text));) {
-    const { 0: found, index } = mark;
-    if (found[0] === '`') {
-      const closing = following(runs.get(found.length), index);
-      if (closing < following(pipes, index)) marks.lastIndex = closing + found.length;
-    } else if (found[0] === '<') {
-      const [, , until] = HTML_BLOCKS.find(([begins]) => begins.test(found));
-      if (!(ends[until] >= index + 2)) { // "<!-->" is a whole comment
-        const end = text.indexOf(until, index + 2);
-        ends[until] = end < 0 ? Infinity : end;
+  const update = (at) => {
+    if (hides()) {
+      if (from < 0) from = at;
+    } else if (from >= 0) {
+      const start = from;
+      from = -1;
+      hide(start, at);
+    }
+  };
+  const emit = (k) => {
+    const { name, end } = tag;
+    tag = null;
+    state = 'data';
+    if (end) {
+      if (name === 'template' && depth) depth--;
+    } else if (name === 'script') {
+      state = 'script';
+      escape = 0;
+    } else if (TEXT_TAGS.has(name)) {
+      state = 'raw';
+      raw = name;
+    } else if (name === 'plaintext') state = 'plain';
+    else if (name === 'template') depth++;
+    update(after(k));
+    return k + 1;
+  };
+  const skip = (re, text, i) => {
+    re.lastIndex = i;
+    re.exec(text);
+    return re.lastIndex;
+  };
+  // A tag, from where it has got to
+  const readTag = (text, i) => {
+    while (i < text.length) {
+      const { phase } = tag;
+      if (phase === 'name') {
+        const end = skip(TAG_NAME_RE, text, i);
+        tag.name += text.slice(i, end).toLowerCase();
+        i = end;
+        if (i < text.length) {
+          tag.phase = 'before';
+          if (HIDING_TAGS.has(tag.name)) {
+            tag.hides = true;
+            update(tag.at);
+          }
+        }
+      } else if (phase === 'before' || phase === 'after') { // before or after an attribute's name
+        i = skip(TAG_SPACE_RE, text, i);
+        const c = text[i];
+        if (c === '>') return emit(i);
+        if (c === undefined) break;
+        if (c === '/') {
+          tag.phase = 'before';
+          i++;
+        } else if (c === '=' && phase === 'after') {
+          tag.phase = 'value';
+          i++;
+        } else {
+          if (c === '=') i++; // a name can start with one
+          tag.phase = 'name=';
+        }
+      } else if (phase === 'name=') { // an attribute's name
+        i = skip(ATTRIBUTE_RE, text, i);
+        const c = text[i];
+        if (c === '>') return emit(i);
+        if (c === undefined) break;
+        tag.phase = c === '=' ? 'value' : c === '/' ? 'before' : 'after';
+        i++;
+      } else if (phase === 'value') {
+        i = skip(TAG_SPACE_RE, text, i);
+        const c = text[i];
+        if (c === '>') return emit(i);
+        if (c === undefined) break;
+        if (c === '"' || c === "'") {
+          tag.phase = c;
+          i++;
+        } else tag.phase = 'unquoted';
+      } else if (phase === '"' || phase === "'") {
+        const end = text.indexOf(phase, i);
+        if (end < 0) return text.length;
+        tag.phase = 'quoted';
+        i = end + 1;
+      } else if (phase === 'unquoted') {
+        i = skip(UNQUOTED_RE, text, i);
+        if (text[i] === '>') return emit(i);
+        if (i < text.length) {
+          tag.phase = 'before';
+          i++;
+        }
+      } else if (text[i] === '>') return emit(i); // after a quoted value
+      else tag.phase = 'before';
+    }
+    return i;
+  };
+  const read = (text) => {
+    for (let i = 0; i < text.length;) {
+      if (state === 'data') {
+        const lt = text.indexOf('<', i);
+        if (lt < 0) return;
+        const c = text[lt + 1] ?? '';
+        if (text.startsWith('<!--', lt)) {
+          const shortest = text[lt + 4] === '>' ? 5 : text.startsWith('->', lt + 4) ? 6 : 0; // "<!-->" and "<!--->"
+          if (shortest) hide(place(lt), after(lt + shortest - 1));
+          else {
+            state = 'comment';
+            update(place(lt));
+          }
+          i = lt + (shortest || 4);
+        } else if (c === '/' && text[lt + 2] === '>') i = lt + 3;
+        else if (c === '!' || c === '?' || (c === '/' && !/[A-Za-z]/.test(text[lt + 2] ?? ''))) {
+          state = 'bogus'; // a comment to the first ">"
+          update(place(lt));
+          i = lt + 2;
+        } else if (/[A-Za-z]/.test(text[c === '/' ? lt + 2 : lt + 1] ?? '')) {
+          tag = { name: '', end: c === '/', phase: 'name', hides: false, at: place(lt) };
+          state = 'tag';
+          i = lt + (c === '/' ? 2 : 1);
+        } else i = lt + 1;
+      } else if (state === 'tag') i = readTag(text, i);
+      else if (state === 'comment') {
+        COMMENT_END_RE.lastIndex = i;
+        if (!COMMENT_END_RE.exec(text)) return;
+        i = COMMENT_END_RE.lastIndex;
+        state = 'data';
+        update(after(i - 1));
+      } else if (state === 'bogus') {
+        const end = text.indexOf('>', i);
+        if (end < 0) return;
+        i = end + 1;
+        state = 'data';
+        update(after(end));
+      } else if (state === 'raw') {
+        const ends = textEnd(raw);
+        ends.lastIndex = i;
+        const end = ends.exec(text);
+        if (!end) return;
+        tag = { name: raw, end: true, phase: 'before', hides: HIDING_TAGS.has(raw), at: place(end.index) };
+        state = 'tag';
+        update(tag.at);
+        i = end.index + 2 + raw.length;
+      } else if (state === 'script') {
+        const marks = SCRIPT_MARKS[escape];
+        marks.lastIndex = i;
+        const mark = marks.exec(text);
+        if (!mark) return;
+        const found = mark[0].toLowerCase();
+        if (found === '<!--') {
+          escape = 1;
+          i = mark.index + 2; // "<!-->" ends where it starts
+        } else if (found === '-->') {
+          escape = 0;
+          i = mark.index + 3;
+        } else if (found.startsWith('<script')) {
+          escape = 2;
+          i = mark.index + 7;
+        } else if (escape === 2) {
+          escape = 1;
+          i = mark.index + 8;
+        } else {
+          tag = { name: 'script', end: true, phase: 'before', hides: true, at: place(mark.index) };
+          state = 'tag';
+          i = mark.index + 8;
+        }
+      } else return; // after <plaintext>, all of it is text, and after the reader loses a tag, all of it is hidden
+    }
+  };
+
+  return {
+    hidden,
+    // Where the stretch that is hidden now started, or -1
+    open: () => from,
+    // Whether a tag that a viewer writes now would be one to a browser
+    quiet: () => state === 'data' && depth === 0,
+    // Where in a tag it is, if it's in one, where what a viewer writes can end it
+    phase: () => (state === 'tag' ? tag.phase : ''),
+    // What a viewer writes in a tag, and the reader doesn't give a browser, can end it
+    // where the reader can't see: the rest is hidden, from the tag's start.
+    lose() {
+      if (state !== 'tag') return;
+      if (from < 0) from = tag.at;
+      state = 'lost';
+      tag = null;
+    },
+    raw(text, base) {
+      place = (k) => base + k;
+      after = (k) => base + k + 1;
+      read(text);
+    },
+    spans(text, at) {
+      place = at;
+      after = (k) => at(k) + 1;
+      read(text);
+    },
+    tag(text, at) {
+      place = after = () => at;
+      read(text);
+    },
+    // At the end of the document, a browser drops the tag that it is in
+    end(at) {
+      if (state === 'tag' && !tag.hides && !depth) hide(tag.at, at);
+      else if (from >= 0) {
+        const start = from;
+        from = -1;
+        hide(start, at);
       }
-      if (ends[until] >= following(pipes, index)) continue;
-      marks.lastIndex = ends[until] + until.length;
-      kept += text.slice(done, index) + text.slice(index, marks.lastIndex).replace(IN_HTML_RE, '');
-      done = marks.lastIndex;
+    },
+  };
+}
+
+// What CommonMark makes HTML of in the text of a paragraph, a heading or a cell, in
+// the order that a viewer writes it: [from, to) of the text's own HTML, or a tag of
+// its links and pictures, at a place. Code, an escaped "<" and a link's address and
+// title are no HTML. Emphasis and code have tags too, which the browser isn't given:
+// outside a tag they change nothing, and in one the reader loses it, as browser()
+// says. Links by reference are left out.
+const PUNCTUATION_RE = /[!-/:-@[-`{-~]/;
+const INLINE_RE = /[\\`<[\]!]/g;
+const AUTOLINK_RE = /<(?:[A-Za-z][A-Za-z0-9.+-]{1,31}:[^\x00-\x20<>]*|[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)*)>/y;
+
+// Where a tag that CommonMark takes as HTML ends, if one starts at i
+function tagEnd(s, i) {
+  let j = i + 1;
+  const closing = s[j] === '/';
+  if (closing) j++;
+  if (!/[A-Za-z]/.test(s[j] ?? '')) return -1;
+  while (/[A-Za-z0-9-]/.test(s[j] ?? '')) j++;
+  const space = () => { // spaces and tabs, and at most one line end
+    const from = j;
+    while (s[j] === ' ' || s[j] === '\t') j++;
+    if (s[j] === '\n') for (j++; s[j] === ' ' || s[j] === '\t';) j++;
+    return j > from;
+  };
+  while (!closing) {
+    const before = j;
+    if (!space() || !/[A-Za-z_:]/.test(s[j] ?? '')) {
+      j = before;
+      break;
+    }
+    while (/[\w.:-]/.test(s[j] ?? '')) j++;
+    const named = j;
+    space();
+    if (s[j] !== '=') {
+      j = named;
+      continue;
+    }
+    j++;
+    space();
+    if (s[j] === '"' || s[j] === "'") {
+      const end = s.indexOf(s[j], j + 1);
+      if (end < 0) return -1;
+      j = end + 1;
+    } else {
+      const from = j;
+      while (j < s.length && !/[ \t\n\r"'=<>`]/.test(s[j])) j++;
+      if (j === from) return -1;
     }
   }
-  const shown = (kept + text.slice(done)).split('\n');
-  lines.forEach((line, i) => { line.text = shown[i] ?? ''; });
+  space();
+  if (!closing && s[j] === '/') j++;
+  return s[j] === '>' ? j + 1 : -1;
+}
+
+// Where an inline link's address and title end, if they start at i, with "("
+function linkTail(s, i) {
+  let j = i + 1;
+  const space = () => {
+    const from = j;
+    while (s[j] === ' ' || s[j] === '\t') j++;
+    if (s[j] === '\n') for (j++; s[j] === ' ' || s[j] === '\t';) j++;
+    return j > from;
+  };
+  space();
+  if (s[j] === ')') return { end: j + 1, title: false };
+  if (s[j] === '<') {
+    for (j++; s[j] !== '>'; j++) {
+      if (j >= s.length || s[j] === '<' || s[j] === '\n') return null;
+      if (s[j] === '\\' && PUNCTUATION_RE.test(s[j + 1] ?? '')) j++;
+    }
+    j++;
+  } else {
+    const from = j;
+    let open = 0; // the brackets in it that no ")" has closed yet
+    for (; j < s.length && s[j] > ' ' && s[j] !== '\x7f'; j++) {
+      if (s[j] === '\\' && PUNCTUATION_RE.test(s[j + 1] ?? '')) j++;
+      else if (s[j] === '(' && ++open > 32) return null;
+      else if (s[j] === ')') {
+        if (!open) break;
+        open--;
+      }
+    }
+    if (j === from || open) return null;
+  }
+  let title = false;
+  if (space() && '"\'('.includes(s[j] ?? 'x')) {
+    const close = s[j] === '(' ? ')' : s[j];
+    for (j++; s[j] !== close; j++) {
+      if (j >= s.length || (close === ')' && s[j] === '(')) return null;
+      if (s[j] === '\\' && PUNCTUATION_RE.test(s[j + 1] ?? '')) j++;
+    }
+    j++;
+    title = true;
+    space();
+  }
+  return s[j] === ')' ? { end: j + 1, title } : null;
+}
+
+function inlineHtml(s) {
+  const events = [];
+  const openers = []; // the "[" and "![" that a "]" can close
+  const runs = new Map(); // where each run of backticks of a length starts, and how far they're read
+  for (const { 0: { length }, index } of s.matchAll(/`+/g)) {
+    if (!runs.has(length)) runs.set(length, { at: [], next: 0 });
+    runs.get(length).at.push(index);
+  }
+  const ends = new Map(); // where each end mark is next
+  const nextOf = (mark, from) => {
+    let at = ends.get(mark);
+    if (at === undefined || (at >= 0 && at < from)) ends.set(mark, at = s.indexOf(mark, from));
+    return at;
+  };
+  // Where HTML that starts at i ends, or -1
+  const htmlEnd = (i) => {
+    if (s[i + 1] === '!') {
+      if (s.startsWith('<!--', i)) {
+        if (s[i + 4] === '>') return i + 5;
+        if (s.startsWith('->', i + 4)) return i + 6;
+        const end = nextOf('-->', i + 4);
+        return end < 0 ? -1 : end + 3;
+      }
+      if (s.startsWith('<![CDATA[', i)) {
+        const end = nextOf(']]>', i + 9);
+        return end < 0 ? -1 : end + 3;
+      }
+      if (!/[A-Za-z]/.test(s[i + 2] ?? '')) return -1;
+      const end = nextOf('>', i + 3);
+      return end < 0 ? -1 : end + 1;
+    }
+    if (s[i + 1] === '?') {
+      const end = nextOf('?>', i + 2);
+      return end < 0 ? -1 : end + 2;
+    }
+    return tagEnd(s, i);
+  };
+
+  for (let i = 0; ;) {
+    INLINE_RE.lastIndex = i;
+    const mark = INLINE_RE.exec(s);
+    if (!mark) break;
+    i = mark.index;
+    const c = s[i];
+    if (c === '\\') i += PUNCTUATION_RE.test(s[i + 1] ?? '') ? 2 : 1;
+    else if (c === '`') {
+      let j = i;
+      while (s[j] === '`') j++;
+      const run = runs.get(j - i);
+      while (run && run.next < run.at.length && run.at[run.next] < j) run.next++;
+      i = run && run.next < run.at.length ? run.at[run.next] + (j - i) : j;
+    } else if (c === '<') {
+      AUTOLINK_RE.lastIndex = i;
+      if (AUTOLINK_RE.exec(s)) {
+        events.push({ tag: '<a href="x">', at: i });
+        events.push({ tag: '</a>', at: AUTOLINK_RE.lastIndex - 1 });
+        i = AUTOLINK_RE.lastIndex;
+        continue;
+      }
+      const end = htmlEnd(i);
+      if (end < 0) i++;
+      else {
+        events.push({ from: i, to: end });
+        i = end;
+      }
+    } else if (c === '!') {
+      if (s[i + 1] === '[') openers.push({ at: i, image: true, event: events.length, active: true });
+      i += s[i + 1] === '[' ? 2 : 1;
+    } else if (c === '[') {
+      openers.push({ at: i, image: false, event: events.length, active: true });
+      i++;
+    } else { // "]"
+      const opener = openers.pop();
+      const tail = opener?.active && s[i + 1] === '(' ? linkTail(s, i + 1) : null;
+      if (!tail) {
+        i++;
+        continue;
+      }
+      const title = tail.title ? ' title="x"' : '';
+      if (opener.image) { // its words are its alt, which is no HTML
+        events.length = opener.event;
+        events.push({ tag: `<img src="x" alt="x"${title} />`, at: opener.at });
+      } else {
+        events.splice(opener.event, 0, { tag: `<a href="x"${title}>`, at: opener.at });
+        events.push({ tag: '</a>', at: i });
+        for (const each of openers) if (!each.image) each.active = false; // no link in a link
+      }
+      i = tail.end;
+    }
+  }
+  return events;
 }
 
 // For each line of the source: its `kind` ('' if it's empty), the line as it's
-// `written`, its `text` without comments, whether it's the `first` of its paragraph
-// or table, and whether it's at the `top`, in no list or quotation. A heading has its
-// `level` and `name` in the line with the "#" or under its words, and a table has the
-// number of its `columns` in its first line. Code has no text, except the indented
-// kind: a review's verdict can be indented that far by mistake.
+// `written`, its `text` as a browser shows it, whether it's the `first` of its
+// paragraph, table or block of HTML, and whether it's at the `top`, in no list or
+// quotation. A heading has its `level` and `name` in the line with the "#" or under
+// its words, and a table has the number of its `columns` in its first line. A line
+// with nothing shown is a 'comment', and so is a heading or a row of a table that a
+// browser reads as no tag. Code has no text, except the indented kind: a review's
+// verdict can be indented that far by mistake.
 function readBlocks(source, inCode = false) {
-  const lines = [];
-  const around = []; // the quotations (null) and the list items that the line is in
-  let depth;         // how many of them go on in this line
-  let leaf = null;   // the block that the next line can be part of
-  let awaited = '';  // the end mark of the comment that the line is in
-  let line, at, next; // the line, how much of it is read, and where its next text is
   const texts = source.split('\n');
+  const starts = [];
+  for (let i = 0, at = 0; i < texts.length; i++) {
+    starts.push(at);
+    at += texts[i].length + 1;
+  }
+  const ends = (i) => starts[i] + texts[i].length;
+  const page = browser();
+  const lines = [];
+  const cut = [];          // the cells past a table's last column, which no viewer shows
+  const groups = [];       // the lines of each paragraph or heading over a line, whose text runs on
+  const tables = [];
+  const coded = new Set(); // the lines that the writer means as code, after a block of HTML
+  const around = [];       // the quotations (null) and the list items that the line is in
+  const lists = [];        // the kind of list at each depth, while it goes on
+  let depth;               // how many of them go on in this line
+  let leaf = null;         // the block that the next line can be part of
+  let overlay = null;      // code in HTML that goes on after an empty line, to its end tag
+  let row = 0;             // the line being read
+  let line, at, next;      // the line, how much of it is read, and where its next text is
   const lastEnds = new Map(); // the last line with the end of each tag
 
+  const here = () => starts[row] ?? source.length;
   const indent = () => {
     for (next = Math.max(next, at); line[next] === ' ';) next++;
     return next - at;
   };
-  const add = (kind, text, first = false) => {
-    const added = { kind, written: texts[lines.length], text, first, top: !around.length, level: 0, name: '', columns: 0, opens: '', closes: false };
+  // Where a column of the line is in the source: the first character at or after it
+  const indexAt = (col) => {
+    const text = texts[row];
+    if (!text.includes('\t')) return starts[row] + Math.min(col, text.length);
+    for (let k = 0, c = 0; k < text.length; k++) {
+      if (c >= col) return starts[row] + k;
+      c = text[k] === '\t' ? c + 4 - (c % 4) : c + 1;
+    }
+    return ends(row);
+  };
+  const add = (kind, first = false) => {
+    const added = { kind, written: texts[row], text: '', first, top: !around.length, level: 0, name: '', columns: 0, opens: '', closes: false, start: indexAt(next) };
     lines.push(added);
     return added;
   };
-  const start = (kind, text) => {
-    close();
-    around.length = depth;
-    return add(kind, text);
+  // Ends the lists and quotations from `keep` on
+  const trim = (keep) => {
+    while (around.length > keep) page.tag(around.pop() ? '</li>' : '</blockquote>', here());
   };
-  // The end of a block, which is where it's clear what its comments hide
-  const close = () => {
-    if (leaf?.kind === 'text') dropComments(lines.slice(leaf.from));
-    if (leaf?.kind === 'indented' && !inCode) {
-      const code = lines.slice(leaf.from);
-      const margin = code.reduce((least, { text }) => (text ? Math.min(least, text.search(/[^ ]|$/)) : least), Infinity);
-      const inside = readBlocks(code.map(({ text }) => text.slice(margin)).join('\n'), true);
-      code.forEach((each, i) => { each.text = inside[i].text; });
+  const start = (kind) => {
+    close();
+    trim(depth);
+    lists.length = depth;
+    return add(kind);
+  };
+  // Text, code or a link's address, which a viewer writes and the browser isn't given:
+  // in a tag, it can end the tag
+  const unfed = (text, from = 0, to = text.length) => {
+    const phase = page.phase();
+    if (phase && (ENDS_VALUE[phase] ?? /\S/).test(text.slice(from, to))) page.lose();
+  };
+  // A heading, or code with no language: the site's viewer writes its tag with a value in
+  // quotation marks, and other viewers with none, so in one they can end
+  const named = () => {
+    if (page.phase() === '"') page.lose();
+  };
+  // Gives the browser what a viewer writes for text that runs over lines: [start, end) in each
+  const feedText = (pieces) => {
+    const s = pieces.map(({ start, end }) => source.slice(start, end)).join('\n');
+    const bases = []; // where each piece starts in s
+    for (let k = 0, p = 0; k < pieces.length; k++) {
+      bases.push(p);
+      p += pieces[k].end - pieces[k].start + 1;
     }
+    const sourceOf = (p) => {
+      let low = 0, high = bases.length - 1;
+      while (low < high) {
+        const mid = (low + high + 1) >> 1;
+        if (bases[mid] <= p) low = mid;
+        else high = mid - 1;
+      }
+      return pieces[low].start + p - bases[low];
+    };
+    let p = 0; // how much of s is given
+    for (const event of inlineHtml(s)) {
+      unfed(s, p, event.tag ? event.at : event.from);
+      if (event.tag) page.tag(event.tag, sourceOf(event.at));
+      else page.spans(s.slice(event.from, event.to), (k) => sourceOf(event.from + k));
+      p = event.tag ? event.at : event.to;
+    }
+    unfed(s, p);
+  };
+  const textOf = (from, to) => lines.slice(from, to).map(({ start }, k) => ({ start, end: ends(from + k) }));
+  const closeParagraph = (from, to) => {
+    if (from >= to) return;
+    const inItem = Boolean(around.at(-1)); // as in a list with no empty line in it
+    if (!inItem) page.tag('<p>', lines[from].start);
+    feedText(textOf(from, to));
+    if (!inItem) page.tag('</p>', ends(to - 1));
+    groups.push({ from, to });
+  };
+  // The end of a block, which is where a viewer writes what was in it
+  const close = () => {
+    const was = leaf;
     leaf = null;
+    if (was?.kind === 'text') closeParagraph(was.from, lines.length);
+    if (was?.kind === 'table') page.tag(was.rows ? '</tbody></table>' : '</table>', here());
+    if (was?.kind === 'code' && !was.raw) page.tag('</code></pre>', here());
+    if (was?.kind === 'indented') {
+      page.tag('</code></pre>', here());
+      if (inCode) return;
+      const code = lines.slice(was.from);
+      const margin = code.reduce((least, { raw }) => (raw ? Math.min(least, raw.search(/[^ ]|$/)) : least), Infinity);
+      const inside = readBlocks(code.map(({ raw = '' }) => raw.slice(margin)).join('\n'), true);
+      code.forEach((each, i) => { each.reread = inside[i].text; });
+    }
   };
   const closingFence = ([, ticks, tildes], margin = 3) => () => {
     const fence = ticks || tildes;
@@ -329,66 +820,126 @@ function readBlocks(source, inCode = false) {
     return next - at <= margin && end - next >= fence.length && /^ *$/.test(line.slice(end));
   };
 
-  // In a block of HTML, a comment goes on to its end mark, wherever that is, or to
-  // the end of the document, as in a browser. To a browser, "<?" and "<!" start one
-  // as well, and the first ">" ends it, which can be the tag that ends the list or
-  // the quotation around it.
-  const uncommented = (html) => {
-    const opens = /<(?:!--|[!?])/g;
-    let kept = '', from = 0;
-    awaited = '';
-    for (let mark; (mark = opens.exec(html));) {
-      kept += html.slice(from, mark.index);
-      awaited = mark[0] === '<!--' ? '-->' : '>';
-      const at = html.indexOf(awaited, mark.index + 1);
-      if (at < 0) {
-        if (awaited !== '-->' && around.length) awaited = '';
-        return kept;
-      }
-      opens.lastIndex = from = at + awaited.length;
-      awaited = '';
+  // A table's cells: [from, to) of each, between the "|" that aren't after a "\"
+  const cellsOf = (from, to) => {
+    const text = source.slice(from, to);
+    let first = text.search(/\S|$/), last = text.length;
+    while (last > first && /\s/.test(text[last - 1])) last--;
+    const pipes = [...text.slice(0, last).matchAll(/\\?\|/g)].filter((m) => m[0] === '|' && m.index >= first).map((m) => m.index);
+    if (pipes[0] === first) {
+      first++;
+      pipes.shift();
     }
-    return kept + html.slice(from);
+    if (pipes.length && pipes.at(-1) === last - 1) {
+      last--;
+      pipes.pop();
+    }
+    const cells = [];
+    for (const pipe of [...pipes, last]) {
+      cells.push([from + first, from + pipe]);
+      first = pipe + 1;
+    }
+    return cells;
   };
-  const addHtml = (html) => {
-    const inside = leaf;
-    if (inside.ends) {
-      if (inside.ends()) inside.ends = null;
-      return void add('code', '');
+  // Gives the browser a row's cells, and says whether a browser reads each as one
+  const feedCells = (from, to, cell) => {
+    const { aligns, columns } = leaf;
+    const cells = cellsOf(from, to);
+    let quiet = true;
+    for (let c = 0; c < columns; c++) {
+      const [start, end] = cells[c] ?? [to, to];
+      quiet &&= page.quiet();
+      page.tag(aligns[c] ? `<${cell} align="x">` : `<${cell}>`, start);
+      const words = source.slice(start, end);
+      const inner = start + words.search(/\S|$/);
+      const outer = start + words.trimEnd().length;
+      if (inner < outer) feedText([{ start: inner, end: outer }]);
+      page.tag(`</${cell}>`, end);
     }
-    const fence = !inside.tag && FENCE_RE.exec(line.slice(next)); // not code in Markdown, but it's meant as code
+    if (cells.length > columns) cut.push([cells[columns][0] - 1, cells.at(-1)[1]]); // no viewer shows these, nor the "|" before them
+    return quiet;
+  };
+  const openTable = (names, divider) => {
+    const header = row - 1;
+    Object.assign(names, { first: true, columns: countCells(names.inner), kind: 'table' });
+    divider.kind = 'table';
+    const end = ends(header);
+    const table = { header, last: row, broken: new Set() };
+    tables.push(table);
+    leaf = { kind: 'table', table, columns: names.columns, rows: 0 };
+    leaf.aligns = cellsOf(divider.start, ends(row)).map(([from, to]) => source.slice(from, to).includes(':'));
+    let quiet = page.quiet();
+    page.tag('<table><thead>', names.start);
+    quiet &&= page.quiet();
+    page.tag('<tr>', names.start);
+    quiet = feedCells(names.start, end, 'th') && quiet;
+    page.tag('</tr></thead>', end);
+    if (!quiet) table.whole = true;
+  };
+  const addRow = () => {
+    const added = add('table');
+    const { table } = leaf;
+    if (!leaf.rows++) page.tag('<tbody>', added.start);
+    let quiet = page.quiet();
+    page.tag('<tr>', added.start);
+    quiet = feedCells(added.start, ends(row), 'td') && quiet;
+    page.tag('</tr>', ends(row));
+    if (!quiet) table.broken.add(row);
+    table.last = row;
+  };
+  const feedLine = () => {
+    const from = indexAt(at);
+    page.raw(`${source.slice(from, ends(row))}\n`, from);
+  };
+  // What a browser shows of a line so far, as if what it hides now went on to the end
+  const shownNow = (from, to) => {
+    const { hidden } = page;
+    const cuts = [];
+    for (let k = hidden.length - 1; k >= 0 && hidden[k][1] > from; k--) cuts.push(hidden[k]);
+    cuts.reverse();
+    if (page.open() >= 0) cuts.push([page.open(), Infinity]);
+    let shown = '', p = from;
+    for (const [start, end] of cuts) {
+      if (start > p) shown += source.slice(p, Math.min(start, to));
+      p = Math.max(p, end);
+      if (p >= to) return shown;
+    }
+    return shown + source.slice(p, to);
+  };
+
+  const addHtml = () => {
+    const inside = leaf;
+    const added = add('html', inside.from === row);
+    added.blank = next >= line.length;
+    feedLine();
+    if (inside.until && line.slice(at).includes(inside.until)) leaf = null; // its end mark ends it
+    if (inside.ends) { // code in Markdown, in HTML, isn't code to a viewer, but it's meant as code
+      if (inside.ends()) inside.ends = null;
+      added.kind = 'code';
+      return;
+    }
+    const fence = !inside.tag && FENCE_RE.exec(line.slice(next));
     if (fence) {
       inside.ends = closingFence(fence, Infinity);
-      return void add('code', '');
+      added.kind = 'code';
+      return;
     }
     const isCode = Boolean(inside.tag);
-    const text = isCode ? html : uncommented(html);
+    const text = isCode ? texts[row] : shownNow(starts[row], ends(row));
     for (const [, end, name] of text.toLowerCase().matchAll(CODE_TAG_RE)) {
       if (!end) inside.tag ||= name;
       else if (name === inside.tag) inside.tag = '';
     }
-    if (isCode) return void add('code', '');
-    const isComment = /^<[!?]/.test(line.slice(next)) && !/\S/.test(text.slice(html.indexOf('<')));
-    add(isComment ? 'comment' : 'html', text, inside.from === lines.length);
+    if (isCode) added.kind = 'code';
   };
 
-  // An empty line ends a block of HTML, but not what a browser has open in it.
+  // An empty line ends a block of HTML, but not the code that its writer has open in it.
   const closesLater = (tag) => {
     if (!lastEnds.has(tag)) lastEnds.set(tag, texts.map((text) => text.toLowerCase().includes(`</${tag}`)).lastIndexOf(true));
-    return lastEnds.get(tag) >= lines.length;
+    return lastEnds.get(tag) > row;
   };
 
   const read = (text) => {
-    // A block of HTML ends after its end mark, or else at an empty line. A tag
-    // follows it, with the ">" that a browser waits for.
-    const ended = leaf?.until ? texts[lines.length - 1].includes(leaf.until) : !/[^ \t]/.test(text);
-    if (ended && awaited === '>') awaited = '';
-    if (ended && (awaited || leaf?.until)) leaf = null;
-    if (awaited) {
-      const end = text.indexOf(awaited);
-      const shown = end < 0 ? '' : uncommented(text.slice(end + awaited.length));
-      return void add(/\S/.test(shown) ? 'html' : 'comment', shown); // what stands beside a comment is shown
-    }
     line = text.includes('\t') ? untabbed(text) : text;
     at = next = 0;
 
@@ -407,20 +958,25 @@ function readBlocks(source, inCode = false) {
     indent();
     if (leaf?.kind !== 'text' && depth < around.length) { // only a paragraph can go on outside its list or quotation
       close();
-      around.length = depth;
+      trim(depth);
+    }
+    if (overlay) {
+      if (depth < overlay.depth) overlay = null;
+      else {
+        coded.add(row);
+        if (text.toLowerCase().includes(`</${overlay.tag}`)) overlay = null;
+      }
     }
     if (leaf?.kind === 'code') {
-      const { ends, tag } = leaf;
-      const ended = ends(text);
-      if (ended) leaf = null;
-      if (ended && tag) { // to Markdown, this line isn't code, so what it starts goes on
-        read(text);
-        lines.pop();
-      }
-      add('code', '').closes = ended;
+      const { ends: ended, raw } = leaf;
+      const code = add('code');
+      code.closes = ended(text);
+      if (raw) feedLine();
+      else if (!code.closes) unfed(line, at);
+      if (code.closes) close();
       return;
     }
-    if (leaf?.kind === 'html' && (leaf.until || next < line.length)) return void addHtml(text);
+    if (leaf?.kind === 'html' && (leaf.until || next < line.length)) return void addHtml();
 
     // The blocks that start in this line
     while (indent() < 4 && '>#`~<=-_*+0123456789'.includes(line[next] ?? ' ')) {
@@ -430,20 +986,34 @@ function readBlocks(source, inCode = false) {
       if (rest[0] === '>') {
         if (depth === DEEPEST) break;
         close();
-        around.length = depth++;
+        trim(depth);
+        lists.length = depth++;
+        page.tag('<blockquote>', indexAt(next));
         around.push(null);
         at = next + (rest[1] === ' ' ? 2 : 1);
         continue;
       }
       const hashes = /^#{1,6}(?= |$)/.exec(rest);
       if (hashes) {
-        const heading = start('heading', text);
-        dropComments([heading]);
-        return void Object.assign(heading, { level: hashes[0].length, name: heading.text.replace(/^[^#]*#+/, '') });
+        const heading = start('heading');
+        let words = next + hashes[0].length;
+        while (line[words] === ' ') words++;
+        const from = indexAt(words);
+        Object.assign(heading, { how: 'atx', swallowed: !page.quiet(), level: hashes[0].length });
+        named();
+        page.tag(`<h${heading.level}>`, from);
+        feedText([{ start: from, end: ends(row) }]);
+        page.tag(`</h${heading.level}>`, ends(row));
+        return;
       }
       const fence = FENCE_RE.exec(rest);
       if (fence) {
-        start('code', '').opens = rest;
+        const code = start('code');
+        Object.assign(code, { opens: rest, swallowed: !page.quiet() });
+        const info = rest.slice((fence[1] ?? fence[2]).length);
+        if (!info.trim()) named();
+        page.tag(info.trim() ? '<pre><code class="language-x">' : '<pre><code>', code.start);
+        unfed(info);
         leaf = { kind: 'code', ends: closingFence(fence) };
         return;
       }
@@ -451,69 +1021,156 @@ function readBlocks(source, inCode = false) {
         const [, kind, end] = HTML_BLOCKS.find(([begins]) => begins.test(rest))
           ?? (leaf?.kind !== 'text' && TAG_LINE_RE.test(rest) ? [, 'html'] : []);
         if (kind === 'code') {
-          start(kind, '');
-          if (!end.test(rest)) leaf = { kind, ends: (later) => end.test(later) };
+          start(kind);
+          feedLine();
+          if (!end.test(rest)) leaf = { kind, ends: (later) => end.test(later), raw: true };
           return;
         }
         if (kind) {
           close();
-          around.length = depth;
-          leaf = { kind, from: lines.length, ends: null, tag: '', until: end };
-          return void addHtml(text);
+          trim(depth);
+          lists.length = depth;
+          leaf = { kind, from: row, ends: null, tag: '', until: end, depth };
+          return void addHtml();
         }
       }
       if (inText && /^(?:=+|-+) *$/.test(rest)) {
         const { from } = leaf;
-        const heading = start('heading', text);
-        const above = lines.slice(from, -1);
-        for (const each of above) each.kind = 'heading';
-        return void Object.assign(heading, { level: rest[0] === '=' ? 1 : 2, name: above.map((each) => each.text).join(' ') });
+        leaf = null; // its lines are the heading's words
+        const level = rest[0] === '=' ? 1 : 2;
+        const swallowed = !page.quiet();
+        named();
+        page.tag(`<h${level}>`, lines[from].start);
+        feedText(textOf(from, row));
+        page.tag(`</h${level}>`, ends(row - 1));
+        groups.push({ from, to: row });
+        const heading = start('heading');
+        if (swallowed) return void (heading.kind = 'comment');
+        for (const each of lines.slice(from, -1)) each.kind = 'heading';
+        return void Object.assign(heading, { how: 'setext', level, words: from });
       }
-      if (RULE_RE.test(rest)) return void start('rule', text);
+      if (RULE_RE.test(rest)) {
+        page.tag('<hr />', start('rule').start);
+        return;
+      }
       const item = ITEM_RE.exec(rest);
       const empty = item && /^ *$/.test(rest.slice(item[0].length));
       if (!item || depth === DEEPEST || (inText && (empty || Number(item[1] ?? 1) !== 1))) break;
       close();
+      trim(depth);
+      const mark = item[1] === undefined ? rest[0] : rest[item[0].length - 1];
+      if (lists[depth] !== mark && Number(item[1] ?? 1) !== 1) page.tag('<ol start="x">', indexAt(next));
+      lists.length = depth;
+      lists.push(mark);
+      page.tag('<li>', indexAt(next));
       const marked = next - at + item[0].length;
       at = next + item[0].length;
       const gap = indent();
       const width = empty || gap > 4 ? 1 : gap;
-      around.length = depth++;
+      depth++;
       around.push({ width: marked + width, empty });
       at += width;
     }
 
     if (next >= line.length) { // an empty line
-      const tag = leaf?.tag;
+      const tag = leaf?.kind === 'html' ? leaf.tag : '';
+      const { depth: inside } = leaf ?? {};
       if (leaf?.kind !== 'indented') close();
-      if (tag && closesLater(tag)) leaf = { kind: 'code', tag, ends: (later) => later.toLowerCase().includes(`</${tag}`) };
-      around.length = depth;
-      return void add('', '');
+      if (tag && closesLater(tag)) overlay = { tag, depth: inside };
+      trim(depth);
+      return void add('');
     }
     if (next - at > 3 && leaf?.kind !== 'text') {
       if (leaf?.kind === 'table') close();
-      leaf ??= { kind: 'indented', from: lines.length };
-      return void add('code', line.slice(at));
+      if (!leaf) {
+        lists.length = depth;
+        named();
+        page.tag('<pre><code>', indexAt(at));
+        leaf = { kind: 'indented', from: row };
+      }
+      unfed(line, at);
+      add('code').raw = line.slice(at);
+      return;
     }
-    if (leaf?.kind === 'table') return void dropComments([add('table', text)], true);
+    if (leaf?.kind === 'table') return void addRow();
     if (leaf?.kind !== 'text') {
       close();
-      leaf = { kind: 'text', from: lines.length };
+      lists.length = depth;
+      leaf = { kind: 'text', from: row };
     }
     const names = lines.at(-1);
-    const added = add('text', text, leaf.from === lines.length);
+    const added = add('text', leaf.from === row);
     added.inner = line.slice(next); // without the marks of the lists and quotations around it
     added.margin = depth < around.length ? Infinity : next - at;
     if (added.first || !startsTable(names, added)) return;
-    dropComments(lines.slice(leaf.from, -2)); // the paragraph above it
-    dropComments([names], true);
-    Object.assign(names, { first: true, columns: countCells(names.inner) });
-    names.kind = added.kind = 'table';
-    leaf = { kind: 'table' };
+    closeParagraph(leaf.from, row - 1); // the paragraph above it
+    openTable(names, added);
   };
 
-  for (const text of texts) read(text);
+  for (; row < texts.length; row++) read(texts[row]);
   close();
+  trim(0);
+  page.end(source.length);
+
+  // What is hidden, with the cells past the last column
+  const hidden = [];
+  for (let a = 0, b = 0; a < page.hidden.length || b < cut.length;) {
+    const next = b >= cut.length || (a < page.hidden.length && page.hidden[a][0] <= cut[b][0]) ? page.hidden[a++] : cut[b++];
+    const last = hidden.at(-1);
+    if (last && last[1] >= next[0]) last[1] = Math.max(last[1], next[1]);
+    else hidden.push([...next]);
+  }
+  let k = 0; // the first stretch that doesn't end before what is asked for, which is never further back
+  const shown = (from, to) => {
+    while (k < hidden.length && hidden[k][1] <= from) k++;
+    let text = '', p = from;
+    for (let j = k; j < hidden.length && hidden[j][0] < to; j++) {
+      if (hidden[j][0] > p) text += source.slice(p, hidden[j][0]);
+      p = Math.max(p, hidden[j][1]);
+    }
+    return p < to ? text + source.slice(p, to) : text;
+  };
+  const isHidden = (p) => {
+    while (k < hidden.length && hidden[k][1] <= p) k++;
+    return k < hidden.length && hidden[k][0] <= p;
+  };
+  const hasText = (from, to) => /\S/.test(shown(from, to));
+
+  // A paragraph's text runs on from line to line, as a comment in it does.
+  for (const { from, to } of groups) {
+    const shownLines = shown(starts[from], ends(to - 1)).split('\n');
+    for (let i = from; i < to; i++) lines[i].text = shownLines[i - from] ?? '';
+  }
+  for (const { header, last, whole, broken } of tables) {
+    for (let i = header; i <= last; i++) lines[i].broken = whole || coded.has(header) || broken.has(i);
+  }
+  k = 0;
+  for (const [i, each] of lines.entries()) {
+    const end = ends(i);
+    if (coded.has(i)) {
+      Object.assign(each, { kind: 'code', text: '', level: 0, columns: 0 });
+      continue;
+    }
+    const { kind } = each;
+    if (kind === 'text') {
+      if (!hasText(each.start, end)) each.kind = 'comment';
+    } else if (kind === 'code') {
+      if (each.raw !== undefined && !isHidden(each.start)) each.text = inCode ? each.raw : each.reread ?? '';
+    } else if (kind === 'heading' && each.how === 'atx') {
+      each.text = shown(starts[i], end);
+      if (!each.swallowed) each.name = each.text.replace(/^[^#]*#+/, '');
+      else Object.assign(each, { kind: hasText(each.start, end) ? 'text' : 'comment', first: true, level: 0 });
+    } else if (kind === 'heading' && each.how === 'setext') {
+      each.text = shown(starts[i], end);
+      each.name = lines.slice(each.words, i).map(({ text }) => text).join(' ');
+    } else if (kind === 'html') {
+      each.text = shown(starts[i], end);
+      if (each.blank ? isHidden(end) : !hasText(each.start, end)) each.kind = 'comment';
+    } else if (kind === 'table') {
+      each.text = shown(starts[i], end);
+      if (each.broken) Object.assign(each, { kind: hasText(each.start, end) ? 'text' : 'comment', columns: 0 });
+    } else if (kind === 'rule' || kind === 'comment') each.text = shown(starts[i], end);
+  }
   return lines;
 }
 
@@ -554,7 +1211,7 @@ const CONTROL_RE = /^(?:#{1,6}\s.*\bDocument (?:Control|Information)[^a-z]*$|\|[
 function documentInCode(source, lines) {
   const first = lines.findIndex(({ kind }) => kind && kind !== 'comment');
   const [opens, fence, isMarkdown] = /^(`+|~+) *(markdown|md)?$/i.exec(lines[first]?.opens.trimEnd()) ?? [];
-  if (!opens) return null;
+  if (!opens || lines[first].swallowed) return null; // a browser reads no code there
   const texts = source.split('<!-- arckit-provenance:start -->', 1)[0].trimEnd().split('\n').slice(first + 1);
 
   let inside = ''; // the mark of the code in the block that the line is in

@@ -98,14 +98,16 @@ function whoseId(cell, fileName) {
 
 // Add a row of a table to the ones before it, by its label. The first one with a
 // label counts, because a template's own fields can follow the shared ones. The names
-// of columns are no details, and nor is a row with one cell.
+// of columns are no details, and nor is a row with one cell, though a cell whose
+// words look like a tag is one: a browser can hide the "|" after it. Its text is what
+// a browser shows of it: a "<!--" that no "-->" ends in its cell is text there.
 function addRow(rows, { text, written, first }) {
-  const cellsOf = text.replace(/<!--[^|]*/g, '').trimEnd(); // without a comment that doesn't end in its cell
+  const cellsOf = text.trimEnd();
   const row = /^[ \t]*\|/.test(written) ? cellsOf.trimStart() : `|${cellsOf}`; // a comment before the first "|" is a cell
   const cells = row.split('|', 4);
   const [label, value] = cells.slice(1).map((cell) => wordsOf(cell).replace(/ ?:$/, ''));
   if (first && (CONTROL_LABELS.has(value) || COLUMN_RE.test(value))) return;
-  if ((cells.length > 3 || value) && !rows.has(label)) rows.set(label, row);
+  if ((cells.length > 3 || cells[2]?.trim()) && !rows.has(label)) rows.set(label, row);
 }
 
 // The tables that say what a document is: where each one stands, whose ID it has
