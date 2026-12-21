@@ -1224,6 +1224,31 @@
       "name": "a title after a heading underlined with \"=\" whose words start with a definition holding the end of a script",
       "text": "Notes <script>\n\n[x]: </script>\nWords\n===\n\n# zebrafish\n",
       "title": null
+    },
+    {
+      "name": "a title whose CDATA a browser ends early, leaving a tag open that a later line ends",
+      "text": "# Title <![CDATA[a>b<c title=\"]]>\n<div title=\">\n",
+      "title": "Title b<c title=\"]]>"
+    },
+    {
+      "name": "the same, with the tag open to the end of the document, which drops it",
+      "text": "# Title <![CDATA[a>b<c title=\"]]>\n",
+      "title": "Title b"
+    },
+    {
+      "name": "the same, with text after it that a viewer writes, which loses the tag",
+      "text": "# Title <![CDATA[a>b<c title=\"]]>\n\nwords\n",
+      "title": "Title b"
+    },
+    {
+      "name": "a heading that Markdown shows, indented by three spaces, which is no title, and the title after it",
+      "text": "   # Not a title\n# Title\n",
+      "title": "Title"
+    },
+    {
+      "name": "the same, indented by two spaces, with no title after it",
+      "text": "  # Not a title\n",
+      "title": null
     }
   ]
 }

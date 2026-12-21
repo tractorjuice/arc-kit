@@ -6,6 +6,7 @@
  */
 
 import { readFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -90,6 +91,28 @@ not: frontmatter
 
 for (const { name, text, title } of JSON.parse(readFileSync(new URL('./fixtures/title-cases.json', import.meta.url), 'utf8')).cases) {
   test(`title: ${name}`, () => assert.equal(extractFirstHeading(text), title));
+}
+
+// The save hook reads a document's title in the five seconds it has. The reader stops at
+// a title that nothing after it can change, and a run of empty lines shares one record,
+// so a long document's title takes little more memory than its text. Each of these runs
+// in a heap that a record for every line wouldn't fit in.
+const READER = new URL('../../plugins/arckit-claude/hooks/okf-frontmatter.mjs', import.meta.url).href;
+const LONG_DOCUMENTS = [
+  ['empty lines after the title', "'# Use Postgres\\n' + '\\n'.repeat(2000000)"],
+  ['empty lines before the title', "'\\n'.repeat(1000000) + '# Use Postgres\\n'"],
+  ['a long paragraph after the title', "'# Use Postgres\\n' + 'x\\n'.repeat(1000000)"],
+  ['paragraphs after the title', "'# Use Postgres\\n' + 'x\\n\\n'.repeat(700000)"],
+  ['a long list after the title', "'# Use Postgres\\n' + '- x\\n'.repeat(700000)"],
+];
+for (const [name, document] of LONG_DOCUMENTS) {
+  test(`title of a long document, in a small heap: ${name}`, () => {
+    const script = `const { extractFirstHeading } = await import(${JSON.stringify(READER)});
+process.stdout.write(String(extractFirstHeading(${document})));`;
+    const run = spawnSync(process.execPath, ['--max-old-space-size=64', '--input-type=module', '--eval', script], { encoding: 'utf8' });
+    assert.equal(run.status, 0, run.stderr.split('\n').find((line) => /heap|Error/.test(line)));
+    assert.equal(run.stdout, 'Use Postgres');
+  });
 }
 
 test('malformed frontmatter fails closed and merge returns original content', () => {

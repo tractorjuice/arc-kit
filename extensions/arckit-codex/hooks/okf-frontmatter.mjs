@@ -285,6 +285,7 @@ function browser() {
 
   const hides = () => depth > 0 || state === 'comment' || state === 'bogus' || state === 'script' || state === 'lost'
     || (state === 'raw' && HIDING_TAGS.has(raw)) || (state === 'tag' && tag.hides);
+  const drops = () => state === 'tag' && !tag.hides && !depth;
   const hide = (start, end) => {
     if (end <= start || (from >= 0 && from <= start)) return;
     // What the reader can't follow is hidden from where it starts, which can be before the last stretch
@@ -468,6 +469,10 @@ function browser() {
     quiet: () => state === 'data' && depth === 0,
     // Where in a tag it is, if it's in one, where what a viewer writes can end it
     phase: () => (state === 'tag' ? tag.phase : ''),
+    // Whether the end of the document would drop the tag that it is in
+    drops,
+    // What an empty line can change
+    state: () => [state, depth, raw, escape, from, tag, tag?.phase],
     // What a viewer writes in a tag, and the reader doesn't give a browser, can end it
     // where the reader can't see: the rest is hidden, from the tag's start. Out of a
     // tag, it is hidden from `at`, where what the reader can't follow starts.
@@ -492,7 +497,7 @@ function browser() {
     },
     // At the end of the document, a browser drops the tag that it is in
     end(at) {
-      if (state === 'tag' && !tag.hides && !depth) hide(tag.at, at);
+      if (drops()) hide(tag.at, at);
       else if (from >= 0) {
         const start = from;
         from = -1;
@@ -699,8 +704,15 @@ function inlineHtml(s) {
 // its words, and a table has the number of its `columns` in its first line. A line
 // with nothing shown is a 'comment', and so is a heading or a row of a table that a
 // browser reads as no tag. Code has no text, except the indented kind: a review's
-// verdict can be indented that far by mistake.
-function readBlocks(source, inCode = false) {
+// verdict can be indented that far by mistake. An empty line that changes nothing
+// shares its record with the empty lines after it, so in `written`, and in a block
+// of HTML in `text`, they have its spaces and not their own.
+//
+// For a `title`, the lines can stop at the first with one, if nothing after it can
+// change that: what a browser shows of the line is known once the line is read, unless
+// the browser is in a tag that the end of the document would drop. `stopped` then says
+// that there are more.
+function readBlocks(source, inCode = false, title = false) {
   const texts = source.split('\n');
   const starts = [];
   for (let i = 0, at = 0; i < texts.length; i++) {
@@ -722,6 +734,7 @@ function readBlocks(source, inCode = false) {
   let row = 0;             // the line being read
   let line, at, next;      // the line, how much of it is read, and where its next text is
   const lastEnds = new Map(); // the last line with the end of each tag
+  let still = null;        // the record of an empty line that changed nothing, which the empty lines after it share
 
   const here = () => starts[row] ?? source.length;
   const indent = () => {
@@ -1123,7 +1136,28 @@ function readBlocks(source, inCode = false) {
     openTable(names, added);
   };
 
-  for (; row < texts.length; row++) read(texts[row]);
+  // What an empty line can change
+  const snapshot = () => [around.length, leaf, leaf?.tag, leaf?.ends, overlay, ...page.state()];
+  let looking = title; // for the first line with a title
+  for (; row < texts.length; row++) {
+    const text = texts[row];
+    const empty = !/[^ \t]/.test(text);
+    if (empty && still && row < texts.length - 1) {
+      lines.push(still); // like the empty line before, it changes nothing
+      continue;
+    }
+    const before = empty && snapshot();
+    read(text);
+    still = empty && snapshot().every((each, i) => each === before[i]) ? lines[row] : null;
+    const each = lines[row];
+    if (!looking || each.how !== 'atx' || each.level !== 1 || each.written[0] !== '#' || each.swallowed || coded.has(row)) continue;
+    if (page.drops()) looking = false; // the end of the document can change its title
+    else if (/^#\s+\S/.test(shownNow(starts[row], ends(row)))) {
+      row++;
+      break;
+    }
+  }
+  const stopped = row < texts.length;
   close();
   trim(0);
   page.end(source.length);
@@ -1162,6 +1196,7 @@ function readBlocks(source, inCode = false) {
   }
   k = 0;
   for (const [i, each] of lines.entries()) {
+    if (each === lines[i - 1]) continue; // an empty line, as the one before it
     const end = ends(i);
     if (coded.has(i)) {
       Object.assign(each, { kind: 'code', text: '', level: 0, columns: 0 });
@@ -1187,6 +1222,7 @@ function readBlocks(source, inCode = false) {
       if (each.broken) Object.assign(each, { kind: hasText(each.start, end) ? 'text' : 'comment', columns: 0 });
     } else if (kind === 'rule' || kind === 'comment') each.text = shown(starts[i], end);
   }
+  if (stopped) lines.stopped = true;
   return lines;
 }
 
@@ -1218,6 +1254,14 @@ function withoutFrontmatter(text) {
 // a column.
 const CONTROL_RE = /^(?:#{1,6}\s.*\bDocument (?:Control|Information)[^a-z]*$|\|[\s*]*Document ID[\s*]*\|[^|]*\d)/i;
 
+// The block of code that the document can be in: its first line that shows anything
+// opens one, with no language or Markdown's, where a browser reads code.
+function wrapperOf(lines) {
+  const first = lines.findIndex(({ kind }) => kind && kind !== 'comment');
+  const [opens, fence, isMarkdown] = /^(`+|~+) *(markdown|md)?$/i.exec(lines[first]?.opens.trimEnd()) ?? [];
+  return opens && !lines[first].swallowed ? { first, fence, isMarkdown } : null;
+}
+
 // A model can write a whole document as one block of code. That block is the
 // document if it opens on the first line and ends on the last. Markdown ends it at
 // the first mark of its own kind, which can be the end of some code inside it, so
@@ -1225,9 +1269,8 @@ const CONTROL_RE = /^(?:#{1,6}\s.*\bDocument (?:Control|Information)[^a-z]*$|\|[
 // still the document if nothing after it says which document this is. The section
 // that provenance-stamp.mjs adds doesn't count.
 function documentInCode(source, lines) {
-  const first = lines.findIndex(({ kind }) => kind && kind !== 'comment');
-  const [opens, fence, isMarkdown] = /^(`+|~+) *(markdown|md)?$/i.exec(lines[first]?.opens.trimEnd()) ?? [];
-  if (!opens || lines[first].swallowed) return null; // a browser reads no code there
+  const { first, fence, isMarkdown } = wrapperOf(lines) ?? {};
+  if (!fence) return null;
   const texts = source.split('<!-- arckit-provenance:start -->', 1)[0].trimEnd().split('\n').slice(first + 1);
 
   let inside = ''; // the mark of the code in the block that the line is in
@@ -1251,14 +1294,19 @@ function documentInCode(source, lines) {
 
 let lastRead = {}; // its title and its details are read one after the other
 
+// The lines of a document without its front matter, or, for its `title`, those up to
+// the first with one. A document that can be in a block of code is read whole for it.
+function linesOf(content, title = false) {
+  const source = withoutFrontmatter(content.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
+  let lines = readBlocks(source, false, title);
+  if (lines.stopped && wrapperOf(lines)) lines = readBlocks(source);
+  const inCode = documentInCode(source, lines);
+  return inCode === null ? lines : readBlocks(withoutFrontmatter(inCode), false, title);
+}
+
 /** The lines of a document, as readBlocks() gives them, without its front matter. */
 export function documentLines(content) {
-  if (lastRead.content !== content) {
-    const source = withoutFrontmatter(content.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n'));
-    const lines = readBlocks(source);
-    const inCode = documentInCode(source, lines);
-    lastRead = { content, lines: inCode === null ? lines : readBlocks(withoutFrontmatter(inCode)) };
-  }
+  if (lastRead.content !== content) lastRead = { content, lines: linesOf(content) };
   return lastRead.lines;
 }
 
@@ -1268,7 +1316,8 @@ export function documentLines(content) {
  * look like one.
  */
 export function extractFirstHeading(content, maxLines) {
-  for (const { level, written, text } of documentLines(content).slice(0, maxLines)) {
+  const lines = lastRead.content === content ? lastRead.lines : linesOf(content, true);
+  for (const { level, written, text } of maxLines === undefined ? lines : lines.slice(0, maxLines)) {
     const title = level === 1 && written[0] === '#' && /^#\s+(\S.*)/.exec(text);
     if (title) return title[1].trim();
   }
