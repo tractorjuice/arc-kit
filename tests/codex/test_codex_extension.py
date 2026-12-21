@@ -390,10 +390,44 @@ def test_codex_plugin_mcp_config_is_codex_native():
     }
     assert "alwaysLoad" not in json.dumps(servers)
     assert "${user_config." not in json.dumps(servers)
-    assert (
-        servers["google-developer-knowledge"]["headers"]["X-Goog-Api-Key"]
-        == "${GOOGLE_API_KEY}"
-    )
+    assert_codex_reads_the_keys(servers)
+
+
+# Codex reads these fields for an HTTP MCP server, in config.toml and in a
+# plugin's .mcp.json alike. It ignores any other, so a key passed in
+# `headers` never reached the server (#1289).
+CODEX_HTTP_SERVER_FIELDS = {"type", "url", "http_headers", "env_http_headers"}
+
+
+def assert_codex_reads_the_keys(servers):
+    for name, server in servers.items():
+        assert set(server) <= CODEX_HTTP_SERVER_FIELDS, name
+    # env_http_headers names the environment variable that holds the key.
+    assert servers["google-developer-knowledge"]["env_http_headers"] == {
+        "X-Goog-Api-Key": "GOOGLE_API_KEY"
+    }
+    assert servers["datacommons-mcp"]["env_http_headers"] == {
+        "X-API-Key": "DATA_COMMONS_API_KEY"
+    }
+    assert "${" not in json.dumps(servers)
+
+
+def test_codex_config_toml_passes_the_keys_in_a_form_codex_reads():
+    config = tomllib.loads(CODEX_CONFIG.read_text(encoding="utf-8"))
+    assert_codex_reads_the_keys(config["mcp_servers"])
+
+
+def test_codex_header_fields_split_keys_from_fixed_values():
+    converter = _load_converter()
+    assert converter.codex_header_fields(
+        {"X-Key": "${user_config.MY_KEY}", "X-Other": "${OTHER}", "X-Fixed": "yes"}
+    ) == {
+        "http_headers": {"X-Fixed": "yes"},
+        "env_http_headers": {"X-Key": "MY_KEY", "X-Other": "OTHER"},
+    }
+    # Codex can't fill part of a value from the environment.
+    with pytest.raises(ValueError):
+        converter.codex_header_fields({"Authorization": "Bearer ${TOKEN}"})
 
 
 def test_codex_hooks_are_configured_in_manifest_and_standalone_config():

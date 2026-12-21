@@ -16,7 +16,7 @@ PROJECT_FILES = (
 SETTINGS = {
     "codex": (".codex/config.toml",),
     "copilot": (".github/copilot-instructions.md",),
-    "opencode": (".envrc", ".opencode/opencode.json", ".opencode/README.md"),
+    "opencode": (".opencode/opencode.json", ".opencode/README.md"),
 }
 COMMANDS = {
     "codex": ".agents/skills/arckit-requirements/SKILL.md",
