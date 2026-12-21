@@ -12,6 +12,7 @@ import assert from 'node:assert/strict';
 
 import {
   buildOkfFieldsForArcArtifact,
+  documentLines,
   extractArcMetadataFromPath,
   extractDocTypeFromFilename,
   extractFirstHeading,
@@ -114,6 +115,45 @@ process.stdout.write(String(extractFirstHeading(${document})));`;
     assert.equal(run.stdout, 'Use Postgres');
   });
 }
+
+// Pages reads a document's title more than once, and health its details and then its
+// title. Each reads the document once, whether the read for the title stops at it or
+// goes to the end. A read is counted by the one call that it makes on the text, which a
+// String object can count.
+function counted(text) {
+  const document = new String(text);
+  document.reads = 0;
+  document.replace = (...args) => {
+    document.reads++;
+    return String.prototype.replace.apply(text, args);
+  };
+  return document;
+}
+
+const TABLES = '| a | b |\n|---|---|\n| 1 | 2 |\n'.repeat(3);
+
+test('a document with no title is read once for its title, twice, and then its details', () => {
+  const document = counted(TABLES);
+  assert.equal(extractFirstHeading(document), null);
+  assert.equal(extractFirstHeading(document), null);
+  assert.equal(documentLines(document).length, TABLES.split('\n').length);
+  assert.equal(document.reads, 1);
+});
+
+test('a document whose title stops the read is read once for its title, twice', () => {
+  const document = counted(`# Use Postgres\n\n${TABLES}`);
+  assert.equal(extractFirstHeading(document), 'Use Postgres');
+  assert.equal(extractFirstHeading(document), 'Use Postgres');
+  assert.equal(document.reads, 1);
+});
+
+test('the details of a document whose title stopped the read are read to its end', () => {
+  const text = `# Use Postgres\n\n${TABLES}`;
+  const document = counted(text);
+  assert.equal(extractFirstHeading(document), 'Use Postgres');
+  assert.equal(documentLines(document).length, text.split('\n').length);
+  assert.equal(extractFirstHeading(document), 'Use Postgres');
+});
 
 test('malformed frontmatter fails closed and merge returns original content', () => {
   const content = `---

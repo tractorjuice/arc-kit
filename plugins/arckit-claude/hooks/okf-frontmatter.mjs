@@ -1293,6 +1293,7 @@ function documentInCode(source, lines) {
 }
 
 let lastRead = {}; // its title and its details are read one after the other
+let lastTitle = {}; // its lines up to its title, where the read for that stopped there
 
 // The lines of a document without its front matter, or, for its `title`, those up to
 // the first with one. A document that can be in a block of code is read whole for it.
@@ -1316,7 +1317,13 @@ export function documentLines(content) {
  * look like one.
  */
 export function extractFirstHeading(content, maxLines) {
-  const lines = lastRead.content === content ? lastRead.lines : linesOf(content, true);
+  if (lastRead.content !== content && lastTitle.content !== content) {
+    const lines = linesOf(content, true);
+    // A read that went to the end is the whole document's, which its details can use too
+    if (lines.stopped) lastTitle = { content, lines };
+    else lastRead = { content, lines };
+  }
+  const lines = lastRead.content === content ? lastRead.lines : lastTitle.lines;
   for (const { level, written, text } of maxLines === undefined ? lines : lines.slice(0, maxLines)) {
     const title = level === 1 && written[0] === '#' && /^#\s+(\S.*)/.exec(text);
     if (title) return title[1].trim();
