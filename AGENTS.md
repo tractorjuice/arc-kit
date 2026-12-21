@@ -16,7 +16,7 @@ ArcKit is a multi-target architecture governance toolkit. Core plugin source liv
 
 ## Coding Style & Naming Conventions
 
-Follow existing patterns: Python uses four-space indentation; JavaScript hooks and validators use ESM `.mjs`. Write documentation in UK English. Use lowercase hyphenated command names: `/arckit:data-model` for Claude, Gemini, and OpenCode; `$arckit-data-model` for Codex; `/arckit-data-model` for Copilot. Artifact filenames follow `ARC-NNN-TYPE-vN.N.md`, with sequences for multiple instances, e.g. `ARC-001-ADR-001-v1.0.md`.
+Follow existing patterns: Python uses four-space indentation; JavaScript hooks and validators use ESM `.mjs`. Write documentation in UK English. Use lowercase hyphenated command names: `/arckit:data-model` for Claude and Gemini; `$arckit-data-model` for Codex; `/arckit-data-model` for Copilot. OpenCode names a command after its file, `.opencode/commands/arckit.data-model.md`, so it runs as `/arckit.<command>`. `scripts/standardise-colon.py` turns a written-out dot-form name into the colon form, so code that prints an OpenCode name builds it from the `"/arckit."` prefix. Artifact filenames follow `ARC-NNN-TYPE-vN.N.md`, with sequences for multiple instances, e.g. `ARC-001-ADR-001-v1.0.md`.
 
 ## Testing Guidelines
 
