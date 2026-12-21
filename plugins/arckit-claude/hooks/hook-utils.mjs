@@ -10,7 +10,8 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, readFileSync, statSync, readdirSync, writeSync, realpathSync } from 'node:fs';
+import { randomBytes } from 'node:crypto';
+import { existsSync, lstatSync, mkdirSync, readFileSync, renameSync, statSync, readdirSync, unlinkSync, writeFileSync, writeSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { homedir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
@@ -294,6 +295,12 @@ function findArtefactRoot(file, start) {
   return null;
 }
 
+// ── A document's place ──
+//
+// KEEP IDENTICAL in plugins/arckit-claude/hooks/hook-utils.mjs and
+// extensions/arckit-codex/hooks/hook-utils.mjs, from this banner to the END
+// marker; tests/plugin/sync-guides-codex-parity.test.mjs compares them.
+
 // Whether a file in a project folder belongs to something kept there that has
 // documents of its own: an ArcKit repository, or a checkout in external/, such
 // as a supplier's.
@@ -327,6 +334,8 @@ export function projectRelPath(root, filePath) {
   return null;
 }
 
+// ── END of a document's place ──
+
 // ── Ignored files ──
 //
 // KEEP IDENTICAL in plugins/arckit-claude/hooks/hook-utils.mjs and
@@ -334,73 +343,153 @@ export function projectRelPath(root, filePath) {
 // marker; tests/plugin/sync-guides-codex-parity.test.mjs compares them.
 
 /**
- * Which of these paths Git ignores. They are relative to the repository `root`,
- * with / between names, and so are the answers.
+ * Which of these paths Git ignores, as `{ ignored, problem }`. The paths are
+ * relative to `root`, with / between names, and so are the ones in `ignored`.
  *
- * One call answers for all of them, unless one is in a submodule or past a
- * link: Git refuses that path and says nothing about the rest (#1259). Then the
- * link is asked about in its place, and the submodule about its own files.
+ * Two more count, because Git never holds them either: a path past a link that
+ * leads to something Git ignores, and a folder in which Git ignores every file.
+ * Ignored isn't untracked: a document written a moment ago isn't in Git yet and
+ * still counts as published, and a file in Git always does.
  *
- * Git runs in no other repository. It obeys the settings of the one it runs in,
- * which can name a command, and a supplier's repository unpacked into external/
- * came with its own. Submodules are the ones `git status` runs in as well.
- *
- * This is about ignored, not untracked: a document written a moment ago isn't
- * in Git yet and still counts as published, and a file in Git always does.
- * When Git can't answer (no Git, no repository, any error, or more than
- * `timeout` milliseconds for all the calls), the path counts as not ignored.
+ * When Git gives no answer in a repository, every path counts as ignored and
+ * `problem` says why: a site can be public, and nobody knows then what must stay
+ * out of it. Git may not be installed, may need more than `timeout` milliseconds
+ * for all the calls, or may refuse a folder that another user owns. Outside a
+ * repository nothing is ignored.
  */
 export function gitIgnoredPaths(root, paths, timeout = 10000) {
-  const end = Date.now() + timeout;
-  const git = (args, input = '') => spawnSync('git', ['-c', 'core.fsmonitor=', ...args], {
-    cwd: root,
-    input,
-    encoding: 'utf8',
-    timeout: Math.max(1, end - Date.now()),
-    maxBuffer: 64 * 1024 * 1024,
-  });
-  const ask = (asked) => git(['check-ignore', '-z', '--stdin'], asked.map((path) => `${path}\0`).join(''));
-  // 0: some are ignored. 1: none are. 128: refused. null: no Git, or no time left.
-  const answers = (r) => new Set(r.status === 0 ? r.stdout.split('\0').filter(Boolean) : []);
+  if (paths.length === 0) return { ignored: new Set(), problem: null };
+  const here = realPath(root);
+  const repository = repositoryAround(here);
+  const names = new Map(); // what to ask Git about → the paths it answers for
+  for (const path of paths) {
+    const place = realPath(join(root, path));
+    const name = relative(here, place).split(sep).join('/');
+    for (const asked of new Set(name !== '' && isBelow(repository ?? here, place) ? [path, name] : [path])) {
+      if (!names.has(asked)) names.set(asked, []);
+      names.get(asked).push(path);
+    }
+  }
+  try {
+    const ignored = ignoredNames(root, [...names.keys()], Date.now() + timeout);
+    return { ignored: new Set(ignored.flatMap((name) => names.get(name))), problem: null };
+  } catch (error) {
+    return repository === null ? { ignored: new Set(), problem: null } : { ignored: new Set(paths), problem: error.message };
+  }
+}
 
-  const first = ask(paths);
-  if (first.status !== 128) return answers(first);
+/**
+ * The names that Git ignores, asked in one repository and its submodules.
+ * Throws an error that says why when Git gives no answer.
+ *
+ * Git refuses a path past a link or in a submodule, and then says nothing about
+ * the rest (#1259). So the link is asked about in its place, and the submodule
+ * about its own files. Git runs in no other repository: it obeys the settings of
+ * the one it runs in, which can name a command, and a supplier's repository
+ * unpacked into external/ came with its own. Submodules are the ones
+ * `git status` runs in as well.
+ */
+function ignoredNames(root, names, end) {
+  const git = (args, input = '') => {
+    const { status, stdout, stderr, error } = spawnSync('git', ['-c', 'core.fsmonitor=', ...args], {
+      cwd: root,
+      input,
+      encoding: 'utf8',
+      timeout: Math.max(1, end - Date.now()),
+      maxBuffer: 64 * 1024 * 1024,
+    });
+    // With 1, check-ignore and config say that there is nothing.
+    if (status === 0 || (status === 1 && args[0] !== 'ls-files')) return stdout.split('\0').filter(Boolean);
+    if (error?.code === 'ENOENT') throw new Error("Git isn't installed, or this session can't find it");
+    if (error?.code === 'ETIMEDOUT') throw new Error('Git took too long to answer');
+    // For another user's folder, Git's own words include the command that allows it.
+    throw new Error(`Git refused to answer: ${(stderr || '').replace(/^fatal: /, '').trim() || error?.message || status}`);
+  };
 
-  // In Git's list of files a submodule has mode 160000, fetched or not.
-  const submodules = new Set((git(['ls-files', '--stage', '-z']).stdout || '').split('\0')
-    .filter((line) => line.startsWith('160000 ')).map((line) => line.slice(line.indexOf('\t') + 1)));
+  // Where the case of a letter doesn't count, Git keeps the old name of a folder
+  // renamed in case only. On a Mac, many names have an accent as a character of
+  // its own: Git reads it as part of its letter, as in a rule somebody typed, but
+  // not in a name on standard input.
+  const settings = new Map(git(['config', '-z', '--type=bool', '--get-regexp', '^core\\.(ignorecase|precomposeunicode)$'])
+    .map((setting) => setting.split('\n')));
+  const joinsAccents = process.platform === 'darwin' && settings.get('core.precomposeunicode') === 'true';
+  const ignoresCase = settings.get('core.ignorecase') === 'true';
+  const spell = (name) => (joinsAccents ? name.normalize('NFC') : name);
+  const key = (name) => (ignoresCase ? spell(name).toLowerCase() : spell(name));
+  const listFiles = (options, folders) => git(['ls-files', '-z', ...options, '--',
+    ...folders.map((folder) => `:(literal${ignoresCase ? ',icase' : ''})${folder}`)]);
+  const withFoldersAbove = (paths) => {
+    const keys = new Set();
+    for (const path of paths) {
+      for (let at = path.replace(/\/$/, ''); at !== '.' && !keys.has(key(at)); at = dirname(at)) keys.add(key(at));
+    }
+    return keys;
+  };
+
+  // What is in Git. A submodule, fetched or not, has mode 160000.
+  const pathOf = (entry) => entry.slice(entry.indexOf('\t') + 1);
+  const entries = listFiles(['--stage'], [...new Set(names.map((name) => name.split('/')[0]))]);
+  const inGit = withFoldersAbove(entries.map(pathOf));
+  const submodules = new Set(entries.filter((entry) => entry.startsWith('160000 ')).map((entry) => key(pathOf(entry))));
 
   // The highest submodule or link at or above a folder, or '' when there is none.
   const found = new Map([['.', '']]);
   const barrier = (dir) => {
     if (!found.has(dir)) {
-      const here = submodules.has(dir) || isLink(join(root, dir)) ? dir : '';
+      const here = submodules.has(key(dir)) || isLink(join(root, dir)) ? dir : '';
       found.set(dir, barrier(dirname(dir)) || here);
     }
     return found.get(dir);
   };
 
   const own = new Set(); // what Git can answer for in root
-  const beyond = new Map(); // a submodule or link → the paths in it
-  for (const path of paths) {
-    const above = barrier(dirname(path));
-    own.add(above || path);
+  const beyond = new Map(); // a submodule or link → the names in it
+  for (const name of names) {
+    const above = barrier(dirname(name));
+    own.add(above || name);
     if (above && !beyond.has(above)) beyond.set(above, []);
-    if (above) beyond.get(above).push(path);
+    if (above) beyond.get(above).push(name);
   }
 
-  const ignored = answers(ask([...own]));
-  for (const [above, inside] of beyond) {
-    if (ignored.has(above)) {
-      for (const path of inside) ignored.add(path);
-    } else if (submodules.has(above) && isCheckout(join(root, above))) {
-      const names = inside.map((path) => path.slice(above.length + 1));
-      for (const name of gitIgnoredPaths(join(root, above), names, end - Date.now())) {
-        ignored.add(`${above}/${name}`);
-      }
+  // Only the rules are asked about here. With the files in Git as well, the name
+  // is a pattern: an ignored quote[1].pdf would pass because quote1.pdf is in Git.
+  const matched = new Set(git(['check-ignore', '--no-index', '-z', '--stdin'], [...own].map((name) => `${spell(name)}\0`).join('')));
+  const ignored = new Set([...own].filter((name) => matched.has(spell(name)) && !inGit.has(key(name))));
+
+  // Git has no folders, so it doesn't name one in which it ignores every file.
+  const folders = names.filter((name) => own.has(name) && !ignored.has(name) && !inGit.has(key(name)) && isDir(join(root, name)));
+  if (folders.length > 0) {
+    const shown = withFoldersAbove(listFiles(['--others', '--exclude-standard'], folders));
+    const hidden = withFoldersAbove(listFiles(['--others', '--ignored', '--exclude-standard'], folders)
+      .filter((path) => !basename(path).startsWith('.'))); // a .DS_Store in a new project doesn't make it one
+    for (const name of folders) {
+      if (hidden.has(key(name)) && !shown.has(key(name))) ignored.add(name);
     }
   }
-  return ignored;
+
+  for (const [above, inside] of beyond) {
+    if (ignored.has(above)) {
+      for (const name of inside) ignored.add(name);
+    } else if (submodules.has(key(above)) && isCheckout(join(root, above))) {
+      const below = ignoredNames(join(root, above), inside.map((name) => name.slice(above.length + 1)), end);
+      for (const name of below) ignored.add(`${above}/${name}`);
+    }
+  }
+  return names.filter((name) => ignored.has(name));
+}
+
+// The folder of the repository that Git would take `dir` to be in, or null. A
+// .git folder without a HEAD isn't one: a sandbox can leave an empty one behind.
+function repositoryAround(dir) {
+  for (let at = dir; ; at = dirname(at)) {
+    if (isFile(join(at, '.git')) || existsSync(join(at, '.git', 'HEAD'))) return at;
+    if (at === dirname(at)) return null;
+  }
+}
+
+function isBelow(dir, p) {
+  const rel = relative(dir, p);
+  return rel !== '' && rel.split(sep)[0] !== '..' && !isAbsolute(rel);
 }
 
 function isLink(p) {
@@ -408,6 +497,136 @@ function isLink(p) {
 }
 
 // ── END of ignored files ──
+
+// ── The site's data files ──
+//
+// A site can be public while its repository is private, so docs/manifest.json
+// and docs/health.json hold what the site needs and no text from a document
+// (GHSA-f8vj-r9wv-68p7). Every hook that writes one does it here.
+//
+// KEEP IDENTICAL in plugins/arckit-claude/hooks/hook-utils.mjs and
+// extensions/arckit-codex/hooks/hook-utils.mjs, from this banner to the END
+// marker; tests/plugin/sync-guides-codex-parity.test.mjs compares them.
+
+/**
+ * Write docs/manifest.json, without the table rows the scan keeps for
+ * /arckit:search. An index from an older ArcKit loses them at the next write.
+ * An owner or date it took from the wrong row stays until /arckit:pages reads
+ * every document again.
+ */
+export function writeManifest(manifestPath, manifest) {
+  for (const node of Object.values(manifest.dependencyGraph?.nodes || {})) delete node?.controlFields;
+  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
+}
+
+/**
+ * What a health check found: the totals, then the projects, each
+ * `{ id, artifacts, findings }`. A rule named in `rules` is listed with 0 when
+ * it has no findings.
+ */
+export function healthReport(generated, rules, projects) {
+  const summary = { HIGH: 0, MEDIUM: 0, LOW: 0, total: 0 };
+  const byType = Object.fromEntries(rules.map((rule) => [rule, 0]));
+  let artifacts = 0;
+  for (const project of projects) {
+    artifacts += project.artifacts;
+    for (const { severity, rule } of project.findings) {
+      summary[severity] = (summary[severity] || 0) + 1;
+      summary.total++;
+      byType[rule] = (byType[rule] || 0) + 1;
+    }
+  }
+  return { generated, scanned: { projects: projects.length, artifacts }, summary, byType, projects };
+}
+
+// The site shows the totals and each finding's severity. A finding's file,
+// message and action can name or quote a document, so they stay out.
+function siteHealth(generated, rules, projects) {
+  return JSON.stringify(healthReport(generated, rules, projects.map(({ id, artifacts, findings }) => ({
+    id, artifacts, findings: findings.map(({ severity, rule }) => ({ severity, rule })),
+  }))), null, 2);
+}
+
+/** Write docs/health.json. Returns null, or why it wasn't written. */
+export function writeSiteHealth(repoRoot, generated, rules, projects) {
+  return writeNoFollow(repoRoot, 'docs/health.json', siteHealth(generated, rules, projects));
+}
+
+/**
+ * Cut docs/health.json down to the projects in the site's index and to what
+ * writeSiteHealth writes, so that /arckit:pages alone puts a site right after an
+ * older ArcKit. Returns null when there is no such file, and otherwise whether
+ * it had findings in full, and why it was left as it was, if it was.
+ */
+export function trimSiteHealth(repoRoot, { global, projects: listed }) {
+  const path = join(repoRoot, 'docs', 'health.json');
+  if (!lstatOrNull(path)) return null;
+  // A health check before May 2026 covered the global folder too.
+  const ids = new Set([...(global.length ? ['000-global'] : []), ...listed.map((p) => p.id)]);
+  try {
+    const text = readFileSync(path, 'utf8');
+    const { generated, byType, projects } = JSON.parse(text);
+    const hadText = projects.some(({ findings }) => findings.some((f) => Object.keys(f).some((key) => key !== 'severity' && key !== 'rule')));
+    const cut = siteHealth(generated, Object.keys(byType), projects.filter(({ id }) => ids.has(id)));
+    return { hadText, refused: cut === text ? null : writeNoFollow(repoRoot, 'docs/health.json', cut) };
+  } catch {
+    return { hadText: false, refused: "ArcKit can't read it as a health report" };
+  }
+}
+
+export function lstatOrNull(p) {
+  try { return lstatSync(p); } catch { return null; }
+}
+
+/**
+ * Write a file in the repository without following symbolic links. `path` is
+ * relative to the root, with / between names. Git restores links on checkout,
+ * so a committed link at the file, or at a folder above it, could otherwise
+ * send the write to any file the user can change. The content goes to a fresh
+ * temporary file (O_EXCL) beside the target and is renamed over it, which
+ * replaces the directory entry rather than writing through it. Returns null on
+ * success, or the reason the write was skipped.
+ */
+export function writeNoFollow(repoRoot, path, content) {
+  const folders = path.split('/');
+  const name = folders.pop();
+  const shown = `${folders.join('/')}/`;
+  let dir = repoRoot;
+  for (const [i, folder] of folders.entries()) {
+    dir = join(dir, folder);
+    const here = `${folders.slice(0, i + 1).join('/')}/`;
+    let st = lstatOrNull(dir);
+    if (!st) {
+      try { mkdirSync(dir); } catch { /* raced or unwritable; re-checked below */ }
+      st = lstatOrNull(dir);
+    }
+    if (!st) return `${here} could not be created`;
+    if (st.isSymbolicLink()) return `${here} is a symbolic link`;
+    if (!st.isDirectory()) return `${here} is not a directory`;
+  }
+  try {
+    if (realpathSync(dir) !== join(realpathSync(repoRoot), ...folders)) return `${shown} resolves outside the repository`;
+  } catch {
+    return `${shown} could not be resolved`;
+  }
+
+  const target = join(dir, name);
+  const st = lstatOrNull(target);
+  if (st && st.isSymbolicLink()) return `${path} is a symbolic link`;
+  if (st && !st.isFile()) return `${path} is not a regular file`;
+
+  const tmp = join(dir, `.${name}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
+  try {
+    writeFileSync(tmp, content, { encoding: 'utf8', flag: 'wx', mode: 0o644 });
+    renameSync(tmp, target);
+  } catch (err) {
+    try { unlinkSync(tmp); } catch { /* already gone */ }
+    return `${path} could not be written (${err.code || 'error'})`;
+  }
+  return null;
+}
+
+// ── END of the site's data files ──
 
 // ── Overlay Plugins ──
 
@@ -569,7 +788,7 @@ export function extractVersion(filename) {
 
 // ── Metadata Extraction ──
 
-const DOC_CONTROL_RE = /^\|\s*\*\*([^*]+)\*\*\s*\|\s*(.+?)\s*\|/;
+const DOC_CONTROL_RE = /^\|\s*\*\*([^*]+)\*\*\s*\|\s*(\S[^|]*|)\|/;
 // Accept 1-3 digit IDs so cross-references in non-REQ artifacts (e.g.
 // "Relates To: BR-1, FR-3" in an RSCH/RISK/STKE/SOBC) populate node.reqIds
 // even when the REQ document uses non-padded IDs. Cross-namespace collisions

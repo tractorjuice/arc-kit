@@ -47,10 +47,10 @@
  * Exit codes:      0 always
  */
 
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { isFile, findWriteRoot, gitIgnoredPaths, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath } from './hook-utils.mjs';
+import { isFile, findWriteRoot, gitIgnoredPaths, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath, writeManifest } from './hook-utils.mjs';
 import { extractFirstHeading, parseFrontmatter } from './okf-frontmatter.mjs';
 
 // ── Static data (derived from central config) ──
@@ -178,11 +178,11 @@ if (!isFile(manifestPath)) process.exit(0);
 //
 // IGNORED, not merely untracked. A brand-new artefact in a repo that tracks
 // projects/ is untracked until committed and must still be indexed; only an
-// ignored path can never be published. Fail open: if git is unavailable, this
-// is not a repo or there's no answer in two seconds, index as before. The limit
-// is short because hooks.json stops this hook after five.
+// ignored path can never be published. When git gives no answer in a repository
+// the artefact waits for the next /arckit:pages. Two seconds, because hooks.json
+// stops this hook after five.
 const relPath = `projects/${afterProjects}`;
-if (gitIgnoredPaths(repoRoot, [relPath], 2000).has(relPath)) process.exit(0);
+if (gitIgnoredPaths(repoRoot, [relPath], 2000).ignored.has(relPath)) process.exit(0);
 
 // ── Parse manifest ──
 let manifest;
@@ -245,7 +245,7 @@ if (projectDirName === '000-global') {
 
   // Update timestamp and write
   manifest.generated = new Date().toISOString();
-  writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
+  writeManifest(manifestPath, manifest);
   emitUpdatedToolOutput(
     `File written: ${filePath}\n[ArcKit] docs/manifest.json updated: ${documentId} → global`,
   );
@@ -293,7 +293,7 @@ project[targetKey].push(newEntry);
 
 // Update timestamp and write
 manifest.generated = new Date().toISOString();
-writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), 'utf8');
+writeManifest(manifestPath, manifest);
 emitUpdatedToolOutput(
   `File written: ${filePath}\n[ArcKit] docs/manifest.json updated: ${documentId} → ${projectDirName}/${targetKey}`,
 );

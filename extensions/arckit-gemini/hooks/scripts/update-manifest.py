@@ -20,8 +20,9 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(__file__))
+from document_title import extract_first_heading
 from hook_utils import (
-    parse_hook_input, is_file, find_write_root, project_rel_path,
+    parse_hook_input, is_file, find_write_root, project_rel_path, git_ignores,
     DOC_TYPES, SUBDIR_MAP, SUBDIR_TO_KEY, COMPOUND_TYPES, ARC_PATTERN,
 )
 
@@ -51,17 +52,6 @@ def extract_doc_id(filename):
 def base_id(document_id):
     """Strip version to get base ID for dedup: ARC-001-REQ-v1.0 -> ARC-001-REQ."""
     return re.sub(r"-v\d+(\.\d+)?$", "", document_id)
-
-
-def extract_first_heading(content):
-    """Extract first # heading from markdown content."""
-    if not content:
-        return None
-    for line in content.split("\n", 20)[:20]:
-        m = re.match(r"^#\s+(.+)", line)
-        if m:
-            return m.group(1).strip()
-    return None
 
 
 # --- Main ---
@@ -98,12 +88,27 @@ manifest_path = os.path.join(repo_root, "docs", "manifest.json")
 if not is_file(manifest_path):
     sys.exit(0)
 
+# Guard: the index can be public, so a document that Git ignores stays out of it.
+if git_ignores(repo_root, f"projects/{after_projects}"):
+    sys.exit(0)
+
 # Parse manifest
 try:
     with open(manifest_path, "r", encoding="utf-8") as f:
         manifest = json.load(f)
 except (OSError, json.JSONDecodeError):
     sys.exit(0)
+if not isinstance(manifest, dict):
+    sys.exit(0)
+
+# An index from an older /arckit:pages repeats table rows from the documents,
+# and a site can be public while its repository is private
+# (GHSA-f8vj-r9wv-68p7). writeManifest() in hook-utils.mjs drops them too.
+graph = manifest.get("dependencyGraph")
+nodes = graph.get("nodes") if isinstance(graph, dict) else None
+for node in nodes.values() if isinstance(nodes, dict) else nodes if isinstance(nodes, list) else []:
+    if isinstance(node, dict):
+        node.pop("controlFields", None)
 
 # Extract file metadata
 doc_type = extract_doc_type(filename)

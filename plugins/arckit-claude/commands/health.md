@@ -11,7 +11,7 @@ allowed-tools:
 
 You are performing a **diagnostic health check** across all ArcKit projects, identifying governance artifacts that need attention — stale data, forgotten decisions, unresolved conditions, broken traceability, and version drift.
 
-**This is a diagnostic command. Output goes to the console and the hook writes only `docs/health.json` for dashboard integration. Do NOT create project governance artifacts.** The health report is a point-in-time scan, not a governance artifact.
+**This is a diagnostic command. Output goes to the console, and the hook writes only the two files in Step 5. Do NOT create project governance artifacts.** The health report is a point-in-time scan, not a governance artifact.
 
 ## User Input
 
@@ -45,13 +45,13 @@ $ARGUMENTS
 
 ## What This Command Does
 
-Scans the `projects/` directory for all `ARC-*` artifacts and applies ten detection rules to identify governance health issues. Each finding is assigned a severity (HIGH, MEDIUM, or LOW) with a suggested remediation action. The hook also writes `docs/health.json` on every run for dashboard integration (consumed by `/arckit:pages`).
+Scans the `projects/` directory for all `ARC-*` artifacts and applies ten detection rules to identify governance health issues. Each finding is assigned a severity (HIGH, MEDIUM, or LOW) with a suggested remediation action. The hook also writes two files on every run: the counts for the site's dashboard and the full report (Step 5).
 
 At its default threshold, the `STALE-DRAFT` rule reports every draft the session-start `stale-artifact-scan` monitor reports as unchanged, and it also falls back to the `Created Date` when `Last Modified` is missing. Overdue reviews differ on drafts: the monitor reports a draft's past `Next Review Date`, while `REVIEW-OVERDUE` skips drafts, so an overdue draft appears in the monitor's notice but not here. Neither reports a retired artifact.
 
 **Retired artifacts.** An artifact is retired when the first word of its Document Control `Status` is `SUPERSEDED` or `ARCHIVED`, or, for an ADR only, `Rejected` or `Deprecated`. So `Superseded by ARC-001-ADR-005` is retired, and `Accepted (replaces the deprecated ADR-000)` is not. When the newest version of a document is retired, so is every older version, whatever it says: writing v1.1 `Rejected` retires the ADR's v1.0 `Proposed`. A retired artifact is kept for the record and no longer maintained: no rule reports it, a retired ADR, review or traceability matrix doesn't count as covering a requirement, and a retired document doesn't make a generated view out of date. Nobody has to re-date a retired artifact to clear a finding.
 
-**This command does NOT modify any project files.** It is a diagnostic tool. The only file written is `docs/health.json`.
+**This command does NOT modify any project files.** It is a diagnostic tool. The only files written are the two in Step 5.
 
 ### Detection Rules
 
@@ -473,11 +473,16 @@ All clear. No stale artifacts, forgotten decisions, or traceability gaps detecte
 
 ### Step 5: JSON Output (automatic)
 
-The hook automatically writes `docs/health.json` on every run. No action is needed from the command for JSON output.
+The hook writes two files, so you write neither:
+
+- **`docs/health.json`** feeds the dashboard on the site that `/arckit:pages` builds. A site can be public while its repository is private, so this file holds counts and no text from a document. Never add a file name, a message or an action to it. It leaves out what Git ignores, as the site does. If Git doesn't say what that is, the hook leaves the file as it was, and its output says why: tell the user.
+- **`.arckit/memory/health/report.json`** holds every finding in full. It has the same shape, and each finding also has `file` (artifact filename), `message` (human-readable detail) and `action` (suggested remediation). It can quote your documents, so the hook puts a `.gitignore` beside it that keeps the folder out of Git.
+
+If there was no hook data and you write `docs/health.json` yourself, keep to the schema below and leave out every project, document and external file that Git ignores.
 
 **Dashboard integration**: Run `/arckit:pages` after the health check to see health data on the governance dashboard.
 
-**JSON schema** (written by hook to `docs/health.json`):
+**JSON schema** of `docs/health.json`:
 
 ```json
 {
@@ -511,10 +516,7 @@ The hook automatically writes `docs/health.json` on every run. No action is need
       "findings": [
         {
           "severity": "HIGH",
-          "rule": "STALE-RSCH",
-          "file": "research/ARC-001-RSCH-001-v1.0.md",
-          "message": "Last modified: 2025-06-15 (250 days ago)",
-          "action": "Re-run /arckit:research to refresh pricing and vendor data"
+          "rule": "STALE-RSCH"
         }
       ]
     }
@@ -528,9 +530,9 @@ The hook automatically writes `docs/health.json` on every run. No action is need
 - `scanned.projects` — number of projects scanned
 - `scanned.artifacts` — total number of artifacts scanned across all projects
 - `summary` — finding counts by severity level (HIGH, MEDIUM, LOW) plus total
-- `byType` — finding counts per detection rule (always include all 9 rule IDs, using 0 for rules with no findings)
+- `byType` — finding counts per detection rule (always include every rule ID, using 0 for rules with no findings)
 - `projects[]` — per-project breakdown; each entry includes the project directory ID, artifact count, and an array of findings
-- Each finding includes: `severity`, `rule` (detection rule ID), `file` (artifact filename), `message` (human-readable detail), and `action` (suggested remediation)
+- Each finding has `severity` and `rule` (detection rule ID), and nothing else
 
 ---
 
@@ -631,7 +633,7 @@ The health check is a **diagnostic tool**, not a governance artifact. Unlike `/a
 - **Lightweight**: Quick scan, not a deep analysis
 - **Repeatable**: Run it daily, weekly, or before any governance gate
 
-Console output is the primary user-facing output. `docs/health.json` is always written as a side effect for dashboard integration (`/arckit:pages`).
+Console output is the primary user-facing output. The two files in Step 5 are a side effect: one feeds the dashboard that `/arckit:pages` builds, and the other keeps the full report on your own machine.
 
 ### Threshold Rationale
 

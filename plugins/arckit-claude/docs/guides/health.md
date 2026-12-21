@@ -2,7 +2,7 @@
 
 > **Guide Origin**: Official | **ArcKit Version**: [VERSION]
 
-`/arckit:health` scans all ArcKit projects for stale research, forgotten ADRs, unresolved review conditions, orphaned artifacts, missing traceability, version drift, overdue reviews, long-running drafts and out-of-date generated views -- reporting findings to the console and writing `docs/health.json` for dashboard integration.
+`/arckit:health` scans all ArcKit projects for stale research, forgotten ADRs, unresolved review conditions, orphaned artifacts, missing traceability, version drift, overdue reviews, long-running drafts and out-of-date generated views -- reporting findings to the console and writing counts to `docs/health.json` for the dashboard.
 
 ---
 
@@ -26,7 +26,8 @@ The `/arckit:health` command **performs a diagnostic scan** that:
 - Applies ten detection rules across all projects and artifacts
 - Assigns severity levels (HIGH, MEDIUM, LOW) to each finding
 - Provides specific remediation actions for every issue
-- Writes `docs/health.json` for dashboard integration with `/arckit:pages`
+- Writes counts to `docs/health.json` for the dashboard that `/arckit:pages` builds
+- Keeps every finding in full in `.arckit/memory/health/report.json`, which stays out of Git
 - Runs as a lightweight, repeatable check suitable for daily or weekly use
 
 ---
@@ -66,7 +67,14 @@ The `/arckit:health` command **performs a diagnostic scan** that:
 /arckit:health SINCE=2026-06-01
 ```
 
-Outputs: Console report plus `docs/health.json` for dashboard integration. No project governance artifacts are created.
+Outputs: a console report and two files. No project governance artifacts are created.
+
+| File | What it holds |
+|------|---------------|
+| `docs/health.json` | Counts for the dashboard: each project's findings by rule and severity. A site can be public while its repository is private, so the file has no file names and no text from your documents, and it leaves out what Git ignores. If Git doesn't say what that is, the file stays as it was. |
+| `.arckit/memory/health/report.json` | Every finding in full. A finding can quote a document, so the folder has a `.gitignore` that keeps it out of Git. |
+
+ArcKit 6.28.0 and earlier put every finding in full in `docs/health.json`. If you published a site with one of those versions, run `/arckit:pages` again, then commit and push `docs/`. Older versions of the file stay in the repository's Git history, where anyone who can read the repository can still find them.
 
 ---
 

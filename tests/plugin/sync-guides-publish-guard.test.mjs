@@ -19,7 +19,7 @@
  * guard's whole point is that it agrees with what git actually ignores.
  */
 
-import { mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, mkdirSync, symlinkSync, writeFileSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -124,6 +124,25 @@ test('an untracked but NOT ignored artefact is still indexed', () => {
   });
 });
 
+// The formats with no hook have only the command's text to tell them.
+test('the Git command in the standalone text names what Git ignores', () => {
+  const text = readFileSync(join(PLUGIN_ROOT, 'commands-standalone/pages.md'), 'utf8');
+  const command = text.match(/run this one command: `git ([^`]+)`/)?.[1];
+  assert.ok(command, 'the text gives no Git command');
+  withRepo((dir) => {
+    for (const project of ['002-secret', '003-caf\u00e9', '004-new']) {
+      mkdirSync(join(dir, 'projects', project));
+      writeFileSync(join(dir, 'projects', project, 'ARC-009-REQ-v1.0.md'), '# Requirements\n');
+    }
+    writeFileSync(join(dir, 'projects/001-demo/notes.private.md'), '# Notes\n');
+    symlinkSync('001-demo', join(dir, 'projects/005-linked')); // `git check-ignore` refuses a path in here
+    writeFileSync(join(dir, '.gitignore'), 'projects/002-secret/\nprojects/003-*/\n*.private.md\n');
+    assert.deepEqual(git(dir, ...command.split(' ')).normalize('NFC').trim().split('\n'), [
+      'projects/001-demo/notes.private.md', 'projects/002-secret/', 'projects/003-caf\u00e9/',
+    ]);
+  });
+});
+
 test('the hook reports what it omitted rather than dropping it silently', () => {
   withRepo((dir) => {
     assert.match(
@@ -191,6 +210,7 @@ test('guides survive in a repo that gitignores its generated docs/', () => {
     const m = manifestOf(dir);
     assert.ok(m.guides.length > 100, `guides gutted: ${m.guides.length}`);
     assert.ok(m.roleGuides.length > 0, 'role guides gutted');
+    assert.deepEqual(m.roleGuides.filter((guide) => /Command Guide/.test(guide.title)), [], 'a role is listed by its name');
     assert.equal(m.projects.length, 1, 'the tracked project is unaffected');
   });
 });

@@ -5,8 +5,11 @@ import json
 import os
 import re
 import runpy
+import shutil
 import subprocess
 import sys
+import time
+import unicodedata
 from pathlib import Path
 
 import pytest
@@ -16,6 +19,8 @@ PLUGIN = ROOT / "plugins/arckit-claude"
 CODEX = ROOT / "extensions/arckit-codex"
 GEMINI = ROOT / "extensions/arckit-gemini/hooks/scripts"
 CASES = json.loads((ROOT / "tests/plugin/fixtures/repo-discovery-cases.json").read_text())["cases"]
+TITLE_CASES = json.loads((ROOT / "tests/plugin/fixtures/title-cases.json").read_text())["cases"]
+MARKDOWN_CASES = json.loads((ROOT / "tests/plugin/fixtures/markdown-cases.json").read_text())
 
 
 def add_projects(root: Path) -> None:
@@ -464,6 +469,304 @@ def test_gemini_manifest_follows_the_file_from_a_nested_checkout(tmp_path: Path)
                      "projects/shared/ARC-001-STKE-v1.0.md"]
 
 
+def test_gemini_takes_table_rows_out_of_an_older_index(tmp_path: Path) -> None:
+    """An index from an older /arckit:pages repeats text from the documents; a published one must not."""
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    node = {"title": "Risk Register", "owner": "Jane Architect"}
+    for path in ("projects/001-example/ARC-001-REQ-v1.0.md", "projects/000-global/ARC-000-PRIN-v1.0.md"):
+        (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
+        manifest.write_text(json.dumps({"dependencyGraph": {"nodes": {
+            "ARC-001-RISK-v1.0": {**node, "controlFields": {"Description": "marmalade"}}}, "edges": []}}))
+        _gemini_write(tmp_path, tmp_path / path)
+        index = json.loads(manifest.read_text())
+        assert path in json.dumps(index), "the new document is in the index"
+        assert index["dependencyGraph"] == {"nodes": {"ARC-001-RISK-v1.0": node}, "edges": []}
+
+
+@pytest.mark.parametrize("graph, cleaned", [
+    ({"nodes": [{"title": "Plan", "controlFields": {"Description": "marmalade"}}]}, {"nodes": [{"title": "Plan"}]}),
+    ({"nodes": {"ARC-001-RISK-v1.0": "marmalade jar", "ARC-001-REQ-v1.0": None}}, None),
+    ({"nodes": "none"}, None), ([], None), ("none", None), (None, None),
+], ids=["list-of-nodes", "nodes-without-details", "nodes-as-text", "list", "text", "null"])
+def test_gemini_records_a_document_whatever_the_shape_of_the_graph(tmp_path: Path, graph: object, cleaned: object) -> None:
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    manifest.write_text(json.dumps({"dependencyGraph": graph, "projects": []}))
+    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    index = json.loads(manifest.read_text())
+    assert [p["id"] for p in index["projects"]] == ["001-example"]
+    assert index["dependencyGraph"] == (cleaned or graph)
+
+
+@pytest.mark.parametrize("index", ["[]", "{"])
+def test_gemini_leaves_an_index_that_is_not_an_object_alone(tmp_path: Path, index: str) -> None:
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    manifest.write_text(index)
+    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    assert manifest.read_text() == index
+
+
+@pytest.mark.parametrize("case", TITLE_CASES, ids=[case["name"] for case in TITLE_CASES])
+def test_gemini_gives_a_document_the_title_its_readers_see(tmp_path: Path, case: dict) -> None:
+    add_projects(tmp_path)
+    document = tmp_path / "projects/001-example/decisions/ARC-001-ADR-001-v1.0.md"
+    document.parent.mkdir(parents=True)
+
+    def title(content: str) -> str:
+        manifest = _manifest(tmp_path)
+        _gemini_write(tmp_path, document, content)
+        return json.loads(manifest.read_text())["projects"][0]["decisions"][0]["title"]
+
+    assert title(case["text"]) == (case["title"] or title("No heading.\n"))
+
+
+@pytest.mark.parametrize("case", MARKDOWN_CASES["kinds"] + MARKDOWN_CASES["unlike"], ids=lambda case: case["name"])
+def test_gemini_knows_what_each_line_is(case: dict) -> None:
+    """To its copy, the names of a table's columns are text, because no title is in either."""
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](re.sub("\r\n?", "\n", case["text"]))
+    for line in blocks.texts:
+        blocks.read(line)
+    blocks.finish()
+    names = {"p": "text", "+": "text", "h": "text", "html+": "html", "-": "", "table": "text", "table+": "table"}
+    kinds = [re.sub(r"^h\d.*", "heading", kind.lstrip(">")) for kind in case["kinds"].split(", ")]
+    assert [line.kind for line in blocks.lines] == [names.get(kind, kind) for kind in kinds]
+
+
+EMPTY_LINES_IN = [
+    ("", ""), ("- " * 99 + "x\n", ""), ("> - x\n", ""), ("    x\n", ""), ("| a | b |\n|---|---|\n", ""), ("<div>\n", ""),
+    ("```\n", "```\n"), ("<pre>\n", "</pre>\n"), ("<div><pre>\n\n", "</pre>\n"), ("<?x\n", "?>\n"), ("<!X\n", ">\n"),
+    ("<![CDATA[\n", "]]>\n"), ("<!--\n", "-->\n"), ("a <!--\n", "-->\n"), ("<div>\n```\n", "```\n</div>\n"),
+]
+
+
+@pytest.mark.parametrize(("opens", "closes"), EMPTY_LINES_IN)
+def test_gemini_reads_empty_lines_after_one_that_changes_nothing_quickly(opens: str, closes: str) -> None:
+    """Once an empty line has changed nothing, the ones after it can't either, so they aren't read through."""
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](opens + "\n \t" * 1000 + "\n" + closes + "# Use Postgres\n")
+    read_through = 0
+    def indent(measure=blocks.indent):
+        nonlocal read_through
+        read_through += 1
+        return measure()
+    blocks.indent = indent
+    on_empty_lines = 0
+    for line in blocks.texts:
+        before = read_through
+        blocks.read(line)
+        on_empty_lines += 0 if line.strip(" \t") else read_through - before
+    assert on_empty_lines < 50
+
+
+@pytest.mark.parametrize(("opens", "closes"), EMPTY_LINES_IN)
+@pytest.mark.parametrize("ending", [True, False], ids=["then-a-title", "to-the-end"])
+def test_gemini_takes_the_empty_lines_after_one_that_changes_nothing_in_one_go(opens: str, closes: str, ending: bool) -> None:
+    """A step or a record for each of millions of empty lines takes the hook past its five seconds on a slower computer."""
+    text = opens + "\n \t" * 1000 + "\n" + (closes + "# Use Postgres\n" if ending else "")
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"](text)
+    steps = 0
+    def counted(step):
+        def counting(*args):
+            nonlocal steps
+            steps += 1
+            return step(*args)
+        return counting
+    blocks.read, blocks.take_empty_lines = counted(blocks.read), counted(blocks.take_empty_lines)
+    blocks.title()
+    assert steps < 50
+    assert len(set(map(id, blocks.lines))) < 50
+
+
+def test_gemini_keeps_one_record_for_the_lines_of_a_kind_that_have_nothing_else_to_them() -> None:
+    """Making a record for each of millions of short lines takes time and memory, so they share one."""
+    blocks = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"]("a\n" * 500 + ">\n" * 500 + "- a\n" * 500 + "```\n" + "x\n" * 500 + "```\n# Use Postgres\n")
+    assert blocks.title() == "Use Postgres"
+    assert len(set(map(id, blocks.lines))) < 50
+
+
+def test_gemini_gives_each_empty_line_it_takes_in_one_go_the_record_that_reading_it_would() -> None:
+    """Taking a run of empty lines at once mustn't change what any line is, or which line comes next."""
+    blocks_of = runpy.run_path(str(GEMINI / "document_title.py"))["Blocks"]
+    texts = [case["text"] for case in MARKDOWN_CASES["kinds"] + MARKDOWN_CASES["unlike"] + MARKDOWN_CASES["shown"] + TITLE_CASES]
+    texts += [opens + "\n \t" * 3 + "\n" + closes + more for opens, closes in EMPTY_LINES_IN
+              for more in ("# Use Postgres\n", "x\n\n \n\t\ny\n\n# Use Postgres\n", "\n\n", "", "```markdown\n# Use Postgres\n\n\n\n```\n")]
+    # To Markdown, a line of other space isn't empty
+    texts += [opens + ("\n \t" * 3 + "\n" + odd) * 2 + "\n" + closes + "# Use Postgres\n" for opens, closes in EMPTY_LINES_IN
+              for odd in ("\u00a0", "\f", "\v", "\u3000", "\u2028", "\x85")]
+    for text in map(lambda text: re.sub("\r\n?", "\n", text), texts):
+        one_by_one, at_once = blocks_of(text), blocks_of(text)
+        for line in one_by_one.texts:
+            one_by_one.read(line)
+        one_by_one.finish()
+        at_once.title()
+        records = [[(line.kind, line.level, line.title, line.opens, line.closes) for line in blocks.lines] for blocks in (one_by_one, at_once)]
+        assert records[1] == records[0][:len(records[1])], text
+
+
+@pytest.mark.parametrize("content", [
+    "# Use Postgres\n" + "x <!--\n" * 100000,
+    "```" + "\t" * 50000 + "x\n```\n# Use Postgres\n",
+    "- <code>\n\n" * 40000 + "</code>\n\n# Use Postgres\n",
+    "- " * 99 + "x\n" + "\n" * 500000 + "# Use Postgres\n",
+    "> " + "- " * 98 + "x\n" + ">\n" * 500000 + "\n# Use Postgres\n",
+    "# Use Postgres " + "<?x <!X " * 60000 + "\n",
+    "- " * 99 + "x\n" + "\n" * 4000000 + "# Use Postgres\n",
+    "- " * 99 + "x\n" + " \n\t\n" * 2000000 + "# Use Postgres\n",
+    "x\n\n\n\n" * 40000 + "# Use Postgres\n",
+], ids=["open-comments", "tabs-after-a-fence", "open-code-in-lists", "empty-lines-in-deep-lists", "the-same-in-a-quotation", "open-instructions",
+        "four-megabytes-of-empty-lines", "the-same-with-spaces-and-tabs", "many-short-runs-of-empty-lines"])
+def test_gemini_indexes_a_hostile_document_in_time(tmp_path: Path, content: str) -> None:
+    """Gemini stops the hook after five seconds, and each of these took longer."""
+    add_projects(tmp_path)
+    manifest = _manifest(tmp_path)
+    document = tmp_path / "projects/001-example/decisions/ARC-001-ADR-001-v1.0.md"
+    document.parent.mkdir(parents=True)
+    started = time.monotonic()
+    _gemini_write(tmp_path, document, content)
+    assert time.monotonic() - started < 4
+    assert "Use Postgres" in manifest.read_text()
+
+
+@pytest.mark.parametrize("kind", ["folder", "link", "clone", "submodule"])
+def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Path, kind: str) -> None:
+    """Git gives no answer for a file past a link or in a submodule, so the hook asks about the link, or in the submodule."""
+    repo = tmp_path / "repo"
+    add_projects(repo)
+    secret = repo / "projects/002-secret"
+    if kind == "link":
+        (tmp_path / "shared").mkdir()
+        secret.symlink_to(tmp_path / "shared", target_is_directory=True)
+    else:
+        secret.mkdir()
+    _git(repo, "init", "-q")
+    if kind == "clone":
+        _git(secret, "init", "-q")
+    if kind == "submodule":
+        _git(secret, "init", "-q")
+        (secret / ".gitignore").write_text("*-REQ-*\n*-RISK-*\n")
+        (secret / "ARC-002-RISK-v1.0.md").write_text("# Risks\n")
+        _git(secret, "add", "-f", "ARC-002-RISK-v1.0.md")  # in Git, whatever the rules say
+        for checkout, path in ((secret, "."), (repo, "projects/002-secret")):
+            _git(checkout, "add", path)
+            _git(checkout, "commit", "-qm", "init")
+    else:
+        (repo / ".gitignore").write_text("projects/002-secret\n")
+    manifest = _manifest(repo)
+    for path in ("002-secret/ARC-002-REQ-v1.0.md", "001-example/ARC-001-REQ-v1.0.md"):
+        _gemini_write(repo, repo / "projects" / path)
+    if kind == "submodule":
+        for name in ("ARC-002-STKE-v1.0.md", "ARC-002-RISK-v1.0.md"):
+            _gemini_write(repo, secret / name)
+    listed = sorted(d["documentId"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"])
+    assert listed == ["ARC-001-REQ-v1.0"] + (["ARC-002-RISK-v1.0", "ARC-002-STKE-v1.0"] if kind == "submodule" else [])
+
+
+def test_gemini_knows_a_folder_renamed_in_letter_case_only(tmp_path: Path) -> None:
+    """Git keeps the old name then. The document is in Git, whatever the rules say."""
+    document = tmp_path / "projects/001-Example/ARC-001-REQ-v1.0.md"
+    document.parent.mkdir(parents=True)
+    if not (tmp_path / "PROJECTS").exists():
+        pytest.skip("letter case counts on this disk")
+    document.write_text("# Plan\n")
+    (tmp_path / ".gitignore").write_text("*-REQ-*\n")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "-f", "projects/001-Example/ARC-001-REQ-v1.0.md")
+    document.parent.rename(tmp_path / "between")
+    (tmp_path / "between").rename(tmp_path / "projects/001-example")
+    manifest = _manifest(tmp_path)
+    _gemini_write(tmp_path, tmp_path / "projects/001-example/ARC-001-REQ-v1.0.md")
+    assert [p["id"] for p in json.loads(manifest.read_text())["projects"]] == ["001-example"]
+
+
+@pytest.mark.parametrize("rule, document, link", [
+    ("projects/002-secret/", "projects/003-alias/ARC-002-REQ-v1.0.md", ("projects/003-alias", "002-secret")),
+    ("private/", "projects/001-example/ARC-001-STKE-v1.0.md",
+     ("projects/001-example/ARC-001-STKE-v1.0.md", "../../private/ARC-001-STKE-v1.0.md")),
+    # Git takes the name for a pattern, and the folder beside it, which is in Git, fits it.
+    ("projects/004-bid\\[1\\]/", "projects/004-bid[1]/ARC-004-REQ-v1.0.md", None),
+    # Many Mac apps write an accent as a character of its own, and the rule has it in its letter.
+    pytest.param(unicodedata.normalize("NFC", "projects/005-Société/"), unicodedata.normalize("NFD", "projects/005-Société/ARC-005-REQ-v1.0.md"), None,
+                 marks=pytest.mark.skipif(sys.platform != "darwin", reason="only Git on a Mac takes the two for one")),
+], ids=["past-a-link", "a-link", "a-pattern", "an-accent"])
+def test_gemini_asks_about_the_document_itself(tmp_path: Path, rule: str, document: str, link: tuple) -> None:
+    add_projects(tmp_path)
+    for path in ("projects/002-secret/ARC-002-REQ-v1.0.md", "private/ARC-001-STKE-v1.0.md", "projects/004-bid1/ARC-004-REQ-v1.0.md"):
+        (tmp_path / path).parent.mkdir(parents=True)
+        (tmp_path / path).write_text("# Plan\n")
+    if link:
+        (tmp_path / link[0]).symlink_to(link[1])
+    else:
+        (tmp_path / document).parent.mkdir()
+        (tmp_path / document).write_text("# Plan\n")
+    _git(tmp_path, "init", "-q")
+    _git(tmp_path, "add", "projects/004-bid1")
+    (tmp_path / ".gitignore").write_text(rule + "\n", encoding="utf-8")
+    manifest = _manifest(tmp_path)
+    _gemini_write(tmp_path, tmp_path / document)
+    assert json.loads(manifest.read_text()) == {"projects": []}
+    # A document in Git is published, whatever the rules say.
+    if not link:
+        _git(tmp_path, "add", "-f", document)
+        _gemini_write(tmp_path, tmp_path / document)
+        assert len(json.loads(manifest.read_text())["projects"]) == 1
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-ins for Git are shell scripts")
+@pytest.mark.parametrize("stand_in, env, folder", [
+    ("exec /bin/sleep 30", {}, "."),
+    ("echo 'xcode-select: note: No developer tools were found' >&2; exit 1", {}, "."),
+    # Git's settings can trust every folder, as on GitHub's machines, so they're left out.
+    (None, {"GIT_TEST_ASSUME_DIFFERENT_OWNER": "1", "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null"}, "."),
+    ("", {}, "."),
+    ("", {}, "services/booking"),
+], ids=["never-answers", "is-a-placeholder", "refuses", "is-not-installed", "is-not-installed-for-a-folder-in-a-repository"])
+def test_gemini_leaves_a_document_out_when_git_gives_no_answer(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, stand_in: str, env: dict, folder: str) -> None:
+    """Git may ignore it, and the index can be public. Outside a repository nothing is ignored."""
+    repo = tmp_path / folder
+    add_projects(repo)
+    manifest = _manifest(repo)
+    _git(tmp_path, "init", "-q")
+    if stand_in is not None:
+        (tmp_path / "bin").mkdir()
+        if stand_in:
+            (tmp_path / "bin/git").write_text(f"#!/bin/sh\n{stand_in}\n")
+            (tmp_path / "bin/git").chmod(0o755)
+        monkeypatch.setenv("PATH", str(tmp_path / "bin"))  # on Linux, Git is in /bin too
+    for name, value in env.items():
+        monkeypatch.setenv(name, value)
+    document = repo / "projects/001-example/ARC-001-REQ-v1.0.md"
+    started = time.monotonic()
+    _gemini_write(repo, document)
+    assert time.monotonic() - started < 4
+    assert json.loads(manifest.read_text()) == {"projects": []}
+    shutil.rmtree(tmp_path / ".git")
+    (tmp_path / ".git").mkdir()  # an empty one, as a sandbox can leave behind
+    _gemini_write(repo, document)
+    assert "ARC-001-REQ-v1.0" in manifest.read_text()
+
+
+@pytest.mark.skipif(sys.platform == "win32", reason="the command is a shell script")
+def test_gemini_runs_no_command_from_the_settings_of_a_repository(tmp_path: Path) -> None:
+    """core.fsmonitor names one, which Git runs to list what is in the index."""
+    repo = tmp_path / "repo"
+    add_projects(repo)
+    (tmp_path / "monitor").write_text(f"#!/bin/sh\ntouch '{tmp_path}/ran'\nprintf '/\\0'\n")
+    (tmp_path / "monitor").chmod(0o755)
+    _git(repo, "init", "-q")
+    _git(repo, "add", "-A")
+    _git(repo, "config", "core.fsmonitor", str(tmp_path / "monitor"))
+    _git(repo, "update-index", "--fsmonitor")
+    _git(repo, "ls-files")
+    assert (tmp_path / "ran").exists(), "precondition: Git runs the command in this repository"
+    (tmp_path / "ran").unlink()
+    manifest = _manifest(repo)
+    _gemini_write(repo, repo / "projects/001-example/ARC-001-REQ-v1.0.md")
+    assert "ARC-001-REQ-v1.0" in manifest.read_text()
+    assert not (tmp_path / "ran").exists()
+
+
 def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: Path) -> None:
     repo = tmp_path / "projects/myrepo"
     (repo / "projects/001-demo").mkdir(parents=True)
@@ -483,11 +786,12 @@ def test_gemini_manifest_skips_documents_that_are_not_the_repositorys(tmp_path: 
     assert [p["id"] for p in json.loads(manifest.read_text())["projects"]] == ["001-demo"]
 
 
-def test_gemini_manifest_records_a_linked_project_folder(tmp_path: Path) -> None:
+@pytest.mark.parametrize("linked", ["projects/000-global", "projects"])
+def test_gemini_manifest_records_a_linked_project_folder(tmp_path: Path, linked: str) -> None:
     repo = tmp_path / "repo"
-    (repo / "projects").mkdir(parents=True)
-    (tmp_path / "shared/000-global").mkdir(parents=True)
-    (repo / "projects/000-global").symlink_to(Path("../../shared/000-global"))
+    (repo / linked).parent.mkdir(parents=True)
+    (tmp_path / "shared/projects/000-global").mkdir(parents=True)
+    (repo / linked).symlink_to(tmp_path / "shared" / linked)
     _git(repo, "init", "-q")
     manifest = _manifest(repo)
     artefact = repo / "projects/000-global/ARC-000-PRIN-v1.0.md"

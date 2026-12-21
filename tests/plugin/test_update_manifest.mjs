@@ -31,10 +31,10 @@ function writePayload(root, filePath, payloadName = 'payload.json') {
   return payloadPath;
 }
 
-function runHook(payloadPath) {
+function runHook(payloadPath, nodeArgs = []) {
   const stdin = openSync(payloadPath, 'r');
   try {
-    const result = spawnSync('node', [HOOK], {
+    const result = spawnSync('node', [...nodeArgs, HOOK], {
       cwd: repoRoot,
       encoding: 'utf8',
       stdio: [stdin, 'pipe', 'pipe'],
@@ -117,6 +117,30 @@ test('update-manifest tolerates project manifest entries missing documentId', ()
     assert.equal(project.documents.length, 1);
     assert.equal(project.documents[0].documentId, 'ARC-001-REQ-v1.1');
     assert.equal(project.documents[0].path, 'projects/001-demo/ARC-001-REQ-v1.1.md');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// The hook has five seconds. A decision's title is read without the rest of the
+// document, so a long one fits in the heap that main's hook needed for it.
+test('update-manifest reads the title of a long decision in a small heap', () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-manifest-long-'));
+  try {
+    const decisionsDir = join(root, 'projects', '001-demo', 'decisions');
+    const docsDir = join(root, 'docs');
+    mkdirSync(decisionsDir, { recursive: true });
+    mkdirSync(docsDir, { recursive: true });
+
+    const artifactPath = join(decisionsDir, 'ARC-001-ADR-001-v1.0.md');
+    writeFileSync(artifactPath, `# Use Postgres\n${'\n'.repeat(2000000)}`);
+    writeFileSync(join(docsDir, 'manifest.json'), JSON.stringify({ generated: '2026-01-01T00:00:00.000Z', projects: [] }));
+
+    runHook(writePayload(root, artifactPath), ['--max-old-space-size=64']);
+
+    const manifest = JSON.parse(readFileSync(join(docsDir, 'manifest.json'), 'utf8'));
+    const project = manifest.projects.find(p => p.id === '001-demo');
+    assert.equal(project.decisions[0].title, 'Use Postgres');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

@@ -332,7 +332,7 @@ AWS Knowledge and Microsoft Learn work out of the box with no configuration. The
 
 ## Data and Privacy
 
-ArcKit collects no usage data. It has no analytics and no account, and it runs no server of its own. Everything it writes stays in your repository: the artefacts under `projects/`, and the session log and telemetry the hooks keep under `.arckit/memory/` on your machine.
+ArcKit collects no usage data. It has no analytics and no account, and it runs no server of its own. Everything it writes stays in your repository: the artefacts under `projects/`, and the session log, telemetry and health report the hooks keep under `.arckit/memory/` on your machine.
 
 The plugin sends data to other services only in these cases:
 

@@ -37,6 +37,8 @@ Determine the repository name and URL:
 
 Use **Glob** and **Read** tools to scan the repository. Do NOT use `ls`, `find`, `for` loops, `head`, `grep`, `sed`, or any Bash commands for file discovery.
 
+Leave out every project and file that Git ignores, because that is how a user keeps one off the site. To see which those are, run this one command: `git -c core.quotePath=false ls-files --others --ignored --exclude-standard --directory projects`. It prints each ignored file and folder, or nothing if there are none. Leave out everything in a folder that it prints, and any link that leads to one of them. If it says that this isn't a Git repository, leave nothing out. If it fails in any other way, nobody knows what must stay off the site: write nothing, tell the user why, and stop here. If `projects/` holds another Git repository, such as a submodule, Git hasn't checked the files in that one: carry on with what you found, name its project in the Step 5 summary, and ask the user to make sure that none of those files should stay off the site before they publish `docs/`.
+
 ### 1.1 Guides (Command Documentation)
 
 **Guide sync and title extraction are handled automatically by the `sync-guides` hook** which runs before this command executes. The hook copies all guide `.md` files from the plugin to `docs/guides/` and extracts the first `#` heading from each file — zero tool round-trips.
@@ -490,6 +492,10 @@ URL rules:
 docs/llms.txt
 ```
 
+### 4.4 Check health.json
+
+If `docs/health.json` exists, read it. A site can be public while its repository is private, so this file should hold counts only: each finding has `severity` and `rule` and nothing else, and each project is one that `docs/manifest.json` lists. ArcKit 6.28.0 and earlier also wrote `file`, `message` and `action`, which can quote the documents, and the projects that Git ignores. If you find any of these, take them out, count `scanned`, `summary` and `byType` again from what is left, and say so in the Step 5 summary. If it isn't valid JSON or doesn't have these fields, leave it as it is, and ask the user in the summary to delete it before they publish the site, because it can still quote the documents. Don't create the file if it isn't there.
+
 ## Step 5: Provide Summary
 
 After generating, provide this summary:
@@ -563,7 +569,7 @@ Next Steps:
 - Use **Read** + **Write** for all file copying (never `cp`, `cp -r`, or `mkdir -p` in bash)
 - Use **Read** + in-memory string replacement + **Write** for template processing (never `sed`)
 - Use **Grep** for content searching (never `grep` or `head` in bash)
-- Do NOT use Bash at all — all operations can be done with Glob/Read/Write/Grep
+- Do NOT use Bash, except for the one `git ls-files` command in Step 1 — everything else can be done with Glob/Read/Write/Grep
 
 ### File Discovery
 

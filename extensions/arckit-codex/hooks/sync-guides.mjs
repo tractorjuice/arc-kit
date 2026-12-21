@@ -7,12 +7,15 @@
  * via tool calls, keeping everything outside the context window.
  *
  * What it does:
- * 1. Syncs guide .md files from plugin → repo docs/guides/ (mtime skip)
- * 2. Extracts first # heading from each guide → guideTitles map
- * 3. Reads .git/config → repo name, owner, URL, content base URL
- * 4. Reads plugin VERSION file
+ * 1. Reads the title of each guide
+ * 2. Reads .git/config (the repository's name, owner and addresses) and the
+ *    plugin's VERSION
+ * 3. Scans projects/. If Git doesn't say which files it ignores, it stops here,
+ *    with nothing written
+ * 4. Copies the guides to docs/guides/ (mtime skip)
  * 5. Processes pages-template.html → writes docs/index.html
- * 6. Scans projects/ → builds and writes docs/manifest.json
+ * 6. Writes docs/manifest.json, and takes what Git ignores out of docs/health.json
+ * 7. Writes docs/llms.txt, if it's asked for
  *
  * Hook Type: UserPromptSubmit (sync, not async)
  * Input (stdin): JSON with prompt, cwd, etc.
@@ -33,10 +36,11 @@ import {
 } from '../config/guide-groups.mjs';
 import {
   isDir, isFile, mtimeMs, readText, listDir,
-  findRepoRoot, gitIgnoredPaths, parseHookInput,
+  findRepoRoot, gitIgnoredPaths, parseHookInput, trimSiteHealth, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
+import { extractFirstHeading as firstHeading } from './okf-frontmatter.mjs';
 import {
   tagNodeHealth,
   computeAllProjectRollups,
@@ -58,19 +62,11 @@ function walkMdFiles(baseDir, currentDir = baseDir) {
   return results;
 }
 
+// Only near the top: these are often other people's documents, and a heading
+// further down may not be the title.
 function extractTitle(content, relPath) {
-  const lines = content.split('\n', 10);
-  for (const line of lines) {
-    const m = line.match(/^#\s+(.+)/);
-    if (m) {
-      let title = m[1].trim();
-      if (relPath && relPath.startsWith('roles/')) {
-        title = title.replace(/\s*[—–-]\s*ArcKit Command Guide\s*$/i, '');
-      }
-      return title;
-    }
-  }
-  return null;
+  const title = firstHeading(content, 10);
+  return title && relPath?.startsWith('roles/') ? title.replace(/\s*[—–-]\s*ArcKit Command Guide\s*$/i, '') : title;
 }
 
 function extractFirstHeading(filePath) {
@@ -343,7 +339,8 @@ const SUBDIR_KEYS = [...new Set(Object.values(SUBDIR_MAP))].map(subdirKey);
 // Every candidate path is now asked about: the `projects` tree, each project
 // directory, every {path} in global[], globalExternal[], globalPolicies[] and
 // projects[] (vendor documents included), each project's vendors/scores.json,
-// and every dependencyGraph node. gitIgnoredPaths() in hook-utils.mjs answers
+// every dependencyGraph node, and the repository's own guides in
+// .arckit/guides-custom/. gitIgnoredPaths() in hook-utils.mjs answers
 // for all of them, also in a project kept as a submodule (#1259); git reports
 // a path inside an ignored directory as ignored, so a directory rule such as
 // `projects/*/vendors/` is honoured. dependencyGraph.nodes is an object keyed
@@ -361,12 +358,18 @@ function collectIndexedPaths(node, out) {
   }
 }
 
+// One of the repository's own guides, not one that ArcKit ships.
+function isOwnGuide(guide) {
+  return guide.path.startsWith('.arckit/');
+}
+
 // Removes every gitignored entry from the scan results in place and returns
-// how many project directories and individual paths were left out.
+// how many project directories and individual paths were left out, or why git
+// gave no answer, and then nothing may be written.
 function dropGitIgnored(repoRoot, projectEntries, scan) {
-  const omitted = { projectDirs: 0, paths: 0 };
+  const omitted = { projectDirs: 0, paths: 0, problem: null };
   const candidates = new Set(['projects', ...projectEntries.map((e) => `projects/${e}`)]);
-  collectIndexedPaths([scan.global, scan.globalExternal, scan.globalPolicies, scan.projects], candidates);
+  collectIndexedPaths([scan.global, scan.globalExternal, scan.globalPolicies, scan.projects, scan.guides.filter(isOwnGuide)], candidates);
   for (const p of scan.projects) {
     if (p.vendorScores) candidates.add(`projects/${p.id}/vendors/scores.json`);
   }
@@ -376,7 +379,8 @@ function dropGitIgnored(repoRoot, projectEntries, scan) {
     }
   }
 
-  const ignored = gitIgnoredPaths(repoRoot, [...candidates]);
+  const { ignored, problem } = gitIgnoredPaths(repoRoot, [...candidates]);
+  if (problem) return { ...omitted, problem };
   if (ignored.size === 0) return omitted;
 
   const dirIgnored = (dir) => ignored.has('projects') || ignored.has(`projects/${dir}`);
@@ -388,6 +392,7 @@ function dropGitIgnored(repoRoot, projectEntries, scan) {
     return true;
   };
 
+  scan.guides = scan.guides.filter(keep);
   if (dirIgnored('000-global')) {
     if (scan.global.length || scan.globalExternal.length || scan.globalPolicies.length) {
       omitted.projectDirs++;
@@ -929,14 +934,15 @@ function buildLlmsTxt(manifest, repoInfo, version) {
   return lines.join('\n');
 }
 
-function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs: 0, paths: 0 }) {
-  const { guides, roleGuides } = buildGuides(guideTitles);
+function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
+  const { guides: allGuides, roleGuides } = buildGuides(guideTitles);
 
   const projectsDir = join(repoRoot, 'projects');
   const allEntries = listDir(projectsDir).filter((e) => isDir(join(projectsDir, e)));
 
   // Scan everything first, then let one git query decide what may be indexed.
   const scan = {
+    guides: allGuides,
     ...scanGlobalDocs(repoRoot),
     projects: allEntries
       .filter((entry) => entry !== '000-global' && /^\d{3}-/.test(entry))
@@ -946,11 +952,9 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = { projectDirs:
     // separate scan.
     graph: isDir(projectsDir) ? scanAllArtifacts(projectsDir, { withNodeMetadata: true }) : null,
   };
-  const dropped = dropGitIgnored(repoRoot, allEntries, scan);
-  omitted.projectDirs += dropped.projectDirs;
-  omitted.paths += dropped.paths;
+  Object.assign(omitted, dropGitIgnored(repoRoot, allEntries, scan));
 
-  const { global: globalDocs, globalExternal, globalPolicies, projects, graph } = scan;
+  const { guides, global: globalDocs, globalExternal, globalPolicies, projects, graph } = scan;
 
   // Find default document (principles if exists)
   const defaultDoc = globalDocs.find(d => d.documentId && d.documentId.includes('PRIN'));
@@ -1053,16 +1057,55 @@ if (!repoRoot) return nothingWritten(`No ArcKit project was found from this fold
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
-// ── 1. Sync guides + extract titles ──
+// ── 1. Guide titles ──
 
 const sourceFiles = walkMdFiles(sourceDir);
 if (sourceFiles.length === 0) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
+
+const guideTitles = {};
+for (const { abs: srcPath, rel: relPath } of sourceFiles) {
+  const title = extractTitle(readFileSync(srcPath, 'utf8'), relPath);
+  if (title) {
+    guideTitles[`docs/guides/${relPath}`] = title;
+  }
+}
+
+// ── 1b. Discover community guides from .arckit/guides-custom/ ──
+
+const communityGuidesDir = join(repoRoot, '.arckit', 'guides-custom');
+if (isDir(communityGuidesDir)) {
+  for (const f of listDir(communityGuidesDir)) {
+    if (!f.endsWith('.md') || !isFile(join(communityGuidesDir, f))) continue;
+    const content = readText(join(communityGuidesDir, f));
+    if (!content) continue;
+    const title = extractTitle(content, f);
+    if (title) {
+      // Use a special prefix so buildGuides can detect community guides
+      guideTitles[`community-guide:${f}`] = title;
+    }
+  }
+}
+
+// ── 2. Repo info + version ──
+
+const repoInfo = parseRepoInfo(repoRoot);
+const version = (readText(join(pluginRoot, 'VERSION')) || '').trim();
+
+// ── 3. Scan the projects ──
+//
+// Before anything is written, so a run that has to stop here leaves docs/ as it
+// was: without an answer from git, nobody knows what must stay out of the index.
+
+const omittedByGit = {};
+const manifest = buildManifest(repoRoot, repoInfo, guideTitles, omittedByGit);
+if (omittedByGit.problem) return nothingWritten(`Git didn't say which files it ignores, so Pages can't tell which documents to keep out of the site. ${sanitizeContextValue(omittedByGit.problem)}.`, `Put that right, then run $arckit-pages again.`);
+
+// ── 4. Copy the guides ──
 
 let copied = 0;
 let skipped = 0;
 let dirsCreated = 0;
 const createdDirs = new Set();
-const guideTitles = {};
 
 for (const { abs: srcPath, rel: relPath } of sourceFiles) {
   const destPath = join(destDir, relPath);
@@ -1076,12 +1119,6 @@ for (const { abs: srcPath, rel: relPath } of sourceFiles) {
     createdDirs.add(destDirPath);
   }
 
-  const content = readFileSync(srcPath, 'utf8');
-  const title = extractTitle(content, relPath);
-  if (title) {
-    guideTitles[`docs/guides/${relPath}`] = title;
-  }
-
   const srcMtime = mtimeMs(srcPath);
   const destMtime = mtimeMs(destPath);
   if (destMtime >= srcMtime && destMtime > 0) {
@@ -1089,34 +1126,11 @@ for (const { abs: srcPath, rel: relPath } of sourceFiles) {
     continue;
   }
 
-  writeFileSync(destPath, content, 'utf8');
+  writeFileSync(destPath, readFileSync(srcPath, 'utf8'), 'utf8');
   copied = copied + 1;
 }
 
-// ── 1b. Discover community guides from .arckit/guides-custom/ ──
-
-let communityGuideCount = 0;
-const communityGuidesDir = join(repoRoot, '.arckit', 'guides-custom');
-if (isDir(communityGuidesDir)) {
-  for (const f of listDir(communityGuidesDir)) {
-    if (!f.endsWith('.md') || !isFile(join(communityGuidesDir, f))) continue;
-    const content = readText(join(communityGuidesDir, f));
-    if (!content) continue;
-    const title = extractTitle(content, f);
-    if (title) {
-      // Use a special prefix so buildGuides can detect community guides
-      guideTitles[`community-guide:${f}`] = title;
-      communityGuideCount = communityGuideCount + 1;
-    }
-  }
-}
-
-// ── 2. Repo info + version ──
-
-const repoInfo = parseRepoInfo(repoRoot);
-const version = (readText(join(pluginRoot, 'VERSION')) || '').trim();
-
-// ── 3. Template → index.html ──
+// ── 5. Template → index.html ──
 
 let templateProcessed = false;
 let templateSource = '';
@@ -1155,10 +1169,7 @@ if (templatePath) {
   templateProcessed = true;
 }
 
-// ── 4. Manifest ──
-
-const omittedByGit = { projectDirs: 0, paths: 0 };
-const manifest = buildManifest(repoRoot, repoInfo, guideTitles, omittedByGit);
+// ── 6. Manifest ──
 
 // Vendor scores: the ranked summary of vendors/scores.json is left out of
 // manifest.json unless the user opted in with VENDOR_SCORES=true.
@@ -1214,25 +1225,39 @@ const indexedDocPaths = new Set();
 collectDocPaths({
   global: manifest.global, globalPolicies: manifest.globalPolicies, globalExternal: manifest.globalExternal, projects: manifest.projects,
 }, indexedDocPaths);
+const published = new Map(Object.values(manifest.dependencyGraph?.nodes || {}).map((node) => [node.path, node.classification]));
 const sensitiveDocs = [];
 for (const relPath of indexedDocPaths) {
-  const head = (readText(join(repoRoot, relPath)) || '').slice(0, 6000);
-  const m = head.match(/\|\s*\**Classification\**\s*\|\s*([^|\n]+?)\s*\|/i);
+  const text = readText(join(repoRoot, relPath)) || '';
+  // The marking in the index, then the first one near the top, because a supplier's
+  // document may have no Document Control or a lower marking in it, and after every
+  // Document ID and every heading that mentions Document Control, as far each time.
+  // The first is looked for in two ways: its cell can also be on the next line, or
+  // in a heading. A marking that is missed does more harm than a needless warning.
+  const first = [...text.slice(0, 6000).matchAll(/\|\s*\**Classification\**\s*\|(?=([^|]*)\|)/gi)]
+    .map(([, cell]) => cell.trim()).find((cell) => cell && !cell.includes('\n'));
+  const cells = [published.get(relPath) || '', first || ''];
+  let until = 6000; // the next Classification counts if it stands before this
+  for (const { index, 1: cell, 2: end } of text.matchAll(/^#{1,6}[ \t].*\bDocument (?:Control|Information)\b|^\|[ \t*]*Document ID\b|\|\s*\**Classification\**\s*\|[^\S\n]*([^|\s][^|\n]*)(\|?)/gim)) {
+    if (cell !== undefined && index < until) cells.push(cell);
+    if (cell === undefined) until = index + 6000;
+    else if (end) until = 0; // a row with no closing pipe may be something else
+  }
   // Name only the marking itself: the cell may hold other text, and an external
   // document in 000-global/external/ is often third-party, so the rest of the
   // cell must not reach the context that is shown to the user verbatim.
   // Name every marking in the cell, so a cell like "OFFICIAL-SENSITIVE / SECRET"
   // is not reported lower than it is. Emphasis becomes a space, not nothing, so
   // "**SECRET**until release" still matches \bSECRET\b. Every dash becomes a hyphen.
-  const cell = m ? m[1].normalize('NFC').replace(/[\s*_]+/g, ' ').replace(/[\u2010-\u2015]/g, '-') : '';
-  const hits = cell.match(SENSITIVE_MARKINGS) || [];
+  const hits = cells.flatMap((cell) => cell.normalize('NFC').replace(/[\s*_]+/g, ' ').replace(/[\u2010-\u2015]/g, '-').match(SENSITIVE_MARKINGS) || []);
   if (hits.length) sensitiveDocs.push({ path: relPath, marking: [...new Set(hits.map((hit) => hit.replace(/^\W+|\W+$/g, '')))].join(', ') });
 }
 const docsDir = join(repoRoot, 'docs');
 if (!isDir(docsDir)) mkdirSync(docsDir, { recursive: true });
-writeFileSync(join(repoRoot, 'docs', 'manifest.json'), JSON.stringify(manifest, null, 2), 'utf8');
+writeManifest(join(repoRoot, 'docs', 'manifest.json'), manifest);
+const siteHealth = trimSiteHealth(repoRoot, manifest);
 
-// ── 4b. llms.txt (llmstxt.org standard) ──
+// ── 7. llms.txt (llmstxt.org standard) ──
 //
 // Generate docs/llms.txt for LLM/agent discovery. Only overwrite when the
 // generation marker is present — preserves hand-curated llms.txt files.
@@ -1262,6 +1287,7 @@ if (existingLlmsTxt && !existingLlmsTxt.includes(LLMS_TXT_MARKER)) {
 
 // Count stats
 const guideCount = manifest.guides.length;
+const communityGuideCount = manifest.guides.filter(isOwnGuide).length;
 const roleCount = manifest.roleGuides.length;
 const globalCount = manifest.global.length;
 let projectDocCount = 0;
@@ -1305,7 +1331,7 @@ for (const p of manifest.projects) {
   if (p.vendorScores) scoredVendorCount = scoredVendorCount + p.vendorScores.vendors.length;
 }
 
-// ── 5. Output ──
+// ── 8. Output ──
 
 const total = copied + skipped;
 const message = [
@@ -1367,6 +1393,7 @@ const message = [
   `> **Before you commit docs/:** everything below is now in \`docs/\` and referenced from the site. Nothing has been published: \`docs/\` goes public only when you commit and push it and the repository is public or GitHub Pages is on. Do not publish client-confidential or live-tender material.`,
   `>`,
   `> - Documents indexed: **${indexedDocPaths.size}** artefacts${vendorDocCount > 0 ? `, including **${vendorDocCount}** vendor document(s)` : ''}.`,
+  `> - The index holds each one's title and path, the owner, status, classification and dates in its Document Control, and the requirement and document IDs in it, but none of its other text.`,
   sensitiveDocs.length > 0
     ? `> - **${sensitiveDocs.length} artefact(s) are marked above OFFICIAL**, for example ${sensitiveDocs.slice(0, 5).map((d) => `\`${sanitizeContextValue(d.path)}\` (${sanitizeContextValue(d.marking)})`).join(', ')}${sensitiveDocs.length > 5 ? ', …' : ''}. Keep these out of a public site: gitignore the project or the files, which this command skips, or do not push docs/.`
     : `> - No artefact is marked above OFFICIAL in its Document Control.`,
@@ -1376,6 +1403,9 @@ const message = [
       ? `> - Vendor scores: **left out** (${omittedScoredVendors} scored vendor(s)); pass VENDOR_SCORES=true to include the ranking.`
       : `> - Vendor scores: none found.`,
   `> - \`docs/llms.txt\` (an index for AI crawlers): ${llmsTxtAction}.`,
+  ...(!siteHealth ? [] : [siteHealth.refused
+    ? `> - **Delete \`docs/health.json\` before you publish docs/**, then run the health check again. It can hold text from your documents, and this run couldn't take it out: ${siteHealth.refused}.`
+    : `> - \`docs/health.json\` (from your last health check): counts of its findings, with no text from your documents.${siteHealth.hadText ? ' ArcKit 6.28.0 or earlier had put some there, and this run took it out.' : ''}`]),
   ``,
   `### What to do`,
   ``,

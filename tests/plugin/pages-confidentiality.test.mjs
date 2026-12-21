@@ -156,6 +156,98 @@ test('global policies and global external documents are checked too (issue #1250
   }
 });
 
+test('a marking is found in Document Control, wherever that is, and near the top', () => {
+  withRepo((dir) => {
+    const control = (heading, marking) => `## ${heading}\n\n| **Document ID** | X |\n| **Classification** | ${marking} |\n`;
+    const body = `${'A line of the plan.\n'.repeat(400)}\n`;
+    const texts = {
+      'ARC-001-PLAN-v1.0.md': `# Plan\n\n${body}${control('9. Document Control', 'OFFICIAL-SENSITIVE')}`,
+      'ARC-001-ROAD-v1.0.md': `# Roadmap\n\n${body}${control('Appendix A: Document Control', 'OFFICIAL-SENSITIVE')}`,
+      'ARC-001-RISK-v1.0.md': `# Risks\n\n## 1. Supplier's report\n\n| **Classification** | PUBLIC |\n\n${control('9. Document Control', 'OFFICIAL-SENSITIVE')}`,
+      // Found by its ID alone, after another table.
+      'ARC-001-SOBC-v1.0.md': `# Business Case\n\n${body}| **Owner** | Jane |\n\nDetails:\n\n| **Document ID** | ARC-001-SOBC-v1.0 |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
+      // Laid out so that the index takes no details from it.
+      'ARC-001-DATA-v1.0.md': `# Data Model\n\n${body}## 9. Document Control\n\nJane looks after it.\n\n| **Owner** | Jane |\n\n### Handling\n\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
+      'ARC-001-STKE-v1.0.md': `# Stakeholders\n\n${body}| **Document ID** | X |\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
+      // After an example that readers don't see.
+      'ARC-001-DPIA-v1.0.md': `# DPIA\n\n## Document Control\n\n<!-- | **Classification** | PUBLIC | -->\n\n| **Owner** | Jane |\n|---|---|\n| **Classification** | OFFICIAL-SENSITIVE |\n`,
+      // A supplier's document may have a marking and no Document Control, or one that says less.
+      'vendors/acme/proposal.md': '# Acme proposal\n\n| Classification | SECRET |\n',
+      'vendors/acme/bid.md': `# Acme bid\n\n| Classification | SECRET |\n\n${control('2. Document Control', 'TBC')}`,
+      'vendors/acme/design.md': `# Acme design\n\n${body}## Document Information\n\n| Classification | SECRET |\n`,
+      'vendors/acme/terms.md': '# Acme terms\n\n| Classification | SECRET\n| Owner | Tom\n',
+      // After a no-break space, which Word puts in, or after a row that says something else and has no closing pipe.
+      'vendors/acme/plan.md': '# Acme plan\n\n| **Classification** |\u00a0SECRET |\n',
+      'vendors/acme/costs.md': '# Acme costs\n\n| Classification | on the cover\n\nOur offer.\n\n| **Classification** | SECRET |\n',
+      'vendors/acme/parts.md': '# Acme parts\n\nPart | Classification | Page\n--- | --- | ---\nA | B | 1\n\n| **Classification** | SECRET |\n',
+      // With the marking on the next line, or in a heading.
+      'vendors/acme/cover.md': '# Acme bid\n\n| Classification |\nSECRET |\n',
+      'vendors/acme/front.md': 'Title | Classification |\nSECRET | Our bid |\n',
+      'vendors/acme/notes.md': '# Acme bid | Classification | SECRET | Document Control\n',
+      'vendors/acme/form.md': '| Classification | |\n\n|CLASSIFICATION|\nSECRET |\n',
+      // Further down, where only a heading or a Document ID leads to it.
+      'vendors/acme/annex.md': `${body}# DOCUMENT CONTROL\n\n|**CLASSIFICATION**|SECRET|\n`,
+      'vendors/acme/sheet.md': `${body}|Document ID|X|\n|Classification|SECRET|\n`,
+      'vendors/acme/offer.md': `${body}## Document Control\n\n| Classification | on the cover\n\nOur offer.\n\n| Classification | SECRET\n`,
+    };
+    for (const [path, text] of Object.entries(texts)) {
+      rmSync(join(dir, 'projects'), { recursive: true });
+      mkdirSync(join(dir, 'projects/001-tender/vendors/acme'), { recursive: true });
+      writeFileSync(join(dir, 'projects/001-tender', path), text);
+      const marking = path.startsWith('vendors/') ? 'SECRET' : 'OFFICIAL-SENSITIVE';
+      assert.ok(runHook(dir, '/arckit:pages').includes(`\`projects/001-tender/${path}\` (${marking})`), path);
+    }
+  });
+});
+
+test("a marking on something in the document isn't taken for its own", () => {
+  withRepo((dir) => {
+    const notes = '\n## Case notes\n\n| **Classification** | SECRET |\n';
+    const sources = `\n| Document ID | Title |\n\n${'A line of the plan.\n'.repeat(400)}`;
+    writeFileSync(join(dir, 'projects/001-tender/ARC-001-DATA-v1.0.md'), `${doc('ARC-001-DATA-v1.0', 'PUBLIC')}${notes}`);
+    writeFileSync(join(dir, 'projects/001-tender/ARC-001-PLAN-v1.0.md'), `${doc('ARC-001-PLAN-v1.0', 'PUBLIC')}${sources}${notes}`);
+    assert.ok(!runHook(dir, '/arckit:pages').includes('SECRET'));
+  });
+});
+
+// Each of these took minutes while a search began again at every "<!--", space or backtick. Pages reads
+// each in a site of its own: all of them in one took up to four times as long on GitHub's computers as here.
+test("no text in a supplier's file can hold up the site", () => {
+  const files = {};
+  files['proposal.md'] = `# Acme proposal\n\n${'x <!--\n'.repeat(400000)}`;
+  files['bid.md'] = `# Acme bid\n\n## Document Control\n\n| Classification | x${' '.repeat(400000)}`;
+  files['annex.md'] = `---\n${' '.repeat(400000)}x\n---\n# Acme annex\n`;
+  files['form.md'] = `# Acme form\n\n| Classification |${' '.repeat(400000)}`;
+  const spaces = ' '.repeat(200000);
+  files['ARC-001-HLDR-v1.0.md'] = `# Review\n\n## Document Control\n\n| **Owner** | x${spaces}\n| **Status** | x${spaces}\n| **Version** |${spaces}\n|${spaces}x\n\n## Document Control${spaces}x\n\n| a | b |\n`;
+  files['ARC-001-DLDR-v1.0.md'] = `#${spaces}x\n\n${'|\n\n'.repeat(130000)}`;
+  files['prices.md'] = Array.from({ length: 3500 }, (_, i) => '`'.repeat(i + 1)).join('a');
+  files['ticks.md'] = `${'`'.repeat(400000)} x \`\n`;
+  files['ARC-001-SOBC-v1.0.md'] = `# Offer\n\n**x**${spaces}x\n`;
+  files['ARC-001-PLAN-v1.0.md'] = `\`\`\`${'\t'.repeat(50000)}x\n`;
+  files['ARC-001-RISK-v1.0.md'] = `# Risks\n\n${'- <code>\n\n'.repeat(40000)}</code>\n`;
+  files['ARC-001-ADR-001-v1.0.md'] = `${'- '.repeat(99)}x\n${'\n'.repeat(500000)}# Use Postgres\n`;
+  files['ARC-001-HLDR-v2.0.md'] = `# Review${' <?x'.repeat(250000)}\n\n| **Owner** | ${'<![CDATA[ <!X '.repeat(70000)}|\n`;
+  // And these while every line was looked at again for each quotation, list, tag, heading or sentence around it.
+  const deep = {
+    quotes: '> ', lists: '- ', numbers: '1. ', tags: '<h1 <pre ', comments: '<a> <!-- ', bold: '**', tabs: '\t', pipes: '|\\', rules: '* _ ',
+    headings: '# a ', mentions: 'x <!-- \n', open: '<a><pre>\n',
+  };
+  for (const [name, mark] of Object.entries(deep)) {
+    const line = mark.repeat(Math.ceil(200000 / mark.length));
+    files[`ARC-001-HLDR-${name}-v1.0.md`] = `# Review\n\n${line}x\n\n<div>\n${line}\n</div>\n\n${line.slice(0, 2000)}\n${'x\n\n'.repeat(50000)}`;
+    files[`${name}.md`] = `${mark}\n`.repeat(100000);
+  }
+  for (const [name, text] of Object.entries(files)) {
+    withRepo((dir) => {
+      writeFileSync(join(dir, 'projects/001-tender/vendors/acme', name), text);
+      const start = Date.now();
+      runHook(dir, '/arckit:pages');
+      assert.ok(Date.now() - start < 8000, `${name}: ${Date.now() - start} ms`);
+    });
+  }
+});
+
 test('only the marking is repeated, not the rest of the Classification cell', () => {
   withRepo((dir) => {
     const p = join(dir, 'projects/001-tender');

@@ -31,15 +31,12 @@
  */
 
 import { randomBytes } from 'node:crypto';
-import {
-  writeFileSync, mkdirSync, lstatSync, realpathSync, renameSync, unlinkSync,
-} from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   isDir, readText, listDir, findRepoRoot, parseHookInput,
   extractRequirementIds, REQUIREMENT_PRIORITIES,
-  isMainModule,
+  isMainModule, lstatOrNull, gitIgnoredPaths, healthReport, writeNoFollow, writeSiteHealth,
   fitHookContext, fitHookBlocks, HOOK_CONTEXT_BUDGET,
 } from './hook-utils.mjs';
 import { scanAllArtifacts, extractReviewVerdict } from './graph-utils.mjs';
@@ -57,54 +54,6 @@ import {
   CONTEXTUAL_TYPES,
   STALE_THRESHOLD_DAYS,
 } from './graph-rollups.mjs';
-
-// ── Safe docs/ writes ─────────────────────────────────────────────────────
-
-function lstatOrNull(p) {
-  try { return lstatSync(p); } catch { return null; }
-}
-
-/**
- * Write `docs/<name>` under repoRoot without following symlinks. git restores
- * symlinks on checkout, so a committed `docs` or `docs/<name>` link could
- * otherwise redirect the write onto any file the user can write. The data goes
- * to a fresh temp file (O_EXCL) inside a real `docs/` directory and is renamed
- * over the target, which replaces the directory entry rather than writing
- * through it. Returns null on success, or the reason the write was skipped.
- */
-function writeDocsFileNoFollow(repoRoot, name, content) {
-  const docsDir = join(repoRoot, 'docs');
-  let st = lstatOrNull(docsDir);
-  if (!st) {
-    try { mkdirSync(docsDir); } catch { /* raced or unwritable; re-checked below */ }
-    st = lstatOrNull(docsDir);
-  }
-  if (!st) return 'docs/ could not be created';
-  if (st.isSymbolicLink()) return 'docs/ is a symbolic link';
-  if (!st.isDirectory()) return 'docs/ is not a directory';
-  try {
-    if (realpathSync(docsDir) !== join(realpathSync(repoRoot), 'docs')) {
-      return 'docs/ resolves outside the repository';
-    }
-  } catch {
-    return 'docs/ could not be resolved';
-  }
-
-  const target = join(docsDir, name);
-  const targetStat = lstatOrNull(target);
-  if (targetStat && targetStat.isSymbolicLink()) return `docs/${name} is a symbolic link`;
-  if (targetStat && !targetStat.isFile()) return `docs/${name} is not a regular file`;
-
-  const tmp = join(docsDir, `.${name}.${process.pid}.${randomBytes(6).toString('hex')}.tmp`);
-  try {
-    writeFileSync(tmp, content, { encoding: 'utf8', flag: 'wx', mode: 0o644 });
-    renameSync(tmp, target);
-  } catch (err) {
-    try { unlinkSync(tmp); } catch { /* already gone */ }
-    return `docs/${name} could not be written (${err.code || 'error'})`;
-  }
-  return null;
-}
 
 // ── Recipe table ───────────────────────────────────────────────────────────
 
@@ -1377,6 +1326,15 @@ function latestVersionsById(nodes) {
 // unescaped Action line, so only a plain ArcKit command name is accepted.
 const GENERATOR_COMMAND_RE = /^\/arckit(?:-[a-z0-9]+)?[.:][a-z0-9-]+$/;
 
+const HEALTH_RULES = [
+  'STALE-RSCH', 'FORGOTTEN-ADR', 'UNRESOLVED-COND', 'STALE-EXT', 'ORPHAN-REQ', 'MISSING-TRACE', 'VERSION-DRIFT',
+  'REVIEW-OVERDUE', 'STALE-DRAFT', 'STALE-VIEW',
+];
+// Where every finding goes in full. One can quote a document, even one that Git
+// ignores, so the folder's own .gitignore keeps all of it out of Git.
+const HEALTH_FOLDER = '.arckit/memory/health'; // another folder in .arckit/ would mark an ArcKit repository
+const HEALTH_GITIGNORE = '# /arckit:health writes its full report here. It can quote your documents, so it stays out of Git.\n*\n';
+
 function formatHealth(graph, prompt, repoRoot) {
   const text = prompt.replace(/^\/arckit[.:]+health\s*/i, '');
   const severityArg = (text.match(/\bSEVERITY\s*=\s*(HIGH|MEDIUM|LOW)/i)?.[1] || 'LOW').toUpperCase();
@@ -1420,7 +1378,16 @@ function formatHealth(graph, prompt, repoRoot) {
     }).nodes))
     : new Map();
 
+  // /arckit:pages leaves out what Git ignores, so docs/health.json does too.
+  const externalsOf = name => (graph.externalFiles || {})[name] || [];
+  const externalPath = (name, file) => `projects/${name}/external/${file.filename}`;
+  const { ignored, problem: noAnswer } = gitIgnoredPaths(repoRoot, [
+    ...graph.projects.flatMap(name => [`projects/${name}`, ...externalsOf(name).map(file => externalPath(name, file))]),
+    ...Object.values(graph.nodes).map(n => n.path),
+  ], 5000);
+
   const projectResults = [];
+  const siteProjects = [];
 
   for (const projectName of graph.projects) {
     const projectNodes = Object.values(graph.nodes).filter(n => n.project === projectName);
@@ -1438,6 +1405,8 @@ function formatHealth(graph, prompt, repoRoot) {
       const filename = n.path.split('/').pop();
       return n.subdir ? `${n.subdir}/${filename}` : filename;
     };
+    // The `file` of each finding that docs/health.json leaves out.
+    const offSite = new Set(projectNodes.filter(n => ignored.has(n.path)).map(rel));
 
     // Retired: the artefact's own status says so, or its document's newest
     // version does (#1168). Nothing is asked of a retired artefact.
@@ -1748,7 +1717,7 @@ function formatHealth(graph, prompt, repoRoot) {
     }
 
     // Rule 7: STALE-EXT
-    const externals = (graph.externalFiles || {})[projectName] || [];
+    const externals = externalsOf(projectName);
     if (externals.length > 0) {
       let newestArtifactMtime = 0;
       for (const n of projectNodes) {
@@ -1756,14 +1725,10 @@ function formatHealth(graph, prompt, repoRoot) {
           newestArtifactMtime = n.mtimeMs;
         }
       }
-      const stale = [];
-      for (const ext of externals) {
-        if (ext.mtimeMs > newestArtifactMtime || newestArtifactMtime === 0) {
-          stale.push({ filename: ext.filename, commands: recommendCommands(ext.filename) });
-        }
-      }
+      const stale = externals.filter(ext => ext.mtimeMs > newestArtifactMtime || newestArtifactMtime === 0);
       if (stale.length > 0) {
-        const fileList = stale.map(sf => `    - ${sf.filename} → Recommended: ${sf.commands}`).join('\n');
+        if (stale.every(ext => ignored.has(externalPath(projectName, ext)))) offSite.add(projectName);
+        const fileList = stale.map(ext => `    - ${ext.filename} → Recommended: ${recommendCommands(ext.filename)}`).join('\n');
         findings.push({
           severity: 'HIGH',
           rule: 'STALE-EXT',
@@ -1866,44 +1831,22 @@ function formatHealth(graph, prompt, repoRoot) {
     }
 
     const filtered = findings.filter(f => (SEVERITY_ORDER[f.severity] || 0) >= minLevel);
-    projectResults.push({
-      projectId: projectName,
-      artifactCount: projectNodes.length,
-      findings: filtered,
+    projectResults.push({ id: projectName, artifacts: projectNodes.length, findings: filtered });
+    if (ignored.has(`projects/${projectName}`)) continue;
+    siteProjects.push({
+      id: projectName,
+      artifacts: projectNodes.filter(n => !ignored.has(n.path)).length,
+      findings: filtered.filter(f => !offSite.has(f.file)),
     });
   }
 
-  // Build JSON for docs/health.json
-  const summary = { HIGH: 0, MEDIUM: 0, LOW: 0, total: 0 };
-  const byTypeCounts = {
-    'STALE-RSCH': 0, 'FORGOTTEN-ADR': 0, 'UNRESOLVED-COND': 0,
-    'STALE-EXT': 0, 'ORPHAN-REQ': 0, 'MISSING-TRACE': 0, 'VERSION-DRIFT': 0,
-    'REVIEW-OVERDUE': 0, 'STALE-DRAFT': 0, 'STALE-VIEW': 0,
-  };
-  let totalArtifacts = 0;
-  const projectsJson = [];
-  for (const pr of projectResults) {
-    totalArtifacts += pr.artifactCount;
-    const projEntry = { id: pr.projectId, artifacts: pr.artifactCount, findings: [] };
-    for (const f of pr.findings) {
-      summary[f.severity] = (summary[f.severity] || 0) + 1;
-      summary.total++;
-      byTypeCounts[f.rule] = (byTypeCounts[f.rule] || 0) + 1;
-      projEntry.findings.push({ ...f });
-    }
-    projectsJson.push(projEntry);
-  }
-
-  const jsonData = {
-    generated: baseline.toISOString(),
-    scanned: { projects: projectResults.length, artifacts: totalArtifacts },
-    summary,
-    byType: byTypeCounts,
-    projects: projectsJson,
-  };
-
-  // Write docs/health.json (preserve dashboard side effect)
-  const healthSkip = writeDocsFileNoFollow(repoRoot, 'health.json', JSON.stringify(jsonData, null, 2));
+  const generated = baseline.toISOString();
+  const jsonData = healthReport(generated, HEALTH_RULES, projectResults);
+  const healthSkip = noAnswer
+    ? `Git didn't say which files it ignores, and they must stay out of it. ${inline(noAnswer)}`
+    : writeSiteHealth(repoRoot, generated, HEALTH_RULES, siteProjects);
+  const reportSkip = writeNoFollow(repoRoot, `${HEALTH_FOLDER}/.gitignore`, HEALTH_GITIGNORE)
+    || writeNoFollow(repoRoot, `${HEALTH_FOLDER}/report.json`, JSON.stringify(jsonData, null, 2));
 
   // additionalContext output
   const lines = [];
@@ -1919,8 +1862,11 @@ function formatHealth(graph, prompt, repoRoot) {
   lines.push(`- **DRAFT staleness threshold**: ${draftThresholdDays} days${draftDaysArg ? ' (override)' : ' (default)'}`);
   if (projectArg) lines.push(`- **Project filter**: ${projectArg}`);
   lines.push(healthSkip
-    ? `- **JSON output**: docs/health.json NOT written — ${healthSkip}`
-    : '- **JSON output**: docs/health.json written');
+    ? `- **Site file**: docs/health.json NOT written — ${healthSkip}`
+    : '- **Site file**: docs/health.json written, with counts only');
+  lines.push(reportSkip
+    ? `- **Full report**: ${HEALTH_FOLDER}/report.json NOT written — ${reportSkip}`
+    : `- **Full report**: ${HEALTH_FOLDER}/report.json written, with every finding`);
   lines.push('');
   lines.push('### Summary');
   lines.push(`- **HIGH**: ${jsonData.summary.HIGH} findings`);
@@ -1937,7 +1883,7 @@ function formatHealth(graph, prompt, repoRoot) {
   // Each project lists its HIGH, then MEDIUM, then LOW findings. When the scan
   // is too long for one hook, HIGH findings in every project are kept before
   // any MEDIUM, and MEDIUM before LOW; a project's lower findings appear only
-  // under its own heading. docs/health.json still holds every finding.
+  // under its own heading. The full report still holds every finding.
   const renderFinding = f => `${[
     `[${f.severity}] ${f.rule}: ${inline(f.file)}`,
     ...f.message.split('\n').map(msgLine => `  ${neutralize(msgLine)}`),
@@ -1945,8 +1891,8 @@ function formatHealth(graph, prompt, repoRoot) {
   ].join('\n')}\n`;
   const sections = [];
   for (const pr of projectResults) {
-    const name = inline(pr.projectId);
-    const open = [`#### PROJECT: ${name}`, `Artifacts scanned: ${pr.artifactCount}`, ''];
+    const name = inline(pr.id);
+    const open = [`#### PROJECT: ${name}`, `Artifacts scanned: ${pr.artifacts}`, ''];
     if (pr.findings.length === 0) {
       sections.push(section(`${name} (no issues)`, '', [...open, 'No issues found.'], [], { priority: 3 }));
       continue;
@@ -1974,11 +1920,11 @@ function formatHealth(graph, prompt, repoRoot) {
       '- **Include the Step 4.3 Recommended Actions** section using finding counts',
       healthSkip
         ? `- **Step 5 JSON was refused** — ${healthSkip}; do not write docs/health.json yourself, tell the user to replace it with a regular file and re-run`
-        : '- **Step 5 JSON already written** — docs/health.json is complete',
+        : '- **Step 5 files already written** — do not write or add to docs/health.json',
     ],
-    rest: healthSkip
+    rest: reportSkip
       ? 'Re-run /arckit:health with PROJECT=NNN or SEVERITY=HIGH to see the rest, and say in the report that it is partial.'
-      : 'Every finding, including those left out here, is in docs/health.json: read it for the rest. The Summary and Findings by Type counts above are complete.',
+      : `Every finding, including those left out here, is in ${HEALTH_FOLDER}/report.json: read it for the rest. The Summary and Findings by Type counts above are complete.`,
   });
 }
 

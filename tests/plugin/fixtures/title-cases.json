@@ -1,0 +1,1284 @@
+{
+  "about": [
+    "Documents, and the title that each copy of the title rule must give them (GHSA-f8vj-r9wv-68p7).",
+    "test_okf_frontmatter.mjs runs them against okf-frontmatter.mjs, and test_repo_discovery.py against the Gemini hook's copy in Python.",
+    "A title is published, so it must be one that a reader of the document sees. null: the document has none."
+  ],
+  "cases": [
+    {
+      "name": "front matter",
+      "text": "---\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with Windows line endings",
+      "text": "---\r\n# zebrafish\r\ntitle: x\r\n---\r\n# Plan\r\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that ArcKit can't parse",
+      "text": "---\ntags: [a, {b: c}]\n  - d\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key ArcKit can't parse",
+      "text": "---\n\"Document ID\": x\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key has a prefix",
+      "text": "---\n# zebrafish\ndc:title: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key has an accent",
+      "text": "---\n# zebrafish\n\u00c9tat: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key starts with a sign",
+      "text": "---\n# zebrafish\n$schema: https://example.org/x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter on one line",
+      "text": "---\n# zebrafish\n{title: x}\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter in JSON",
+      "text": "---\n# zebrafish\n{\n  \"title\": \"x\"\n}\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that marks its first key",
+      "text": "---\n# zebrafish\n? title\n: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with an anchor first",
+      "text": "---\n# zebrafish\n&all\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with a tag first",
+      "text": "---\n# zebrafish\n!!map\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with spaces after its first line",
+      "text": "---  \n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter that ends with three dots",
+      "text": "---\n# zebrafish\ntitle: x\n...\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, and nothing else there",
+      "text": "---\n# Plan\n---\n\nText.\n\n# zebrafish\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter with a line that only looks empty",
+      "text": "---\n\u00a0\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter after a byte-order mark",
+      "text": "\ufeff---\n# zebrafish\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a byte-order mark",
+      "text": "\ufeff# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules",
+      "text": "---\n# Plan\n\nFor the next release.\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with a label in bold",
+      "text": "---\n\n# Plan\n\n**Status**: DRAFT\n\n---\n\n## One\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a list",
+      "text": "---\n# Plan\n\n- Scope: the service\n- Cost\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a quotation",
+      "text": "---\n# Plan\n\n> **Template Origin**: Official\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a table",
+      "text": "---\n# Plan\n\n| Note: | x |\n|---|---|\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a link",
+      "text": "---\n# Plan\n\nSee https://example.org for more.\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a picture",
+      "text": "---\n# Plan\n\n![Logo](logo.png)\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a comment",
+      "text": "---\n# Plan\n\n<!-- Owner: x -->\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a numbered list",
+      "text": "---\n# Plan\n\n1. Scope: the service\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a list with the third mark",
+      "text": "---\n# Plan\n\n+ Scope: the service\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a footnote",
+      "text": "---\n# Plan\n\n[^1]: As agreed.\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then bold text with the other mark",
+      "text": "---\n# Plan\n\n__Status__: DRAFT\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then HTML",
+      "text": "---\n# Plan\n\n<p style=\"color: red\">Draft</p>\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a space in HTML",
+      "text": "---\n# Plan\n\n&nbsp;\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a template's words",
+      "text": "---\n# Plan\n\n{{ toc }}\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a template's tag",
+      "text": "---\n# Plan\n\n{% include note.html text: x %}\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then its attributes",
+      "text": "---\n# Plan\n\n{: .no_toc }\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title between two rules, then a note",
+      "text": "---\n# Plan\n\n!!! note \"Scope: x\"\n\n---\n\n# Annex\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key merges another",
+      "text": "---\n# zebrafish\n<<: *shared\ntitle: x\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "front matter whose first key starts with an underscore",
+      "text": "---\n# zebrafish\n_id: 12\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment",
+      "text": "<!--\n# zebrafish\n-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment with a space before it",
+      "text": "   <!--\n# zebrafish\n-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment that never ends",
+      "text": "<!--\n# zebrafish\n\nText.\n",
+      "title": null
+    },
+    {
+      "name": "a title with code in it",
+      "text": "# The `arckit` command\n",
+      "title": "The `arckit` command"
+    },
+    {
+      "name": "a title after a line that starts with code",
+      "text": "```arckit init``` comes first.\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with a space before it",
+      "text": "Text.\n\n   <!--\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same, indented as code",
+      "text": "    <!--\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment after backticks that are indented as code",
+      "text": "    ```\n\n<!--\n# zebrafish\n-->\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the start of a comment, shown as code",
+      "text": "Write `<!--` first.\n\n# Plan\n\nThen `-->`.\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, in code that holds more backticks than start it",
+      "text": "# Use ` a `` <!-- ` first\n\nThen `-->`.\n",
+      "title": "Use ` a `` <!-- ` first"
+    },
+    {
+      "name": "a comment after a backtick that a backslash turns into text",
+      "text": "# Type \\` first <!-- zebrafish ` -->\n",
+      "title": "Type \\` first"
+    },
+    {
+      "name": "code after a backslash that another one turns into text",
+      "text": "# Ends in \\\\`<!--` here\n\nThen `-->`.\n",
+      "title": "Ends in \\\\`<!--` here"
+    },
+    {
+      "name": "the start of a comment that a backslash turns into text",
+      "text": "# Write \\<!-- first\n\nThen -->.\n",
+      "title": "Write \\<!-- first"
+    },
+    {
+      "name": "a comment after backticks that start no code",
+      "text": "# Use `` first <!-- zebrafish ` -->` here\n",
+      "title": "Use `` first ` here"
+    },
+    {
+      "name": "a comment in a title's code",
+      "text": "# Use `<!-- x -->` first\n",
+      "title": "Use `<!-- x -->` first"
+    },
+    {
+      "name": "a comment that a backslash turns into text",
+      "text": "# Write \\<!-- x --> first\n",
+      "title": "Write \\<!-- x --> first"
+    },
+    {
+      "name": "a comment that doesn't end in the title's line",
+      "text": "# Plan <!-- x\n",
+      "title": "Plan <!-- x"
+    },
+    {
+      "name": "an instruction, a declaration and CDATA in a title",
+      "text": "# <?x zebrafish ?>Plan <!X zebrafish>for <![CDATA[ zebrafish ]]>2027 <?x zebrafish ?>\n",
+      "title": "Plan for 2027"
+    },
+    {
+      "name": "a \">\" in an instruction in a title, which ends it in a browser",
+      "text": "# Plan <?x zebrafish > for 2027 ?>\n",
+      "title": "Plan  for 2027 ?>"
+    },
+    {
+      "name": "the same, and more that a browser hides after it",
+      "text": "# Plan <?x><!- zebrafish ?>for <![CDATA[><!-- zebrafish > --> 2027<? zebrafish ]]>\n",
+      "title": "Plan for  2027"
+    },
+    {
+      "name": "the same, with the two shortest comments",
+      "text": "# Plan <?x><!--> for <!---> 2027 ?>\n",
+      "title": "Plan  for  2027 ?>"
+    },
+    {
+      "name": "an instruction that starts \"<?>\", which doesn't end it",
+      "text": "# Plan <?> a <!- zebrafish > b ?> 2027\n",
+      "title": "Plan  a  b ?> 2027"
+    },
+    {
+      "name": "a comment that starts in an instruction, and doesn't end there",
+      "text": "# Plan <?x> <!-- a > zebrafish ?> 2027\n",
+      "title": "Plan"
+    },
+    {
+      "name": "comments straight after an instruction, a declaration and CDATA",
+      "text": "# Plan <?x?><!-- zebrafish --> for <!X a><!-- zebrafish --> 20<![CDATA[ b ]]><!-- zebrafish -->27\n",
+      "title": "Plan  for  2027"
+    },
+    {
+      "name": "the two shortest comments in a title",
+      "text": "# Plan <!---> for <!--> 2027\n",
+      "title": "Plan  for  2027"
+    },
+    {
+      "name": "an instruction in a title's code, and after a backslash",
+      "text": "# Use `<?php ?>` or \\<?xml ?>\n",
+      "title": "Use `<?php ?>` or \\<?xml ?>"
+    },
+    {
+      "name": "what only looks like an instruction, a declaration or CDATA",
+      "text": "# Plan <?x or <! x > or <- x -> or <![CDATA[ x ]>\n",
+      "title": "Plan <?x or <! x > or <- x -> or <![CDATA[ x ]>"
+    },
+    {
+      "name": "an instruction after a comment that doesn't end",
+      "text": "# Plan <!-- x <?x zebrafish ?>\n",
+      "title": "Plan <!-- x"
+    },
+    {
+      "name": "a comment in a code block",
+      "text": "```bash\n# zebrafish\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in a code block that never ends",
+      "text": "```bash\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a comment in code after code in a list",
+      "text": "1. ```bash\n   arckit init\n   ```\n\n```\n# zebrafish\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code that ends with the quotation around it",
+      "text": "> ```\n> arckit init\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in code that has shorter marks in it",
+      "text": "````text\n```\n# zebrafish\n```\n# zebrafish\n````\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in code between tildes",
+      "text": "~~~ `x`\n# zebrafish\n~~~\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code's marks, indented as code",
+      "text": "Type this:\n\n    ```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, after a tab",
+      "text": "Type this:\n\n\t```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in <pre>",
+      "text": "<pre>\n# zebrafish\n</pre>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in <style>",
+      "text": "<style>\n# zebrafish\n\n# zebrafish\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in <SCRIPT>",
+      "text": "  <SCRIPT type=\"x\">\n# zebrafish\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code's marks in <pre>",
+      "text": "<pre>\n```\n</pre>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code's marks in other HTML",
+      "text": "<div>\n```\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "code in <pre>, after other code in it",
+      "text": "<div><pre><code>a</code>\n# zebrafish\n</pre></div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<pre> in other HTML, with empty lines in it",
+      "text": "<details>\n<summary>Example</summary>\n<pre>\na\n\n# zebrafish\n</pre>\n</details>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<pre> in other HTML that is never closed",
+      "text": "<div><pre>\na\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "two lots of <pre> in HTML",
+      "text": "<div><pre>\n</pre><pre>\n# zebrafish\n</pre></div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a line separator beside code's marks",
+      "text": "~~~ a\u2028b\n# zebrafish\n~~~\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in code in HTML",
+      "text": "<details>\n<summary>Set up</summary>\n```bash\n# zebrafish\n```\n</details>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "what would be a title outside its HTML",
+      "text": "<div align=\"center\">\n# zebrafish\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title in HTML, after an empty line",
+      "text": "<div align=\"center\">\n\n# Plan\n\n</div>\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the shortest comment",
+      "text": "<!-->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the second shortest comment",
+      "text": "<!--->\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "text on the line where a comment ends",
+      "text": "<!-- x\n--># zebrafish\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, for a comment in a sentence",
+      "text": "Text <!-- x\n--># zebrafish\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment that starts where another ends",
+      "text": "<!-- x --> <!-- y\n# zebrafish\n-->\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "a comment in HTML, with empty lines in it",
+      "text": "<details>\n<!-- old\n\n# zebrafish\n\n-->\n</details>\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "a comment that starts in a list",
+      "text": "- <!-- old\n\n# zebrafish\n\n-->\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "an instruction that starts in a list and never ends",
+      "text": "- <? to be agreed\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an instruction in HTML that never ends",
+      "text": "<div>\n<? to be agreed\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "a comment's two marks, each in a sentence",
+      "text": "It starts with <!-- here.\n\n# Plan\n\nIt ends with --> here.\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example at the start",
+      "text": "```markdown\n# zebrafish\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example with Document Control at the start",
+      "text": "```markdown\n# zebrafish\n\n## Document Control\n\n| **Document ID** | X |\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block",
+      "text": "```markdown\n# Plan\n\nText.\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with other code in it",
+      "text": "```markdown\n# Plan\n\n## Document Control\n\n| **Document ID** | X |\n\n```mermaid\nflowchart LR\n  A --> B\n```\n\n# Annex\n\n```bash\n# zebrafish\n```\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with plain code in it",
+      "text": "~~~md\n# Plan\n\n## Document Control\n\n| **Document ID** | X |\n\n~~~\nA\n~~~\n\nText.\n~~~\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with code in a language before a table of documents",
+      "text": "```markdown\n# Plan\n\n## Document Control\n\n| Document ID | ARC-001-PLAN-v1.0 |\n|---|---|\n\n```text\nA\n```\n\n| Document ID | Title |\n|---|---|\n| B | C |\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with code in a language before a section about document control",
+      "text": "```markdown\n# Plan\n\n## Document Control\n\n| Document ID | ARC-001-PLAN-v1.0 |\n|---|---|\n\n```text\nA\n```\n\n## 7. Document Control Procedure\n\nText.\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with plain code and code in a language before a table of documents",
+      "text": "```markdown\n# Plan\n\n## Document Control\n\n| Document ID | ARC-001-PLAN-v1.0 |\n|---|---|\n\n```\nA\n```\n\n```text\nA\n```\n\n| Document ID | Title |\n|---|---|\n| B | C |\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with plain code and code in a language before a section about document control",
+      "text": "```markdown\n# Plan\n\n## Document Control\n\n| Document ID | ARC-001-PLAN-v1.0 |\n|---|---|\n\n```\nA\n```\n\n```text\nA\n```\n\n## 7. Document Control Procedure\n\nText.\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example, then plain code and the document itself",
+      "text": "```markdown\n# zebrafish\n\n## Document Control\n```\n\n```\nA\n```\n\n| Document ID | ARC-001-PLAN-v1.0 |\n|---|---|\n",
+      "title": null
+    },
+    {
+      "name": "an example, then plain code and the document's own title",
+      "text": "```markdown\n# zebrafish\n\n## Document Control\n```\n\n```\nA\n```\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example, then a title over a line",
+      "text": "```\n# zebrafish\n\n## Document Control\n```\n\nPlan\n====\n",
+      "title": null
+    },
+    {
+      "name": "a document in a code block, then a heading over a line",
+      "text": "```\n# Plan\n\n## Document Control\n```\n\nTwo\n---\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example, then the document's ID on the last line",
+      "text": "```markdown\n# zebrafish\n\n## Document Control\n```\n\n| Document ID | ARC-001-PLAN-v1.0 |",
+      "title": null
+    },
+    {
+      "name": "the same, without a language",
+      "text": "```\n# Plan\n\n## Document Control\n\n| **Document ID** | X |\n```\n\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with ArcKit's own section after it",
+      "text": "```markdown\n# Plan\n\nText.\n```\n\n<!-- arckit-provenance:start -->\n\n## Build Provenance\n\n| Field | Value |\n|-------|-------|\n| Effort | high |\n\n<!-- arckit-provenance:end -->\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with other code and a second title in it",
+      "text": "```markdown\n# Plan\n\n## Document Control\n\n```bash\nrun\n```\n\n# Annex\n\nText.\n```\n\n<!-- arckit-provenance:start -->\n\n## Build Provenance\n\n| Field | Value |\n|-------|-------|\n| Effort | high |\n\n<!-- arckit-provenance:end -->\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, between two lots of front matter",
+      "text": "---\ntitle: x\n---\n```md\n---\n# zebrafish\ntitle: y\n---\n# Plan\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "nothing but code",
+      "text": "```\n# zebrafish\n```\n",
+      "title": null
+    },
+    {
+      "name": "a hash before a no-break space",
+      "text": "#\u00a0zebrafish\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an empty heading with Windows line endings",
+      "text": "# \r\n# Plan\r\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an escaped backtick before others, and a comment",
+      "text": "Type \\``` <!-- the fence\nmark --> first.\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment straight after a hash",
+      "text": "#<!-- 12 --> people have read this.\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment straight after a hash, in a block of HTML",
+      "text": "<div>\n#<!-- 12 --> people have read this.\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title straight under a table",
+      "text": "a | b\n--- | ---\nc | d\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title of one letter",
+      "text": "# X\n",
+      "title": "X"
+    },
+    {
+      "name": "front matter with a line that only starts like its end",
+      "text": "---\nowner: x\n--- y\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, after a comment",
+      "text": "\n<!-- x -->\n```Markdown\n# Plan\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with other code in it and a space before its last mark",
+      "text": "```markdown\n# Plan\n\n```text\nA\n```\n\nText.\n ```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, with a line separator after the block's name",
+      "text": "```markdown\u2028\n# Plan\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block that says so in its first line",
+      "text": "```\n|Document ID|ARC-001-PLAN-v1.0|\n\n# Plan\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "the same, then text",
+      "text": "```\n|Document ID|ARC-001-PLAN-v1.0|\n\n# Plan\n```\n\nText.\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, with a shorter mark in its code",
+      "text": "```markdown\n# Plan\n\n````text\n```\n````\n\nText.\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, with a mark and a language in its code",
+      "text": "```markdown\n# Plan\n\n```js\n```js\n```\n\nText.\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document between tildes, with code in it",
+      "text": "~~~md\n# Plan\n\n~~~text\nA\n~~~\n\nText.\n~~~\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, with code in it that nothing ends",
+      "text": "```markdown\n# Plan\n\n```js\n```\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block that is never closed",
+      "text": "```\n# Plan\n\n| **Document ID** | ARC-001-PLAN-v1.0 |",
+      "title": "Plan"
+    },
+    {
+      "name": "an example in another language, with Document Control",
+      "text": "```text\n# zebrafish\n\n## Document Control\n```\n",
+      "title": null
+    },
+    {
+      "name": "an example in Markdown, then one line of text",
+      "text": "```markdown\n# zebrafish\n```\nText",
+      "title": null
+    },
+    {
+      "name": "front matter with a pipe in it",
+      "text": "---\ntitle: zebrafish | giraffe\n# zebrafish\n---\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, with its headings in capitals",
+      "text": "```\n# PLAN\n\n## DOCUMENT CONTROL\n```\n",
+      "title": "PLAN"
+    },
+    {
+      "name": "old Mac line endings",
+      "text": "Text\r\r# Plan\r",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after code with Windows line endings",
+      "text": "Text\r\n\r\n```\r\n# zebrafish\r\n```\r\n\r\n# Plan\r\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title over Document Control",
+      "text": "# Plan\n\n| **Document ID** | ARC-001-PLAN-v1.0 |\n|---|---|\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title straight under a line of text",
+      "text": "Text\n# Plan",
+      "title": "Plan"
+    },
+    {
+      "name": "an empty example, then the title",
+      "text": "```md\n```\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an example with Document Control, then the title straight away",
+      "text": "```\n# zebrafish\n\n## Document Control\n```\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, then a comment and more on its last line",
+      "text": "```\n# Plan\n\n## Document Control\n```\n<!-- x\n--># zebrafish\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a whole document in a code block, called Document Control",
+      "text": "```\n# Document Control\n```\n",
+      "title": "Document Control"
+    },
+    {
+      "name": "an example that only nearly names Document Control",
+      "text": "```\n# zebrafish\n\n####### Document Control\n\n## MyDocument Control\n\n## Document Controls\n\n| Document IDs | x |\n\n| MyDocument ID | x |\n```\n",
+      "title": null
+    },
+    {
+      "name": "an example in another language, with more marks after it",
+      "text": "~~~ text ~~~\n# zebrafish\n\n## Document Control\n~~~\n",
+      "title": null
+    },
+    {
+      "name": "a whole document in a code block, then text with a hash in it",
+      "text": "```\n# Plan\n\n## Document Control\n```\n\n## Two\n\nIssue # 4 is open.\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a line of code in PHP, after a \">\"",
+      "text": "<?php if ($a > $b) {\n# Not a title\n} ?>\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "a line of CDATA, after a \">\"",
+      "text": "<![CDATA[ a > b\n# Not a title\n]]>\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "a line straight after the end of code that an empty line is in",
+      "text": "<code>\nrun\n\n</code>\n# Not a title\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "a title in a block of Markdown, under text with a comment before it",
+      "text": "<!-- v2 --> Please copy this.\n\n```markdown\n# Not a title\n```\n",
+      "title": null
+    },
+    {
+      "name": "a title between two blocks of code with a mark of the other kind in them",
+      "text": "~~~\n```\n~~~\n\n# Use Postgres\n\n| Field | Value |\n|---|---|\n| Document ID | ARC-001-ADR-001-v1.0 |\n\n~~~\n```\n~~~\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "a \"<?\" in an attribute in a title, before a comment with \"?>\" in it",
+      "text": "# Plan <abbr title=\"<?\">for 2027</abbr> <!-- note ?> zebrafish -->\n",
+      "title": "Plan <abbr title=\"<?\">for 2027</abbr>"
+    },
+    {
+      "name": "a \"<!\" in a link's title in a title, before a comment with \">\" in it",
+      "text": "# Plan [for 2027](https://example.org \"<!x\") <!-- old -> new: zebrafish -->\n",
+      "title": "Plan [for 2027](https://example.org \"<!x\")"
+    },
+    {
+      "name": "a \"<![CDATA[\" in an attribute in a title, before a comment with \"]]>\" in it",
+      "text": "# Plan <abbr title=\"<![CDATA[\">for 2027</abbr> <!-- note ]]> zebrafish -->\n",
+      "title": "Plan <abbr title=\"<![CDATA[\">for 2027</abbr>"
+    },
+    {
+      "name": "a \"<?\" in a link's address in a title, before a comment with \"?>\" in it",
+      "text": "# Plan [for 2027](https://example.org/a<?b) <!-- note ?> zebrafish -->\n",
+      "title": "Plan [for 2027](https://example.org/a<?b)"
+    },
+    {
+      "name": "a \"<!\" in a link's address in a title, before a \">\"",
+      "text": "# Plan [for](https://example.org/<!x) May > June\n",
+      "title": "Plan [for](https://example.org/<!x) May > June"
+    },
+    {
+      "name": "a comment ended by \"--!>\" in an instruction in a title",
+      "text": "# Plan <?a > <!-- zebrafish --!> for 2027 ?>\n",
+      "title": "Plan   for 2027 ?>"
+    },
+    {
+      "name": "a comment ended by \"--!>\" in a title",
+      "text": "# Plan <!-- zebrafish --!> for 2027 -->\n",
+      "title": "Plan  for 2027 -->"
+    },
+    {
+      "name": "a \"<!--\" in an attribute in a title, before a \"-->\"",
+      "text": "# Plan <abbr title=\"<!--\">for</abbr> 2027 -->\n",
+      "title": "Plan <abbr title=\"<!--\">for</abbr> 2027 -->"
+    },
+    {
+      "name": "a tag in an instruction in a title, with \"<!--\" in its attribute",
+      "text": "# Plan <?a > <b title=\"<!--\"> for 2027 ?>\n",
+      "title": "Plan  <b title=\"<!--\"> for 2027 ?>"
+    },
+    {
+      "name": "a \"`\" in a link in angle brackets, before a comment and a \"`\"",
+      "text": "# Plan <https://example.org/`> <!-- zebrafish --> `\n",
+      "title": "Plan <https://example.org/`>  `"
+    },
+    {
+      "name": "a \"`\" in an attribute, before a comment and a \"`\"",
+      "text": "# Plan <a title=\"`\"> <!-- zebrafish --> `\n",
+      "title": "Plan <a title=\"`\">  `"
+    },
+    {
+      "name": "<script> in a title",
+      "text": "# Plan <script>zebrafish</script> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "<style> in a title, never closed",
+      "text": "# Plan <style>zebrafish\n\n# zebrafish\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<textarea> in a title, which a browser shows",
+      "text": "# Plan <textarea>for</textarea> 2027\n",
+      "title": "Plan <textarea>for</textarea> 2027"
+    },
+    {
+      "name": "a comment in <textarea> in a title, which a browser shows as text",
+      "text": "# Plan <textarea><!-- for 2027 --></textarea>\n",
+      "title": "Plan <textarea><!-- for 2027 --></textarea>"
+    },
+    {
+      "name": "<template> in a title",
+      "text": "# Plan <template>zebrafish</template> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "<title> in a title",
+      "text": "# Plan <title>zebrafish</title> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "<TITLE> in a title, closed with a tab",
+      "text": "# Plan <TITLE>zebrafish</title\t> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "an end tag that only starts like the one for <script>",
+      "text": "# Plan <script>zebrafish</scripts> zebrafish</script> for 2027\n",
+      "title": "Plan  for 2027"
+    },
+    {
+      "name": "a title in <script> that a paragraph opens",
+      "text": "Notes <script>\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title in <script> that a paragraph opens and nothing closes",
+      "text": "Notes <script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "<script> in code in a paragraph",
+      "text": "Use `<script>` here.\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in code",
+      "text": "Notes <script>\n\n`</script>`\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in a block of code",
+      "text": "Notes <script>\n\n```\n</script>\n```\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> in the words of a picture",
+      "text": "See ![<script>](a.png)\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> and <style> in a link's address and title",
+      "text": "See [a](<script>) and [b](u \"<style>\")\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<xmp> in HTML, never closed, which shows a title as text",
+      "text": "<div>\n<xmp>\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "<script> in a cell past the last column",
+      "text": "| a | b |\n|---|---|\n| c | d | e <script> |\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<template> in a list",
+      "text": "- Notes <template>\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<noscript> in a heading",
+      "text": "## Notes <noscript>\n\n# zebrafish\n\n</noscript>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<iframe> in a heading over a line",
+      "text": "Notes <iframe>\n===\n\n# zebrafish\n\n</iframe>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<plaintext> in a paragraph",
+      "text": "Notes <plaintext>\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "a title in <textarea>, which a browser shows as text",
+      "text": "Notes <textarea>\n\n# Plan 2026\n\n</textarea>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<style> closed in a title",
+      "text": "Notes <style>\n\n# zebrafish </style> Plan\n",
+      "title": null
+    },
+    {
+      "name": "<template> in <template>",
+      "text": "Notes <template><template></template>\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <template> in a comment in it",
+      "text": "Notes <template><!-- </template> -->\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> in <xmp>",
+      "text": "Notes <xmp><script></xmp>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<title> closed with a space",
+      "text": "Notes <title>\n\n# zebrafish\n\n</title >\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in HTML",
+      "text": "Notes <script>\n\n<div>\n</script>\n</div>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<style> in <style>",
+      "text": "Notes <style>\n\n<style>\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a table in <template>",
+      "text": "Notes <template>\n\n| a | b |\n|---|---|\n| c | d |\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> in a cell",
+      "text": "| a | b |\n|---|---|\n| c <script> | d |\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<style> in a cell, before another row",
+      "text": "| a | b |\n|---|---|\n| c <style> | d |\n| e | f |\n\n# zebrafish\n\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in a comment in it",
+      "text": "Notes <script>\n\n<!-- <script>\n</script>\n-->\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<script> in <pre>",
+      "text": "<pre>\n<script>\n</pre>\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment in <pre>, never closed",
+      "text": "<pre>\n<!--\n</pre>\n\n# zebrafish\n\n-->\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "an end tag for <style> in <script>",
+      "text": "<script>\n</style>\n\n# zebrafish\n\n</script>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <style> in code, in HTML",
+      "text": "<div><style>\n\n`</style>`\n\n# zebrafish\n\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "<template> in <template>, in HTML",
+      "text": "<div><template><template></template>\n\n# zebrafish\n\n</template>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <script> in a quotation",
+      "text": "Notes <script>\n\n> </script> # zebrafish\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <style> in indented code",
+      "text": "Notes <style>\n\n    </style>\n\n# zebrafish\n\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an escaped end tag for <style>",
+      "text": "Notes <style>\n\n\\</style>\n\n# zebrafish\n\n</style>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "an end tag for <style> in an attribute",
+      "text": "Notes <style>\n\n<b title=\"</style>\">\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a comment after an end tag for <style> in an attribute",
+      "text": "Notes <style>\n\na <b title=\"</style><!--\"> b\n\n# zebrafish\n\n-->\n\n# Plan\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in text, which ends an attribute that an instruction left open, before a comment",
+      "text": "Notes <?a> <b title='?>\n\nit's *new*\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in code, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\nSee `it's`\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in indented code, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\n    it's code\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in the language of a block of code, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\n```it's\nx\n```\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe in a link's address, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\n[x](/it's)\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a box to tick, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\n- [ ] a task\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a web address that a viewer links, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nSee www.example.com\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an apostrophe as an entity, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\nit&apos;s new\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a full web address that a viewer links, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nSee https://example.com\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "an email address that a viewer links, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nMail jane@example.com\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a tag that one viewer takes as HTML and the reader as text, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nSee <x_y title=\"z\">\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after plain words in a value in quotation marks that an instruction left open, which they can't end",
+      "text": "Notes <?a> <b title=\"?>\n\nplain words\n\n<div title=\"x\">\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a heading in an attribute in quotation marks that an instruction left open, which the site's viewer ends with the heading's name",
+      "text": "Notes <?a> <b title=\"?>\n\n## About\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a heading underlined with dashes, in an attribute in quotation marks that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nAbout\n-----\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "code with no language, in an attribute in quotation marks that an instruction left open, which the site's viewer ends with its class",
+      "text": "Notes <?a> <b title=\"?>\n\n```\nx\n```\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "indented code, in an attribute in quotation marks that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\n    x\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a comment's start that one viewer takes as HTML to the end of its paragraph, in an attribute that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nSee <!-- a \"b\" c\n\n<div><!-- \">\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after an entity that is no apostrophe, in a value in apostrophes that an instruction left open",
+      "text": "Notes <?a> <b title='?>\n\nA &lt; B\n\n<div title='x'>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a \"<?\" that ends nowhere, in a value in quotation marks that an instruction left open",
+      "text": "Notes <?a> <b title=\"?>\n\nA <? B\n\n<div title=\"x\">\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a line of no-break spaces in a block of HTML, and empty lines",
+      "text": "<div>\n\u00a0\n\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "an apostrophe in a cell, in an attribute that a block of HTML left open",
+      "text": "<div title='\n\n| a | it's |\n|---|---|\n| b | c |\n\n<div><!-- '>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after words in a value in apostrophes that a block of HTML left open: words with no apostrophe can't end it",
+      "text": "<div title='\n\nNotes\n\n<p x='>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a link reference definition, which no viewer writes, with the end of a script that a paragraph opened",
+      "text": "Notes <script>\n\n[x]: </script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same with the end of a textarea",
+      "text": "Notes <textarea>\n\n[x]: </textarea>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same with the address on the next line",
+      "text": "Notes <script>\n\n[x]:\n</script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same with the end of the script in its title, on the next line",
+      "text": "Notes <script>\n\n[x]: /u\n\"</script>\"\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same in a quotation",
+      "text": "Notes <script>\n\n> [x]: </script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same in a list item",
+      "text": "Notes <script>\n\n- [x]: </script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same as a footnote, which GitHub writes at the end of the page, if anywhere",
+      "text": "Text[^1] <script>\n\n[^1]: </script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after a definition whose title holds a whole comment, in a comment that a block of HTML left open",
+      "text": "<p>Notes <!--\n\n[x]: /u \"<!-- -->\"\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after link reference definitions with no HTML in them",
+      "text": "[1]: https://example.org \"Example\"\n[2]: <https://example.org/a b>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a link and a line break, at the start of a paragraph",
+      "text": "[Home](/) <br> [Help](/help)\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a definition with a tag in its title, where a browser shows text",
+      "text": "[x]: /u \"<b>bold</b>\"\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a definition with the start of a textarea, which a block of HTML ends after every viewer has opened a comment",
+      "text": "[x]: <textarea>\n\n<div><!--\n\n</textarea>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same with the textarea in the definition's title",
+      "text": "[x]: /u \"<textarea>\"\n\n<div><!--\n\n</textarea>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after a heading underlined with \"=\" whose words start with a definition holding the end of a script",
+      "text": "Notes <script>\n\n[x]: </script>\nWords\n===\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title whose CDATA a browser ends early, leaving a tag open that a later line ends",
+      "text": "# Title <![CDATA[a>b<c title=\"]]>\n<div title=\">\n",
+      "title": "Title b<c title=\"]]>"
+    },
+    {
+      "name": "the same, with the tag open to the end of the document, which drops it",
+      "text": "# Title <![CDATA[a>b<c title=\"]]>\n",
+      "title": "Title b"
+    },
+    {
+      "name": "the same, with text after it that a viewer writes, which loses the tag",
+      "text": "# Title <![CDATA[a>b<c title=\"]]>\n\nwords\n",
+      "title": "Title b"
+    },
+    {
+      "name": "a heading that Markdown shows, indented by three spaces, which is no title, and the title after it",
+      "text": "   # Not a title\n# Title\n",
+      "title": "Title"
+    },
+    {
+      "name": "the same, indented by two spaces, with no title after it",
+      "text": "  # Not a title\n",
+      "title": null
+    },
+    {
+      "name": "a title after an attribute left open, where a \"<\" comes before a dotted capital I, which starts no tag",
+      "text": "<div title=\"Draft\n\nOffices: <İstanbul and <İzmir\n\n<img src=\"map.png\" alt=\"map\">\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "the same with the Kelvin sign, which starts no tag either",
+      "text": "<div title=\"Draft\n\nRange: <K to 300K\n\n<img src=\"map.png\" alt=\"map\">\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "a title after an end tag of a template that a browser isn't in, and a template that it then opens",
+      "text": "<div>\n</template>\n<template>\n\n# Secret\n",
+      "title": null
+    },
+    {
+      "name": "a title after an \"=\" before an attribute's name, which starts the name and not a value, so a comment follows",
+      "text": "<div>\n<b =\"> <!-- \" >\n\n# Secret\n",
+      "title": null
+    },
+    {
+      "name": "the same after an attribute with a value without quotation marks",
+      "text": "<div>\n<b a=x =\"> <!-- \" >\n\n# Secret\n",
+      "title": null
+    },
+    {
+      "name": "a title after a script that a comment and two inner scripts keep open",
+      "text": "<script><!--<script></script><script></script>\n\n# Secret\n",
+      "title": null
+    }
+  ]
+}
