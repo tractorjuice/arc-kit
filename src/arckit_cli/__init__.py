@@ -134,13 +134,20 @@ def is_git_repo(path: Path = None) -> bool:
         return False
 
 
-def init_git_repo(project_path: Path) -> bool:
-    """Initialize a git repository in the specified path."""
+def init_git_repo(project_path: Path, commit: bool) -> bool:
+    """Initialize a git repository, with a first commit if every file in it is ArcKit's."""
     try:
         original_cwd = Path.cwd()
         os.chdir(project_path)
         console.print("[cyan]Initializing git repository...[/cyan]")
         subprocess.run(["git", "init"], check=True, capture_output=True, text=True)
+        if not commit:
+            console.print(
+                "[green]✓[/green] Git repository initialized. This folder already had files "
+                "in it, so ArcKit left the first commit to you. Check for private files before "
+                "you make it."
+            )
+            return True
         subprocess.run(["git", "add", "."], check=True, capture_output=True, text=True)
         subprocess.run(
             ["git", "commit", "-m", "Initial commit from ArcKit"],
@@ -155,6 +162,30 @@ def init_git_repo(project_path: Path) -> bool:
         return False
     finally:
         os.chdir(original_cwd)
+
+
+def git_ignores(project_path: Path, names: list[str], *options: str) -> set[str] | None:
+    """Return which of the paths Git ignores, or None if it can't say.
+
+    In a project with no repository yet, an empty one elsewhere answers for it.
+    """
+    # Git rejects the whole question over a slash after the name of a linked folder.
+    paths = {name.rstrip("/"): name for name in names}
+    with tempfile.TemporaryDirectory() as scratch:
+        git = ["git"]
+        try:
+            if not is_git_repo(project_path):
+                subprocess.run(["git", "init", "--bare", scratch], check=True, capture_output=True)
+                git += [f"--git-dir={scratch}", f"--work-tree={project_path}"]
+            result = subprocess.run(
+                [*git, "check-ignore", *options, "--", *paths],
+                cwd=project_path, capture_output=True, text=True,
+            )
+        except (FileNotFoundError, subprocess.CalledProcessError):
+            return None
+    if result.returncode not in (0, 1):
+        return None
+    return {paths[line] for line in result.stdout.splitlines()}
 
 
 # Assets without which a scaffolded project cannot be used with the chosen
@@ -206,6 +237,129 @@ def remove_renamed_command_files(directory, ai_assistant):
             old_file.unlink()
             removed.append(name)
     return removed
+
+
+# Git rules for an assistant's own folder. Codex keeps its sign-in token and
+# history there when CODEX_HOME is the project's, and OpenCode its working files,
+# so everything is left out except what a clone needs. Whatever `arckit init`
+# installs in the folder has a line here, and tests/cli/test_fresh_clone.py fails
+# if one is missing. A folder has no `/**` line, because that would also let
+# through a `.env` inside it.
+IGNORE_RULES = {
+    "codex": (
+        "# Codex CLI",
+        ".codex/*",
+        "!.codex/agents/",
+        "!.codex/config/",
+        "!.codex/hooks/",
+        "!.codex/config.toml",
+    ),
+    "opencode": (
+        "# OpenCode CLI - exclude auth tokens but include commands",
+        ".opencode/*",
+        "!.opencode/agents/",
+        "!.opencode/commands/",
+        "!.opencode/skills/",
+        "!.opencode/opencode.json",
+        "!.opencode/README.md",
+        "!.opencode/.gitignore",
+        "",
+        "# direnv",
+        ".envrc.local",
+    ),
+}
+
+
+# Where people paste the keys for an assistant's servers. The rules let this file
+# through only when `arckit init` has just seen that it is ArcKit's own copy.
+SETTINGS_FILES = {"codex": ".codex/config.toml", "opencode": ".opencode/opencode.json"}
+
+
+def rule_path(rule: str) -> str:
+    """Return the path that a Git ignore rule names."""
+    return rule.strip().removeprefix("**/").strip("/")
+
+
+def write_ignore_rules(path: Path, assistant: str, private: str | None = None) -> bool:
+    """Add ArcKit's Git rules for an assistant, or complete the ones it wrote before.
+
+    Only a block under ArcKit's own heading is changed. A rule of the project's that
+    names the folder, or one of the paths in it, stays in force. No rule is added for
+    the `private` path.
+
+    Returns whether the file has ArcKit's rules for the folder.
+    """
+    rules = [rule for rule in IGNORE_RULES[assistant] if rule != f"!{private}"]
+    everything, folder = rules[1], rules[1].split("/")[0]
+    # Some releases wrote more words after the same heading.
+    heading = rules[0].partition(" - exclude auth tokens")[0]
+    # Bytes, so that the file's line endings and encoding stay as they are.
+    text = path.read_bytes().decode("utf-8", "surrogateescape") if path.exists() else ""
+    lines = text.split("\n")
+    blocks = [
+        i for i in range(1, len(lines))
+        if lines[i].rstrip() == everything
+        and lines[i - 1].rstrip().partition(" - exclude auth tokens")[0] == heading
+    ]
+    if blocks:
+        start = blocks[-1]
+        present = {line.rstrip() for line in lines[start:]}
+        theirs = {rule_path(line) for line in lines[:start]}
+        missing = [
+            rule for rule in rules
+            if rule.startswith("!") and rule not in present and rule_path(rule[1:]) not in theirs
+        ]
+        if not missing:
+            return True
+        ending = "\r" if lines[start].endswith("\r") else ""
+        # Straight after the rule they make exceptions to, so later rules still win.
+        lines[start + 1:start + 1] = [rule + ending for rule in missing]
+        text = "\n".join(lines)
+    # A rule that has been commented out is a decision too.
+    elif any(rule_path(line.lstrip("#! ")).split("/")[0] == folder for line in lines):
+        return False
+    else:
+        newline = "\r\n" if "\r\n" in text else "\n"
+        text += (newline if text else "") + newline.join(rules) + newline
+    path.write_bytes(text.encode("utf-8", "surrogateescape"))
+    return True
+
+
+def update_ignore_rules(project_path: Path, assistant: str, arckit_copies: set[str]) -> None:
+    """Write an assistant's Git rules and tell the user what they change.
+
+    Git itself says what changed: other rules, in this file or elsewhere, count too.
+    """
+    settings = SETTINGS_FILES[assistant]
+    private = settings not in arckit_copies
+    names = [rule[1:] for rule in IGNORE_RULES[assistant] if rule.startswith("!")]
+
+    before = git_ignores(project_path, names, "--no-index") or set()
+    try:
+        ours = write_ignore_rules(
+            project_path / ".gitignore", assistant, settings if private else None
+        )
+    except OSError as error:
+        console.print(f"[yellow]Skipped .gitignore ({error.strerror})[/yellow]")
+        return
+    after = git_ignores(project_path, names, "--no-index") or set()
+    shared = [name for name in names if name in before - after]
+    if shared:
+        console.print(
+            f"[green]✓[/green] Updated .gitignore. Git no longer ignores {', '.join(shared)}. "
+            "Check there is nothing private there before you commit."
+        )
+    # Only where Git confirms it and an exception would work: Git may have the file already,
+    # ignore the whole folder, or be unable to say, as for a folder that is a link.
+    folder = settings.split("/")[0]
+    if (
+        ours and private and (project_path / settings).exists()
+        and git_ignores(project_path, [settings, folder]) == {settings}
+    ):
+        console.print(
+            f"[yellow]Git leaves out {settings}[/yellow], because it may hold a key. "
+            f"If it doesn't, add !{settings} at the end of .gitignore to share it."
+        )
 
 
 def missing_required_assets(data_paths, ai_assistant, all_ai=False):
@@ -684,9 +838,14 @@ def init(
     # permission for one of those destinations, never a path to write directly.
     replacements = set(replace or ())
     preserved = []
+    arckit_copies = set()
 
-    def install_project_file(name: str, source: Path | str) -> None:
-        """Install a starter file, leaving project-owned content alone by default."""
+    def install_project_file(name: str, source: Path | str, earlier: str | None = None) -> None:
+        """Install a starter file, leaving project-owned content alone by default.
+
+        `earlier` is what an older ArcKit installed. A file that still says exactly
+        that has no edits to lose, so it gets the new copy.
+        """
         destination = project_path / name
         content = source.read_bytes() if isinstance(source, Path) else source.encode("utf-8")
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -697,16 +856,24 @@ def init(
             return
         if destination.exists() and not overwrite:
             try:
-                if destination.stat().st_size == len(content) and destination.read_bytes() == content:
-                    return
+                current = destination.read_bytes()
             except OSError:
-                pass  # An unreadable file also belongs to the project.
-            preserved.append(name)
-            return
+                current = b""  # An unreadable file also belongs to the project.
+            if current == content:
+                arckit_copies.add(name)
+                return
+            unedited = earlier and current.replace(b"\r\n", b"\n") == earlier.encode("utf-8")
+            if not unedited or not os.access(destination, os.W_OK):
+                preserved.append(name)
+                return
+            overwrite = True
         with destination.open("wb" if overwrite else "xb") as output:
             output.write(content)
+        arckit_copies.add(name)
         console.print(f"[green]✓[/green] Installed {name}")
 
+    # Anything in the folder before this is for the user to commit, not for ArcKit.
+    new_project = not project_path.exists() or not any(project_path.iterdir())
     create_project_structure(project_path, ai_assistant, all_ai)
     install_project_file(".arckit/templates-custom/README.md", CUSTOM_TEMPLATES_README)
 
@@ -1113,31 +1280,7 @@ Example:
 
     install_project_file("README.md", readme_content)
 
-    # Initialize git if requested
-    if should_init_git and not is_git_repo(project_path):
-        init_git_repo(project_path)
-
-    # Set up .gitignore for Codex projects
     if ai_assistant == "codex":
-        gitignore_path = project_path / ".gitignore"
-        codex_ignore_entries = [
-            "# Codex CLI",
-            ".codex/*",
-            "!.codex/agents/",
-            "!.codex/agents/**",
-            "!.codex/hooks/",
-            "!.codex/hooks/**",
-            "!.codex/config.toml",
-        ]
-
-        if gitignore_path.exists():
-            existing_content = gitignore_path.read_text(encoding='utf-8')
-            if ".codex" not in existing_content:
-                with open(gitignore_path, 'a', encoding='utf-8') as f:
-                    f.write("\n" + "\n".join(codex_ignore_entries) + "\n")
-        else:
-            gitignore_path.write_text("\n".join(codex_ignore_entries) + "\n", encoding='utf-8')
-
         console.print("[green]✓[/green] Codex environment configured")
 
     # Create .envrc for OpenCode projects
@@ -1185,14 +1328,19 @@ export OPENCODE_HOME="$PWD/.opencode"
       "type": "remote",
       "url": "https://developerknowledge.googleapis.com/mcp/sse",
       "headers": {
-        "X-Goog-Api-Key": "${GOOGLE_API_KEY}"
+        "X-Goog-Api-Key": "{env:GOOGLE_API_KEY}"
       },
       "enabled": false
     }
   }
 }
 """
-            install_project_file(".opencode/opencode.json", opencode_json_content)
+            # The starter used to ask for the key in a form OpenCode doesn't fill in.
+            install_project_file(
+                ".opencode/opencode.json",
+                opencode_json_content,
+                earlier=opencode_json_content.replace("{env:GOOGLE_API_KEY}", "${GOOGLE_API_KEY}"),
+            )
 
             # Copy skills if they exist
             opencode_skills_src = opencode_src / "skills"
@@ -1203,29 +1351,20 @@ export OPENCODE_HOME="$PWD/.opencode"
                 )
                 console.print(f"[green]✓[/green] Copied .opencode/skills")
 
-        # Create/update .gitignore
-
-        gitignore_path = project_path / ".gitignore"
-        opencode_ignore_entries = [
-            "# OpenCode CLI - exclude auth tokens but include commands",
-            ".opencode/*",
-            "!.opencode/commands/",
-            "!.opencode/README.md",
-            "!.opencode/.gitignore",
-            "",
-            "# direnv",
-            ".envrc.local",
-        ]
-
-        if gitignore_path.exists():
-            existing_content = gitignore_path.read_text(encoding="utf-8")
-            if ".opencode" not in existing_content:
-                with open(gitignore_path, "a", encoding="utf-8") as f:
-                    f.write("\n" + "\n".join(opencode_ignore_entries) + "\n")
-        else:
-            gitignore_path.write_text("\n".join(opencode_ignore_entries) + "\n", encoding="utf-8")
-
         console.print("[green]✓[/green] OpenCode environment configured")
+
+    gitignore = project_path / ".gitignore"
+    if gitignore.is_symlink() or (gitignore.exists() and not gitignore.is_file()):
+        console.print("[yellow]Skipped .gitignore (not a regular file)[/yellow]")
+    else:
+        for assistant in IGNORE_RULES:
+            if assistant == ai_assistant or all_ai:
+                update_ignore_rules(project_path, assistant, arckit_copies)
+
+    # After the rules, so a new project's first commit has every file above and
+    # nothing that they leave out.
+    if should_init_git and not is_git_repo(project_path):
+        init_git_repo(project_path, commit=new_project)
 
     if preserved:
         for name in preserved:

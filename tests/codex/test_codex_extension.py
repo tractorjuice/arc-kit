@@ -360,6 +360,21 @@ def test_codex_readme_documents_plugin_hook_setup():
     assert "hooks/hooks.json" in readme
 
 
+@pytest.mark.skipif(shutil.which("node") is None, reason="Node.js is required for Codex hooks")
+def test_codex_hook_runs_after_the_readmes_manual_steps(tmp_path):
+    """The hook loads other files, so copying it on its own isn't enough (#1244)."""
+    steps = CODEX_README.read_text(encoding="utf-8").split("**Step 3: Lifecycle Hooks**")[1]
+    commands = steps.split("```bash\n")[1].split("```")[0]
+    commands = commands.replace("/path/to/arckit-codex", str(CODEX_ROOT))
+    subprocess.run(["bash", "-e"], input=commands, cwd=tmp_path, check=True, text=True)
+
+    hook = subprocess.run(
+        ["node", ".codex/hooks/arckit-codex-hook.mjs", "SessionStart"],
+        input="{}", cwd=tmp_path, capture_output=True, text=True, timeout=30,
+    )
+    assert hook.returncode == 0, hook.stderr
+
+
 def test_codex_plugin_mcp_config_is_codex_native():
     mcp = json.loads(CODEX_MCP.read_text(encoding="utf-8"))
     servers = mcp["mcpServers"]

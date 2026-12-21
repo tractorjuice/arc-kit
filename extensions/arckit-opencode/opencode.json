@@ -17,7 +17,7 @@
       "type": "remote",
       "url": "https://developerknowledge.googleapis.com/mcp/sse",
       "headers": {
-        "X-Goog-Api-Key": "${GOOGLE_API_KEY}"
+        "X-Goog-Api-Key": "{env:GOOGLE_API_KEY}"
       },
       "enabled": false
     }

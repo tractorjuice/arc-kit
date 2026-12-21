@@ -90,7 +90,8 @@ def test_opencode_config_is_valid_and_uses_remote_mcp_servers():
         assert isinstance(server["enabled"], bool)
     assert "alwaysLoad" not in serialized
     assert "${user_config." not in serialized
-    assert servers["google-developer-knowledge"]["headers"]["X-Goog-Api-Key"] == "${GOOGLE_API_KEY}"
+    # OpenCode fills in {env:NAME} and leaves ${NAME} as it is.
+    assert servers["google-developer-knowledge"]["headers"]["X-Goog-Api-Key"] == "{env:GOOGLE_API_KEY}"
 
 
 def test_opencode_agents_match_source_agents_and_strip_claude_only_fields():
