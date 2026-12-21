@@ -64,7 +64,7 @@ COMMENT_END_RE = re.compile("--!?>")
 # What a viewer writes, and the reader doesn't give a browser, that can end a value in
 # apostrophes or in quotation marks: see ENDS_VALUE in okf-frontmatter.mjs. Outside a
 # value, all but space can end a tag.
-ENDS_VALUE = {"'": re.compile("'|&(?:apos|#0*39|#[xX]0*27);"), '"': re.compile(r"[\[@]|<[A-Za-z]|<!--|://|www\.", re.I)}
+ENDS_VALUE = {"'": re.compile("'|&(?:apos|#0*39|#[xX]0*27);"), '"': re.compile(r"[\[@]|<[A-Za-z]|<!--|://|www\.", re.I | re.A)}
 SCRIPT_MARKS = [re.compile(r"<!--|</script[\t\n\f />]", re.I | re.A),
                 re.compile(r"-->|</script[\t\n\f />]|<script[\t\n\f />]", re.I | re.A),
                 re.compile(r"-->|</script[\t\n\f />]", re.I | re.A)]

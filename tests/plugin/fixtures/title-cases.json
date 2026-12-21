@@ -1249,6 +1249,36 @@
       "name": "the same, indented by two spaces, with no title after it",
       "text": "  # Not a title\n",
       "title": null
+    },
+    {
+      "name": "a title after an attribute left open, where a \"<\" comes before a dotted capital I, which starts no tag",
+      "text": "<div title=\"Draft\n\nOffices: <İstanbul and <İzmir\n\n<img src=\"map.png\" alt=\"map\">\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "the same with the Kelvin sign, which starts no tag either",
+      "text": "<div title=\"Draft\n\nRange: <K to 300K\n\n<img src=\"map.png\" alt=\"map\">\n\n# Use Postgres\n",
+      "title": "Use Postgres"
+    },
+    {
+      "name": "a title after an end tag of a template that a browser isn't in, and a template that it then opens",
+      "text": "<div>\n</template>\n<template>\n\n# Secret\n",
+      "title": null
+    },
+    {
+      "name": "a title after an \"=\" before an attribute's name, which starts the name and not a value, so a comment follows",
+      "text": "<div>\n<b =\"> <!-- \" >\n\n# Secret\n",
+      "title": null
+    },
+    {
+      "name": "the same after an attribute with a value without quotation marks",
+      "text": "<div>\n<b a=x =\"> <!-- \" >\n\n# Secret\n",
+      "title": null
+    },
+    {
+      "name": "a title after a script that a comment and two inner scripts keep open",
+      "text": "<script><!--<script></script><script></script>\n\n# Secret\n",
+      "title": null
     }
   ]
 }
