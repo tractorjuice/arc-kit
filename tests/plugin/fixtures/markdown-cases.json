@@ -128,7 +128,8 @@
     {"name":"words with no apostrophe in a value in apostrophes that a block of HTML left open, which a tag then ends","text":"<div title='\n\nb\n\n<p x='>\n\n# c","kinds":"html, -, p, -, html, -, h1 c"},
     {"name":"a tag that a block of HTML left open, which the next block's tag ends","text":"<div\n  class=\"a\"\n\nb\n\n# c","kinds":"html, html+, -, p, -, h1 c"},
     {"name":"a line of no-break spaces after empty lines: it isn't empty, and it shows nothing","text":"x\n\n\n\u00a0\n","kinds":"p, -, -, comment, -"},
-    {"name":"empty lines to the end of a comment that no --> ends","text":"<!--\n\n\n","kinds":"comment, comment, comment, html+"}
+    {"name":"empty lines to the end of a comment that no --> ends","text":"<!--\n\n\n","kinds":"comment, comment, comment, html+"},
+    {"name":"a paragraph that can be a link's definition, with HTML that a browser hides before HTML that the reader can't follow: it hides all from the definition's start","text":" [//]: <u title> \"</template>\"\nNotes <xmp>\n\n# T\n","kinds":"comment, comment, -, comment, -"}
   ],
   "shown": [
     {"name":"a comment in a line","text":"a <!-- b --> c <!-- d -->e","shown":"a  c e"},
@@ -186,6 +187,7 @@
     {"name":"a comment in the words of a picture","text":"![a <!-- b --> c](d) e","shown":"![a <!-- b --> c](d) e"},
     {"name":"a script that a later paragraph ends","text":"a <script> b\n\nc </script> d","shown":"a \n\n d"},
     {"name":"a script that code doesn't end","text":"a <script>\n\n`</script>` b","shown":"a \n\n"},
-    {"name":"an apostrophe after a value that an instruction left open","text":"a <?b> <c d='?> e's f\n\n<div x='>\n\ng","shown":"a  \n\n\n\n"}
+    {"name":"an apostrophe after a value that an instruction left open","text":"a <?b> <c d='?> e's f\n\n<div x='>\n\ng","shown":"a  \n\n\n\n"},
+    {"name":"a paragraph that can be a link's definition, with HTML that a browser hides before HTML that the reader can't follow: it hides all from the definition's start","text":" [//]: <u title> \"</template>\"\nNotes <xmp>\n\n# T\n","shown":" \n\n\n\n"}
   ]
 }

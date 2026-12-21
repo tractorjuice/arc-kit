@@ -324,11 +324,12 @@ class Browser:
         """Whether the end of the document would drop the tag that it is in."""
         return self.state == "tag" and not self.tag.hides and not self.depth
 
-    def lose(self):
+    def lose(self, at=-1):
         """What a viewer writes in a tag, and the reader doesn't give a browser, can end it
-        where the reader can't see: the rest is hidden, from the tag's start."""
+        where the reader can't see: the rest is hidden, from the tag's start. Out of a tag,
+        it is hidden from at, where what the reader can't follow starts."""
         if self.start < 0:
-            self.start = self.tag.at
+            self.start = self.tag.at if self.state == "tag" else at
         self.state, self.tag = "lost", None
 
 
@@ -779,16 +780,29 @@ class Blocks:
         if self.page.state == "tag" and self.page.tag.phase == '"':
             self.lose()
 
-    def lose(self):
-        """The reader can't follow the tag that a browser is in: the rest is hidden, from its start, as if the document ended in it."""
+    def lose(self, at=-1):
+        """The reader can't follow the tag that a browser is in: the rest is hidden, from its start, as if the document ended in it.
+        Out of a tag, it is hidden from at."""
         tag = self.open_tag()
-        self.page.lose()
+        self.page.lose(at)
         for record in self.pending if tag is not None else ():
             if record.waits_on is tag:
                 record.kind, record.title = record.dropped
 
-    def feed_text(self, pieces):
-        """Gives the browser what a viewer writes for text that runs over lines: (start, end) in each."""
+    def defines(self, spans):
+        """Where text that can be a link's definition, which no viewer writes, or a footnote, which GitHub writes
+        at the end of the page, starts, or -1. Its HTML and its tags change nothing where the browser shows text
+        before them and after each piece of HTML. Anywhere else the reader can't tell what the browser is in."""
+        start = spans[0][0]
+        return start if self.source.startswith("[", start) else -1
+
+    def unsure(self, at):
+        if at >= 0 and not self.page.quiet():
+            self.lose(at)
+
+    def feed_text(self, pieces, at=-1):
+        """Gives the browser what a viewer writes for text that runs over lines: (start, end) in each, and if it
+        can be a definition, where that starts."""
         source = self.source
         s = "\n".join(source[start:end] for start, end in pieces)
         events = inline_html(s)
@@ -812,6 +826,7 @@ class Blocks:
             else:
                 start = event[0]
                 page.feed_spans(s[start:event[1]], lambda k, start=start: source_of(start + k))
+            self.unsure(at)
             p = event[1]
         self.unfed(s, p)
 
@@ -819,11 +834,13 @@ class Blocks:
         """Gives the browser a paragraph, and decides its lines: (start, end, coded) of each, from row first."""
         if not spans:
             return
+        at = self.defines(spans)
+        self.unsure(at)
         in_item = bool(self.around) and self.around[-1] is not None  # as in a list with no empty line in it
         page = self.page
         if not in_item:
             page.feed_tag("<p>", spans[0][0])
-        self.feed_text([(start, end) for start, end, _ in spans])
+        self.feed_text([(start, end) for start, end, _ in spans], at)
         if not in_item:
             page.feed_tag("</p>", spans[-1][1])
         self.settle_texts([(first + i, start, end, coded) for i, (start, end, coded) in enumerate(spans)])
@@ -1008,10 +1025,12 @@ class Blocks:
     def add_setext(self, level):
         leaf, self.leaf = self.leaf, None  # its lines are the heading's words
         page, spans = self.page, leaf.spans
+        at = self.defines(spans)
+        self.unsure(at)
         swallowed = not page.quiet()
         self.named()
         page.feed_tag(f"<h{level}>", spans[0][0])
-        self.feed_text([(start, end) for start, end, _ in spans])
+        self.feed_text([(start, end) for start, end, _ in spans], at)
         page.feed_tag(f"</h{level}>", spans[-1][1])
         self.start_block()
         items = [(leaf.first + i, start, end, coded) for i, (start, end, coded) in enumerate(spans)]

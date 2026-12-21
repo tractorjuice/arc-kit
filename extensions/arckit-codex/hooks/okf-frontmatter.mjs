@@ -287,6 +287,8 @@ function browser() {
     || (state === 'raw' && HIDING_TAGS.has(raw)) || (state === 'tag' && tag.hides);
   const hide = (start, end) => {
     if (end <= start || (from >= 0 && from <= start)) return;
+    // What the reader can't follow is hidden from where it starts, which can be before the last stretch
+    while (hidden.length && hidden.at(-1)[0] >= start) end = Math.max(end, hidden.pop()[1]);
     const last = hidden.at(-1);
     if (last && last[1] >= start) last[1] = Math.max(last[1], end);
     else hidden.push([start, end]);
@@ -467,10 +469,10 @@ function browser() {
     // Where in a tag it is, if it's in one, where what a viewer writes can end it
     phase: () => (state === 'tag' ? tag.phase : ''),
     // What a viewer writes in a tag, and the reader doesn't give a browser, can end it
-    // where the reader can't see: the rest is hidden, from the tag's start.
-    lose() {
-      if (state !== 'tag') return;
-      if (from < 0) from = tag.at;
+    // where the reader can't see: the rest is hidden, from the tag's start. Out of a
+    // tag, it is hidden from `at`, where what the reader can't follow starts.
+    lose(at) {
+      if (from < 0) from = state === 'tag' ? tag.at : at;
       state = 'lost';
       tag = null;
     },
@@ -762,8 +764,17 @@ function readBlocks(source, inCode = false) {
   const named = () => {
     if (page.phase() === '"') page.lose();
   };
-  // Gives the browser what a viewer writes for text that runs over lines: [start, end) in each
-  const feedText = (pieces) => {
+  // Text that starts with "[" can be a link's definition, which no viewer writes, or a
+  // footnote, which GitHub writes at the end of the page. Its HTML and its tags change
+  // nothing where the browser shows text before them and after each piece of HTML.
+  // Anywhere else the reader can't tell what the browser is in, so it hides the rest.
+  const defines = (from) => (source[lines[from].start] === '[' ? lines[from].start : -1);
+  const unsure = (at) => {
+    if (at >= 0 && !page.quiet()) page.lose(at);
+  };
+  // Gives the browser what a viewer writes for text that runs over lines: [start, end) in
+  // each, and if it can be a definition, where that starts
+  const feedText = (pieces, at = -1) => {
     const s = pieces.map(({ start, end }) => source.slice(start, end)).join('\n');
     const bases = []; // where each piece starts in s
     for (let k = 0, p = 0; k < pieces.length; k++) {
@@ -784,6 +795,7 @@ function readBlocks(source, inCode = false) {
       unfed(s, p, event.tag ? event.at : event.from);
       if (event.tag) page.tag(event.tag, sourceOf(event.at));
       else page.spans(s.slice(event.from, event.to), (k) => sourceOf(event.from + k));
+      unsure(at);
       p = event.tag ? event.at : event.to;
     }
     unfed(s, p);
@@ -791,9 +803,11 @@ function readBlocks(source, inCode = false) {
   const textOf = (from, to) => lines.slice(from, to).map(({ start }, k) => ({ start, end: ends(from + k) }));
   const closeParagraph = (from, to) => {
     if (from >= to) return;
+    const at = defines(from);
+    unsure(at);
     const inItem = Boolean(around.at(-1)); // as in a list with no empty line in it
     if (!inItem) page.tag('<p>', lines[from].start);
-    feedText(textOf(from, to));
+    feedText(textOf(from, to), at);
     if (!inItem) page.tag('</p>', ends(to - 1));
     groups.push({ from, to });
   };
@@ -1038,10 +1052,12 @@ function readBlocks(source, inCode = false) {
         const { from } = leaf;
         leaf = null; // its lines are the heading's words
         const level = rest[0] === '=' ? 1 : 2;
+        const at = defines(from);
+        unsure(at);
         const swallowed = !page.quiet();
         named();
         page.tag(`<h${level}>`, lines[from].start);
-        feedText(textOf(from, row));
+        feedText(textOf(from, row), at);
         page.tag(`</h${level}>`, ends(row - 1));
         groups.push({ from, to: row });
         const heading = start('heading');

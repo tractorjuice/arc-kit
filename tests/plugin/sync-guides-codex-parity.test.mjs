@@ -387,6 +387,10 @@ const LAYOUTS = Object.fromEntries(Object.entries({
     // can end the tag where the reader can't see, and the comment after it then hides the rest.
     ...[["'", "it's *new*"], ["'", 'See `it\'s`'], ["'", "    it's code"], ["'", "```it's\nx\n```"], ["'", "[x](/it's)"], ['"', '- [ ] a task'], ['"', 'See www.example.com']]
       .map(([quote, words]) => [`Notes <?a> <b title=${quote}?>\n\n${words}\n\n<div><!-- ${quote}>\n\n## Document Control\n\n${CONTROL}`, UNKNOWN]),
+    // After HTML in a link reference definition, which no viewer writes: the end of a script there
+    // ends nothing, and a browser hides the rest.
+    ...['[x]: </script>', '[x]:\n</script>', '[x]: /u\n"</script>"', '> [x]: </script>', '[^1]: </script>']
+      .map((definition) => [`Notes <script>\n\n${definition}\n\n## Document Control\n\n${CONTROL}`, UNKNOWN]),
   ].map(([text, details], i) => [`ARC-001-RSCH-v${i + 1}.0`, [(id) => `# Notes\n\n${typeof text === 'function' ? text(id) : text}${BODY}`, { title: 'Notes', ...details }]])),
   // The whole document in a code block, as a model can write it, with or without other code in it.
   ...Object.fromEntries([

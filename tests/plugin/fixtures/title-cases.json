@@ -1154,6 +1154,76 @@
       "name": "a title after words in a value in apostrophes that a block of HTML left open: words with no apostrophe can't end it",
       "text": "<div title='\n\nNotes\n\n<p x='>\n\n# Plan\n",
       "title": "Plan"
+    },
+    {
+      "name": "a title after a link reference definition, which no viewer writes, with the end of a script that a paragraph opened",
+      "text": "Notes <script>\n\n[x]: </script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same with the end of a textarea",
+      "text": "Notes <textarea>\n\n[x]: </textarea>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same with the address on the next line",
+      "text": "Notes <script>\n\n[x]:\n</script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same with the end of the script in its title, on the next line",
+      "text": "Notes <script>\n\n[x]: /u\n\"</script>\"\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same in a quotation",
+      "text": "Notes <script>\n\n> [x]: </script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same in a list item",
+      "text": "Notes <script>\n\n- [x]: </script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same as a footnote, which GitHub writes at the end of the page, if anywhere",
+      "text": "Text[^1] <script>\n\n[^1]: </script>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after a definition whose title holds a whole comment, in a comment that a block of HTML left open",
+      "text": "<p>Notes <!--\n\n[x]: /u \"<!-- -->\"\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after link reference definitions with no HTML in them",
+      "text": "[1]: https://example.org \"Example\"\n[2]: <https://example.org/a b>\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a link and a line break, at the start of a paragraph",
+      "text": "[Home](/) <br> [Help](/help)\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a definition with a tag in its title, where a browser shows text",
+      "text": "[x]: /u \"<b>bold</b>\"\n\n# Plan\n",
+      "title": "Plan"
+    },
+    {
+      "name": "a title after a definition with the start of a textarea, which a block of HTML ends after every viewer has opened a comment",
+      "text": "[x]: <textarea>\n\n<div><!--\n\n</textarea>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "the same with the textarea in the definition's title",
+      "text": "[x]: /u \"<textarea>\"\n\n<div><!--\n\n</textarea>\n\n# zebrafish\n",
+      "title": null
+    },
+    {
+      "name": "a title after a heading underlined with \"=\" whose words start with a definition holding the end of a script",
+      "text": "Notes <script>\n\n[x]: </script>\nWords\n===\n\n# zebrafish\n",
+      "title": null
     }
   ]
 }
