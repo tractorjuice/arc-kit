@@ -226,7 +226,7 @@ export DATA_COMMONS_API_KEY="your-api-key-here"
 
 4. Restart your assistant
 
-> **Your keys stay hidden in `claude mcp` output.** Both keyed servers carry their key in an HTTP header (`X-Goog-Api-Key`, `X-API-Key`) via `${user_config.GOOGLE_API_KEY}` / `${user_config.DATA_COMMONS_API_KEY}` (`${GOOGLE_API_KEY}` / `${DATA_COMMONS_API_KEY}` for other assistants, except OpenCode, whose settings say `{env:GOOGLE_API_KEY}`). As of Claude Code v2.1.161, `claude mcp list` / `get` / `add` no longer expand `${VAR}` references and redact credential headers and URL secrets — so inspecting your MCP config (or screen-sharing it) won't leak the keys. Relevant for OFFICIAL-SENSITIVE / regulated deployments. The other bundled servers carry no key in their configuration, so there's nothing to redact.
+> **Your keys stay hidden in `claude mcp` output.** Both keyed servers carry their key in an HTTP header (`X-Goog-Api-Key`, `X-API-Key`) via `${user_config.GOOGLE_API_KEY}` / `${user_config.DATA_COMMONS_API_KEY}` (`${GOOGLE_API_KEY}` / `${DATA_COMMONS_API_KEY}` for other assistants, except OpenCode, whose settings say `{env:GOOGLE_API_KEY}`, and Codex, whose settings name the variable in `env_http_headers`, such as `env_http_headers = { "X-Goog-Api-Key" = "GOOGLE_API_KEY" }`). As of Claude Code v2.1.161, `claude mcp list` / `get` / `add` no longer expand `${VAR}` references and redact credential headers and URL secrets — so inspecting your MCP config (or screen-sharing it) won't leak the keys. Relevant for OFFICIAL-SENSITIVE / regulated deployments. The other bundled servers carry no key in their configuration, so there's nothing to redact.
 
 ### Managing MCP authentication
 

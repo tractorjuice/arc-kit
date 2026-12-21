@@ -1420,6 +1420,35 @@ def strip_claude_only_skill_fields(skills_dir):
                     f.write(rebuilt)
 
 
+CODEX_ENV_PLACEHOLDER = re.compile(r"\$\{(?:user_config\.)?([A-Za-z_][A-Za-z0-9_]*)\}")
+
+
+def codex_header_fields(headers):
+    """Map Claude MCP ``headers`` to the fields Codex reads for an HTTP server.
+
+    Codex ignores ``headers``, in config.toml and in a plugin's .mcp.json alike
+    (#1289). A value taken from the environment goes in ``env_http_headers``,
+    which names the variable; a fixed value goes in ``http_headers``.
+    """
+    fixed, from_env = {}, {}
+    for name, value in headers.items():
+        whole = CODEX_ENV_PLACEHOLDER.fullmatch(value)
+        if whole:
+            from_env[name] = whole.group(1)
+        elif "${" in value:
+            raise ValueError(
+                f"Codex can't fill part of header {name!r} from the environment: {value!r}"
+            )
+        else:
+            fixed[name] = value
+    fields = {}
+    if fixed:
+        fields["http_headers"] = fixed
+    if from_env:
+        fields["env_http_headers"] = from_env
+    return fields
+
+
 def generate_codex_config_toml(mcp_json_path, agents_dir, output_path):
     """Generate config.toml for Codex extension with MCP servers and agent roles."""
     def hook_command(event_name):
@@ -1512,10 +1541,9 @@ def generate_codex_config_toml(mcp_json_path, agents_dir, output_path):
                     if key in CLAUDE_ONLY_MCP_FIELDS:
                         continue
                     if key == "headers":
-                        header_parts = []
-                        for hk, hv in value.items():
-                            header_parts.append(f'"{hk}" = "{rewrite_user_config_placeholders(hv)}"')
-                        lines.append(f"headers = {{ {', '.join(header_parts)} }}")
+                        for field, headers in codex_header_fields(value).items():
+                            header_parts = [f'"{hk}" = "{hv}"' for hk, hv in headers.items()]
+                            lines.append(f"{field} = {{ {', '.join(header_parts)} }}")
                     else:
                         lines.append(f'{key} = "{rewrite_user_config_placeholders(value)}"')
                 lines.append("")
@@ -1576,10 +1604,7 @@ def generate_codex_mcp_json(mcp_json_path, output_path):
             if key == "alwaysLoad":
                 continue
             if key == "headers":
-                codex_server[key] = {
-                    header_name: rewrite_user_config_placeholders(header_value)
-                    for header_name, header_value in value.items()
-                }
+                codex_server.update(codex_header_fields(value))
             else:
                 codex_server[key] = rewrite_user_config_placeholders(value)
         codex_servers[name] = codex_server
