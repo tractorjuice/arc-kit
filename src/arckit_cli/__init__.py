@@ -1424,11 +1424,15 @@ Example:
             "4. Create your first project: [cyan]$arckit-requirements[/cyan]"
         )
     elif ai_assistant == "opencode":
+        # OpenCode names a command after its file, with a dot. Built from
+        # a prefix because scripts/standardise-colon.py rewrites the whole name to
+        # Claude Code's colon form, which is how these steps went wrong (#1289).
+        opencode = "/arckit."
         next_steps.append("2. Start OpenCode: [cyan]opencode[/cyan]")
         next_steps.append(
-            "3. Establish architecture principles: [cyan]/arckit.principles[/cyan]"
+            f"3. Establish architecture principles: [cyan]{opencode}principles[/cyan]"
         )
-        next_steps.append("4. Create your first project: [cyan]/arckit.requirements[/cyan]")
+        next_steps.append(f"4. Create your first project: [cyan]{opencode}requirements[/cyan]")
     elif ai_assistant == "copilot":
         next_steps.append("2. Open in VS Code: [cyan]code .[/cyan]")
         next_steps.append("3. Open Copilot Chat and type: [cyan]/arckit-principles[/cyan]")
