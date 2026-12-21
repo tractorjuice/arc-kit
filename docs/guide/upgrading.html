@@ -489,7 +489,7 @@ arckit init --here --ai codex
 </tr>
 </tbody>
 </table>
-<p>Both <code>arckit init --here</code> and <code>arckit init .</code> install missing files and list any starter files that differ from your copies. This includes <code>.codex/config.toml</code>, <code>.github/copilot-instructions.md</code>, <code>.envrc</code> and the OpenCode settings in <code>.opencode/</code>. Review your settings after upgrading. If you keep your own <code>.envrc</code>, check that it sets <code>OPENCODE_HOME</code> to <code>$PWD/.opencode</code>.</p>
+<p>Both <code>arckit init --here</code> and <code>arckit init .</code> install missing files and list any starter files that differ from your copies. This includes <code>.codex/config.toml</code>, <code>.github/copilot-instructions.md</code>, <code>.envrc</code> and the OpenCode settings in <code>.opencode/</code>. Review your settings after upgrading.</p>
 <p>To replace a file, back up your edits first. Use the path shown by the CLI and repeat <code>--replace</code> for each file you want to replace. For example, to refresh only the starter version and changelog alongside the usual command updates, run</p>
 <pre><code class="language-bash">arckit init --here --ai codex --replace VERSION --replace CHANGELOG.md
 </code></pre>

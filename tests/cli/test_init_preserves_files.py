@@ -91,3 +91,14 @@ def test_replace_never_follows_symlinks_or_writes_arbitrary_paths(project: Path)
     assert target.read_text() == "project notes"
     assert "Skipped README.md" in output
     assert "Unused --replace path: notes.md" in output
+
+
+def test_opencode_init_uses_dot_commands_and_omits_opencode_home(project: Path) -> None:
+    """OpenCode init prints /arckit.<cmd> and drops unused OPENCODE_HOME (#1289)."""
+    output = run_init(".", "opencode")
+    assert "/arckit.principles" in output
+    assert "/arckit.requirements" in output
+    assert "/arckit:principles" not in output
+    assert "/arckit:requirements" not in output
+    assert "OPENCODE_HOME" not in output
+    assert "OPENCODE_HOME" not in (project / ".envrc").read_text(encoding="utf-8")

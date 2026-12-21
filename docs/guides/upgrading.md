@@ -40,7 +40,7 @@ arckit init --here --ai codex
 | ArcKit agents and hooks | Assistant settings and instructions |
 | ArcKit's own rules in `.gitignore` | Your rules in `.gitignore` |
 
-Both `arckit init --here` and `arckit init .` install missing files and list any starter files that differ from your copies. This includes `.codex/config.toml`, `.github/copilot-instructions.md`, `.envrc` and the OpenCode settings in `.opencode/`. Review your settings after upgrading. If you keep your own `.envrc`, check that it sets `OPENCODE_HOME` to `$PWD/.opencode`.
+Both `arckit init --here` and `arckit init .` install missing files and list any starter files that differ from your copies. This includes `.codex/config.toml`, `.github/copilot-instructions.md`, `.envrc` and the OpenCode settings in `.opencode/`. Review your settings after upgrading.
 
 To replace a file, back up your edits first. Use the path shown by the CLI and repeat `--replace` for each file you want to replace. For example, to refresh only the starter version and changelog alongside the usual command updates, run
 

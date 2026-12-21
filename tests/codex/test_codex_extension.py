@@ -1530,3 +1530,17 @@ def test_codex_hook_checks_notebook_path(tmp_path):
     )
 
     assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_codex_config_uses_env_http_headers_for_api_keys():
+    """Codex reads env-backed MCP headers via env_http_headers (#1289)."""
+    config = tomllib.loads(CODEX_CONFIG.read_text(encoding="utf-8"))
+    servers = config["mcp_servers"]
+
+    gdev = servers["google-developer-knowledge"]
+    assert "headers" not in gdev
+    assert gdev["env_http_headers"] == {"X-Goog-Api-Key": "GOOGLE_API_KEY"}
+
+    dc = servers["datacommons-mcp"]
+    assert "headers" not in dc
+    assert dc["env_http_headers"] == {"X-API-Key": "DATA_COMMONS_API_KEY"}

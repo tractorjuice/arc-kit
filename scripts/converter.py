@@ -1512,10 +1512,19 @@ def generate_codex_config_toml(mcp_json_path, agents_dir, output_path):
                     if key in CLAUDE_ONLY_MCP_FIELDS:
                         continue
                     if key == "headers":
-                        header_parts = []
+                        env_header_parts = []
+                        literal_header_parts = []
                         for hk, hv in value.items():
-                            header_parts.append(f'"{hk}" = "{rewrite_user_config_placeholders(hv)}"')
-                        lines.append(f"headers = {{ {', '.join(header_parts)} }}")
+                            rewritten = rewrite_user_config_placeholders(hv)
+                            env_match = re.fullmatch(r"\$\{([A-Za-z_][A-Za-z0-9_]*)\}", rewritten)
+                            if env_match:
+                                env_header_parts.append(f'"{hk}" = "{env_match.group(1)}"')
+                            else:
+                                literal_header_parts.append(f'"{hk}" = "{rewritten}"')
+                        if env_header_parts:
+                            lines.append(f"env_http_headers = {{ {', '.join(env_header_parts)} }}")
+                        if literal_header_parts:
+                            lines.append(f"http_headers = {{ {', '.join(literal_header_parts)} }}")
                     else:
                         lines.append(f'{key} = "{rewrite_user_config_placeholders(value)}"')
                 lines.append("")
