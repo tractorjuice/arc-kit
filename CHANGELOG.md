@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.29.0] — 2026-12-22
+
 ### Changed
 
 - **Mermaid updated to 12.4.1.** Project documentation pages and the ArcKit guide site use the latest stable renderer, and project pages now check the downloaded file against its integrity hash. Diagrams keep the look they had: Mermaid 12 changes the default appearance, layout and box widths, so the pages set the earlier ones. C4 diagrams take Mermaid 12's new C4 shapes. An existing site moves over the next time you run `/arckit:pages`, unless the repository keeps its own copy of the page template in `.arckit/templates/`. Local diagram tooling uses Mermaid CLI 12.2.0; it requires Node.js 22.13 or later, and browser rendering requires ES2024 support (Safari 17.4 or later).
