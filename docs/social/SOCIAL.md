@@ -21,7 +21,7 @@ One job per channel, and never the same text in two places. Decided 30 September
 | Discord #show-your-working | ArcKit server (open) | Conversation | Results, adopter chat, help; the private route for adopters who can't post a public GitHub issue | Informal |
 | Medium | medium.com/arckit | Article mirrors | The article, unchanged | Maintainer's voice |
 | YouTube | youtube.com/@**arckitorg** (`@arckit` was taken) | Video guides | Narrated guides and explainers, grouped in playlists. Titles carry "(experimental)" while we test AI narration | Maintainer's voice in descriptions and narration |
-| X | x.com/**arckitorg**, from 4 December 2026. **Not** x.com/arckit, which is an unrelated personal account | Notices | One short post for each release or article: what changed for the reader, then the arckit.org link, or for a release with no article its GitHub release notes. Worded for X, not copied from LinkedIn, and under 280 characters (X counts any link as 23) | Maintainer's voice, short |
+| X | x.com/**arckitorg**, from 4 December 2026. **Not** x.com/arckit, which is an unrelated personal account | Notices | One short post for each release or article: what changed for the reader, then the arckit.org link, or for a release with no article its GitHub release notes (its CHANGELOG section if the notes mention a security fix, rule 7). Worded for X, not copied from LinkedIn, and under 280 characters (X counts any link as 23) | Maintainer's voice, short |
 
 **Order for each new piece:**
 
@@ -96,6 +96,7 @@ A post is harder to correct than a web page: it is reshared and screenshotted. T
 4. **Say "GitHub Copilot" in full,** never "Copilot" alone. Most civil servants' Copilot is Microsoft 365 Copilot, where ArcKit doesn't run.
 5. **Never "your data never leaves your repository".** Prompts go to the model provider. Say what is true: *nothing is sent to us*, and every artefact stays in your repository.
 6. **No paid promotion** until the campaign's week-7 review releases the optional budget, and then only for a case-study post.
+7. **No security fixes or advisories,** in posts, notices or articles, and so never a link whose card shows one. GitHub makes a release page's card image from the first lines of its notes, so a release whose notes mention a security fix is linked through its CHANGELOG section instead (Q72).
 
 ## Before any of this goes up
 
@@ -729,3 +730,13 @@ Posted: <https://x.com/arckitorg/status/2132500316629373156>, as a reply to Q69 
 > Now out in ArcKit v6.28.0. Also new: set your organisation and classification once per repository, so every document gets the right header. The Wardley analysis commands now use hyphens, like /arckit:wardley-climate. The old names no longer work.
 >
 > https://github.com/tractorjuice/arc-kit/releases/tag/v6.28.0
+
+### Q72. ArcKit 6.29.0 — X, x.com/arckitorg (maintainer's voice) — posted 22 December, redone the same day
+
+Posted: <https://x.com/arckitorg/status/2135386676482736396>. 6.29.0 has no article. 275 characters, where X allows 280 and counts the link as 23. Read against the checks in the marketing plugin's `brand-review` skill before it went up.
+
+This is the second version. The first linked the GitHub release notes, as the X row above said then, and its card image, which GitHub makes from the first lines of the notes, showed the security bullet that opens them. Rule 7 keeps that off social channels. The same text went up again with "Changelog:" and a link to the release's CHANGELOG section, whose card shows only the file name, the repository description and the repository's image, and the first post was deleted a few minutes after it went up. Checking a link's card means opening its image, not only reading its title and description.
+
+> ArcKit v6.29.0: /arckit:pages sites are readable in dark mode, diagrams included. A teammate who clones a Codex or OpenCode project gets every file it needs, and Codex now passes your Google and Data Commons keys to their research servers. Changelog:
+>
+> https://github.com/tractorjuice/arc-kit/blob/main/CHANGELOG.md#6290--2026-12-22
