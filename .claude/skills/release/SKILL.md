@@ -144,7 +144,12 @@ first, then the channels in `docs/social/SOCIAL.md`, always with the arckit.org 
 release gets a short notice on X (x.com/arckitorg) the same day, with or without an article:
 under 280 characters, where X counts a link as 23, and worded for X rather than copied from
 LinkedIn. With no article, the notice links to the release's GitHub release notes
-(`https://github.com/tractorjuice/arc-kit/releases/tag/vX.Y.Z`).
+(`https://github.com/tractorjuice/arc-kit/releases/tag/vX.Y.Z`), unless the notes mention a
+security fix: then it links the release's CHANGELOG section
+(`https://github.com/tractorjuice/arc-kit/blob/main/CHANGELOG.md#XYZ--YYYY-MM-DD`, e.g.
+`#6290--2026-12-22`). Security fixes and advisories never go in a post, a notice or an article,
+and GitHub's preview image for a release page prints the first lines of its notes. Open the
+preview image of the exact link before posting.
 
 ## Common Gotchas
 
@@ -200,6 +205,11 @@ The highest-signal failures — collected from real releases. Read these before 
   **not** match `release.yml`'s `v[0-9]+.[0-9]+.[0-9]+` trigger. We use it solely for its
   validation side effect (cross-checking `plugin.json` vs `marketplace.json`). The real release
   tag is the `git tag -a vX.Y.Z` in step 12.
+- **A release page's link preview prints its notes.** GitHub makes the preview image for
+  `releases/tag/vX.Y.Z` from the first lines of the release notes, and its title and description
+  tags carry none of that text, so checking the tags isn't enough. The 6.29.0 X notice showed the
+  security bullet that opened the notes and had to be reposted with a CHANGELOG link (SOCIAL.md
+  Q72). Security fixes never go on social channels (SOCIAL.md rule 7).
 - **Two CHANGELOGs, not one.** `CHANGELOG.md` is the CLI changelog; `plugins/arckit-claude/CHANGELOG.md`
   is the plugin changelog. Both need an entry. They are human-authored — `generate-release-notes.sh`
   only *previews* what changed, it does not write them. `bump-version.sh` then runs
