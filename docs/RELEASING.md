@@ -226,7 +226,15 @@ out, and link to the share page every time. That includes a short notice on X
 worded for X and under 280 characters, where X counts a link as 23. A release
 with no article still gets its X notice, linking to its GitHub release notes
 (`https://github.com/tractorjuice/arc-kit/releases/tag/vX.Y.Z`) instead of a
-share page. Draft each post in the maintainer's
+share page. If the release notes mention a security fix, link the release's
+CHANGELOG section instead
+(`https://github.com/tractorjuice/arc-kit/blob/main/CHANGELOG.md#XYZ--YYYY-MM-DD`,
+the version without its dots, two hyphens, then the release date, as in
+`#6290--2026-12-22`). Security fixes and advisories never go in a post, a notice
+or an article (`SOCIAL.md` rule 7), and GitHub makes a release page's preview
+image from the first lines of its notes, so X would show them: the 6.29.0 notice
+had to be reposted for this (Q72). Before posting, open the preview image of the
+exact link, not only its title and description. Draft each post in the maintainer's
 voice and check it with the marketing plugin's `brand-review` skill before the
 maintainer sees it.
 
