@@ -1104,12 +1104,11 @@
         }
 
         /* A missing picture's description, and a drawing's currentColor. Not a
-           drawing whose color attribute names a colour, or one inside it: a rule
-           beats that attribute, and its shapes would be drawn black. One that says
-           currentColor or inherit gets this, or dark mode's pale text would draw
-           on its white backing. */
+           drawing with a color attribute, or one inside it: a rule beats that
+           attribute, and its shapes would be drawn black. tidyDrawingColours()
+           removes an attribute that names no colour first. */
         .app-markdown img,
-        .app-markdown svg:not([color]:not([color="currentColor" i], [color="inherit" i]), [color]:not([color="currentColor" i], [color="inherit" i]) svg):not(.mermaid svg):not(.mermaid-controls svg) {
+        .app-markdown svg:not([color]):not([color] svg):not(.mermaid svg):not(.mermaid-controls svg) {
             color: var(--image-text);
         }
 
@@ -2087,6 +2086,23 @@
                 return `<p class="app-markdown-unsanitised">Rendering disabled: the HTML sanitiser (DOMPurify) did not load, so this document is shown as source.</p><pre><code>${escapeHtml(markdown)}</code></pre>`;
             }
             return DOMPurify.sanitize(marked.parse(markdown));
+        }
+
+        // A drawing written into a document keeps a color attribute only if it names a
+        // colour, trimmed. The page gives other drawings its dark ink, so they show on
+        // the white behind them in dark mode. A browser ignores an attribute that names
+        // no colour, such as "none" or "", and currentColor or inherit take the colour
+        // around the drawing: either way, dark mode's pale text, on white.
+        function tidyDrawingColours(root) {
+            const keywords = ['currentcolor', 'inherit', 'initial', 'unset', 'revert', 'revert-layer'];
+            root.querySelectorAll('svg[color]').forEach(svg => {
+                const colour = svg.getAttribute('color').trim();
+                if (colour && !keywords.includes(colour.toLowerCase()) && CSS.supports('color', colour)) {
+                    svg.setAttribute('color', colour);
+                } else {
+                    svg.removeAttribute('color');
+                }
+            });
         }
 
         function headingId(text) {
@@ -4833,6 +4849,8 @@
                     </div>
                     <div class="app-markdown">${html}</div>
                 `;
+
+                tidyDrawingColours(content.querySelector('.app-markdown'));
 
                 content.querySelectorAll('.app-markdown img[src]').forEach(img => {
                     const imagePath = documentImagePath(path, img.getAttribute('src'));

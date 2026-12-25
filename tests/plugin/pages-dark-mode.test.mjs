@@ -418,22 +418,14 @@ for (const template of TEMPLATES) {
   test(`${template}: a drawing in a document keeps the colour set on it`, () => {
     // A rule beats an svg's color attribute, so <svg color="#d4351c"> with its shapes
     // filled in currentColor was drawn black, in the light theme as well as the dark.
-    // A drawing inside one that has a colour takes that colour too. But a color
-    // attribute that names no colour, such as currentColor or inherit, would take the
-    // page's pale text in dark mode, on the drawing's white backing, so the page's
-    // dark ink still goes to that one.
+    // A drawing inside one that has a colour takes that colour too. The page removes
+    // an attribute that names no colour before CSS sees it: pages-drawing-colour.test.mjs.
     const setting = rules.filter((r) => r.set.has('color')).flatMap((r) => r.selectors)
       .filter((s) => /^\.app-markdown svg\b/.test(s));
     assert.ok(setting.length, 'nothing sets the colour of a drawing');
     for (const selector of setting) {
-      const left = excluded(selector);
-      const named = left.find((s) => s.startsWith('[color]:not('));
-      assert.ok(named, `${selector} doesn't leave a drawing with a colour alone`);
-      assert.ok(left.includes(`${named} svg`), `${selector} doesn't leave a drawing inside one alone`);
-      const noColour = splitList(named.slice('[color]:not('.length, -1));
-      for (const value of ['currentColor', 'inherit']) {
-        assert.ok(noColour.includes(`[color="${value}" i]`), `${selector} leaves color="${value}" alone`);
-      }
+      assert.ok(excluded(selector).includes('[color]'), `${selector} doesn't leave a drawing with a colour alone`);
+      assert.ok(excluded(selector).includes('[color] svg'), `${selector} doesn't leave a drawing inside one alone`);
     }
   });
 
