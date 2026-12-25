@@ -15,6 +15,7 @@ import argparse
 import glob
 import json
 import os
+import re
 import sys
 from datetime import date
 from pathlib import Path
@@ -47,8 +48,13 @@ def main():
     # Check prerequisites (unless --force)
     if not args.force:
         global_dir = get_memory_dir(repo_root)
-        principles_files = glob.glob(os.path.join(global_dir, "ARC-000-PRIN-*.md"))
-        if not principles_files or not os.path.isfile(principles_files[0]):
+        # The name is checked in full: ARC-000-PRIN-COMP-*.md is a principles
+        # compliance assessment, not the principles themselves (#1255).
+        principles_files = [
+            f for f in glob.glob(os.path.join(global_dir, "ARC-000-PRIN-v*.md"))
+            if re.fullmatch(r"ARC-000-PRIN-v\d+(\.\d+)?\.md", os.path.basename(f)) and os.path.isfile(f)
+        ]
+        if not principles_files:
             log_error("Prerequisites not met: Architecture principles not found")
             log_error("Expected: projects/000-global/ARC-000-PRIN-v*.md")
             log_error("")

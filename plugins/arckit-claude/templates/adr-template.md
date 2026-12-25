@@ -349,6 +349,8 @@ Reference architecture principles from `projects/000-global/ARC-000-PRIN-v*.md`:
 
 ### 9.1 Requirements Traceability
 
+> To cite another project's requirement, put its project number first: `NNN:FR-XXX` is project NNN's FR-XXX. An ID with no prefix is this project's own.
+
 **Business Requirements**:
 
 - BR-XXX: [Requirement title] - [How decision addresses it]

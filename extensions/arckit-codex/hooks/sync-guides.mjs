@@ -36,7 +36,7 @@ import {
 } from '../config/guide-groups.mjs';
 import {
   isDir, isFile, mtimeMs, readText, listDir, listFilesRecursive,
-  findRepoRoot, gitIgnoredPaths, parseHookInput, trimSiteHealth, writeManifest,
+  findRepoRoot, gitIgnoredPaths, markDefaultPrinciples, parseHookInput, trimSiteHealth, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
@@ -44,7 +44,7 @@ import { extractFirstHeading as firstHeading } from './okf-frontmatter.mjs';
 import {
   tagNodeHealth,
   computeAllProjectRollups,
-  HIGH_SEVERITY_TYPES,
+  HIGH_SEVERITY_BY_SCHEME,
   ESSENTIAL_TYPES,
   STALE_THRESHOLD_DAYS,
 } from './graph-rollups.mjs';
@@ -811,7 +811,9 @@ function buildLlmsTxt(manifest, repoInfo, version) {
       const next = (p.recommendations && p.recommendations[0])
         ? p.recommendations[0].command
         : 'all essentials present';
-      lines.push(`- ${p.project}: ${p.coverage.essentialPct}% essential coverage · ${p.compliance.pct}% compliance readiness${flagsText} · next: ${next}`);
+      const readiness = (p.compliance.schemes || [])
+        .map(sc => `${sc.label} ${sc.present.length}/${sc.total} (${sc.pct}%)`).join(', ');
+      lines.push(`- ${p.project}: ${p.coverage.essentialPct}% essential coverage · ${readiness} compliance readiness${flagsText} · next: ${next}`);
     }
     lines.push('');
   }
@@ -966,9 +968,8 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
 
   const { guides, global: globalDocs, globalExternal, globalPolicies, projects, graph } = scan;
 
-  // Find default document (principles if exists)
-  const defaultDoc = globalDocs.find(d => d.documentId && d.documentId.includes('PRIN'));
-  if (defaultDoc) defaultDoc.isDefault = true;
+  // The newest global principles document, never a PRIN-COMP assessment (#1255)
+  const defaultDoc = markDefaultPrinciples(globalDocs);
 
   const manifest = {
     generated: new Date().toISOString(),
@@ -1007,7 +1008,7 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
         essentialTypes: ESSENTIAL_TYPES.map(e => ({
           type: e.type, tier: e.tier, command: e.command, label: e.label,
         })),
-        highSeverityTypes: HIGH_SEVERITY_TYPES,
+        highSeverityByScheme: HIGH_SEVERITY_BY_SCHEME,
         projects: computeAllProjectRollups(graph, baseline),
       };
     }

@@ -161,7 +161,7 @@ These are shared libraries, not hooks themselves:
 | **skill-options.mjs** | Adds the repository's Document Control options when Claude starts an ArcKit command through the Skill tool |
 | **external-context-utils.mjs** | Shared helpers for external-document watch paths and path filtering |
 | **graph-utils.mjs** | Dependency graph construction (nodes, edges, requirements, principles, risks, vendors, externals) |
-| **graph-rollups.mjs** | Shared health, coverage, and compliance computations: `tagNodeHealth()`, `computeAllProjectRollups()`, plus the canonical `ESSENTIAL_TYPES` / `HIGH_SEVERITY_TYPES` / `CONTEXTUAL_TYPES` / `STALE_THRESHOLD_DAYS` constants used by both `graph-inject` and `sync-guides` |
+| **graph-rollups.mjs** | Shared health, coverage, and compliance computations: `tagNodeHealth()`, `computeAllProjectRollups()`, `computeComplianceReadiness()` (per-scheme readiness from the doc-type registry), plus the canonical `ESSENTIAL_TYPES` / `CONTEXTUAL_TYPES` / `STALE_THRESHOLD_DAYS` constants used by both `graph-inject` and `sync-guides` |
 | **hooks.json** | Hook registration — maps events and matchers to handler commands |
 
 ## Troubleshooting

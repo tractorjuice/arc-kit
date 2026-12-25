@@ -36,6 +36,7 @@ $ARGUMENTS
    - `--type=XXX` → filter by document type code (ADR, REQ, HLDR, SECD, etc.)
    - `--project=NNN` → filter by project number (e.g., `--project=001`)
    - `--id=XX-NNN` → find documents containing a specific requirement ID (e.g., `--id=BR-003`)
+     - **Project prefixes**: a requirement ID with a project number before it, `001:FR-029`, is project 001's FR-029, whichever project's document cites it. An ID with no prefix belongs to the project the citing document is in, so `001:FR-029` and `FR-029` are different requirements. A record's `reqIds` are its own project's IDs, bare, and its `reqRefs` are other projects' IDs as `NNN:ID`. `--id=001:FR-029` matches a `reqRefs` entry `001:FR-029`, or `FR-029` in the `reqIds` of a project 001 document; a bare `--id=FR-029` matches either form
    - Combinations work: `PostgreSQL --type=ADR --project=001`
 
 2. **Search the pre-processed index** from the hook context. Score results by relevance:
