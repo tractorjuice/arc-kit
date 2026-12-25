@@ -36,6 +36,8 @@ $ARGUMENTS
    > You may still need to Read vendor HLD/DLD files for component/module names (the hook extracted req ID references but not detailed component descriptions).
    >
    > If the hook data is not present, fall back to reading all artifacts manually.
+   >
+   > **Project prefixes**: a requirement ID with a project number before it, `001:FR-029`, is project 001's FR-029, whichever project's document cites it. An ID with no prefix belongs to the project the citing document is in, so `001:FR-029` and `FR-029` are different requirements. This project's requirements are the IDs its REQ document states, not those it only cites from another project (`**Derived From**: 001:FR-029`), and a design document covers this project's requirement only through its own unprefixed ID or this project's prefix. The same rule applies to Spec Kit tags: in a feature owned by project 001, `[ArcKit 001:FR-012]` is FR-012, and another project's prefixed ID counts for nothing.
 
    **Read the template** (with user override support):
    - **First**, check if `.arckit/templates-custom/traceability-matrix-template.md` exists in the project root, then `.arckit/templates/traceability-matrix-template.md`

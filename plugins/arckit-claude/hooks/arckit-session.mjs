@@ -4,7 +4,8 @@
  *
  * Fires once at session start (and on resume/clear/compact).
  * Injects ArcKit plugin version into the context window and exports
- * ARCKIT_VERSION and CLAUDE_CODE_NO_FLICKER=1 as environment variables.
+ * ARCKIT_SESSION_DIR to the shell environment file Claude Code names in
+ * CLAUDE_ENV_FILE.
  *
  * Hook Type: SessionStart
  * Input (stdin): JSON with session_id, cwd, etc.
@@ -69,7 +70,6 @@ function capLines(lines, maxChars) {
 const data = parseHookInput();
 
 const cwd = data.cwd || '.';
-const envFile = data.env_file || '';
 
 // Read plugin version
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -77,14 +77,6 @@ const pluginRoot = process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname, '..');
 const versionFile = join(pluginRoot, 'VERSION');
 
 const arckitVersion = (isFile(versionFile) && readText(versionFile)?.trim()) || 'unknown';
-
-// Export environment variables for the session
-if (envFile) {
-  try {
-    appendFileSync(envFile, `ARCKIT_VERSION=${arckitVersion}\n`);
-    appendFileSync(envFile, 'CLAUDE_CODE_NO_FLICKER=1\n');
-  } catch { /* ignore */ }
-}
 
 // Hand the folder the session started in to shell commands as
 // ARCKIT_SESSION_DIR, so ArcKit's scripts still find the repository after

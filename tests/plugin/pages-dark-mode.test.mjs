@@ -57,8 +57,9 @@ function readRules(css, media = []) {
     const body = css.slice(open + 1, end - 1);
     if (head.startsWith('@media')) rules.push(...readRules(body, [...media, head]));
     else if (!head.startsWith('@')) {
-      // A comma inside brackets belongs to the selector, as in [style*="rgb(1, 2, 3)"].
-      const selectors = head.match(/(?:\[[^\]]*\]|\((?:\[[^\]]*\]|[^()])*\)|[^,])+/g);
+      // A comma inside brackets belongs to the selector, as in [style*="rgb(1, 2, 3)"]
+      // or :not(a, b). Brackets can nest, which a regular expression can't follow.
+      const selectors = splitList(head);
       rules.push({ selectors: selectors.map((s) => s.trim()), media, set: declarations(body) });
     }
     at = end;
@@ -123,6 +124,33 @@ function flip(rgb) {
 }
 
 const background = (set) => set.get('background') ?? set.get('background-color');
+
+// A selector list split at its top-level commas.
+function splitList(list) {
+  const parts = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < list.length; i++) {
+    depth += { '(': 1, '[': 1, ')': -1, ']': -1 }[list[i]] ?? 0;
+    if (list[i] === ',' && depth === 0) { parts.push(list.slice(from, i).trim()); from = i + 1; }
+  }
+  return [...parts, list.slice(from).trim()];
+}
+
+// Everything a selector's own :not()s leave out, nested ones kept whole.
+function excluded(selector) {
+  const left = [];
+  let depth = 0;
+  for (let i = 0; i < selector.length; i++) {
+    if (depth === 0 && selector.startsWith(':not(', i)) {
+      let end = i + 5;
+      for (let d = 1; d > 0; end++) d += { '(': 1, ')': -1 }[selector[end]] ?? 0;
+      left.push(...splitList(selector.slice(i + 5, end - 1)));
+      i = end - 1;
+    } else depth += { '(': 1, ')': -1 }[selector[i]] ?? 0;
+  }
+  return left;
+}
 
 for (const template of TEMPLATES) {
   const { html, rules, chosen, system, themes } = load(template);
@@ -252,6 +280,29 @@ for (const template of TEMPLATES) {
     const border = own('[aria-roledescription="quadrantChart"] .border line[style*="rgb(199, 199, 241)"]').get('stroke');
     shows('a quadrant line', border, 3);
     assert.match(border, /!important$/, 'Mermaid writes this one in a style attribute');
+    // A radar chart's rings are #DEDEDE: 1.4:1 on white, and nearly the panel's colour
+    // once flipped. Each ring is also filled with that colour at 30%, so the middle of
+    // the chart, under five of them, is darker than the panel, and a ring has to show
+    // there too.
+    // Only in a chart the page flips: one whose author chose a dark theme keeps Mermaid's
+    // pale rings, which show on its dark background, where mid grey would be 2.8:1.
+    const ringRules = rules.filter((r) => r.selectors.some((s) => s.includes('.radarGraticule')));
+    assert.deepEqual(ringRules.flatMap((r) => r.selectors),
+      ['.app-markdown .mermaid:not(.app-diagram-dark) [aria-roledescription="radar"] .radarGraticule']);
+    mermaid.initialize({ theme: 'dark' });
+    const dark = mermaid.mermaidAPI.getConfig().themeVariables;
+    const own3 = (hex) => toRgb(hex.length === 4 ? `#${[...hex.slice(1)].map((c) => c + c).join('')}` : hex, new Map());
+    assert.ok(contrast(own3(dark.radar.graticuleColor), own3(dark.background)) >= 3, "a dark radar's own rings");
+    const ring = ringRules[0].set.get('stroke');
+    shows('a radar ring', ring, 3);
+    assert.match(ring, /!important$/, "Mermaid's own rule names the diagram's id");
+    for (const [seen, theme] of [[toRgb(ring, themes.light), 'light'], [flip(toRgb(ring, themes.light)), 'dark']]) {
+      const page = toRgb(panel, themes[theme]);
+      const fill = theme === 'light' ? [222, 222, 222] : flip([222, 222, 222]);
+      const middle = page.map((v, i) => v + (fill[i] - v) * (1 - 0.7 ** 5));
+      const ratio = contrast(seen, middle);
+      assert.ok(ratio >= 3, `a radar ring is ${ratio.toFixed(2)}:1 in the middle of the chart in ${theme} mode`);
+    }
 
     mermaid.initialize({ theme: 'default' });
     const palette = mermaid.mermaidAPI.getConfig().themeVariables.xyChart.plotColorPalette.split(',');
@@ -352,10 +403,31 @@ for (const template of TEMPLATES) {
       assert.ok(picture, `nothing goes behind ${selector}`);
       assert.equal(resolveValue(background(picture), themes.light), 'transparent');
       assert.deepEqual(toRgb(background(picture), themes.dark), [255, 255, 255]);
-      // A missing picture shows its description there instead.
-      assert.ok(contrast(toRgb(picture.get('color'), themes.dark), [255, 255, 255]) >= AA_TEXT);
+      // A missing picture shows its description there instead, and a drawing with
+      // no colour of its own draws in it.
+      const kind = selector.split(':')[0];
+      const ink = rules.find((r) => r.set.has('color') && r.selectors.some((s) => s.split(':')[0] === kind
+        && excluded(selector).every((part) => excluded(s).includes(part))))?.set;
+      assert.ok(ink, `nothing sets the colour of ${selector}`);
+      assert.ok(contrast(toRgb(ink.get('color'), themes.dark), [255, 255, 255]) >= AA_TEXT);
       // One that adapts to the theme would draw white lines for a dark page.
       assert.equal(picture.get('color-scheme'), 'light');
+    }
+  });
+
+  test(`${template}: a drawing in a document keeps the colour set on it`, () => {
+    // A rule beats an svg's color attribute, so <svg color="#d4351c"> with its shapes
+    // filled in currentColor was drawn black, in the light theme as well as the dark.
+    // A drawing inside one that has a colour takes that colour too. The page removes
+    // an attribute that names no colour before CSS sees it: pages-drawing-colour.test.mjs.
+    const setting = rules.filter((r) => r.set.has('color')).flatMap((r) => r.selectors)
+      .filter((s) => /^\.app-markdown svg\b/.test(s));
+    assert.ok(setting.length, 'nothing sets the colour of a drawing');
+    for (const selector of setting) {
+      assert.ok(excluded(selector).includes('[color]'), `${selector} doesn't leave a drawing with a colour alone`);
+      // Only inside a drawing: the page doesn't tidy the color attribute of a div or a
+      // font element, and a drawing inside one of those still needs its ink.
+      assert.ok(excluded(selector).includes('svg[color] svg'), `${selector} doesn't leave a drawing inside one alone`);
     }
   });
 
@@ -393,6 +465,7 @@ test('Mermaid still draws its pictures the way the page expects', () => {
   // The page gives the lines that are too faint to see a colour of its own. It knows
   // a chart by the type Mermaid writes in aria-roledescription.
   for (const type of ['gantt', 'quadrantChart', 'xychart']) assert.equal(mermaid.detectType(type), type);
+  assert.equal(mermaid.detectType('radar-beta'), 'radar');
   assert.match(code, /append\("g"\)\.attr\("class", "grid"\)/, 'Gantt date lines');
   assert.match(code, /\.grid \.tick \{\s*stroke: \$\{options\.gridColor\};\s*opacity: 0\.8;/, 'Gantt date lines');
   assert.match(code, /append\("g"\)\.attr\("class", "border"\)/, 'quadrant lines');
@@ -401,4 +474,9 @@ test('Mermaid still draws its pictures the way the page expects', () => {
   // A browser writes this colour as rgb(199, 199, 241).
   assert.equal(themeVariables.quadrantExternalBorderStrokeFill, 'hsl(240, 60%, 86.2745098039%)');
   assert.equal(themeVariables.quadrantInternalBorderStrokeFill, 'hsl(240, 60%, 86.2745098039%)');
+  // A radar chart's rings, which the contrast test takes to be #DEDEDE filled at 30%.
+  assert.match(code, /\.attr\("class", "radarGraticule"\)/, 'radar rings');
+  assert.match(code, /\.radarGraticule \{\s*fill: \$\{radarOptions\.graticuleColor\};\s*fill-opacity: \$\{radarOptions\.graticuleOpacity\};\s*stroke: \$\{radarOptions\.graticuleColor\};/, 'radar rings');
+  assert.equal(themeVariables.radar.graticuleColor, '#DEDEDE');
+  assert.equal(themeVariables.radar.graticuleOpacity, 0.3);
 });

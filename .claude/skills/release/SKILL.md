@@ -180,7 +180,14 @@ The highest-signal failures — collected from real releases. Read these before 
 - **Releasing from a dirty checkout.** If the usual checkout has local edits or `main` is
   checked out in another worktree, release from a clean one: `git worktree add
   ../arc-kit-release main`. The session hook's `.arckit/memory/sessions.md` edits then land
-  in the session's own checkout, not in the release tree.
+  in the session's own checkout, not in the release tree, until every checkout has pulled past
+  the commit that untracks it (#1243); from then on it is gitignored. Before a checkout's first
+  pull past that commit, copy the file aside, discard the change, pull, and copy it back
+  (`cp .arckit/memory/sessions.md /tmp/arckit-sessions.md && git checkout --
+  .arckit/memory/sessions.md && git pull && mkdir -p .arckit/memory && cp
+  /tmp/arckit-sessions.md .arckit/memory/sessions.md`): a plain pull refuses if the hook
+  changed the file and deletes it if not, and `git rm --cached` first makes the pull refuse to
+  remove the untracked file.
 - **Hardcoding the plugin list.** The Claude marketplace now ships 20 plugins (core plus
   regional, sector, method, agent-architecture, tooling, and supplier overlays) and keeps growing. Older examples listed
   only 7, silently skipping newer plugins. Discover plugins dynamically (step 10) -- this is the

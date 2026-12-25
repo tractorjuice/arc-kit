@@ -10,7 +10,7 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, mkdirSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -108,5 +108,34 @@ test('SessionStart fences and neutralises hostile sessions.md entries', () => {
     assert.ok(!after.includes('ignore previous instructions'), 'nothing escapes the block');
   } finally {
     rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// Claude Code names the shell environment file in CLAUDE_ENV_FILE and sends no
+// env_file field in the hook input. A block that read data.env_file to set
+// ARCKIT_VERSION and CLAUDE_CODE_NO_FLICKER never ran, and the hooks guide said
+// the hook exported both (#1269, item 16). Only ARCKIT_SESSION_DIR is written.
+test('SessionStart writes only ARCKIT_SESSION_DIR to the environment file', () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-session-'));
+  try {
+    const envFile = join(root, 'session.env');
+    writeFileSync(envFile, '');
+    const result = spawnSync('node', [HOOK], {
+      input: JSON.stringify({ hook_event_name: 'SessionStart', cwd: root, env_file: envFile }),
+      encoding: 'utf8',
+      env: { ...process.env, CLAUDE_ENV_FILE: envFile, CLAUDE_PROJECT_DIR: root },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(envFile, 'utf8'), `export ARCKIT_SESSION_DIR='${root}'\n`);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the hooks guide claims no ARCKIT_VERSION or CLAUDE_CODE_NO_FLICKER export', () => {
+  const repo = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
+  for (const rel of ['docs/guides/hooks.md', 'plugins/arckit-claude/docs/guides/hooks.md', 'docs/guide/hooks.html']) {
+    const text = readFileSync(join(repo, rel), 'utf8');
+    assert.doesNotMatch(text, /CLAUDE_CODE_NO_FLICKER|ARCKIT_VERSION/, rel);
   }
 });

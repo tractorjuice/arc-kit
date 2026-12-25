@@ -402,7 +402,6 @@ test('every graph-inject recipe stays under the budget over a large repository',
       '/arckit:search capability',
       '/arckit:impact BR-001',
       '/arckit:impact ARC-002-REQ-v1.0',
-      '/arckit:graph-report',
       '/arckit:health',
       '/arckit:navigator 002',
       '/arckit:analyze 002',
@@ -415,6 +414,19 @@ test('every graph-inject recipe stays under the budget over a large repository',
     }
     const analyze = runGraphInject({ prompt: '/arckit:analyze 002', cwd: root }).hookSpecificOutput.additionalContext;
     assert.match(analyze, /Grep the REQ or PRIN files named in Scan Parameters, or the risk register \(Glob projects\/002-programme-with-a-long-descriptive-name-2\/ARC-\*-RISK-\*\)/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('/arckit:graph-report stays under the budget over a large repository', () => {
+  // Its readiness rows list only the types that apply to each project (#1251),
+  // so 14 projects now fit; 30 do not.
+  const root = makeLargeRepo(30);
+  try {
+    const out = runGraphInject({ prompt: '/arckit:graph-report', cwd: root });
+    assert.ok(out, '/arckit:graph-report: no output');
+    assertCapped(out.hookSpecificOutput.additionalContext, '/arckit:graph-report');
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

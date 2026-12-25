@@ -163,6 +163,8 @@
 
 **Relates To**: [BR-001, UC-1] (link to business requirements and use cases)
 
+> To cite another project's requirement, put its project number first: `NNN:FR-XXX` is project NNN's FR-XXX. An ID with no prefix is this project's own.
+
 **Rationale**: [Why the system must do this: the user need or business requirement it serves]
 
 **Acceptance Criteria**:
