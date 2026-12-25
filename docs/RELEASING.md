@@ -99,8 +99,8 @@ git checkout main && git pull
 #    If this checkout has local changes, or main is checked out in another
 #    worktree, release from a clean worktree of main instead:
 #      git worktree add ../arc-kit-release main
-#    That also keeps the session hook's .arckit/memory/sessions.md edits, which
-#    land in whichever checkout Claude Code runs in, out of the release tree.
+#    The session hook's .arckit/memory/sessions.md is gitignored and left out
+#    of the wheel and sdist (#1243), so it no longer dirties either tree.
 
 # 2. Edit CHANGELOGs manually (bump-version.sh then moves the oldest
 #    plugin releases to docs/changelog/arckit-plugin-archive.md).

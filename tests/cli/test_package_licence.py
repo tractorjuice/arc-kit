@@ -118,8 +118,8 @@ def dists(tmp_path_factory) -> dict:
     """Build the sdist and wheel once from the source tree.
 
     `--no-isolation` uses the hatchling installed alongside pytest, so the
-    build needs no network. The build hook regenerates extension formats only
-    if they are missing, as they are on a fresh checkout.
+    build needs no network. The build hook regenerates the extension formats
+    first (#1246), so a fresh checkout builds complete.
     """
     pytest.importorskip("build")
     pytest.importorskip("hatchling")
