@@ -14,7 +14,7 @@
 | 6 | Memory or retention change | A memory-config version bump | CI pipeline release check | DPIA review of retention | G-1 |
 | 7 | New jurisdiction or user population | A new user group or region in the access policy | Service Owner | Refresh section 10 | G-2 |
 | 8 | Changed risk classification | A changed AIPB risk level or ATRS scope finding | Assurance Lead | Refresh sections 10–11; RISK updated | G-2 |
-| 9 | Security incident or significant near miss | An incident or near miss in AASE Agentic Incident Response | Security Operations | Suspend if containment needs it; root cause fed back | G-2 |
+| 9 | Security incident or significant near miss | A row in AASE section 10.5 Reassessment Feed, which names the deployment | Security Operations | Named deployment set to Reassessment due, or Suspended if containment needs it; change record added; root cause fed back | G-2 |
 
 ### 9.5 Approval and Deployment Gates
 

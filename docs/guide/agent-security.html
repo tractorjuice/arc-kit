@@ -504,7 +504,7 @@
 <tbody>
 <tr>
 <td>Threat Model</td>
-<td>Input, execution, output, and infrastructure attack surfaces, plus a threat and control for every finding the inventory raises to security, under its <code>DISC-xxx</code> ID</td>
+<td>Input, execution, output, and infrastructure attack surfaces, plus a threat and control for every finding the inventory raises to security that belongs in this document, under its <code>DISC-xxx</code> ID. Each finding is recorded once: in the AASE whose scope covers its agent, or, for a shadow agent or one no AASE covers, in the project's lowest-numbered AASE</td>
 </tr>
 <tr>
 <td>Sandboxing Architecture</td>
@@ -568,7 +568,7 @@
 <h2 id="identity-and-attestation">Identity and Attestation</h2>
 <p>Each agent and sub-agent has its own identity. Its running workload proves what it is by attestation, and it gets short-lived credentials scoped to one tool and one delegation, never the user's own token. SPIFFE, an open standard, and SPIRE, its reference implementation, are one way to do this. Cloud workload identity services, Kubernetes service account tokens and mutual TLS are others. The document records which mechanism is used.</p>
 <h2 id="agentic-incident-response">Agentic Incident Response</h2>
-<p>Generic incident response assumes a person stops acting when the session ends. An agent may not. The agentic section plans five containment steps (terminate the agent and its child agents, revoke delegated credentials, isolate the workload, disable tools, stop queued actions), the evidence to keep, how downstream transactions are reversed or reconciled, and who must be told. Each containment step names the test that proves it works. Incidents and near misses feed governance reassessment trigger 9. Each names its deployment (<code>DEP-xxx</code>), because one agent can serve several, so <code>/arckit-agent-architecture:agent-governance</code> reopens that deployment's baseline on its next run.</p>
+<p>Generic incident response assumes a person stops acting when the session ends. An agent may not. The agentic section plans five containment steps (terminate the agent and its child agents, revoke delegated credentials, isolate the workload, disable tools, stop queued actions), the evidence to keep, how downstream transactions are reversed or reconciled, and who must be told. Each containment step names the test that proves it works. Incidents and near misses feed governance reassessment trigger 9. Each names its deployment (<code>DEP-xxx</code>), because one agent can serve several, so <code>/arckit-agent-architecture:agent-governance</code> reopens that deployment's baseline on its next run. Run before governance exists, it names the deployment as the project does and says &quot;AAOV not yet produced&quot;.</p>
 <p>For UK deployments the command maps to published material with a provenance label: the government's plan to consult on agentic AI resilience measures is a <strong>Proposal</strong>, not law, and NCSC's interim advice on agentic AI is <strong>Official guidance</strong>.</p>
 <hr />
 <h2 id="review-checklist">Review Checklist</h2>

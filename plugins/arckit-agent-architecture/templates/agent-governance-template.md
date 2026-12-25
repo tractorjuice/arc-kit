@@ -29,7 +29,7 @@ templateVersion: "2.0"
 
 ## 2. Delegation Authority
 
-The links of each agent's identity and delegation chain are in AAGR's `Identity and Delegation Matrix`. This section records who is accountable for each agent and who may authorise its delegations.
+The links of each agent's identity and delegation chain are in AAGR's `Identity and Delegation Matrix`. This section records who is accountable for each agent, who may authorise its delegations, and what governance does about each discovery finding raised to it.
 
 ### 2.1 Accountable Owners
 
@@ -50,6 +50,14 @@ Per-agent purposes, data and retention are in AAGR's `Personal Data and Purpose`
 | Agent ID | Approved Purposes (AAGR ref) | Who Approves a New Purpose | DPIA Review Triggered By | DPIA |
 |----------|------------------------------|----------------------------|--------------------------|------|
 | AGT-001 | [Purposes] | [Role, after DPO advice] | Change of purpose, data or tooling | [ARC-xxx-DPIA-vX.Y / Not yet produced] |
+
+### 2.4 Discovery Findings
+
+Every `DISC-xxx` finding AAGI's `Discovery and Reconciliation` section raises to AAOV, under its own ID. Write "None raised" when AAGI raises none to AAOV, or "AAGI has no Discovery and Reconciliation section" when it is absent.
+
+| Finding | Agent ID | Type | Governance Action or Closure | Status |
+|---------|----------|------|------------------------------|--------|
+| [DISC-xxx] | [AGT-xxx or AGT-PROV-NNN] | [Type from AAGI 7.3] | [Owner named in 2.1 / deployment assured in section 9 / model or provider approved through a gate, or removed / registered, or decommissioned] | [Open, due YYYY-MM-DD / Closed: evidence] |
 
 ## 3. Action Authority Approval
 
@@ -150,7 +158,9 @@ A deployment is Assured only when its deployed configuration ID equals its appro
 | 6 | Memory or retention change | | | | |
 | 7 | New jurisdiction or user population | | | [Refresh section 10] | |
 | 8 | Changed risk classification | | | [Refresh sections 10–11] | |
-| 9 | Security incident or significant near miss | [AASE `Agentic Incident Response` rows for this DEP-xxx, or "No AASE yet" on a first build] | | | |
+| 9 | Security incident or significant near miss | [A row in AASE section 10.5 `Reassessment Feed`, which names the deployment, or "No AASE yet" on a first build] | | [Named deployment's 9.1 status set to Reassessment due, or Suspended; a 9.6 Change Record row for the incident] | |
+
+Trigger 9 is matched by deployment: each AASE section 10.5 row names one `DEP-xxx`. That deployment's 9.1 status becomes Reassessment due, or Suspended when containment needs it, and the incident gets its own 9.6 Change Record row with trigger 9.
 
 ### 9.5 Approval and Deployment Gates
 
@@ -163,7 +173,7 @@ A deployment is Assured only when its deployed configuration ID equals its appro
 
 | Change ID | Deployment | Element Changed | From → To | Triggers | Gate | Gate Outcome | Follow-up (RISK / ADR / DPIA) |
 |-----------|------------|-----------------|-----------|----------|------|--------------|-------------------------------|
-| CHG-001 | DEP-001 | [Element] | [Old → new version] | [Trigger numbers] | [G-x] | [Pending / Passed / Rejected] | [Artefact IDs] |
+| CHG-001 | DEP-001 | [Element, or "Incident INC-xxx (AASE 10.5)" for trigger 9] | [Old → new version, or old → new assurance status] | [Trigger numbers] | [G-x] | [Pending / Passed / Rejected] | [Artefact IDs] |
 
 ### 9.7 Rollback
 

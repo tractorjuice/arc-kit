@@ -12,14 +12,14 @@ It uses the terms in the **Authority and Assurance Model** section of the overla
 
 | Artefact | Purpose |
 |----------|---------|
-| Agent inventory (`ARC-<id>-AAGI-v1.0.md`) | Mandatory agent list, capabilities, risk levels |
+| Agent inventory (`ARC-<id>-AAGI-v1.0.md`) | Mandatory agent list, capabilities, risk levels, and the discovery findings raised to governance |
 | Agent design (`ARC-<id>-AAGR-v1.0.md`) | Mandatory autonomy, tool use, decision patterns, integration points |
 | Global principles (`ARC-000-PRIN-v1.0.md`) | Governance principles and human oversight standards |
 | Architecture board (`ARC-<id>-BORD-v1.0.md`) | Board policies, risk appetite, approval precedents |
 | Regulatory requirements (`projects/000-global/external/`) | AI Act, NIST AI RMF, sector governance standards and audit mandates as applicable |
 | Existing governance policies (`projects/<id>/governance/`) | Current oversight models and approval hierarchies |
 | Risk register (`ARC-<id>-RISK-v1.0.md`) | Residual risk and appetite, so material changes can be judged |
-| Agent security (`agent-security/ARC-<id>-AASE-001-v1.0.md`), on a re-run | Policy enforcement point version, incident and near-miss evidence |
+| Agent security (every `agent-security/ARC-<id>-AASE-<NNN>-v<N.N>.md`, one per scope), on a re-run | Policy enforcement point version, incident and near-miss evidence by deployment |
 | AI Playbook, ATRS, DPIA, TCoP, Secure by Design, EU AI Act and other installed overlay assessments | Linked from the regulatory crosswalk; any that don't exist are listed as "Not yet produced" |
 
 ---
@@ -39,7 +39,7 @@ Output: `projects/<id>/ARC-<id>-AAOV-v1.0.md`
 | Section | Contents |
 |---------|----------|
 | Oversight Model | Three oversight tiers (Tier 1 human-in-the-loop, Tier 2 human-on-the-loop, Tier 3 human-out-of-the-loop) assigned per agent by risk and autonomy |
-| Delegation Authority | The accountable owner of each agent, who may grant which action levels and delegation scopes, and who approves a new purpose |
+| Delegation Authority | The accountable owner of each agent, who may grant which action levels and delegation scopes, who approves a new purpose, and the action on each discovery finding the inventory raises to governance |
 | Action Authority Approval | The approved maximum level (A0–A5) per agent and use case, the escalation threshold, the accountable role for consequential actions, and prohibited action classes |
 | Approval Matrix | Who approves design, deployment, tool access, and changes |
 | Audit Requirements | Logs, evidence, retention, review cadence |
@@ -62,7 +62,7 @@ The first run is a design-time assessment: it approves one configuration of each
 - Monitoring and the nine reassessment triggers say what is watched in operation, who notices a change, and what happens next.
 - A change that raises risk or the action level waits at a documented gate until its approver signs it off. If it goes wrong, the rollback plan returns to the last known good configuration.
 
-Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. On a first build AASE doesn't exist yet, because `/arckit-agent-architecture:agent-security` reads this framework, so trigger 9 starts with no incident evidence; re-run this command after agent security to fill it. Material changes in residual risk go to the risk register (`/arckit:risk`), and significant changes get an ADR (`/arckit:adr`). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.
+Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. On a first build AASE doesn't exist yet, because `/arckit-agent-architecture:agent-security` reads this framework, so trigger 9 starts with no incident evidence; re-run this command after agent security to fill it. Each incident agent security reports names the deployment it happened in: that deployment goes to Reassessment due, or Suspended, and the incident gets its own change record. Material changes in residual risk go to the risk register (`/arckit:risk`), and significant changes get an ADR (`/arckit:adr`). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.
 
 The mechanism is implementation-neutral: any pipeline, evaluation tool or registry can produce the versions and dates the artefact records.
 

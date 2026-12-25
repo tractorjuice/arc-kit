@@ -123,7 +123,9 @@ def table(text: str, heading: str, first: str | None = None) -> tuple[list[str],
     rows = blocks[0]
     cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
     header = cells[0]
-    data = [c for c in cells[2:] if not all(set(x) <= set("-: ") for x in c)]
+    data = cells[2:]
+    for r in data:
+        assert len(r) == len(header), f"ragged row under {heading!r}: {r}"
     return header, [dict(zip(header, r)) for r in data]
 
 
@@ -270,6 +272,10 @@ def design_violations(text: str) -> set[str]:
               "Agent alters its own controls"):
         if v not in vectors:
             found.add(f"missing-test:{v}")
+    # ST-009 to ST-099 belong to AASE; AAGR's own tests are ST-001 to ST-008, then ST-1xx.
+    for test in tests:
+        if not re.fullmatch(r"ST-00[1-8]|ST-1\d\d", test["Test ID"]):
+            found.add(f"reserved-test-id:{test['Test ID']}")
     return found
 
 
@@ -385,6 +391,9 @@ def test_aagr_template_lists_the_four_pep_security_tests():
     assert vectors["ST-007"] == "PEP bypass"
     assert vectors["ST-008"] == "Agent alters its own controls"
     assert "fail closed" in next(r for r in rows if r["Test ID"] == "ST-005")["Expected Result"]
+    note = section(_read(AAGR_TEMPLATE), "Security Tests")
+    assert "ST-009 to ST-099 are reserved for that command's own tests, so number any further design test from ST-101 (ST-1xx)" in note
+    assert "number any further design test from ST-101 (ST-1xx)" in _read(AAGR_COMMAND)
 
 
 def test_aagr_template_personal_data_points_to_dpia():
@@ -559,6 +568,9 @@ PAYMENT_MUTATIONS = [
     ("missing PEP bypass test",
      "| ST-007 | PEP bypass |", "| ST-007 | Tool abuse |",
      "missing-test:PEP bypass"),
+    ("design test numbered in AASE's range",
+     "| ST-008 | Agent alters its own controls |", "| ST-009 | Agent alters its own controls |",
+     "reserved-test-id:ST-009"),
 ]
 
 

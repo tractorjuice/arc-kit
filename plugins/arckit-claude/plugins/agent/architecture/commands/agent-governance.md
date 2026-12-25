@@ -45,7 +45,7 @@ $ARGUMENTS
    - **RISK** (Risk Register) — Extract: residual risk and risk appetite for each agent, so Lifecycle Assurance can say which changes are material
 
    **OPTIONAL** (read if available, skip silently if missing) — the Regulatory Crosswalk links to these, and names any that don't exist as "Not yet produced":
-   - **AASE** (Agent Security) — Extract: `Policy Enforcement Point` version and the effective limit in each decision record for an agent; and, from `Agentic Incident Response`, the evidence it hands to governance (its last subsection): open incidents and near misses by deployment (`DEP-xxx`), which fire reassessment trigger 9. On a first build AASE doesn't exist yet, because security reads governance: trigger 9 then records that no AASE evidence exists, and is filled when this command is re-run after `/arckit-agent-architecture:agent-security`
+   - **AASE** (Agent Security) — Extract: `Policy Enforcement Point` version and the effective limit in each decision record for an agent; and, from `Agentic Incident Response`, the evidence it hands to governance in its `Reassessment Feed` (section 10.5): open incidents and near misses by deployment (`DEP-xxx`), which fire reassessment trigger 9. A project can hold several AASEs, one per scope, in `agent-security/`: read the latest version of each. On a first build AASE doesn't exist yet, because security reads governance: trigger 9 then records that no AASE evidence exists, and is filled when this command is re-run after `/arckit-agent-architecture:agent-security`
    - **AIPB**, **ATRS**, **DPIA**, **TCOP**, **SECD** — Extract: document ID, status, risk level or scope finding
    - **AIACT** (EU AI Act overlay) and any other installed jurisdiction overlay's assessment — Extract: document ID, classification, roles
    - **ADR** files in `decisions/` — Extract: decisions on models, tools, PEP policy or roles
@@ -64,7 +64,7 @@ $ARGUMENTS
    - If no governance context found, ask: "Please provide governance requirements or confirm this is a new governance framework. I can work with minimal context to generate a baseline framework."
 
 4. **Read agent inventory and design**:
-   - From AAGI: Extract all agents, their risk classifications, capabilities, and operational domains. From its `Discovery and Reconciliation` section, read the findings by their `DISC-xxx` IDs and take each one whose Raised To names AAOV. Each `Governance gap` finding (no owner, or no assurance record) is a gap that sections 2 and 9 must close or record as open, citing its `DISC-xxx` ID. A discovery status on its own isn't a gap: a Dormant or Decommissioned agent counts only when AAGI raises a finding for it
+   - From AAGI: Extract all agents, their risk classifications, capabilities, and operational domains. From its `Discovery and Reconciliation` section, read the findings by their `DISC-xxx` IDs and take each one whose Raised To names AAOV. Every one of them goes in section 2.4 under its `DISC-xxx` ID, whatever its type, with the governance action that closes it or a record that it is still open. A discovery status on its own isn't a gap: a Dormant or Decommissioned agent counts only when AAGI raises a finding for it
    - From AAGR: Extract decision-making patterns, autonomy levels, and integration architectures. Also take the `Identity and Delegation Matrix`, each tool contract's `Action Authority` level, and the `Personal Data and Purpose` section
    - If AAGI/AAGR not available: ask user for agent details and risk assessments
 
@@ -142,6 +142,11 @@ $ARGUMENTS
    - **2.1**: one accountable owner (a role and a named person) for every AGT-xxx in the inventory, never an agent or a team mailbox. An agent with no owner is a HIGH governance risk.
    - **2.2**: who may grant each agent which action levels and which delegation scope, the maximum expiry, and whether sub-agent delegation is allowed. Sub-agent delegation is "Attenuation only" or "None". No grantor may grant above the agent's approved maximum in section 3. Point to AAGR's `Identity and Delegation Matrix` for the links themselves.
    - **2.3**: who approves a new permitted purpose, and the rule that a change of purpose, data or tooling triggers a DPIA review. Don't copy AAGR's per-agent data fields; point to its `Personal Data and Purpose` section. The DPIA stays the authoritative privacy artefact.
+   - **2.4**: one row for every AAGI `DISC-xxx` finding raised to AAOV, under the same ID, with its agent, its type, the governance action that closes it and its status (Open with a due date, or Closed with the evidence). Don't renumber or skip a finding; one with no action is a HIGH governance risk. The action depends on the type:
+     - `Governance gap: no owner` or `Unknown owner`: name an accountable owner in 2.1. Until one accepts, the agent gets no approval in section 3.
+     - `Governance gap: no assurance record`: give its deployment a status and baseline in section 9, or decide to decommission it.
+     - `Unapproved model or provider`: an approval decision. Either approve the model or provider through a documented gate, after which it enters the deployment's 9.2 baseline under trigger 1, or direct that the agent stop using it. A shadow agent (`AGT-PROV-xxx`) is registered first, or decommissioned.
+     - Any other type AAGI raises to AAOV: the decision governance owns for it, with security controls left to `/arckit-agent-architecture:agent-security`.
 
    ### I. Action Authority Approval (template section 3)
 
@@ -155,9 +160,9 @@ $ARGUMENTS
    - **9.1**: for each deployment (DEP-xxx), the approved and the deployed configuration ID (a release tag, digest or other immutable reference). Status is Assured only when the two match and the evaluation suite last passed on that configuration; otherwise Reassessment due or Suspended.
    - **9.2**: every element of the reference's assurance baseline, each as a version or a link to a versioned source. "Latest" or "current" is not a version.
    - **9.3**: the evaluation suite, its pass criteria and the date it last passed; operational monitoring signals with thresholds and who watches them.
-   - **9.4**: all nine reassessment triggers, each testable: what is detected, by whom, what happens, and the gate it goes through. Triggers 2 and 4, and any change of purpose, include a DPIA review. Trigger 9 reads the evidence AASE's `Agentic Incident Response` section hands to governance, matched to this deployment by its `DEP-xxx` ID. On a first build there is no AASE yet: say so in the row, and fill it when the command is re-run after `/arckit-agent-architecture:agent-security`.
+   - **9.4**: all nine reassessment triggers, each testable: what is detected, by whom, what happens, and the gate it goes through. Triggers 2 and 4, and any change of purpose, include a DPIA review. Trigger 9 reads AASE's `Reassessment Feed` (section 10.5, the last part of `Agentic Incident Response`), and each row there names one deployment by its `DEP-xxx` ID. For each row, set that deployment's 9.1 status to Reassessment due, or Suspended when containment needs it, and add a 9.6 Change Record row for that deployment with the incident as the element changed (`Incident INC-xxx (AASE 10.5)`), trigger 9 and its gate. A feed row that says "AAOV not yet produced" names the deployment as the project calls it: match it to the `DEP-xxx` this document gives that deployment. On a first build there is no AASE yet: say so in the row, and fill it when the command is re-run after `/arckit-agent-architecture:agent-security`.
    - **9.5**: the approval and deployment gates. A change that raises risk or the action level goes through a documented gate with a named approver before deployment.
-   - **9.6**: record each known change, the triggers it fires and its gate outcome. Material changes in residual risk go to RISK; significant architecture or control changes get an ADR.
+   - **9.6**: record each known change, and each incident in AASE's feed (trigger 9), the triggers it fires and its gate outcome. Material changes in residual risk go to RISK; significant architecture or control changes get an ADR.
    - **9.7**: rollback criteria, method, last known good configuration and recovery target for each deployment.
    - **9.8**: keep the integration table: AAGR supplies the configuration inputs, AASE the security and incident evidence; RISK, ADR, AIPB, ATRS and the regulatory overlays read the result.
 
@@ -264,6 +269,8 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
    - Incident response plan includes all phases (detection through post-mortem)
    - Compliance mapping covers ≥2 regulatory frameworks
    - Every agent has an accountable owner (2.1); no delegation grant exceeds the approved maximum (2.2 vs 3)
+   - Every AAGI `DISC-xxx` finding raised to AAOV is in section 2.4 under its own ID, with a governance action and a status
+   - Every AASE feed row's deployment is Reassessment due or Suspended in 9.1 and has a 9.6 Change Record row with trigger 9
    - No AAGR `Action Authority` row for an agent, no delegation Max Level for it, and no AASE decision record's effective limit for it exceeds the agent's approved maximum in section 3; any that does is listed as a gap. A tool's contract maximum above the approved maximum is not a gap
    - Every A4 and A5 approval names an accountable role, which for A5 is the human approver of each action
    - Every deployment has an assurance baseline with all seven elements versioned, a status traceable to its deployed configuration ID, all nine triggers each with a gate, and rollback criteria
@@ -276,7 +283,7 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
    - Update traceability matrix with governance references
 
    **CRITICAL - Show Summary Only**:
-   After writing the file, show ONLY a brief summary with key governance metrics (oversight tiers assigned, highest approved action level, deployments not Assured, open gates, crosswalk rows marked "Not yet produced", pending approvals). Do NOT output the full governance document content in your response.
+   After writing the file, show ONLY a brief summary with key governance metrics (oversight tiers assigned, highest approved action level, deployments not Assured, open gates, open discovery findings, crosswalk rows marked "Not yet produced", pending approvals). Do NOT output the full governance document content in your response.
 
 ## Example Usage
 

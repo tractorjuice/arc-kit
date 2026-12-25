@@ -435,6 +435,8 @@ flowchart LR
 
 ### 8.3 Security Tests
 
+> ST-005 to ST-008 are the four PEP tests `/arckit:agent-security` repeats under the same IDs. ST-009 to ST-099 are reserved for that command's own tests, so number any further design test from ST-101 (ST-1xx).
+
 | Test ID | Attack Vector | Method | Expected Result |
 |---------|---------------|--------|-----------------|
 | ST-001 | Prompt injection | [Direct injection] | [Blocked] |

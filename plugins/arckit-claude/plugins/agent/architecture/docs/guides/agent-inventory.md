@@ -58,7 +58,7 @@ The inventory has two views, and they answer different questions.
 
 Each agent has one of five discovery statuses: Registered; Discovered, unregistered (a shadow agent); Dormant; Decommissioned; Unknown owner. They are defined in the overlay reference's Authority and Assurance Model.
 
-An agent with no accountable owner, or no assurance record, is a governance gap. The inventory raises it, and `/arckit-agent-architecture:agent-governance` and `/arckit-agent-architecture:agent-security` pick it up by its `DISC-xxx` ID. Discovery also raises findings for excessive permissions, an unapproved model or provider, an unmanaged MCP or tool endpoint, and stale credentials, for example on a dormant agent whose credentials are still active.
+An agent with no accountable owner, or no assurance record, is a governance gap. The inventory raises it, and `/arckit-agent-architecture:agent-governance` and `/arckit-agent-architecture:agent-security` pick it up by its `DISC-xxx` ID. Discovery also raises findings for excessive permissions, an unapproved model or provider, an unmanaged MCP or tool endpoint, and stale credentials, for example on a dormant agent whose credentials are still active. Each finding goes to the documents its type needs, so none is left with nobody to act on it: an unknown owner or an unapproved model or provider goes to both governance and security, and excessive permissions, an unmanaged endpoint or stale credentials go to security.
 
 The inventory is an assurance artefact, not the live source of truth. Re-run the command when discovery evidence changes.
 

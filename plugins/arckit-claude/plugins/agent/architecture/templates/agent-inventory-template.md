@@ -92,6 +92,8 @@ flowchart TD
 | DISC-001 | [AGT-xxx or AGT-PROV-NNN] | [Governance gap: no owner/Governance gap: no assurance record/Unknown owner/Excessive permissions/Unapproved model or provider/Unmanaged MCP or tool endpoint/Stale credentials] | [What discovery showed] | [Critical/High/Med/Low] | [AAOV, AASE, RISK] | [Name/Role] | [YYYY-MM-DD] |
 
 > **Rules**: an agent whose owner is Unknown, or whose Assurance Status is None, has a `Governance gap` finding raised to AAOV and AASE. A Dormant agent with Active credentials older than the rotation limit has a `Stale credentials` finding. A Decommissioned agent's credentials are Revoked. AASE and AAOV read these findings by `DISC-xxx` ID.
+>
+> **Routing**: Raised To always includes the documents the finding's type needs. Governance gap, Unknown owner, and Unapproved model or provider: AAOV and AASE. Excessive permissions, Unmanaged MCP or tool endpoint, and Stale credentials: AASE. Add RISK or another document where the finding also needs it.
 
 ## 8. Traceability
 

@@ -457,7 +457,7 @@
 <tbody>
 <tr>
 <td>Agent inventory (<code>ARC-&lt;id&gt;-AAGI-v1.0.md</code>)</td>
-<td>Mandatory agent list, capabilities, risk levels</td>
+<td>Mandatory agent list, capabilities, risk levels, and the discovery findings raised to governance</td>
 </tr>
 <tr>
 <td>Agent design (<code>ARC-&lt;id&gt;-AAGR-v1.0.md</code>)</td>
@@ -484,8 +484,8 @@
 <td>Residual risk and appetite, so material changes can be judged</td>
 </tr>
 <tr>
-<td>Agent security (<code>agent-security/ARC-&lt;id&gt;-AASE-001-v1.0.md</code>), on a re-run</td>
-<td>Policy enforcement point version, incident and near-miss evidence</td>
+<td>Agent security (every <code>agent-security/ARC-&lt;id&gt;-AASE-&lt;NNN&gt;-v&lt;N.N&gt;.md</code>, one per scope), on a re-run</td>
+<td>Policy enforcement point version, incident and near-miss evidence by deployment</td>
 </tr>
 <tr>
 <td>AI Playbook, ATRS, DPIA, TCoP, Secure by Design, EU AI Act and other installed overlay assessments</td>
@@ -514,7 +514,7 @@
 </tr>
 <tr>
 <td>Delegation Authority</td>
-<td>The accountable owner of each agent, who may grant which action levels and delegation scopes, and who approves a new purpose</td>
+<td>The accountable owner of each agent, who may grant which action levels and delegation scopes, who approves a new purpose, and the action on each discovery finding the inventory raises to governance</td>
 </tr>
 <tr>
 <td>Action Authority Approval</td>
@@ -570,7 +570,7 @@
 <li>Monitoring and the nine reassessment triggers say what is watched in operation, who notices a change, and what happens next.</li>
 <li>A change that raises risk or the action level waits at a documented gate until its approver signs it off. If it goes wrong, the rollback plan returns to the last known good configuration.</li>
 </ul>
-<p>Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. On a first build AASE doesn't exist yet, because <code>/arckit-agent-architecture:agent-security</code> reads this framework, so trigger 9 starts with no incident evidence; re-run this command after agent security to fill it. Material changes in residual risk go to the risk register (<code>/arckit:risk</code>), and significant changes get an ADR (<code>/arckit:adr</code>). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.</p>
+<p>Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. On a first build AASE doesn't exist yet, because <code>/arckit-agent-architecture:agent-security</code> reads this framework, so trigger 9 starts with no incident evidence; re-run this command after agent security to fill it. Each incident agent security reports names the deployment it happened in: that deployment goes to Reassessment due, or Suspended, and the incident gets its own change record. Material changes in residual risk go to the risk register (<code>/arckit:risk</code>), and significant changes get an ADR (<code>/arckit:adr</code>). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.</p>
 <p>The mechanism is implementation-neutral: any pipeline, evaluation tool or registry can produce the versions and dates the artefact records.</p>
 <hr />
 <h2 id="regulatory-profile-and-crosswalk">Regulatory Profile and Crosswalk</h2>

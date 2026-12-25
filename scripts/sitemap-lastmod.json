@@ -53,11 +53,11 @@
   },
   "guide/agent-design.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "8bc245207d1372fc874050aaa014d606828f9d83a5914dc7ec904a9d68646698"
+    "text_sha256": "4e0335a61d3342e1c546526a038528684909d18248be9c1b307d0a8267a2a4bd"
   },
   "guide/agent-governance.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "d1e6c6352ea117377278bb0bd3969f545557bce3fa736d4807feac5ef3c29a3f"
+    "text_sha256": "bcecaad9dbcd31696bff17fb1413a57d7c85efe45109baeda7a2caa13f80f606"
   },
   "guide/agent-integration.html": {
     "lastmod": "2026-12-25",
@@ -65,7 +65,7 @@
   },
   "guide/agent-inventory.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "62fcd4c94d6fabd509591ecc28c7f67c9f40a618253903a51248aa2b4027a3e1"
+    "text_sha256": "8952174c1b3646125f54db266af6fd544d4f6e0916019696096a8f6cb628bce0"
   },
   "guide/agent-maturity.html": {
     "lastmod": "2026-12-09",
@@ -73,7 +73,7 @@
   },
   "guide/agent-security.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "9f312938e2c5c7d0d3a5648073c1705e7650c6079302d6c5892abea9d619a614"
+    "text_sha256": "a0c8cf21be130599eafb369468d56641a24fb017f370ab018348943e7dad581a"
   },
   "guide/agile-governance.html": {
     "lastmod": "2026-10-27",

@@ -86,7 +86,7 @@ Read the **Authority and Assurance Model** section of `${CLAUDE_PLUGIN_ROOT}/ref
 - From AAGI: Extract all agents, their risk classifications, capabilities, and operational domains
 - From AAGR: Extract tool contracts, memory architectures, guardrail configurations, and integration points
 - From AAGR's `Identity and Delegation Matrix`: the initiating principal, delegation, agent identity, workload identity and tool credential for each agent and sub-agent. If AAGR has no such matrix, build section 8 from the tool contracts and record that as a gap
-- From AAGI's `Discovery and Reconciliation`: every `DISC-xxx` finding whose Raised To names AASE, whatever its type (governance gap with no owner or no assurance record, excessive permissions, unapproved model or provider, unmanaged MCP or tool endpoint, stale credentials). If AAGI has no such section, say so in section 1.3
+- From AAGI's `Discovery and Reconciliation`: the `DISC-xxx` findings whose Raised To names AASE and which belong in this AASE, whatever their type (governance gap with no owner or no assurance record, excessive permissions, unapproved model or provider, unmanaged MCP or tool endpoint, stale credentials). Each finding is recorded in exactly one of the project's AASEs. A finding for an agent in this document's scope belongs here. A finding for a shadow agent (`AGT-PROV-xxx`), or for an agent no AASE in the project scopes (use the Scope lines read in step 1), belongs in the lowest-numbered AASE that isn't `SUPERSEDED`, which is this one when this run creates the project's first. When it belongs in another AASE, leave it out here and name it in the summary, so that document's next revision takes it. If AAGI has no such section, say so in section 1.3
 - From SECD/SECD-MOD: Extract existing security controls, threat models, and compliance requirements
 - If AAGI/AAGR not available: ask user for agent details and risk assessments
 
@@ -101,7 +101,7 @@ Map threats across four attack surface dimensions:
 - **Output layer**: Data exfiltration, PII leakage, hallucination, prompt template extraction, instruction leakage, model weights extraction
 - **Infrastructure layer**: Model theft, API abuse, side-channel attacks, denial of service, credential theft, infrastructure manipulation
 
-Then add **Discovery and Reconciliation Threats** (section 1.3): one row per AAGI `DISC-xxx` finding raised to AASE, under the same ID, with the agent's discovery status from AAGI, the finding type, the threat it creates, a control (contain, register, revoke or decommission), an owner and a due date. Don't renumber or skip a finding. A finding with no control is a HIGH risk.
+Then add **Discovery and Reconciliation Threats** (section 1.3): one row per AAGI `DISC-xxx` finding that belongs in this AASE (step 4), under the same ID, with the agent's discovery status from AAGI, the finding type, the threat it creates, a control (contain, register, revoke or decommission), an owner and a due date. Don't renumber a finding, or skip one that belongs here. A finding with no control is a HIGH risk.
 
 #### B. Sandboxing Architecture
 
@@ -192,7 +192,7 @@ Separate from H, for an agent that acts at machine speed, delegates and keeps ac
 - **Evidence preservation**: a tamper-resistant trace, the correlation ID, an identity and authority snapshot, prompt and tool-call metadata with redaction rules, and policy and approval evidence. Trace one consequential action from the AAGR design end to end, agent to sub-agent to tool to resource, under one correlation ID
 - **Recovery**: find downstream transactions by correlation ID, reverse or reconcile each (using the tool contract's reversal action; say where none exists), re-authorise clean workloads, restore policy and monitoring, post-incident review
 - **External impact**: affected parties, notification triggers and owners, and the evidence regulatory or contractual reporting needs. Give each obligation a provenance label
-- **Reassessment feed**: each incident and significant near miss is evidence for AAOV reassessment trigger 9. Name the deployment (`DEP-xxx`, from AAOV) it happened in, since one agent can serve several, and point to that deployment's rows in AAOV section 9.2 (for example `ARC-001-AAOV-v1.2, section 9.2 DEP-002`). When AAOV doesn't exist yet, write the deployment as the project names it and "AAOV not yet produced"
+- **Reassessment feed**: each incident and significant near miss is evidence for AAOV reassessment trigger 9. Name the deployment (`DEP-xxx`, from AAOV) it happened in, since one agent can serve several, and point to that deployment's rows in AAOV section 9.2 (for example `ARC-001-AAOV-v1.2, section 9.2 DEP-002`). When AAOV doesn't exist yet, write the deployment as the project names it in the Deployment column and "AAOV not yet produced" in AAOV Baseline Reopened; AAOV matches the name to a `DEP-xxx` when it is written
 
 **UK mapping (UK deployments only).** Map to these, with the label shown, and check each page is still current before you cite it; drop any you can't confirm:
 
@@ -204,7 +204,7 @@ Never present a proposal as law. Outside the UK, use the deployment's own regime
 
 #### J. Security Testing
 
-List the tests that prove the controls, each with an expected result and a last-run date (or "Not run"). Test IDs are one scheme shared with AAGR: the four PEP tests keep AAGR's IDs, ST-005 policy service unavailable, ST-006 detectors disagree, ST-007 a tool called directly to bypass the PEP and ST-008 a compromised agent trying to change its own controls. This document's own tests follow from ST-009: emergency termination of the agent and its child agents (ST-009), emergency revocation of delegated credentials (ST-010), and a loss-of-control tabletop scenario with at least four steps, detect, contain, trace and reconcile, notify (ST-011). Never reuse an ID for a different test.
+List the tests that prove the controls, each with an expected result and a last-run date (or "Not run"). Test IDs are one scheme shared with AAGR: the four PEP tests keep AAGR's IDs, ST-005 policy service unavailable, ST-006 detectors disagree, ST-007 a tool called directly to bypass the PEP and ST-008 a compromised agent trying to change its own controls. This document's own tests follow from ST-009: emergency termination of the agent and its child agents (ST-009), emergency revocation of delegated credentials (ST-010), and a loss-of-control tabletop scenario with at least four steps, detect, contain, trace and reconcile, notify (ST-011). This document's own tests stay within ST-009 to ST-099, because AAGR numbers any further design test from ST-101. Never reuse an ID for a different test.
 
 ### 6. Risk Assessment
 
@@ -329,7 +329,7 @@ Verify the security architecture meets minimum standards:
 - Update traceability matrix with security references
 
 **CRITICAL - Show Summary Only**:
-After writing the file, show ONLY a brief summary with the AASE number and scope, whether it is new or a revision, and key security metrics (threat categories covered, defences implemented, PEP failure behaviour, tests not yet run, risk posture). Do NOT output the full security document content in your response.
+After writing the file, show ONLY a brief summary with the AASE number and scope, whether it is new or a revision, and key security metrics (threat categories covered, defences implemented, PEP failure behaviour, tests not yet run, risk posture), and any discovery findings that belong in another AASE (step 4). Do NOT output the full security document content in your response.
 
 ## Example Usage
 

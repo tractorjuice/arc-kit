@@ -69,7 +69,7 @@ mindmap
 
 ### 1.3 Discovery and Reconciliation Threats
 
-> From AAGI's `Discovery and Reconciliation` findings: one row for every `DISC-xxx` finding whose Raised To names AASE, under its own ID, whatever its type (governance gap, excessive permissions, unapproved model or provider, unmanaged MCP or tool endpoint, stale credentials). Each becomes a threat with a control. Write "None found" when AAGI raises none to AASE, or "AAGI has no Discovery and Reconciliation section" when it is absent.
+> From AAGI's `Discovery and Reconciliation` findings: one row, under its own ID, for each `DISC-xxx` finding whose Raised To names AASE and which belongs in this document, whatever its type (governance gap, excessive permissions, unapproved model or provider, unmanaged MCP or tool endpoint, stale credentials). A project has one AASE per scope and records each finding in exactly one of them: a finding for an agent in this document's scope belongs here, and a finding for a shadow agent (`AGT-PROV-xxx`) or an agent no AASE scopes belongs in the project's lowest-numbered AASE. Each becomes a threat with a control. Write "None found" when no finding belongs here, or "AAGI has no Discovery and Reconciliation section" when it is absent.
 
 | Finding | Agent | Discovery Status | Type | Threat | Control | Owner | Due |
 |---------|-------|------------------|------|--------|---------|-------|-----|
@@ -326,17 +326,17 @@ Correlation chain for one consequential action, traced end to end (one row per h
 
 ### 10.5 Reassessment Feed
 
-> Every incident and significant near miss is evidence for AAOV reassessment trigger 9 (Security incident or significant near miss). AAOV keys its baselines by deployment, and one agent can serve several, so each row names the deployment and the AAOV section 9.2 rows it reopens.
+> Every incident and significant near miss is evidence for AAOV reassessment trigger 9 (Security incident or significant near miss). AAOV keys its baselines by deployment, and one agent can serve several, so each row names the deployment and the AAOV section 9.2 rows it reopens. When AAOV doesn't exist yet, name the deployment as the project does and write "AAOV not yet produced"; AAOV matches it to a `DEP-xxx` when it is written.
 
 | Incident or Near Miss | Agent | Deployment (DEP-xxx) | Correlation ID | AAOV Baseline Reopened | Raised On |
 |-----------------------|-------|----------------------|----------------|------------------------|-----------|
-| [INC-xxx / NM-xxx] | [AGT-xxx] | [DEP-xxx] | [CID] | [ARC-xxx-AAOV-vX.Y, section 9.2 DEP-xxx] | [YYYY-MM-DD] |
+| [INC-xxx / NM-xxx] | [AGT-xxx] | [DEP-xxx / the deployment's project name when there is no AAOV] | [CID] | [ARC-xxx-AAOV-vX.Y, section 9.2 DEP-xxx / AAOV not yet produced] | [YYYY-MM-DD] |
 
 ---
 
 ## 11. Security Testing
 
-> Test IDs are shared with AAGR's Security Tests: ST-005 to ST-008 are the same four PEP tests there, and ST-001 to ST-004 (injection, tool abuse, exfiltration) stay in AAGR. Tests only this document holds start at ST-009.
+> Test IDs are shared with AAGR's Security Tests: ST-005 to ST-008 are the same four PEP tests there, and ST-001 to ST-004 (injection, tool abuse, exfiltration) stay in AAGR. Tests only this document holds run from ST-009 to ST-099; AAGR numbers any further design test from ST-101.
 
 | Test | Scenario | Control Under Test | Expected Result | Last Run |
 |------|----------|--------------------|-----------------|----------|

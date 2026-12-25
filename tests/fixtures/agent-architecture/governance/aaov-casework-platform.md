@@ -1,6 +1,6 @@
 # Agent Governance Framework (excerpt)
 
-Fixture: one agent platform, Casework Assist, built by the department on Provider A's hosted model, runs two deployments with different regulatory classifications. DEP-001 is an internal letter-drafting assistant. DEP-002 is public-facing benefits eligibility decision support. Change CHG-001 updates DEP-002's model and adds a tool that would raise its action level, so it fires reassessment triggers and waits at gate G-2.
+Fixture: one agent platform, Casework Assist, built by the department on Provider A's hosted model, runs two deployments with different regulatory classifications. DEP-001 is an internal letter-drafting assistant. DEP-002 is public-facing benefits eligibility decision support. Change CHG-001 updates DEP-002's model and adds a tool that would raise its action level, so it fires reassessment triggers and waits at gate G-2. Incident INC-007, which AASE's reassessment feed reports on DEP-002, fires trigger 9: DEP-002 is suspended until the incident is resolved, and the incident gets its own change record, CHG-002. Section 2.4 takes the discovery findings the inventory (`aagi-casework-register.md`) raises to AAOV, including a shadow agent on an unapproved provider.
 
 ## 2. Delegation Authority
 
@@ -26,6 +26,13 @@ Fixture: one agent platform, Casework Assist, built by the department on Provide
 | AGT-001 | Drafting claimant letters; eligibility recommendations (AAGR section 7, PUR-01 and PUR-02) | Benefits SRO, after Data Protection Officer advice | Change of purpose, data or tooling | ARC-001-DPIA-v1.0 |
 | AGT-003 | Evidence retrieval for an open claim (AAGR section 7, PUR-03) | Benefits SRO, after Data Protection Officer advice | Change of purpose, data or tooling | ARC-001-DPIA-v1.0 |
 
+### 2.4 Discovery Findings
+
+| Finding | Agent ID | Type | Governance Action or Closure | Status |
+|---------|----------|------|------------------------------|--------|
+| DISC-001 | AGT-PROV-001 | Governance gap: no owner | Head of Agentic Services to accept ownership in 2.1 or have the agent decommissioned; no section 3 approval until an owner is named | Open, due 2026-12-20 |
+| DISC-002 | AGT-PROV-001 | Unapproved model or provider | Benefits SRO decides at gate G-2: approve Provider D and add it to a 9.2 baseline under trigger 1 once the agent is registered, or direct that it stop using Provider D | Open, due 2026-12-20 |
+
 ## 3. Action Authority Approval
 
 | Agent ID | Use Case | Deployment | Approved Max Level | Escalation Threshold | Accountable Role (A4–A5) | Prohibited Action Classes | Approved By | Date |
@@ -41,7 +48,7 @@ Fixture: one agent platform, Casework Assist, built by the department on Provide
 | Deployment | Agent ID | Approved Configuration ID | Deployed Configuration ID | Assurance Status | Last Assessed |
 |------------|----------|---------------------------|---------------------------|------------------|---------------|
 | DEP-001 | AGT-001 | casework-assist-draft@2026.11.2 | casework-assist-draft@2026.11.2 | Assured | 2026-11-30 |
-| DEP-002 | AGT-001 | casework-assist-elig@2026.11.4 | casework-assist-elig@2026.11.4 | Reassessment due | 2026-12-18 |
+| DEP-002 | AGT-001 | casework-assist-elig@2026.11.4 | casework-assist-elig@2026.11.4 | Suspended | 2026-12-18 |
 
 ### 9.2 Assurance Baseline
 
@@ -81,7 +88,7 @@ Fixture: one agent platform, Casework Assist, built by the department on Provide
 | 6 | Memory or retention change | A memory-config version bump | CI pipeline release check | DPIA review of retention | G-1 |
 | 7 | New jurisdiction or user population | A new user group or region in the access policy | Service Owner | Refresh section 10 | G-2 |
 | 8 | Changed risk classification | A changed AIPB risk level or ATRS scope finding | Assurance Lead | Refresh sections 10–11; RISK updated | G-2 |
-| 9 | Security incident or significant near miss | An incident or near miss in AASE Agentic Incident Response | Security Operations | Suspend if containment needs it; root cause fed back | G-2 |
+| 9 | Security incident or significant near miss | A row in AASE section 10.5 Reassessment Feed, which names the deployment | Security Operations | Named deployment set to Reassessment due, or Suspended if containment needs it; change record added; root cause fed back | G-2 |
 
 ### 9.5 Approval and Deployment Gates
 
@@ -95,6 +102,7 @@ Fixture: one agent platform, Casework Assist, built by the department on Provide
 | Change ID | Deployment | Element Changed | From → To | Triggers | Gate | Gate Outcome | Follow-up (RISK / ADR / DPIA) |
 |-----------|------------|-----------------|-----------|----------|------|--------------|-------------------------------|
 | CHG-001 | DEP-002 | Model and provider; Tools and MCP endpoints | Provider A version 2026-09 → 2026-12; tool inventory v3 → v4 (adds T-007 Book claimant appointment, A4) | 1, 2, 3 | G-2 | Pending | RISK-014 updated; ADR-006 proposed; DPIA review open |
+| CHG-002 | DEP-002 | Incident INC-007 (AASE 10.5) | Reassessment due → Suspended | 9 | G-2 | Pending | RISK-015 raised; root cause review open |
 
 ### 9.7 Rollback
 
@@ -132,7 +140,7 @@ Fixture: one agent platform, Casework Assist, built by the department on Provide
 | Intended purpose | Recommend eligibility outcomes to a benefits decision maker | eval-eligibility v9 scope | Confirmed |
 | User population | Decision makers; affects members of the public who claim benefits | ARC-001-STKE-v1.0 | Confirmed |
 | Jurisdictions | England, Wales and Scotland | Service scope in ARC-001-REQ-v1.0 | Confirmed |
-| Autonomy | Tier 1 (human-in-the-loop), approved max A3 | PEP log sample: 2 recommendations applied without a decision maker's confirmation (AASE incident INC-07) | Contradicted |
+| Autonomy | Tier 1 (human-in-the-loop), approved max A3 | PEP log sample: 2 recommendations applied without a decision maker's confirmation (AASE incident INC-007) | Contradicted |
 | Consequential actions | Eligibility recommendations raised for a decision maker to confirm (A3) | AAGR tool contracts T-003, T-004 | Confirmed |
 | Data | Income, household, health conditions (special category) | AAGR `Personal Data and Purpose`; ARC-001-DPIA-v1.0 | Confirmed |
 | Provider / deployer (EU AI Act terms) / organisation that runs it day to day | AI system provider: the department, which builds Casework Assist and puts it into service under its own name; deployer: the department; runs it day to day: Benefits Digital | ADR-002 | Confirmed |

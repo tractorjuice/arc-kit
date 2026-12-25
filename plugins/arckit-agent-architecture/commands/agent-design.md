@@ -271,7 +271,7 @@ Before generating the document ID, check if a previous version exists:
 
    **Section 8: Testing Strategy**
    - Test matrix: Unit / Integration / Security / Performance
-   - Security tests ST-005 to ST-008 for the PEP, filled for this design. `/arckit:agent-security` uses the same IDs for the same four tests, so keep them
+   - Security tests ST-005 to ST-008 for the PEP, filled for this design. `/arckit:agent-security` uses the same IDs for the same four tests, so keep them. ST-009 to ST-099 are reserved for `/arckit:agent-security`'s own tests: number any further design test from ST-101 (ST-1xx)
    - Coverage targets and tooling
    - Evaluation framework (benchmarks, golden datasets)
 

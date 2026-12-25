@@ -46,6 +46,17 @@ DISCOVERY_RISKS = [
     "Unmanaged MCP or tool endpoint",
     "Stale credentials",
 ]
+# The documents each finding type must be raised to (AAGI command, 7.3 routing),
+# so that no finding reaches only a document that has nothing to do with it.
+ROUTING = {
+    "Governance gap: no owner": {"AAOV", "AASE"},
+    "Governance gap: no assurance record": {"AAOV", "AASE"},
+    "Unknown owner": {"AAOV", "AASE"},
+    "Unapproved model or provider": {"AAOV", "AASE"},
+    "Excessive permissions": {"AASE"},
+    "Unmanaged MCP or tool endpoint": {"AASE"},
+    "Stale credentials": {"AASE"},
+}
 PROVENANCE = ["Enacted", "Official guidance", "Proposal", "Commentary"]
 DPIA_FIELDS = [
     "Processing description",
@@ -210,8 +221,12 @@ def aagi_errors(text: str) -> list[str]:
         if not re.match(r"^DISC-\d{3}$", f["Finding ID"]):
             errors.append(f"{f['Finding ID']}: finding ID is not DISC-xxx")
         kind = f["Type"]
-        if not (kind in DISCOVERY_RISKS or kind.startswith("Governance gap: ")):
+        if kind not in ROUTING:
             errors.append(f"{f['Finding ID']}: unknown finding type {kind!r}")
+            continue
+        raised = {d.strip() for d in f["Raised To"].split(",")}
+        for doc in sorted(ROUTING[kind] - raised):
+            errors.append(f"{f['Finding ID']}: {kind} must be raised to {doc}")
     return errors
 
 
@@ -267,7 +282,7 @@ def dpia_errors(text: str) -> list[str]:
             risk = re.fullmatch(r"MISSING: (DPIA-\d{3})", contract)
             if not risk:
                 errors.append(f"{p['Provider']}: MISSING contract with no DPIA risk linked")
-            elif risk.group(1) not in residual:
+            elif not re.search(rf"(?<![\w-]){re.escape(risk.group(1))}(?![\w-])", residual):
                 errors.append(f"{p['Provider']}: {risk.group(1)} is not in the residual risks")
         if p["Processing Location"] != "United Kingdom":
             if not p["Transfer Safeguard"].startswith("Section 13"):
@@ -563,6 +578,19 @@ def test_aagi_fixture_has_the_shadow_and_dormant_scenarios():
     assert any(f["Agent ID"] == dormant[0]["Agent ID"] and f["Type"] == "Stale credentials" for f in findings)
 
 
+def test_routing_covers_every_finding_type_the_template_offers():
+    _, findings = table(read(AAGI_TEMPLATE), "### 7.3 Discovery Findings and Governance Gaps")
+    assert set(findings[0]["Type"].strip("[]").split("/")) == set(ROUTING)
+    rules = section(read(AAGI_TEMPLATE), "### 7.3 Discovery Findings and Governance Gaps")
+    command = read(AAGI_COMMAND)
+    assert "Governance gap, Unknown owner, and Unapproved model or provider: AAOV and AASE" in rules
+    assert "Excessive permissions, Unmanaged MCP or tool endpoint, and Stale credentials: AASE" in rules
+    assert "`Unapproved model or provider`: AAOV and AASE" in command
+    assert "`Stale credentials`: AASE" in command
+    assert "never leave out a document the type needs" in command
+    assert "Raised To names the documents its type needs" in read(CHECKLIST)
+
+
 def test_aagi_negative_copy_with_no_gap_fails():
     errors = aagi_errors(read(FIXTURES / "aagi-discovery-negative-no-gap.md"))
     assert any("no governance gap raised" in e and "AGT-PROV-001" in e for e in errors)
@@ -580,6 +608,12 @@ def test_aagi_negative_copy_with_no_gap_fails():
      "| DISC-001 | AGT-PROV-001 | Governance gap: no owner | No accountable owner in any register or return | High | RISK |",
      "no governance gap raised to AAOV and AASE"),
     ("| AGT-002 | Dormant |", "| AGT-002 | Sleeping |", "unknown discovery status"),
+    ("| Provider C is not on the approved list | High | AAOV, AASE |",
+     "| Provider C is not on the approved list | High | AAOV |",
+     "DISC-004: Unapproved model or provider must be raised to AASE"),
+    ("| Repository admin for a triage task | High | AASE |",
+     "| Repository admin for a triage task | High | RISK |",
+     "DISC-003: Excessive permissions must be raised to AASE"),
 ])
 def test_aagi_bad_rows_fail(old, new, expected):
     text = read(FIXTURES / "aagi-discovery.md")
@@ -634,6 +668,8 @@ def test_fixture_headings_appear_in_their_template():
     ("| Hosting for Provider T | Sub-processor | Provider T |", "| Hosting for Provider T | Sub-processor | Provider Q |", "must name the listed processor"),
     ("| MISSING: DPIA-012 |", "| MISSING |", "MISSING contract with no DPIA risk linked"),
     ("DPIA-012 (Host H engaged with no written authorisation)", "DPIA-013 (Host H engaged with no written authorisation)", "DPIA-012 is not in the residual risks"),
+    # A longer ID that starts with the same digits is a different risk.
+    ("DPIA-012 (Host H engaged with no written authorisation)", "DPIA-0120 (Host H engaged with no written authorisation)", "DPIA-012 is not in the residual risks"),
     ("| Host H | United States | Case notes excerpts, as Provider T's hosting |", "| Host Z | United States | Case notes excerpts, as Provider T's hosting |", "Host H: transfer not recorded in section 13"),
     ("| Data minimisation | 4.4 |", "| Data reduction | 4.4 |", "'Data minimisation' missing"),
     ("| Ledger tool returns full bank details though only payment status is needed | Flagged: narrow the ledger tool scope |",

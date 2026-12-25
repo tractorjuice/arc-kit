@@ -86,21 +86,37 @@ def _cells(line: str) -> list[str]:
     return [c.strip() for c in line.strip().strip("|").split("|")]
 
 
-def table_after(text: str, heading: str) -> list[dict]:
-    """Rows of the first Markdown table after the line that starts with `heading`."""
+def table_after(text: str, heading: str, first: str | None = None) -> list[dict]:
+    """Rows of a Markdown table in a heading's own text, found by its header row.
+
+    The heading is matched as a whole line; only its own text counts, not its
+    subsections. With `first`, the table whose first column is `first`; without
+    it, the only table there. A row with more or fewer cells than the header fails.
+    """
     lines = text.splitlines()
-    start = next((i for i, l in enumerate(lines) if l.startswith(heading)), None)
+    start = next((i for i, l in enumerate(lines) if l.strip() == heading), None)
     assert start is not None, f"heading not found: {heading}"
-    i = start + 1
-    while i < len(lines) and not lines[i].startswith("|"):
-        assert not lines[i].startswith("#"), f"no table under {heading}"
-        i += 1
-    header = _cells(lines[i])
-    rows = []
-    for line in lines[i + 2:]:
-        if not line.startswith("|"):
+    own = []
+    for line in lines[start + 1:]:
+        if re.match(r"^#{1,6} ", line):
             break
-        rows.append(dict(zip(header, _cells(line))))
+        own.append(line)
+    blocks, block = [], []
+    for line in own + [""]:
+        if line.startswith("|"):
+            block.append(line)
+        elif block:
+            blocks.append(block)
+            block = []
+    if first is not None:
+        blocks = [b for b in blocks if _cells(b[0])[0] == first]
+    assert len(blocks) == 1, f"{len(blocks)} matching tables under {heading}"
+    header = _cells(blocks[0][0])
+    rows = []
+    for line in blocks[0][2:]:
+        cells = _cells(line)
+        assert len(cells) == len(header), f"ragged row under {heading}: {line}"
+        rows.append(dict(zip(header, cells)))
     return rows
 
 
@@ -300,6 +316,51 @@ def check_changes(changes, triggers, gates, status, approvals):
     return errors
 
 
+def check_incident_feed(feed, status, changes):
+    """Each AASE feed row (trigger 9) reopens its named deployment and has its own change record."""
+    state = {r["Deployment"]: r["Assurance Status"] for r in status}
+    errors = []
+    for row in feed:
+        incident, dep = row["Incident or Near Miss"], row["Deployment (DEP-xxx)"]
+        if dep not in state:
+            errors.append(f"{incident}: {dep} is not a deployment in section 9.1")
+            continue
+        record = [
+            c for c in changes
+            if c["Deployment"] == dep and incident in c["Element Changed"]
+            and "9" in [n.strip() for n in c["Triggers"].split(",")]
+        ]
+        if not record:
+            errors.append(f"{incident}: {dep} has no 9.6 change record with trigger 9")
+        if state[dep] not in {"Reassessment due", "Suspended"} and not any(c["Gate Outcome"] == "Passed" for c in record):
+            errors.append(f"{incident}: {dep} is {state[dep]} with the incident's gate not passed")
+    return errors
+
+
+DISCOVERY_STATUS = re.compile(r"Open, due \d{4}-\d{2}-\d{2}|Closed: .+")
+
+
+def check_discovery_findings(rows, aagi_findings):
+    """Every AAGI finding raised to AAOV is in section 2.4 under its ID, with an action and a status."""
+    raised = {f["Finding ID"]: f for f in aagi_findings if "AAOV" in [d.strip() for d in f["Raised To"].split(",")]}
+    mine = {r["Finding"]: r for r in rows}
+    errors = []
+    for fid, f in raised.items():
+        row = mine.get(fid)
+        if row is None:
+            errors.append(f"{fid}: raised to AAOV but not in section 2.4")
+            continue
+        if row["Agent ID"] != f["Agent ID"] or row["Type"] != f["Type"]:
+            errors.append(f"{fid}: agent or type differs from AAGI")
+        if empty(row["Governance Action or Closure"]):
+            errors.append(f"{fid}: no governance action")
+        if not DISCOVERY_STATUS.fullmatch(row["Status"]):
+            errors.append(f"{fid}: status {row['Status']!r} is neither Open with a due date nor Closed with evidence")
+    for fid in mine.keys() - raised.keys():
+        errors.append(f"{fid}: in section 2.4 but AAGI doesn't raise it to AAOV")
+    return errors
+
+
 def check_rollback(rollback, status):
     approved = {r["Deployment"]: r["Approved Configuration ID"] for r in status}
     have = {r["Deployment"]: r for r in rollback}
@@ -370,6 +431,9 @@ def scenario():
         "owners": table_after(text, "### 2.1 Accountable Owners"),
         "grants": table_after(text, "### 2.2 Delegation Grant Authority"),
         "purpose": table_after(text, "### 2.3 Purpose Governance"),
+        "discovery": table_after(text, "### 2.4 Discovery Findings"),
+        "aagi_findings": table_after(read(AAGI_REGISTER), "### 7.3 Discovery Findings and Governance Gaps"),
+        "feed": table_after(read(AASE_INPUTS), "### 10.5 Reassessment Feed"),
         "approvals": table_after(text, "## 3. Action Authority Approval"),
         "status": table_after(text, "### 9.1 Deployment Assurance Status"),
         "baseline": table_after(text, "### 9.2 Assurance Baseline"),
@@ -407,6 +471,7 @@ def test_template_sections_are_numbered_in_order():
         "### 2.1 Accountable Owners",
         "### 2.2 Delegation Grant Authority",
         "### 2.3 Purpose Governance",
+        "### 2.4 Discovery Findings",
         "## 3. Action Authority Approval",
         "## 9. Lifecycle Assurance",
         "### 9.1 Deployment Assurance Status",
@@ -432,6 +497,7 @@ def test_template_has_heading(heading):
         ("### 2.1 Accountable Owners", ["Agent ID", "Accountable Owner (role and name)"]),
         ("### 2.2 Delegation Grant Authority", ["Grantor Role", "Levels It May Grant", "Delegation Scope", "Sub-agent Delegation"]),
         ("### 2.3 Purpose Governance", ["Who Approves a New Purpose", "DPIA Review Triggered By"]),
+        ("### 2.4 Discovery Findings", ["Finding", "Agent ID", "Type", "Governance Action or Closure", "Status"]),
         ("## 3. Action Authority Approval", ["Use Case", "Approved Max Level", "Escalation Threshold", "Accountable Role (A4–A5)", "Prohibited Action Classes"]),
         ("### 9.1 Deployment Assurance Status", ["Approved Configuration ID", "Deployed Configuration ID", "Assurance Status"]),
         ("### 9.3 Evaluation and Monitoring", ["Evaluation Suite", "Last Passed", "Monitoring Requirement"]),
@@ -455,6 +521,17 @@ def test_template_baseline_lists_every_reference_element():
     assert elements == BASELINE_ELEMENTS
     for element in BASELINE_ELEMENTS:
         assert element.lower() in ref_part, f"{element} not in the reference baseline"
+
+
+def test_template_matches_trigger_9_by_deployment_and_records_discovery_findings():
+    text = read(TEMPLATE)
+    trigger = next(r for r in table_after(text, "### 9.4 Reassessment Triggers") if r["#"] == "9")
+    assert "AASE section 10.5 `Reassessment Feed`, which names the deployment" in trigger["What Is Detected"]
+    assert "9.1 status set to Reassessment due, or Suspended; a 9.6 Change Record row" in trigger["What Happens"]
+    assert "Trigger 9 is matched by deployment" in text
+    findings = table_after(text, "### 2.4 Discovery Findings")
+    assert findings[0]["Finding"] == "[DISC-xxx]"
+    assert "AAGI's `Discovery and Reconciliation` section raises to AAOV" in text
 
 
 def test_template_lists_the_nine_reference_triggers():
@@ -521,7 +598,13 @@ def test_command_reads_the_shared_reference_section():
         "The approved maximum is the ceiling for the agent's own levels",
         "A tool's contract maximum (AASE's tool permission matrix gives one level per tool, with no agent) may legitimately sit above it",
         "A tool's contract maximum above the approved maximum is not a gap",
-        "Trigger 9 reads the evidence AASE's `Agentic Incident Response` section hands to governance, matched to this deployment by its `DEP-xxx` ID",
+        "Trigger 9 reads AASE's `Reassessment Feed` (section 10.5, the last part of `Agentic Incident Response`), and each row there names one deployment by its `DEP-xxx` ID",
+        "set that deployment's 9.1 status to Reassessment due, or Suspended when containment needs it, and add a 9.6 Change Record row for that deployment",
+        "A feed row that says \"AAOV not yet produced\" names the deployment as the project calls it",
+        "A project can hold several AASEs, one per scope, in `agent-security/`: read the latest version of each",
+        "Every one of them goes in section 2.4 under its `DISC-xxx` ID, whatever its type",
+        "`Unapproved model or provider`: an approval decision",
+        "Any other type AAGI raises to AAOV: the decision governance owns for it",
         "On a first build there is no AASE yet",
         "read the findings by their `DISC-xxx` IDs and take each one whose Raised To names AAOV",
         "A discovery status on its own isn't a gap",
@@ -549,6 +632,8 @@ def test_checklist_aaov_section_holds_the_new_checks():
         "Deployment Regulatory Profile",
         "Regulatory Crosswalk",
         "provenance label",
+        "raised to AAOV is in Discovery Findings under its own ID",
+        "sets its named deployment to Reassessment due or Suspended and has its own Change Record row with trigger 9",
     ):
         assert needle in section, needle
 
@@ -680,8 +765,50 @@ def test_scenario_configuration_change_triggers_reassessment_and_a_gate(scenario
     assert {"1", "3"} <= {n.strip() for n in change["Triggers"].split(",")}
     assert change["Gate"] in high_risk_gates(s["gates"])
     state = {r["Deployment"]: r["Assurance Status"] for r in s["status"]}
-    assert state[change["Deployment"]] == "Reassessment due"
+    assert state[change["Deployment"]] in {"Reassessment due", "Suspended"}
     assert check_changes(s["changes"], s["triggers"], s["gates"], s["status"], s["approvals"]) == []
+
+
+def test_scenario_incident_in_the_aase_feed_reopens_its_deployment(scenario):
+    s = scenario
+    assert [r["Deployment (DEP-xxx)"] for r in s["feed"]] == ["DEP-002"]
+    assert check_incident_feed(s["feed"], s["status"], s["changes"]) == []
+    record = next(c for c in s["changes"] if "INC-007" in c["Element Changed"])
+    assert record["Triggers"] == "9" and record["Deployment"] == "DEP-002"
+
+
+def test_incident_with_no_change_record_or_an_assured_deployment_fails(scenario):
+    s = scenario
+    no_record = [c for c in s["changes"] if "INC-007" not in c["Element Changed"]]
+    assert check_incident_feed(s["feed"], s["status"], no_record) == ["INC-007: DEP-002 has no 9.6 change record with trigger 9"]
+    i = next(i for i, r in enumerate(s["status"]) if r["Deployment"] == "DEP-002")
+    assured = _mutate(s["status"], i, **{"Assurance Status": "Assured"})
+    assert check_incident_feed(s["feed"], assured, s["changes"]) == ["INC-007: DEP-002 is Assured with the incident's gate not passed"]
+    wrong_dep = [dict(r, **{"Deployment (DEP-xxx)": "DEP-009"}) for r in s["feed"]]
+    assert check_incident_feed(wrong_dep, s["status"], s["changes"]) == ["INC-007: DEP-009 is not a deployment in section 9.1"]
+
+
+def test_scenario_records_every_discovery_finding_raised_to_aaov(scenario):
+    s = scenario
+    assert check_discovery_findings(s["discovery"], s["aagi_findings"]) == []
+    # A finding raised to AASE only (DISC-003) isn't governance's to record.
+    assert "DISC-003" not in {r["Finding"] for r in s["discovery"]}
+    # The unapproved provider, not a governance gap, is still recorded and acted on.
+    assert any(r["Type"] == "Unapproved model or provider" for r in s["discovery"])
+
+
+def test_discovery_finding_left_out_or_with_no_action_fails(scenario):
+    s = scenario
+    missing = [r for r in s["discovery"] if r["Finding"] != "DISC-002"]
+    assert check_discovery_findings(missing, s["aagi_findings"]) == ["DISC-002: raised to AAOV but not in section 2.4"]
+    no_action = _mutate(s["discovery"], 0, **{"Governance Action or Closure": "", "Status": "Pending"})
+    assert check_discovery_findings(no_action, s["aagi_findings"]) == [
+        "DISC-001: no governance action",
+        "DISC-001: status 'Pending' is neither Open with a due date nor Closed with evidence",
+    ]
+    extra = s["discovery"] + [{"Finding": "DISC-003", "Agent ID": "AGT-003", "Type": "Excessive permissions",
+                               "Governance Action or Closure": "Narrow the role", "Status": "Open, due 2026-12-31"}]
+    assert check_discovery_findings(extra, s["aagi_findings"]) == ["DISC-003: in section 2.4 but AAGI doesn't raise it to AAOV"]
 
 
 def test_scenario_regulatory_profile_and_crosswalk(scenario):
