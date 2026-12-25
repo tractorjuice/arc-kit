@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A new project needs your architecture principles, not a compliance assessment of them** (#1255). Project creation checks that `projects/000-global` holds your architecture principles. It also accepted `ARC-000-PRIN-COMP-v1.0.md`, a principles compliance assessment, so a project could start with no principles at all. It now needs `ARC-000-PRIN-v1.0.md` or a later version; `--force` still skips the check. The site `/arckit:pages` makes opens on the newest version of your principles, compared by number so v1.10 comes after v1.9, and never on the assessment. Before, it could open on the assessment, or on v1.0 when you had a v2.0. This applies to the Bash and Python scripts, the Paperclip tool, and the site's index in Claude Code, Codex CLI and Gemini CLI. Run `/arckit:pages` again to correct an existing site.
+
 ## [6.29.0] — 2026-12-22
 
 ### Changed
