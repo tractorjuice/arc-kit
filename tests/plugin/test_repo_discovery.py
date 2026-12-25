@@ -729,6 +729,51 @@ def test_gemini_asks_no_repository_around_the_arckit_repository(tmp_path: Path, 
     assert [p["id"] for p in json.loads(manifest.read_text())["projects"]] == ["009-own"]
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the stand-in for Git is a shell script")
+@pytest.mark.parametrize("layout", ["a-link-into-a-folder-a-repository-around-it-ignores", "a-home-folder-in-git", "a-slow-git-in-the-root"])
+def test_gemini_asks_the_right_repositories_around_a_linked_document(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, layout: str) -> None:
+    """The repository a link leads into counts even when it is around the ArcKit
+    repository; one in the home folder never does; and a slow answer in the root
+    leaves the repository elsewhere a time of its own (#1269)."""
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    (outer / ".gitignore").write_text("*\n" if layout == "a-home-folder-in-git" else "private/\n")
+    _git(outer, "init", "-q")
+    repo = (tmp_path / "volume/arckit") if layout == "a-home-folder-in-git" else (outer / "arckit")
+    add_projects(repo)
+    _git(repo, "init", "-q")
+    target = outer / ("private" if layout == "a-link-into-a-folder-a-repository-around-it-ignores" else "shared/elsewhere")
+    target.mkdir(parents=True)
+    (target / "ARC-009-REQ-v1.0.md").write_text("# Plan\n")
+    (target / "ARC-009-RISK-v1.0.md").write_text("# Risks\n")
+    if layout != "a-link-into-a-folder-a-repository-around-it-ignores":
+        (target / ".gitignore").write_text("*-RISK-*\n")
+        _git(target, "init", "-q")
+    (repo / "projects/009-own").symlink_to(target, target_is_directory=True)
+    if layout == "a-home-folder-in-git":
+        monkeypatch.setenv("HOME", str(outer))
+    if layout == "a-slow-git-in-the-root":
+        real = shutil.which("git")
+        (tmp_path / "bin").mkdir()
+        (tmp_path / "bin/git").write_text(f"""#!/bin/sh
+case "$1" in
+  --git-dir=*) sleep 0.2 ;;
+  *) case " $* " in *" check-ignore "*) sleep 1.7 ;; esac ;;
+esac
+exec '{real}' "$@"
+""")
+        (tmp_path / "bin/git").chmod(0o755)
+        monkeypatch.setenv("PATH", f"{tmp_path / 'bin'}{os.pathsep}{os.environ['PATH']}")
+    manifest = _manifest(repo)
+    for name in ("ARC-009-REQ-v1.0.md", "ARC-009-RISK-v1.0.md"):
+        _gemini_write(repo, repo / "projects/009-own" / name)
+    listed = sorted(d["documentId"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"])
+    assert listed == ([] if layout == "a-link-into-a-folder-a-repository-around-it-ignores" else ["ARC-009-REQ-v1.0"])
+
+
 def test_gemini_knows_a_folder_renamed_in_letter_case_only(tmp_path: Path) -> None:
     """Git keeps the old name then. The document is in Git, whatever the rules say."""
     document = tmp_path / "projects/001-Example/ARC-001-REQ-v1.0.md"

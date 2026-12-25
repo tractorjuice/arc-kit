@@ -360,7 +360,8 @@ export function projectRelPath(root, filePath) {
  * When Git gives no answer in a repository, every path in it counts as ignored
  * and `problem` says why: a site can be public, and nobody knows then what must
  * stay out of it. Git may not be installed, may need more than `timeout`
- * milliseconds for all the calls, or may refuse a folder that another user owns.
+ * milliseconds for the calls in root, or as long again for those elsewhere, or
+ * may refuse a folder that another user owns.
  * Outside a repository nothing is ignored.
  */
 export function gitIgnoredPaths(root, paths, timeout = 10000) {
@@ -380,11 +381,15 @@ export function gitIgnoredPaths(root, paths, timeout = 10000) {
     for (const asked of new Set(name !== '' && isBelow(repository ?? here, place) ? [path, name] : [path])) add(names, asked, path);
     // Every repository around it that Git in root doesn't read, from the
     // innermost out: one can ignore the checkout that another one is. Not root's
-    // own, one in it, or one around it, whose rules Git in root doesn't apply
-    // either. Without a repository around root, none can be around it.
-    for (let other = repositoryAround(place); other !== null && (repository === null
-      || !(samePath(other, repository) || isBelow(repository, other) || isBelow(other, repository)));
-      other = other === dirname(other) ? null : repositoryAround(dirname(other))) {
+    // own or one in it, which Git in root reads. Past the innermost, not one
+    // around root's own either: Git in root doesn't apply its rules to root's
+    // files. And never one in the home folder, kept for settings files, whose
+    // rules often ignore everything.
+    for (let other = repositoryAround(place), innermost = true; other !== null;
+      other = other === dirname(other) ? null : repositoryAround(dirname(other)), innermost = false) {
+      if (repository !== null && (samePath(other, repository) || isBelow(repository, other))) break;
+      if (repository !== null && !innermost && isBelow(other, repository)) break;
+      if (isHome(other)) continue;
       if (!elsewhere.has(other)) elsewhere.set(other, new Map());
       add(elsewhere.get(other), relative(other, place).split(sep).join('/') || '.', path);
     }
@@ -395,10 +400,12 @@ export function gitIgnoredPaths(root, paths, timeout = 10000) {
   } catch (error) {
     if (repository !== null) return { ignored: new Set(paths), problem: error.message };
   }
+  // A time of their own: a slow answer in root mustn't leave them none.
+  const elsewhereEnd = Date.now() + timeout;
   let problem = null;
   for (const [other, asked] of elsewhere) {
     try {
-      for (const name of elsewhereIgnoredNames(other, [...asked.keys()], end)) for (const path of asked.get(name)) ignored.add(path);
+      for (const name of elsewhereIgnoredNames(other, [...asked.keys()], elsewhereEnd)) for (const path of asked.get(name)) ignored.add(path);
     } catch (error) {
       for (const list of asked.values()) for (const path of list) ignored.add(path);
       problem ??= error.message;
@@ -531,9 +538,13 @@ function ignoredNames(root, names, end, empty = null) {
   // Git has no folders, so it doesn't name one in which it ignores every file.
   const folders = names.filter((name) => own.has(name) && !ignored.has(name) && !inGit.has(key(name)) && isDir(join(root, name)));
   if (folders.length > 0) {
-    const shown = withFoldersAbove(listFiles(['--others', '--exclude-standard'], folders));
-    const hidden = withFoldersAbove(listFiles(['--others', '--ignored', '--exclude-standard'], folders)
-      .filter((path) => !basename(path).startsWith('.'))); // a .DS_Store in a new project doesn't make it one
+    // A folder is named once, not with every file in it, such as node_modules:
+    // the first list names one that holds a file Git doesn't ignore, the second
+    // one in which Git ignores every file.
+    const shown = withFoldersAbove(listFiles(['--others', '--exclude-standard', '--directory', '--no-empty-directory'], folders));
+    const hidden = withFoldersAbove(listFiles(['--others', '--ignored', '--exclude-standard', '--directory', '--no-empty-directory'], folders)
+      .filter((path) => (path.endsWith('/') // a .DS_Store in a new project doesn't make it one
+        ? listDir(join(root, path)).some((entry) => !entry.startsWith('.')) : !basename(path).startsWith('.'))));
     for (const name of folders) {
       if (hidden.has(key(name)) && !shown.has(key(name))) ignored.add(name);
     }

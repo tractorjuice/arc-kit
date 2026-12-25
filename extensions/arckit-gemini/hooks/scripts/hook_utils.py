@@ -672,8 +672,8 @@ def git_ignores(root, path):
     decides: also when a link leads to it and it is ignored where it really is,
     also by the rules of a repository that Git in root doesn't read and of every
     such repository around it (#1269), and
-    when Git gives no answer in a repository, within two seconds for all the
-    calls. The index can be public, and nobody knows then what must stay out of
+    when Git gives no answer in a repository, within two seconds for the calls
+    in root and two more for those elsewhere. The index can be public, and nobody knows then what must stay out of
     it. Outside a repository nothing is ignored."""
     here = os.path.realpath(root)
     repository = _repository_around(here)
@@ -690,15 +690,23 @@ def git_ignores(root, path):
             return True
     # Every repository around it that Git in root doesn't read, from the
     # innermost out: one can ignore the checkout that another one is. Not root's
-    # own, one in it, or one around it, whose rules Git in root doesn't apply
-    # either. Without a repository around root, none can be around it.
+    # own or one in it, which Git in root reads. Past the innermost, not one
+    # around root's own either: Git in root doesn't apply its rules to root's
+    # files. And never one in the home folder, kept for settings files, whose
+    # rules often ignore everything. They have a time of their own.
+    end = time.monotonic() + 2
     other = _repository_around(place)
-    while other is not None and not (repository is not None and (_contains(repository, other) or _contains(other, repository))):
-        try:
-            if _elsewhere_ignores(other, os.path.relpath(place, other).replace(os.sep, "/"), end):
+    innermost = True
+    while other is not None:
+        if repository is not None and (_contains(repository, other) or (not innermost and _contains(other, repository))):
+            break
+        if not _is_home(other):
+            try:
+                if _elsewhere_ignores(other, os.path.relpath(place, other).replace(os.sep, "/"), end):
+                    return True
+            except (OSError, subprocess.SubprocessError):
                 return True
-        except (OSError, subprocess.SubprocessError):
-            return True
+        innermost = False
         other = None if os.path.dirname(other) == other else _repository_around(os.path.dirname(other))
     return False
 
