@@ -56,7 +56,7 @@ CONTROL_COLUMNS = [
     "Agent Policy (PEP rule)", "Human Approval Threshold", "Runtime Checks",
 ]
 DECISION_COLUMNS = [
-    "Tool ID", "Action", "Level", "PEP Outcome", "Approver or Escalation Role",
+    "Tool ID", "Action", "Condition", "Level", "PEP Outcome", "Approver or Escalation Role",
     "If Policy Service Unavailable", "Policy Version", "Rationale",
 ]
 PROCESSING_COLUMNS = [
@@ -203,7 +203,29 @@ def design_violations(text: str) -> set[str]:
     # Action authority.
     _, actions = table(text, "Action Authority")
     _, decisions = table(text, "Enforcement Decisions (A3 and Above)")
-    decided = {(d["Tool ID"], d["Action"]): d for d in decisions}
+    decided: dict[tuple[str, str], list[dict[str, str]]] = {}
+    for d in decisions:
+        decided.setdefault((d["Tool ID"], d["Action"]), []).append(d)
+    action_levels = {(a["Tool ID"], a["Action"]): level(a["Level"]) for a in actions}
+    # Every decision row, whatever its action's level: it names a 3.1 action,
+    # carries that action's level, and fails closed.
+    for (tool, action), rows in decided.items():
+        key = f"{tool}:{action}"
+        if (tool, action) not in action_levels:
+            found.add(f"decision-unknown-action:{key}")
+            continue
+        lv = action_levels[(tool, action)]
+        for d in rows:
+            if level(d["Level"]) != lv:
+                found.add(f"decision-level-mismatch:{key}")
+            if not d["If Policy Service Unavailable"].startswith("Deny"):
+                found.add(f"fails-open:{key}")
+            if d["PEP Outcome"] not in {"Allow", "Deny", "Require approval", "Escalate"}:
+                found.add(f"bad-outcome:{key}")
+            if 5 in (lv, level(d["Level"])) and not filled(d["Approver or Escalation Role"]):
+                found.add(f"no-approver:{key}")
+            if not filled(d["Condition"]):
+                found.add(f"no-condition:{key}")
     for a in actions:
         key = f"{a['Tool ID']}:{a['Action']}"
         lv = level(a["Level"])
@@ -214,17 +236,8 @@ def design_violations(text: str) -> set[str]:
             found.add(f"exceeds-delegation:{key}")
         if a["Reversible"].strip().lower() == "no" and lv < 5:
             found.add(f"irreversible-below-A5:{key}")
-        if lv >= 3:
-            d = decided.get((a["Tool ID"], a["Action"]))
-            if d is None:
-                found.add(f"no-enforcement-decision:{key}")
-            else:
-                if not d["If Policy Service Unavailable"].startswith("Deny"):
-                    found.add(f"fails-open:{key}")
-                if d["PEP Outcome"] not in {"Allow", "Deny", "Require approval", "Escalate"}:
-                    found.add(f"bad-outcome:{key}")
-                if lv == 5 and not filled(d["Approver or Escalation Role"]):
-                    found.add(f"no-approver:{key}")
+        if lv >= 3 and not decided.get((a["Tool ID"], a["Action"])):
+            found.add(f"no-enforcement-decision:{key}")
         if lv >= 4:
             if not filled(a["Evidence Before Commit"]):
                 found.add(f"no-evidence:{key}")
@@ -252,7 +265,7 @@ def design_violations(text: str) -> set[str]:
             found.add(f"disclosure-unknown-tool:{recipient}")
         if kind == "Sub-agent" and agents.get(recipient, {}).get("Parent Agent") != d["Agent ID"]:
             found.add(f"disclosure-unknown-sub-agent:{recipient}")
-        if kind not in {"Tool", "Provider", "Sub-agent"}:
+        if kind not in {"Tool", "Provider", "Sub-agent", "Store"}:
             found.add(f"disclosure-bad-type:{recipient}")
 
     # Component diagram: PEP separate, tools reached only through it.
@@ -354,6 +367,26 @@ def test_aagr_template_sections_are_numbered_in_order():
         assert sub in {n for n, _ in found}
 
 
+def test_aagr_template_has_a_place_for_everything_the_command_asks_for():
+    text = _read(AAGR_TEMPLATE)
+    assert 'templateVersion: "2.1"' in text
+    for heading, columns in (
+        ("MCP Server Configuration", ["Server", "Tools Exposed", "Transport", "Host and Network", "Credential", "Owner"]),
+        ("Rate Limiting and Quotas", ["Agent or Tool", "Limit", "Window", "On Breach"]),
+        ("Evaluation Framework", ["Evaluation", "Dataset", "Metric", "Pass Threshold", "Run When"]),
+    ):
+        header, _ = table(text, heading)
+        assert header == columns, heading
+    numbered = re.findall(r"^### (\d+\.\d+) (.+)$", text, flags=re.M)
+    assert ("3.6", "MCP Server Configuration") in numbered
+    assert ("7.4", "Rate Limiting and Quotas") in numbered
+    assert ("8.5", "Evaluation Framework") in numbered
+    # Existing numbers stay put: other documents cite AAGR 8.3.
+    assert ("3.5", "Tool Dependency Graph") in numbered
+    assert ("7.3", "Safety Pipeline") in numbered
+    assert ("8.3", "Security Tests") in numbered
+
+
 def test_aagr_template_keeps_document_control_and_revision_history():
     text = _read(AAGR_TEMPLATE)
     assert "<!-- DOC-CONTROL-HEADER -->" in text
@@ -430,6 +463,12 @@ def test_aagr_command_instructions():
     assert "every sub-agent gets its own agent identity" in text
     assert "An action's level can never exceed the Max Level of the delegation" in text
     assert "Every action at A3 or above needs an enforcement decision" in text
+    assert "Copy the Tool ID and Action from section 3.1 exactly" in text
+    assert "Recipient is the bare Tool ID or Agent ID" in text
+    assert 'Recipient Type "Store", because `/arckit:dpia` reads this table and not Section 4' in text
+    assert "A row's Level is the action's level in 3.1" in text
+    assert "is its own action in section 3.1" in text
+    assert "one row per agent" in text
     assert "no relation runs from the LLM Core straight to the Tool Layer" in text
     for test in ("policy service unavailable", "detectors disagree",
                  "direct tool call bypassing the PEP",
@@ -562,6 +601,36 @@ PAYMENT_MUTATIONS = [
     ("disclosure to an unknown tool",
      "| AGT-012 | T-012 | Tool |", "| AGT-012 | T-099 | Tool |",
      "disclosure-unknown-tool:T-099"),
+    ("decision renamed away from its action",
+     "| T-013 | Raise payment request | Always | A3 |",
+     "| T-013 | Raise payment request, under £1,000 | Always | A3 |",
+     "decision-unknown-action:T-013:Raise payment request, under £1,000"),
+    ("decision with no condition",
+     "| T-013 | Raise payment request | Always | A3 |",
+     "| T-013 | Raise payment request | — | A3 |",
+     "no-condition:T-013:Raise payment request"),
+    ("fails open on one condition",
+     "| T-014 | Release payment run | Always | A5 | Require approval | Accounts Payable Manager and Head of Finance Operations (dual control) | Deny (fail closed) | v3.2 | Funds can't be recalled reliably |",
+     "| T-014 | Release payment run | Always | A5 | Require approval | Accounts Payable Manager and Head of Finance Operations (dual control) | Deny (fail closed) | v3.2 | Funds can't be recalled reliably |\n| T-014 | Release payment run | Run under £500 | A5 | Require approval | Head of Finance Operations | Allow (fail open) | v3.2 | Small runs |",
+     "fails-open:T-014:Release payment run"),
+    ("conditional A5 row with no approver",
+     "| T-013 | Raise payment request | Always | A3 | Allow | Accounts Payable Manager confirms each request | Deny (fail closed) | v3.2 | Request does nothing until confirmed |",
+     "| T-013 | Raise payment request | Under £1,000 | A3 | Allow | Accounts Payable Manager confirms each request | Deny (fail closed) | v3.2 | Request does nothing until confirmed |\n| T-013 | Raise payment request | Over £1,000 | A5 | Require approval | — | Deny (fail closed) | v3.2 | Over the limit |",
+     "decision-level-mismatch:T-013:Raise payment request"),
+    ("decision row below the action's level",
+     "| T-013 | Raise payment request | Always | A3 |",
+     "| T-013 | Raise payment request | Always | A2 |",
+     "decision-level-mismatch:T-013:Raise payment request"),
+    ("fail-open decision row on an A0 action",
+     "| T-013 | Raise payment request | Always | A3 |",
+     "| T-012 | Verify account name matches | Over limit | A0 | Deny | Accounts Payable Manager | Allow (fail open) | v3.2 | Over the check limit |\n| T-013 | Raise payment request | Always | A3 |",
+     "fails-open:T-012:Verify account name matches"),
+    ("disclosure names the tool instead of its ID",
+     "| AGT-012 | T-012 | Tool |", "| AGT-012 | T-012 Bank Detail Check | Tool |",
+     "disclosure-unknown-tool:T-012 Bank Detail Check"),
+    ("one disclosure row for two agents",
+     "| AGT-012 | T-012 | Tool |", "| AGT-011, AGT-012 | T-012 | Tool |",
+     "disclosure-unknown-agent:T-012"),
     ("tool reached without the PEP",
      'Rel(pep, tools, "Permitted calls only")', 'Rel(llm, tools, "Calls tools")',
      "pep-bypass-in-diagram"),

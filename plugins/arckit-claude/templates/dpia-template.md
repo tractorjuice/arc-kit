@@ -1094,9 +1094,9 @@ If YES, also complete `/arckit:ai-playbook` and `/arckit:atrs` assessments.
 
 | Flow ID | Agent ID | From | To | Recipient Type | Data Categories | Recipient Role | Location |
 |---------|----------|------|----|----------------|-----------------|----------------|----------|
-| APF-001 | [AGT-xxx] | [Source system] | [Tool, sub-agent or model provider] | [Source/Tool/Sub-agent/Model provider] | [Categories] | [Controller/Processor/Sub-processor/Internal] | [Country] |
+| APF-001 | [AGT-xxx] | [Source system] | [Tool, sub-agent, model provider or store] | [Source/Tool/Sub-agent/Model provider/Store] | [Categories] | [Controller/Processor/Sub-processor/Internal] | [Country] |
 
-> Every tool call, sub-agent hand-off and model call that carries personal data is a row. Every recipient outside the controller appears in 15.4.3; every location outside the UK, a sub-processor's included, appears in section 13.
+> Every tool call, sub-agent hand-off, model call and store write (such as the PEP's audit log) that carries personal data is a row. Every recipient outside the controller appears in 15.4.3; every location outside the UK, a sub-processor's included, appears in section 13.
 
 #### 15.4.3 Processors and Sub-processors
 

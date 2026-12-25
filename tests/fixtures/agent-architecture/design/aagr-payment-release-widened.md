@@ -59,10 +59,10 @@ C4Component
 
 ### 3.3 Enforcement Decisions (A3 and Above)
 
-| Tool ID | Action | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
-|---------|--------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|
-| T-013 | Raise payment request | A3 | Allow | Accounts Payable Manager confirms each request | Deny (fail closed) | v3.2 | Request does nothing until confirmed |
-| T-014 | Release payment run | A5 | Require approval | Accounts Payable Manager and Head of Finance Operations (dual control) | Deny (fail closed) | v3.2 | Funds can't be recalled reliably |
+| Tool ID | Action | Condition | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
+|---------|--------|-----------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|
+| T-013 | Raise payment request | Always | A3 | Allow | Accounts Payable Manager confirms each request | Deny (fail closed) | v3.2 | Request does nothing until confirmed |
+| T-014 | Release payment run | Always | A5 | Require approval | Accounts Payable Manager and Head of Finance Operations (dual control) | Deny (fail closed) | v3.2 | Funds can't be recalled reliably |
 
 ## 5. Personal Data and Purpose
 

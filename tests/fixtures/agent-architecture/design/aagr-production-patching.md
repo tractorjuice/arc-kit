@@ -56,10 +56,10 @@ C4Component
 
 ### 3.3 Enforcement Decisions (A3 and Above)
 
-| Tool ID | Action | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
-|---------|--------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|
-| T-022 | Deploy patch to staging | A4 | Allow | Escalate to on-call lead for critical services | Deny (fail closed) | v1.4 | Reversible by rollback |
-| T-023 | Patch production | A5 | Require approval | Change Manager and Service Owner (dual control) | Deny (fail closed) | v1.4 | Large effect on live service |
+| Tool ID | Action | Condition | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
+|---------|--------|-----------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|
+| T-022 | Deploy patch to staging | Always | A4 | Allow | Escalate to on-call lead for critical services | Deny (fail closed) | v1.4 | Reversible by rollback |
+| T-023 | Patch production | Always | A5 | Require approval | Change Manager and Service Owner (dual control) | Deny (fail closed) | v1.4 | Large effect on live service |
 
 ## 5. Personal Data and Purpose
 
