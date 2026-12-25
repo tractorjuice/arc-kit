@@ -30,7 +30,7 @@ $ARGUMENTS
 
 1. **Determine inventory scope**:
 
-   Take the scope from `$ARGUMENTS` first: a project ID or name, "all agents" or an environment such as production or staging settles it, so don't ask. Otherwise use the AskUserQuestion tool once, with the header `Scope`, the question *"What should this agent inventory cover?"* and these options: "This project's agents (Recommended)", "All agents across the organisation", and "One environment, such as production or staging". Follow `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`: with no answer, or in a run with nobody to answer, inventory this project's agents and list that as an assumption.
+   Take the scope from `$ARGUMENTS` first: a project ID or name, "all agents", or a named environment such as production or staging settles it, so don't ask. Otherwise use the AskUserQuestion tool once, with the header `Scope`, the question *"What should this agent inventory cover?"* and these options: "This project's agents (Recommended)", "All agents across the organisation", "Production agents only" and "Staging agents only"; the tool's free-text answer takes any other environment. Follow `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`: with no answer, or in a run with nobody to answer, inventory the agents of the project found in step 3 and list that as an assumption. The scope decides which agents the inventory covers; step 3 decides which project the inventory is written to.
 
 2. **Read existing artifacts from the project context:**
 
@@ -58,14 +58,15 @@ $ARGUMENTS
 
 3. **Identify the target project**:
 
-   - Use the **ArcKit Project Context** (above) to find the project matching the user's input (by name or number)
-   - If no match, create a new project:
+   - If `$ARGUMENTS` names a project by number or name, use the match in the **ArcKit Project Context** (above). If it matches more than one, list them, then use the AskUserQuestion tool to ask which, offering them as the choices with none marked as recommended (`${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`, section 5). With no answer, stop: do not pick one.
+   - If `$ARGUMENTS` names no project, use the only project other than `000-global`. If there are several, list them and ask which in the same way; with no answer, stop: do not pick the most recent. If there are none, stop and ask the user to run the command again with a project name.
+   - If `$ARGUMENTS` names a project that doesn't exist, create it:
      1. Use Glob to list `projects/*/` directories and find the highest `NNN-*` number (or start at `001` if none exist)
      2. Calculate the next number (zero-padded to 3 digits, e.g., `002`)
      3. Slugify the project name (lowercase, replace non-alphanumeric with hyphens, trim)
      4. Use the Write tool to create `projects/{NNN}-{slug}/README.md` with the project name, ID, and date — the Write tool will create all parent directories automatically
      5. Also create `projects/{NNN}-{slug}/external/README.md` with a note to place external reference documents here
-     6. Set `PROJECT_ID` = the 3-digit number, `PROJECT_PATH` = the new directory path
+   - Set `PROJECT_ID` = the 3-digit number, `PROJECT_PATH` = the project directory path
 
 4. **Read the template** (with user override support):
 

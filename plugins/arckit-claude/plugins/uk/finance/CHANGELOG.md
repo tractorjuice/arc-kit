@@ -6,7 +6,7 @@ All notable changes to this plugin are documented here. Format follows [Keep a C
 
 ### Fixed
 
-- `uk-fs-consumer-duty` names UK GDPR Articles 22A–22D, which replaced Article 22 from 5 February 2026, for automated pricing decisions.
+- `uk-fs-consumer-duty` names UK GDPR Articles 22A–22D, which replaced Article 22 from 5 February 2026, for automated pricing decisions, and keeps the DPIA for price-personalisation whether or not a person is involved in the decision.
 
 ## 5.3.0 — 2026-05-27
 
