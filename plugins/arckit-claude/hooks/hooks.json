@@ -543,7 +543,7 @@
           },
           {
             "type": "command",
-            "if": "Write(/projects/**/wardley-maps/**)",
+            "if": "Write(**/wardley-maps/**)",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/tidy-wardley-labels.mjs"
@@ -572,7 +572,7 @@
           },
           {
             "type": "command",
-            "if": "Edit(/projects/**/wardley-maps/**)",
+            "if": "Edit(**/wardley-maps/**)",
             "command": "node",
             "args": [
               "${CLAUDE_PLUGIN_ROOT}/hooks/tidy-wardley-labels.mjs"

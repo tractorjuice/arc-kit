@@ -1443,6 +1443,53 @@ def test_codex_hook_updates_manifest_and_stamps_provenance(tmp_path):
     assert project["documents"][0]["path"] == "projects/001-demo/ARC-001-REQ-v1.0.md"
 
 
+def _codex_write(cwd, artifact):
+    """Run the Codex PostToolUse hook for a Write of `artifact` from `cwd`."""
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text("# Requirements\n", encoding="utf-8")
+    return run_codex_hook("PostToolUse", {
+        "hook_event_name": "PostToolUse", "cwd": str(cwd), "tool_name": "Write", "model": "gpt-5.5",
+        "tool_input": {"file_path": str(artifact), "content": "# Requirements\n"},
+    })
+
+
+def _codex_repo(root):
+    (root / "projects" / "001-demo").mkdir(parents=True)
+    (root / ".git").mkdir()
+    (root / "docs").mkdir()
+    manifest = root / "docs" / "manifest.json"
+    manifest.write_text('{"projects": []}\n', encoding="utf-8")
+    return manifest
+
+
+def test_codex_hook_leaves_documents_that_are_not_the_repositorys_alone(tmp_path):
+    """A repository kept under a folder named projects (~/projects/acme): an
+    ARC-* file in its docs/ or in an ArcKit-shaped test fixture is neither
+    stamped nor indexed (#1269 item 4)."""
+    repo = tmp_path / "projects" / "acme"
+    manifest = _codex_repo(repo)
+    for artifact in (repo / "docs" / "ARC-001-REQ-v1.0.md",
+                     repo / "tests" / "fixtures" / "f" / "projects" / "001-x" / "ARC-001-REQ-v1.0.md"):
+        assert _codex_write(repo, artifact) == {}, artifact
+        assert "arckit-provenance:start" not in artifact.read_text(encoding="utf-8"), artifact
+    assert json.loads(manifest.read_text(encoding="utf-8")) == {"projects": []}
+
+
+def test_codex_hook_records_a_write_into_the_repository_around_a_nested_checkout(tmp_path):
+    """From a checkout nested in an ArcKit repository, a document written into
+    the repository's project is stamped and indexed in that repository, as the
+    Claude hooks do (findWriteRoot, #1259, #1269 item 4)."""
+    manifest = _codex_repo(tmp_path)
+    app = tmp_path / "app"
+    (app / ".git").mkdir(parents=True)
+    artifact = tmp_path / "projects" / "001-demo" / "ARC-001-REQ-v1.0.md"
+    context = _codex_write(app, artifact)["hookSpecificOutput"]["additionalContext"]
+    assert "Manifest updated" in context
+    assert "arckit-provenance:start" in artifact.read_text(encoding="utf-8")
+    project = json.loads(manifest.read_text(encoding="utf-8"))["projects"][0]
+    assert project["documents"][0]["path"] == "projects/001-demo/ARC-001-REQ-v1.0.md"
+
+
 def test_codex_hook_records_stop_failure_session_memory(tmp_path):
     (tmp_path / ".arckit").mkdir()
 

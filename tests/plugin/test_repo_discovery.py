@@ -18,6 +18,8 @@ ROOT = Path(__file__).resolve().parents[2]
 PLUGIN = ROOT / "plugins/arckit-claude"
 CODEX = ROOT / "extensions/arckit-codex"
 GEMINI = ROOT / "extensions/arckit-gemini/hooks/scripts"
+# Built by `npm run build` in extensions/arckit-paperclip, as CI does before pytest.
+PAPERCLIP_LIB = ROOT / "extensions/arckit-paperclip/dist/lib/arckit.js"
 CASES = json.loads((ROOT / "tests/plugin/fixtures/repo-discovery-cases.json").read_text())["cases"]
 TITLE_CASES = json.loads((ROOT / "tests/plugin/fixtures/title-cases.json").read_text())["cases"]
 MARKDOWN_CASES = json.loads((ROOT / "tests/plugin/fixtures/markdown-cases.json").read_text())
@@ -155,6 +157,10 @@ def _search(copy: str, cwd: Path, env: dict):
     if copy == "gemini":
         code = "import sys; sys.path.insert(0, sys.argv[1]); import hook_utils; print(hook_utils.find_repo_root(sys.argv[2]) or '')"
         command = [sys.executable, "-c", code, str(GEMINI), str(cwd)]
+    elif copy == "paperclip":
+        code = ("const [lib, cwd] = process.argv.slice(1); const { findRepoRoot } = await import(lib);"
+                " try { console.log(findRepoRoot(cwd)); } catch (e) { console.error(e.message); }")
+        command = ["node", "--input-type=module", "-e", code, PAPERCLIP_LIB.as_uri(), str(cwd)]
     else:
         base = ROOT if copy.startswith("cli") else PLUGIN
         if copy.endswith("bash"):
@@ -168,9 +174,11 @@ def _search(copy: str, cwd: Path, env: dict):
     return result.stdout.strip() or None
 
 
-@pytest.mark.parametrize("copy", ["gemini", "cli-bash", "cli-python", "plugin-bash", "plugin-python"])
+@pytest.mark.parametrize("copy", ["gemini", "cli-bash", "cli-python", "plugin-bash", "plugin-python", "paperclip"])
 @pytest.mark.parametrize("layout", CASES, ids=[case["name"] for case in CASES])
 def test_search(tmp_path: Path, layout: dict, copy: str) -> None:
+    if copy == "paperclip" and not PAPERCLIP_LIB.exists():
+        pytest.skip("run `npm ci && npm run build` in extensions/arckit-paperclip")
     if layout.get("ignores_case"):
         (tmp_path / "Case").mkdir()
         if not (tmp_path / "case").exists():
@@ -186,7 +194,8 @@ def test_search(tmp_path: Path, layout: dict, copy: str) -> None:
         env["HOME"] = str(tmp_path / layout["home"])
     cwd = tmp_path / layout["cwd"]
     assert _search(copy, cwd, env) == expected("without_start"), "start folder not known"
-    if copy != "gemini":
+    # Paperclip's worker is told no start folder, like the Gemini hooks.
+    if copy not in ("gemini", "paperclip"):
         # Shell commands get the start folder from ArcKit's session hook.
         env["ARCKIT_SESSION_DIR"] = str(tmp_path / layout["start"])
         assert _search(copy, cwd, env) == expected("with_start"), "start folder known"
@@ -813,3 +822,91 @@ def test_gemini_write_root_is_never_the_home_folder_for_a_session_in_a_repositor
     (tmp_path / "projects/notes").mkdir()
     assert find_write_root(str(tmp_path / "projects/notes/ARC-001-REQ-v1.0.md"), str(repo)) == str(repo)
     assert find_write_root(str(client / "docs/ARC-001-REQ-v1.0.md"), str(client)) is None
+
+
+# ── The Gemini filename gate ──
+
+
+def _gemini_gate(cwd: Path, path: Path):
+    """The path the Gemini filename gate moves a write to, or None when it leaves it alone."""
+    result = subprocess.run(
+        [sys.executable, GEMINI / "validate-filename.py"],
+        input=json.dumps({"cwd": str(cwd), "tool_name": "write_file",
+                          "tool_input": {"file_path": str(path), "content": "# Decision\n"}}),
+        text=True, capture_output=True, timeout=30,
+    )
+    assert result.returncode == 0, result.stderr
+    out = result.stdout.strip()
+    return json.loads(out)["updatedInput"]["file_path"] if out else None
+
+
+def test_gemini_gate_finds_the_project_in_a_repository_kept_in_a_projects_folder(tmp_path: Path) -> None:
+    """A repository at ~/projects/acme-arch: the project is the one in its own
+    projects/, not the first projects/ in the path (#1269 item 5)."""
+    repo = tmp_path / "projects/acme-arch"
+    (repo / "projects/001-demo").mkdir(parents=True)
+    (repo / ".git").mkdir()
+    moved = _gemini_gate(repo, repo / "projects/001-demo/ARC-001-ADR-v1.0.md")
+    assert moved == str(repo / "projects/001-demo/decisions/ARC-001-ADR-001-v1.0.md")
+    # A document outside the repository's projects/, such as one in docs/, is left alone.
+    (repo / "docs").mkdir()
+    assert _gemini_gate(repo, repo / "docs/ARC-1-ADR-v1.md") is None
+    assert not (repo / "decisions").exists()
+
+
+def test_gemini_gate_creates_no_folder(tmp_path: Path) -> None:
+    """The gate runs before anything is approved, so it only names the path:
+    write_file makes the folder if the write goes ahead (#1269 item 5)."""
+    add_projects(tmp_path)
+    (tmp_path / ".git").mkdir()
+    project = tmp_path / "projects/001-example"
+    for name, folder in (("ARC-001-ADR-v1.0.md", "decisions"), ("ARC-001-ADR-002-v1.0.md", "decisions"),
+                         ("ARC-001-RSCH-v1.0.md", "research")):
+        assert _gemini_gate(tmp_path, project / name).startswith(str(project / folder) + os.sep)
+        assert not (project / folder).exists(), name
+
+
+def test_gemini_gate_leaves_a_supplier_repository_alone(tmp_path: Path) -> None:
+    """A supplier's checkout in a project's external/ folder has its own documents."""
+    add_projects(tmp_path)
+    (tmp_path / ".git").mkdir()
+    supplier = tmp_path / "projects/001-example/external/supplier"
+    (supplier / "docs").mkdir(parents=True)
+    (supplier / ".git").mkdir()
+    assert _gemini_gate(tmp_path, supplier / "docs/ARC-001-ADR-v1.0.md") is None
+
+
+def _claude_gate(cwd: Path, path: Path, env: dict):
+    """The deny reason from the Claude filename gate, or None when it allows the write."""
+    result = subprocess.run(
+        ["node", PLUGIN / "hooks/validate-arc-filename.mjs"],
+        input=json.dumps({"cwd": str(cwd), "tool_name": "Write",
+                          "tool_input": {"file_path": str(path), "content": "# x\n"}}),
+        text=True, capture_output=True, timeout=30, env=env,
+    )
+    assert result.returncode == 0, result.stderr
+    out = result.stdout.strip()
+    return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] if out else None
+
+
+def test_gates_leave_a_repository_in_the_home_folders_projects_alone(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A session in the home folder, outside Git: a repository kept at
+    ~/projects/acme-arch has documents of its own, and acme-arch is not one of
+    the home folder's projects (#1269)."""
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    env = {**_no_session_env(), "HOME": str(home)}
+    repo = home / "projects/acme-arch"
+    (repo / "projects/001-demo").mkdir(parents=True)
+    (repo / ".git").mkdir()
+    adr = repo / "projects/001-demo/ARC-001-ADR-v1.0.md"
+    assert _gemini_gate(home, adr) is None
+    assert _claude_gate(home, adr, env) is None
+    assert not (repo / "decisions").exists()
+    # A project of the home folder's own still gets the check.
+    (home / "projects/001-mine").mkdir()
+    assert _gemini_gate(home, home / "projects/001-mine/ARC-001-REQ-v1.0.md") is None
+    assert _gemini_gate(home, home / "projects/001-mine/ARC-1-REQ-v1.md") == str(home / "projects/001-mine/ARC-001-REQ-v1.0.md")
+    assert _claude_gate(home, home / "projects/001-mine/ARC-001-REQ-v1.0.md", env) is None
+    assert "ARC-001-REQ-v1.0.md" in _claude_gate(home, home / "projects/001-mine/ARC-1-REQ-v1.md", env)

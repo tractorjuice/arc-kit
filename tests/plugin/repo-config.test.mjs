@@ -527,3 +527,87 @@ test('writers are told a blank or [PENDING] option never falls back to the plugi
   const build = readFileSync(join(plugin, 'skills', 'arckit-build', 'SKILL.md'), 'utf8');
   assert.match(build, /pass it as `- key: blank` or `- key: \[PENDING\]`/);
 });
+
+test('a session in a checkout that is part of the repository gets its options (#1269)', () => {
+  // The projects/ folder kept as its own repository, a project kept as a
+  // submodule, and a supplier's clone in a project's external/ folder: the
+  // search for the projects carries on to the repository, so the options do too.
+  for (const checkout of ['projects', 'projects/001-demo', 'projects/001-demo/external/supplier']) {
+    const root = makeRepo();
+    try {
+      mkdirSync(join(root, '.git'));
+      writeConfig(root, { organisation_name: 'Acme Ltd' });
+      const cwd = join(root, ...checkout.split('/'));
+      mkdirSync(join(cwd, '.git'), { recursive: true });
+      assert.equal(findConfigRoot(cwd, root), root, checkout);
+      assert.match(hookContext(cwd, cleanEnv({ CLAUDE_PROJECT_DIR: cwd })), /- organisation_name: Acme Ltd/, checkout);
+      const input = { tool_name: 'Skill', cwd, tool_input: { skill: 'arckit:requirements' } };
+      assert.match(skillDecide(input, {}).hookSpecificOutput.additionalContext, /Acme Ltd/, checkout);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});
+
+test('a checkout that is part of the repository lends it none of its own options (#1269)', () => {
+  // A supplier's clone in external/ with its own .arckit/config.json: the
+  // documents go to the repository, so the options come from it too.
+  const root = makeRepo();
+  try {
+    mkdirSync(join(root, '.git'));
+    writeConfig(root, { organisation_name: 'Acme Ltd' });
+    for (const checkout of ['projects/001-demo/external/supplier', 'projects/001-demo']) {
+      const cwd = join(root, ...checkout.split('/'));
+      mkdirSync(join(cwd, '.git'), { recursive: true });
+      writeConfig(cwd, { organisation_name: 'Supplier Ltd' });
+      assert.equal(findConfigRoot(cwd, root), root, checkout);
+      const context = hookContext(cwd, cleanEnv({ CLAUDE_PROJECT_DIR: cwd }));
+      assert.match(context, /- organisation_name: Acme Ltd/, checkout);
+      assert.equal(context.includes('Supplier Ltd'), false, checkout);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('outside Git too, a supplier clone in the repository lends it none of its options (#1269)', () => {
+  const root = makeRepo();
+  try {
+    mkdirSync(join(root, 'projects', '000-global'));
+    writeConfig(root, { organisation_name: 'Acme Ltd' });
+    const cwd = join(root, 'projects', '001-demo', 'external', 'supplier');
+    mkdirSync(join(cwd, '.git'), { recursive: true });
+    writeConfig(cwd, { organisation_name: 'Supplier Ltd' });
+    assert.equal(findConfigRoot(cwd, root), root);
+    const context = hookContext(cwd, cleanEnv({ CLAUDE_PROJECT_DIR: cwd }));
+    assert.match(context, /- organisation_name: Acme Ltd/);
+    assert.equal(context.includes('Supplier Ltd'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('an ArcKit repository nested in another keeps its own options (#1269)', () => {
+  const outer = makeRepo();
+  try {
+    mkdirSync(join(outer, '.git'));
+    writeConfig(outer, { organisation_name: 'R Org' });
+    const acme = join(outer, 'acme');
+    mkdirSync(join(acme, '.git'), { recursive: true });
+    mkdirSync(join(acme, 'projects', '001-b'), { recursive: true });
+    writeConfig(acme, { organisation_name: 'Acme' });
+    const saved = process.env.CLAUDE_PROJECT_DIR;
+    process.env.CLAUDE_PROJECT_DIR = outer;
+    try {
+      assert.equal(findConfigRoot(acme, acme), acme);
+      assert.equal(findConfigRoot(acme), acme);
+    } finally {
+      if (saved === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = saved;
+    }
+    const context = hookContext(acme, cleanEnv({ CLAUDE_PROJECT_DIR: outer }));
+    assert.match(context, /- organisation_name: Acme/);
+    assert.equal(context.includes('R Org'), false);
+  } finally {
+    rmSync(outer, { recursive: true, force: true });
+  }
+});

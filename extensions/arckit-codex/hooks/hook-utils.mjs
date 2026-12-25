@@ -242,6 +242,41 @@ function isHome(dir) {
 
 // ── END of the search ──
 
+/**
+ * The repository a hook on a written ARC-* file works in: the one whose
+ * project folder holds the file when the session is in that repository, so a
+ * session in a nested checkout still has its writes into the repository around
+ * it recorded, and otherwise the session's own. An ArcKit-shaped tree
+ * elsewhere, such as a test fixture, is then left alone (#1259, #1269). The
+ * plugin's copy also tries the folder the session started in, which Codex
+ * doesn't give a hook.
+ */
+export function findWriteRoot(filePath, cwd) {
+  const here = resolve(cwd);
+  const root = findArtefactRoot(resolve(here, filePath), here);
+  // Every session is in the home folder, so for one in a checkout that says nothing.
+  const isSessions = root !== null && !(isHome(root) && gitRoot(here) !== null)
+    && [here, realPath(here)].some((dir) => contains(root, dir));
+  return isSessions ? root : findRepoRoot(here);
+}
+
+// The repository whose projects/ holds the file, at any depth in a project
+// folder, or null: also when the file belongs to something kept in the project
+// (see isHeldInside), to a checkout that a folder of clones holds, or to the
+// checkout in the project folder that the session started in.
+function findArtefactRoot(file, start) {
+  for (let project = dirname(file); project !== dirname(project); project = dirname(project)) {
+    const projects = dirname(project);
+    const root = dirname(projects);
+    if (!samePath(projects, join(root, 'projects')) || !isArcKitProjectsDir(projects)) continue;
+    if (isArcKitProjectsDir(join(project, 'projects')) || isHeldInside(project, file)) return null;
+    const below = foldersBelow(project, file).filter(isCheckout);
+    if ([projects, project, ...below].some(isCheckout) && !canOwnCheckouts(root)) return null;
+    return below.some((dir) => contains(dir, start)) ? null : root;
+  }
+  return null;
+}
+
 // ── A document's place ──
 //
 // KEEP IDENTICAL in plugins/arckit-claude/hooks/hook-utils.mjs and
@@ -249,12 +284,14 @@ function isHome(dir) {
 // marker; tests/plugin/sync-guides-codex-parity.test.mjs compares them.
 
 // Whether a file in a project folder belongs to something kept there that has
-// documents of its own: an ArcKit repository, or a checkout in external/, such
-// as a supplier's.
+// documents of its own: an ArcKit repository, which can be the folder itself
+// for a file in its own projects/, or a checkout in external/, such as a supplier's.
 function isHeldInside(project, file) {
   const folders = foldersBelow(project, file);
   const inExternal = folders.length > 0 && samePath(folders[0], join(project, 'external'));
-  return folders.some((dir) => isArcKitProjectsDir(join(dir, 'projects')) || (inExternal && isCheckout(dir)));
+  // The project folder itself is one when the file is in its own projects/.
+  const inOwnProjects = folders.length > 0 && samePath(folders[0], join(project, 'projects')) && isArcKitProjectsDir(folders[0]);
+  return inOwnProjects || folders.some((dir) => isArcKitProjectsDir(join(dir, 'projects')) || (inExternal && isCheckout(dir)));
 }
 
 // The folders below `top` on the way down to `file`, highest first.
