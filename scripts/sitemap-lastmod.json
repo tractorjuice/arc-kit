@@ -524,8 +524,8 @@
     "text_sha256": "9da8d21f50261ae671ac66cf23881c084a5ed9f5973f29e7004f086283ff3d8b"
   },
   "guide/graph-report.html": {
-    "lastmod": "2026-05-01",
-    "text_sha256": "2ca2178cf518653bba0c92c1b0bc059587d1ff39955998ca2e487ab6122b1960"
+    "lastmod": "2026-12-25",
+    "text_sha256": "d5e17dc36ec3fad121fd899b16ef3675708fda3fd2dd5ff3584e5a748932de83"
   },
   "guide/health.html": {
     "lastmod": "2026-12-20",
@@ -536,8 +536,8 @@
     "text_sha256": "4fc77556435d6d5006000f38814eb031a211643685d7a0433b11eb8135cb3adb"
   },
   "guide/hooks.html": {
-    "lastmod": "2026-12-11",
-    "text_sha256": "92afba18eacc95e65e8146cd04abda69b02293a44b61f2a26e536a5d7fc90892"
+    "lastmod": "2026-12-25",
+    "text_sha256": "e5bcd194c25e61c066d08de370bd0dacec3dd7ffc6eb7c10e193758f423d99b4"
   },
   "guide/impact.html": {
     "lastmod": "2026-03-09",
@@ -948,8 +948,8 @@
     "text_sha256": "38612c129b80a172813023a173ab6c7c469b6fb839c72c6fb014aa3b51964084"
   },
   "guide/uae-overlay.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "599ae037048914fde28fb6f4e2678314b75fb6880e9edd5164b4af4ed31b3bea"
+    "lastmod": "2026-12-25",
+    "text_sha256": "cc12db1c130d841b73e478c3c06a734950efdc196d04db5190a90485c8a2cd58"
   },
   "guide/uae-pdpl.html": {
     "lastmod": "2026-10-27",
