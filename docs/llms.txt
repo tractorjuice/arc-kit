@@ -120,7 +120,7 @@ Every command reads a template from `.arckit/templates/`, creates or reuses a nu
 - [AI Agent Design](https://arckit.org/guides/agent-design.md): `/arckit-agent-architecture:agent-design` patterns, tool contracts, memory, orchestration, guardrails, and testing.
 - [AI Agent Governance](https://arckit.org/guides/agent-governance.md): `/arckit-agent-architecture:agent-governance` oversight model, approvals, audit requirements, monitoring, escalation, and compliance mapping.
 - [AI Agent Integration](https://arckit.org/guides/agent-integration.md): `/arckit-agent-architecture:agent-integration` inter-agent contracts, message protocol, shared state, failure isolation, and observability.
-- [AI Agent Security](https://arckit.org/guides/agent-security.md): `/arckit-agent-architecture:agent-security` threat model, sandboxing, permissions, injection defences, output validation, and secrets.
+- [AI Agent Security](https://arckit.org/guides/agent-security.md): `/arckit-agent-architecture:agent-security` threat model, sandboxing, tool permissions, an independent policy enforcement point, injection defences, output validation, identity and credentials, and agentic incident response.
 - [AI Agent Maturity](https://arckit.org/guides/agent-maturity.md): `/arckit-agent-architecture:agent-maturity` design, governance, security, integration, and operations maturity roadmap.
 
 ### Governance and traceability

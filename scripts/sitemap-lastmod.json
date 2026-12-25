@@ -1048,8 +1048,8 @@
     "text_sha256": "f10b40369bf4542517fcb877541be8f0b7c8fc4257137b62f06e594c4350c3a6"
   },
   "guide/uk-fs-consumer-duty.html": {
-    "lastmod": "2026-10-27",
-    "text_sha256": "147f349c2e9a91f2bfce1bab28908ee8390c6d25b4a893e7f3a73720c1746750"
+    "lastmod": "2026-12-25",
+    "text_sha256": "d84df2bf8e89d9f9d5c287efca2e16b3d32933f4c2a22fad0343e25b15749fbd"
   },
   "guide/uk-fs-ctp-dependency.html": {
     "lastmod": "2026-10-27",
@@ -1252,8 +1252,8 @@
     "text_sha256": "6121111417ce375003b923bc09f280b2b696354365a3a64137aee568f10b1538"
   },
   "llms.txt": {
-    "lastmod": "2026-12-14",
-    "text_sha256": "96ce9b5bd5519abb94b785eb03d992d0a5ce0bcec6e6c4c3141b00f6221d4ed0"
+    "lastmod": "2026-12-25",
+    "text_sha256": "1fe47d9a36ea85dface28f24773c8d52a36de5e9ed2e5072524b3903e692b542"
   },
   "on-github.html": {
     "lastmod": "2026-12-21",

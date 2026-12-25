@@ -1,5 +1,5 @@
 ---
-description: Design AI agent security — sandboxing, permissions, injection defences, output validation
+description: Design AI agent security — threat model, sandboxing, tool permissions, policy enforcement, identity and credentials, injection defences, agentic incident response
 doc-type: AASE
 argument-hint: "<agent, toolset or project ID, e.g. 'research-agent', 'github-copilot', '001'>"
 effort: high

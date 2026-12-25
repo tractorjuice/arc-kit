@@ -30,9 +30,7 @@ $ARGUMENTS
 
 1. **Determine inventory scope**:
 
-   Ask the user: *"What scope should this agent inventory cover? (e.g., all agents across the organisation, a specific project, or a specific environment like production/staging)"*
-
-   Use the user's input and `$ARGUMENTS` to determine scope.
+   Take the scope from `$ARGUMENTS` first: a project ID or name, "all agents" or an environment such as production or staging settles it, so don't ask. Otherwise use the AskUserQuestion tool once, with the header `Scope`, the question *"What should this agent inventory cover?"* and these options: "This project's agents (Recommended)", "All agents across the organisation", and "One environment, such as production or staging". Follow `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`: with no answer, or in a run with nobody to answer, inventory this project's agents and list that as an assumption.
 
 2. **Read existing artifacts from the project context:**
 
