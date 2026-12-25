@@ -2337,7 +2337,12 @@
             };
         }
 
-        mermaid.initialize(mermaidSettings());
+        // Mermaid comes from a CDN. If it didn't load, the rest of the viewer still
+        // works, and each diagram shows its source, which its block already holds.
+        // drawDiagrams() makes the same check.
+        if (typeof mermaid !== 'undefined' && typeof mermaid.initialize === 'function') {
+            mermaid.initialize(mermaidSettings());
+        }
 
         // Whether a diagram was drawn for a dark page: its author chose a dark theme, so
         // its text and its lines are both pale. Flipping it would hide the lines.
@@ -2359,6 +2364,7 @@
 
         // One at a time, so each is marked before it's shown, even one that fails to draw.
         async function drawDiagrams(diagrams) {
+            if (typeof mermaid === 'undefined' || typeof mermaid.run !== 'function') return;
             for (const diagram of diagrams) {
                 try { await mermaid.run({ nodes: [diagram] }); } catch (e) { console.warn('Mermaid render error:', e); }
                 const svg = diagram.querySelector('svg');

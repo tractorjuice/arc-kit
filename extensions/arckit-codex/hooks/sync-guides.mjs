@@ -36,7 +36,7 @@ import {
 } from '../config/guide-groups.mjs';
 import {
   isDir, isFile, mtimeMs, readText, listDir,
-  findRepoRoot, gitIgnoredPaths, parseHookInput, trimSiteHealth, writeManifest,
+  findRepoRoot, gitIgnoredPaths, markDefaultPrinciples, parseHookInput, trimSiteHealth, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
@@ -958,9 +958,8 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
 
   const { guides, global: globalDocs, globalExternal, globalPolicies, projects, graph } = scan;
 
-  // Find default document (principles if exists)
-  const defaultDoc = globalDocs.find(d => d.documentId && d.documentId.includes('PRIN'));
-  if (defaultDoc) defaultDoc.isDefault = true;
+  // The newest global principles document, never a PRIN-COMP assessment (#1255)
+  const defaultDoc = markDefaultPrinciples(globalDocs);
 
   const manifest = {
     generated: new Date().toISOString(),

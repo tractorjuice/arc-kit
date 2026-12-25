@@ -6,7 +6,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProjectContext, sanitizeContextValue } from "./project-context-builder.mjs";
 import { runGraphInjectHook } from "./graph-inject.mjs";
-import { gitIgnoredPaths, projectRelPath, writeManifest } from "./hook-utils.mjs";
+import { gitIgnoredPaths, markDefaultPrinciples, projectRelPath, writeManifest } from "./hook-utils.mjs";
 import { extractFirstHeading } from "./okf-frontmatter.mjs";
 import { runSyncGuidesHook } from "./sync-guides.mjs";
 
@@ -1098,9 +1098,12 @@ function updateManifestForArtifact(workspaceRoot, filePath, ignored) {
     }
     manifest.global = manifest.global.filter((item) => baseDocId(item.documentId || "") !== entryBaseId);
     manifest.global.push(entry);
+    // The newest global principles, never a PRIN-COMP assessment, as the full scan chooses (#1255)
     if (docType === "PRIN") {
-      entry.isDefault = true;
-      manifest.defaultDocument = relPath;
+      const principles = markDefaultPrinciples(manifest.global);
+      if (principles) {
+        manifest.defaultDocument = principles.path;
+      }
     }
   } else {
     if (!Array.isArray(manifest.projects)) {
