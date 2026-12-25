@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Project pages work when the diagram library doesn't load** (#1247). If Mermaid couldn't be downloaded, because a network or browser blocked it, the whole site stopped: no navigation, no documents and no theme button, even for documents with no diagrams. The site now works without it, and each diagram shows its source text instead. An existing site gets this the next time you run `/arckit:pages`, unless the repository keeps its own copy of the page template in `.arckit/templates/`.
+
 ## [6.29.0] — 2026-12-22
 
 ### Changed
