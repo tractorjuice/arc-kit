@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Project pages draw diagrams, drawings and the coverage bar properly** (#1269). In the site `/arckit:pages` makes:
   - A Gantt chart whose dates are far from today is shown at its full size. The page measured each diagram including the line Mermaid draws for today, however far outside the chart, so a plan from a few years ago could be drawn a few pixels tall. Diagrams now take their size from the chart itself; other diagram types change by a few pixels.
-  - The rings of a radar chart show in both light and dark mode. They were nearly white, and almost invisible once dark mode switched the colours. They are now mid grey, which replaces a ring colour you set yourself.
+  - The rings of a radar chart show in both light and dark mode. They were nearly white, and almost invisible once dark mode switched the colours. They are now mid grey, which replaces a ring colour you set yourself. A radar chart you have given a dark theme keeps its own pale rings.
   - A drawing written into a document with a `color` attribute, such as `<svg color="#d4351c">` with shapes in `currentColor`, keeps its colour. It used to be drawn black.
   - The coverage bar in the dashboard's Projects table fills to the project's coverage. It was always empty, with only the percentage showing.
 

@@ -1104,10 +1104,12 @@
         }
 
         /* A missing picture's description, and a drawing's currentColor. Not a
-           drawing with a color attribute, or one inside it: a rule beats that
-           attribute, and its shapes would be drawn black. */
+           drawing whose color attribute names a colour, or one inside it: a rule
+           beats that attribute, and its shapes would be drawn black. One that says
+           currentColor or inherit gets this, or dark mode's pale text would draw
+           on its white backing. */
         .app-markdown img,
-        .app-markdown svg:not([color]):not([color] svg):not(.mermaid svg):not(.mermaid-controls svg) {
+        .app-markdown svg:not([color]:not([color="currentColor" i], [color="inherit" i]), [color]:not([color="currentColor" i], [color="inherit" i]) svg):not(.mermaid svg):not(.mermaid-controls svg) {
             color: var(--image-text);
         }
 
@@ -1246,8 +1248,9 @@
         [aria-roledescription="quadrantChart"] .border line[style*="rgb(199, 199, 241)"] { stroke: #8458d6 !important; }
         /* A radar chart's rings are #DEDEDE, nearly white in the light theme and nearly
            the panel's colour flipped. Mermaid's rule names the diagram's id, so this one
-           needs !important, and it takes the place of a ring colour an author chose. */
-        [aria-roledescription="radar"] .radarGraticule { stroke: #767676 !important; }
+           needs !important, and it takes the place of a ring colour an author chose. A
+           chart drawn for a dark page keeps its pale rings, which show there. */
+        .app-markdown .mermaid:not(.app-diagram-dark) [aria-roledescription="radar"] .radarGraticule { stroke: #767676 !important; }
         [aria-roledescription="xychart"] [stroke="#ECECFF"] { stroke: #8458d6; stroke-width: 2px; }
         [aria-roledescription="xychart"] [stroke="#FFC3A0"] { stroke: #c5521c; stroke-width: 2px; }
         [aria-roledescription="xychart"] [stroke="#DCDDE1"] { stroke: #383838; stroke-width: 2px; }
