@@ -252,6 +252,20 @@ for (const template of TEMPLATES) {
     const border = own('[aria-roledescription="quadrantChart"] .border line[style*="rgb(199, 199, 241)"]').get('stroke');
     shows('a quadrant line', border, 3);
     assert.match(border, /!important$/, 'Mermaid writes this one in a style attribute');
+    // A radar chart's rings are #DEDEDE: 1.4:1 on white, and nearly the panel's colour
+    // once flipped. Each ring is also filled with that colour at 30%, so the middle of
+    // the chart, under five of them, is darker than the panel, and a ring has to show
+    // there too.
+    const ring = own('[aria-roledescription="radar"] .radarGraticule').get('stroke');
+    shows('a radar ring', ring, 3);
+    assert.match(ring, /!important$/, "Mermaid's own rule names the diagram's id");
+    for (const [seen, theme] of [[toRgb(ring, themes.light), 'light'], [flip(toRgb(ring, themes.light)), 'dark']]) {
+      const page = toRgb(panel, themes[theme]);
+      const fill = theme === 'light' ? [222, 222, 222] : flip([222, 222, 222]);
+      const middle = page.map((v, i) => v + (fill[i] - v) * (1 - 0.7 ** 5));
+      const ratio = contrast(seen, middle);
+      assert.ok(ratio >= 3, `a radar ring is ${ratio.toFixed(2)}:1 in the middle of the chart in ${theme} mode`);
+    }
 
     mermaid.initialize({ theme: 'default' });
     const palette = mermaid.mermaidAPI.getConfig().themeVariables.xyChart.plotColorPalette.split(',');
@@ -352,10 +366,27 @@ for (const template of TEMPLATES) {
       assert.ok(picture, `nothing goes behind ${selector}`);
       assert.equal(resolveValue(background(picture), themes.light), 'transparent');
       assert.deepEqual(toRgb(background(picture), themes.dark), [255, 255, 255]);
-      // A missing picture shows its description there instead.
-      assert.ok(contrast(toRgb(picture.get('color'), themes.dark), [255, 255, 255]) >= AA_TEXT);
+      // A missing picture shows its description there instead, and a drawing with
+      // no colour of its own draws in it.
+      const coloured = selector.replace(/^\.app-markdown svg/, '.app-markdown svg:not([color]):not([color] svg)');
+      const ink = rules.find((r) => r.selectors.includes(coloured) && r.set.has('color'))?.set;
+      assert.ok(ink, `nothing sets the colour of ${coloured}`);
+      assert.ok(contrast(toRgb(ink.get('color'), themes.dark), [255, 255, 255]) >= AA_TEXT);
       // One that adapts to the theme would draw white lines for a dark page.
       assert.equal(picture.get('color-scheme'), 'light');
+    }
+  });
+
+  test(`${template}: a drawing in a document keeps the colour set on it`, () => {
+    // A rule beats an svg's color attribute, so <svg color="#d4351c"> with its shapes
+    // filled in currentColor was drawn black, in the light theme as well as the dark.
+    // A drawing inside one that has a colour takes that colour too.
+    const setting = rules.filter((r) => r.set.has('color')).flatMap((r) => r.selectors)
+      .filter((s) => /^\.app-markdown svg\b/.test(s));
+    assert.ok(setting.length, 'nothing sets the colour of a drawing');
+    for (const selector of setting) {
+      assert.match(selector, /:not\(\[color\]\)/, selector);
+      assert.match(selector, /:not\(\[color\] svg\)/, selector);
     }
   });
 
@@ -393,6 +424,7 @@ test('Mermaid still draws its pictures the way the page expects', () => {
   // The page gives the lines that are too faint to see a colour of its own. It knows
   // a chart by the type Mermaid writes in aria-roledescription.
   for (const type of ['gantt', 'quadrantChart', 'xychart']) assert.equal(mermaid.detectType(type), type);
+  assert.equal(mermaid.detectType('radar-beta'), 'radar');
   assert.match(code, /append\("g"\)\.attr\("class", "grid"\)/, 'Gantt date lines');
   assert.match(code, /\.grid \.tick \{\s*stroke: \$\{options\.gridColor\};\s*opacity: 0\.8;/, 'Gantt date lines');
   assert.match(code, /append\("g"\)\.attr\("class", "border"\)/, 'quadrant lines');
@@ -401,4 +433,9 @@ test('Mermaid still draws its pictures the way the page expects', () => {
   // A browser writes this colour as rgb(199, 199, 241).
   assert.equal(themeVariables.quadrantExternalBorderStrokeFill, 'hsl(240, 60%, 86.2745098039%)');
   assert.equal(themeVariables.quadrantInternalBorderStrokeFill, 'hsl(240, 60%, 86.2745098039%)');
+  // A radar chart's rings, which the contrast test takes to be #DEDEDE filled at 30%.
+  assert.match(code, /\.attr\("class", "radarGraticule"\)/, 'radar rings');
+  assert.match(code, /\.radarGraticule \{\s*fill: \$\{radarOptions\.graticuleColor\};\s*fill-opacity: \$\{radarOptions\.graticuleOpacity\};\s*stroke: \$\{radarOptions\.graticuleColor\};/, 'radar rings');
+  assert.equal(themeVariables.radar.graticuleColor, '#DEDEDE');
+  assert.equal(themeVariables.radar.graticuleOpacity, 0.3);
 });

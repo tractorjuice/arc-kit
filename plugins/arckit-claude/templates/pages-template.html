@@ -870,7 +870,9 @@
             margin-right: 0.5rem;
         }
 
+        /* A span: inline, it would ignore its width and height */
         .app-dashboard-coverage-fill {
+            display: block;
             height: 100%;
             border-radius: 2px;
         }
@@ -1098,8 +1100,15 @@
         .app-markdown img,
         .app-markdown svg:not(.mermaid svg):not(.mermaid-controls svg) {
             background: var(--image-backing);
-            color: var(--image-text);
             color-scheme: light;
+        }
+
+        /* A missing picture's description, and a drawing's currentColor. Not a
+           drawing with a color attribute, or one inside it: a rule beats that
+           attribute, and its shapes would be drawn black. */
+        .app-markdown img,
+        .app-markdown svg:not([color]):not([color] svg):not(.mermaid svg):not(.mermaid-controls svg) {
+            color: var(--image-text);
         }
 
         .app-markdown hr {
@@ -1235,6 +1244,10 @@
            colour, so a chart whose author chose others is left alone. */
         [aria-roledescription="gantt"] .grid .tick line { stroke: #767676; }
         [aria-roledescription="quadrantChart"] .border line[style*="rgb(199, 199, 241)"] { stroke: #8458d6 !important; }
+        /* A radar chart's rings are #DEDEDE, nearly white in the light theme and nearly
+           the panel's colour flipped. Mermaid's rule names the diagram's id, so this one
+           needs !important, and it takes the place of a ring colour an author chose. */
+        [aria-roledescription="radar"] .radarGraticule { stroke: #767676 !important; }
         [aria-roledescription="xychart"] [stroke="#ECECFF"] { stroke: #8458d6; stroke-width: 2px; }
         [aria-roledescription="xychart"] [stroke="#FFC3A0"] { stroke: #c5521c; stroke-width: 2px; }
         [aria-roledescription="xychart"] [stroke="#DCDDE1"] { stroke: #383838; stroke-width: 2px; }
@@ -5191,6 +5204,17 @@
             });
         }
 
+        // A diagram's size, from its viewBox, which Mermaid sets to the diagram itself.
+        // getBBox() counts everything drawn, and that includes a Gantt chart's line
+        // for today, however far outside the chart: a plan from years ago was shown
+        // a few pixels tall.
+        function diagramSize(svg) {
+            const box = svg.viewBox && svg.viewBox.baseVal;
+            if (box && box.width && box.height) return { width: box.width, height: box.height };
+            const drawn = svg.getBBox();
+            return { width: drawn.width, height: drawn.height };
+        }
+
         function initDiagramPanZoom() {
             // Clean up previous instances
             destroyPanZoomInstances();
@@ -5210,10 +5234,10 @@
 
                 // Ensure SVG has explicit dimensions
                 if (!svg.getAttribute('width') || !svg.getAttribute('height')) {
-                    const bbox = svg.getBBox();
-                    if (bbox.width && bbox.height) {
-                        svg.setAttribute('width', bbox.width);
-                        svg.setAttribute('height', bbox.height);
+                    const size = diagramSize(svg);
+                    if (size.width && size.height) {
+                        svg.setAttribute('width', size.width);
+                        svg.setAttribute('height', size.height);
                     }
                 }
 
