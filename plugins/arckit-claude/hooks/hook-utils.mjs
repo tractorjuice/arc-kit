@@ -848,22 +848,36 @@ export function extractRequirementRefs(content, ownProject) {
   return refs;
 }
 
-// A requirement is defined by a heading, `### BR-001: Book` (the template puts
-// BR at h3 and FR, NFR, INT and DR at h4), or by a table row whose first cell is
-// its ID, `| DR-001 | Customer record |`.
+// The heading extractRequirementDetails reads: `### BR-001: Book` (the template
+// puts BR at h3 and FR, NFR, INT and DR at h4).
 const REQ_HEADING_RE = /^#{3,4}\s+((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\d{1,3}):\s*(.+)/;
-const REQ_ROW_RE = /^\s*\|\s*\*{0,2}((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\d{1,3})\*{0,2}\s*\|/;
+
+// The lines that define a requirement rather than cite it: a line that starts
+// with the ID, as a heading at any level from h2 (`#### FR-002 — Sign out`,
+// colon optional), a bold label (`- **DR-001**: Retain`, `**DR-002:** Delete`),
+// a list item with a colon or a dash (`1. DR-004: Archive`), or a table row's
+// first cell (`| DR-001 | Customer record |`). The template gives data
+// requirements no heading, so they are often bullets.
+const REQ_ID_GROUP = '((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\\d{1,3})';
+const REQ_DEFINITION_RES = [
+  new RegExp(`^#{2,6}\\s+\\**${REQ_ID_GROUP}\\**(?=[\\s:.\\-–—]|$)`),
+  new RegExp(`^\\s*(?:(?:[-*+]|\\d+[.)])\\s+)?\\*\\*${REQ_ID_GROUP}(?::\\*\\*|\\*\\*\\s*(?=[:(–—-]))`),
+  new RegExp(`^\\s*(?:[-*+]|\\d+[.)])\\s+${REQ_ID_GROUP}\\s*(?=:|[–—]|-\\s)`),
+  new RegExp(`^\\s*\\|\\s*\\*{0,2}${REQ_ID_GROUP}\\*{0,2}\\s*\\|`),
+];
 
 /**
- * The requirement IDs a REQ document defines, in a heading or as the first cell
- * of a table row. An ID it only cites, such as a Relates To or Derived From
- * value, is not one of them (#1279).
+ * The requirement IDs a REQ document defines (see REQ_DEFINITION_RES). An ID it
+ * only cites, such as a Relates To or Derived From value, is not one of them
+ * (#1279).
  */
 export function extractDefinedRequirementIds(content) {
   const ids = new Set();
   for (const line of String(content).split('\n')) {
-    const m = line.match(REQ_HEADING_RE) || line.match(REQ_ROW_RE);
-    if (m) ids.add(m[1]);
+    for (const re of REQ_DEFINITION_RES) {
+      const m = line.match(re);
+      if (m) { ids.add(m[1]); break; }
+    }
   }
   return ids;
 }

@@ -683,6 +683,31 @@ def test_codex_health_keeps_project_prefixes_apart(tmp_path):
         "  Examples: FR-001"]
 
 
+def test_codex_health_reads_bullet_and_no_colon_requirement_definitions(tmp_path):
+    """A data requirement written as a bullet, or a heading with no colon, is still a requirement the
+    REQ document defines, so ORPHAN-REQ reports it when nothing covers it (PR #1300)."""
+    project = tmp_path / "projects" / "004-records"
+    (project / "decisions").mkdir(parents=True)
+
+    def doc(doc_id: str, body: str) -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | APPROVED |\n| **Last Modified** | 2099-01-01 |\n\n{body}\n")
+
+    (project / "ARC-004-REQ-v1.0.md").write_text(doc(
+        "ARC-004-REQ-v1.0",
+        "#### FR-001: Sign in\n\n#### FR-002 — Sign out\n\n- **DR-001**: Retain customer data 7 years"), encoding="utf-8")
+    (project / "decisions" / "ARC-004-ADR-001-v1.0.md").write_text(
+        doc("ARC-004-ADR-001-v1.0", "Addresses FR-001."), encoding="utf-8")
+
+    run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                        "prompt": "$arckit-health"})
+    report = json.loads((tmp_path / ".arckit" / "memory" / "health" / "report.json").read_text(encoding="utf-8"))
+    messages = [f["message"] for f in report["projects"][0]["findings"] if f["rule"] == "ORPHAN-REQ"]
+    assert messages == [
+        "Total requirements: 3\n  Requirements not referenced by any ADR, design review or traceability matrix: 2\n"
+        "  Examples: FR-002, DR-001"]
+
+
 def test_codex_hook_blocks_secret_prompt():
     output = run_codex_hook(
         "UserPromptSubmit",

@@ -22,7 +22,7 @@ import {
   extractRequirementIds, extractRequirementRefs, extractDefinedRequirementIds, extractRequirementDetails,
 } from '../../plugins/arckit-claude/hooks/hook-utils.mjs';
 import { scanAllArtifacts } from '../../plugins/arckit-claude/hooks/graph-utils.mjs';
-import { runGraphInject, impactReach, rankSearchRecords } from '../../plugins/arckit-claude/hooks/graph-inject.mjs';
+import { runGraphInject, impactReach, rankSearchRecords, scanSpecKitFeatures } from '../../plugins/arckit-claude/hooks/graph-inject.mjs';
 
 const doc = (id, body) => `# ${id}
 
@@ -213,6 +213,81 @@ test('search --id still finds a document that cites the ID with a prefix (#1279)
     assert.deepEqual(passing('--id=FR-029'), ['ARC-002-REQ-v1.0.md']);
     assert.deepEqual(passing('--id=001:FR-029'), ['ARC-002-REQ-v1.0.md']);
     assert.equal(graph.nodes['ARC-001-REQ-v1.0'].reqRefs, undefined, 'no field when nothing is cited with a prefix');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ── Review of PR #1300 ──
+
+test('extractDefinedRequirementIds reads bullet, bold and no-colon heading definitions', () => {
+  const text = [
+    '#### FR-001: Sign in',
+    '#### FR-002 — Sign out',
+    '### FR-003 - Reset password',
+    '## NFR-SEC-001 Authentication',
+    '- **DR-001**: Retain customer data 7 years',
+    '* **DR-002:** Delete on request',
+    '**DR-003**: Export on request',
+    '1. DR-004: Archive monthly',
+    '- **Relates To**: BR-007, FR-009',
+    '- BR-008 addresses the CFO\'s goal',
+    '- [ ] Performance tests meet the NFR-P-001 targets',
+  ].join('\n');
+  assert.deepEqual([...extractDefinedRequirementIds(text)].sort(),
+    ['DR-001', 'DR-002', 'DR-003', 'DR-004', 'FR-001', 'FR-002', 'FR-003', 'NFR-SEC-001']);
+});
+
+test('ORPHAN-REQ reports a DR written as a bullet beside headed requirements (PR #1300)', () => {
+  const root = makeRepo({
+    '004-records/ARC-004-REQ-v1.0.md': doc('ARC-004-REQ-v1.0',
+      '#### FR-001: Sign in\n\n#### FR-002 — Sign out\n\n## Data Requirements\n\n- **DR-001**: Retain customer data 7 years'),
+    '004-records/decisions/ARC-004-ADR-001-v1.0.md': doc('ARC-004-ADR-001-v1.0', 'Addresses FR-001.'),
+  });
+  try {
+    runGraphInject({ prompt: '/arckit:health', cwd: root });
+    const finding = orphanFinding(root, '004-records');
+    assert.ok(finding);
+    assert.match(finding.message, /^Total requirements: 3\n/);
+    assert.match(finding.message, /: 2\n {2}Examples: FR-002, DR-001$/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the template notes on prefixes cite no requirement (PR #1300)', () => {
+  const ROOT = join(import.meta.dirname, '..', '..');
+  for (const rel of [
+    'plugins/arckit-claude/templates/adr-template.md', '.arckit/templates/adr-template.md',
+    'plugins/arckit-claude/templates/requirements-template.md', '.arckit/templates/requirements-template.md',
+  ]) {
+    const notes = readFileSync(join(ROOT, rel), 'utf8').split('\n')
+      .filter(line => line.includes("another project's requirement"));
+    assert.equal(notes.length, 1, rel);
+    assert.deepEqual([...extractRequirementRefs(notes[0], '001')], [], `${rel}: ${notes[0]}`);
+  }
+});
+
+test('search --id=001:FR-001 matches project 001\'s own documents citing FR-001 (PR #1300)', () => {
+  const passes = (r, text) => rankSearchRecords([{ filename: 'none' }, r], text)[0] === r;
+  const own = { filename: 'a.md', project: '001-portal', reqIds: ['FR-001'] };
+  const other = { filename: 'b.md', project: '002-gateway', reqIds: ['FR-001'] };
+  assert.ok(passes(own, '--id=001:FR-001'));
+  assert.ok(!passes(other, '--id=001:FR-001'));
+  assert.ok(passes(other, '--id=FR-001'));
+});
+
+test('a Spec Kit tag with its owning project\'s prefix counts for that project (PR #1300)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-speckit-prefix-'));
+  try {
+    const feature = join(root, 'specs', '001-booking');
+    mkdirSync(feature, { recursive: true });
+    writeFileSync(join(feature, 'spec.md'), '[ArcKit Project 001] Book [ArcKit 001:FR-012] [ArcKit FR-001] [ArcKit 002:FR-003]\n');
+    writeFileSync(join(feature, 'tasks.md'), '- [x] T001 Slot [ArcKit 001:FR-012]\n');
+    const [f] = scanSpecKitFeatures(join(root, 'specs'));
+    assert.ok(f.ids.has('FR-012') && f.ids.has('FR-001'), [...f.ids].join(', '));
+    assert.ok(!f.ids.has('FR-003'), 'another project\'s requirement is not this feature\'s');
+    assert.deepEqual(f.taskIds['FR-012'], { total: 1, done: 1 });
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

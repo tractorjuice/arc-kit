@@ -165,7 +165,7 @@ For unreadable or unfinished reviews, replace the verdict and condition list wit
 
 1. For each project that has a REQ document:
    a. Skip a retired REQ document: its IDs belong to the live version's mapping, and an ID a later version dropped is not an orphan. A retired ADR, review or traceability matrix doesn't count as referencing a requirement
-   b. Extract the requirement IDs the REQ document **defines** (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx): those in a requirement heading (`#### FR-001: ...`) or in the first cell of a table row (`| DR-001 | ... |`). An ID it only cites, such as a **Relates To** or **Derived From** value, or `001:FR-029` from another project, is not one of its requirements. If it defines none in these forms, use every unprefixed ID it mentions
+   b. Extract the requirement IDs the REQ document **defines** (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx): those on a line that starts with the ID: a heading at h2 or below (`#### FR-001: ...`, or `#### FR-002 — ...` with no colon), a bold label or list item (`- **DR-001**: ...`, `1. DR-002: ...`), or the first cell of a table row (`| DR-003 | ... |`). An ID it only cites, such as a **Relates To** or **Derived From** value, or `001:FR-029` from another project, is not one of its requirements. If it defines none in these forms, use every unprefixed ID it mentions
    c. Read every live ADR, HLDR, DLDR and TRAC document in all projects
    d. Search each for references to the requirement IDs, reading each reference with its project as above: in project 001's ADR, `FR-002` is 001's FR-002 and `002:FR-002` is 002's
    e. Identify requirement IDs that are NOT referenced by any ADR, design review or traceability matrix

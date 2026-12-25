@@ -35,7 +35,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   isDir, readText, listDir, findRepoRoot, parseHookInput,
-  extractRequirementIds, extractRequirementRefs, extractDefinedRequirementIds, REQUIREMENT_PRIORITIES,
+  extractRequirementRefs, extractDefinedRequirementIds, REQUIREMENT_PRIORITIES,
   isMainModule, lstatOrNull, gitIgnoredPaths, healthReport, writeNoFollow, writeSiteHealth,
   fitHookContext, fitHookBlocks, HOOK_CONTEXT_BUDGET,
 } from './hook-utils.mjs';
@@ -482,7 +482,11 @@ export function rankSearchRecords(records, text) {
     // Another project's requirement, `001:fr-029`, matches its prefixed ID and
     // its bare one, as it did before prefixes were read (#1279).
     const refs = (r.reqRefs || []).map(x => String(x).toLowerCase());
-    const cites = id && (ids.includes(id) || refs.some(x => x === id || x.endsWith(`:${id}`)));
+    // `001:fr-001` also matches project 001's own documents citing FR-001,
+    // whose IDs are stored bare.
+    const [idProject, bareId] = id && id.includes(':') ? id.split(':') : [null, id];
+    const cites = id && (ids.includes(id) || refs.some(x => x === id || x.endsWith(`:${id}`))
+      || (idProject && String(r.project || '').startsWith(idProject) && ids.includes(bareId)));
     const passes = (!type || String(r.docType || '').toLowerCase() === type)
       && (!project || String(r.project || '').toLowerCase().startsWith(project))
       && (!id || cites || preview.includes(id) || fields.includes(id));
@@ -1993,12 +1997,37 @@ function withoutSpecsArg(prompt) {
   return prompt.replace(/\bSPECS\s*=\s*\S+/i, '');
 }
 
+// Every requirement a tag names: a bare ID, or `NNN:ID` for one with a project
+// prefix, `[ArcKit 001:FR-012]` (#1279). Which project a prefix is resolved
+// against is known only once the feature's ownership tags are read.
 function taggedRequirementIds(text) {
   const ids = new Set();
   for (const tag of String(text).matchAll(ARCKIT_TAG_RE)) {
-    for (const id of extractRequirementIds(tag[1])) ids.add(id);
+    for (const id of extractRequirementRefs(tag[1])) ids.add(id);
   }
   return ids;
+}
+
+// A feature owned by one project: its own prefix is dropped, so `001:FR-012`
+// is FR-012 of project 001, and another project's requirement is left out. A
+// feature with no single owner isn't credited, so its tags stay as written.
+function resolveTaggedIds(feature) {
+  if (feature.owners.size !== 1) return;
+  const [owner] = feature.owners;
+  const resolve = ref => {
+    const [prefix, id] = ref.includes(':') ? ref.split(':') : [owner, ref];
+    return prefix === owner ? id : null;
+  };
+  feature.ids = new Set([...feature.ids].map(resolve).filter(Boolean));
+  const taskIds = {};
+  for (const [ref, counts] of Object.entries(feature.taskIds)) {
+    const id = resolve(ref);
+    if (!id) continue;
+    const merged = taskIds[id] || (taskIds[id] = { total: 0, done: 0 });
+    merged.total += counts.total;
+    merged.done += counts.done;
+  }
+  feature.taskIds = taskIds;
 }
 
 /**
@@ -2043,6 +2072,7 @@ export function scanSpecKitFeatures(specsDir) {
         }
       }
     }
+    resolveTaggedIds(feature);
     if (feature.files.length > 0) features.push(feature);
   }
   return features;
