@@ -524,8 +524,8 @@
     "text_sha256": "9da8d21f50261ae671ac66cf23881c084a5ed9f5973f29e7004f086283ff3d8b"
   },
   "guide/graph-report.html": {
-    "lastmod": "2026-05-01",
-    "text_sha256": "2ca2178cf518653bba0c92c1b0bc059587d1ff39955998ca2e487ab6122b1960"
+    "lastmod": "2026-12-25",
+    "text_sha256": "b630fa1003c9d06949e1d8b3d409b1eea97890b24ae09b27b42dbdd01282bebb"
   },
   "guide/health.html": {
     "lastmod": "2026-12-20",
@@ -536,8 +536,8 @@
     "text_sha256": "4fc77556435d6d5006000f38814eb031a211643685d7a0433b11eb8135cb3adb"
   },
   "guide/hooks.html": {
-    "lastmod": "2026-12-11",
-    "text_sha256": "92afba18eacc95e65e8146cd04abda69b02293a44b61f2a26e536a5d7fc90892"
+    "lastmod": "2026-12-25",
+    "text_sha256": "e5bcd194c25e61c066d08de370bd0dacec3dd7ffc6eb7c10e193758f423d99b4"
   },
   "guide/impact.html": {
     "lastmod": "2026-03-09",

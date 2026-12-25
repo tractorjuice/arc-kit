@@ -10,16 +10,12 @@
  * Pure data — no Markdown formatting. Callers shape the output.
  */
 
-import { DOC_TYPES } from '../config/doc-types.mjs';
+import {
+  DOC_TYPES, HIGH_SEVERITY_BY_REGIME, REGIMES, REGIME_LABELS,
+} from '../config/doc-types.mjs';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-/**
- * Doc types whose category yields HIGH severity in classifySeverity().
- * Used for "compliance readiness" scoring.
- */
-export const HIGH_SEVERITY_TYPES = ['TCOP', 'SECD', 'SECD-MOD', 'DPIA', 'SVCASS',
-  'RISK', 'TRAC', 'CONF', 'PRIN-COMP', 'AIPB', 'ATRS', 'JSP936'];
 
 /**
  * Essential doc types per tier — used by navigator to compute coverage and
@@ -124,6 +120,45 @@ export function tagNodeHealth(graph, baseline = new Date()) {
 // ── Per-project rollup ─────────────────────────────────────────────────────
 
 /**
+ * Compliance readiness, scored per scheme from the doc-type registry
+ * (config/doc-types.mjs `severity: 'HIGH'`). The Universal scheme (HIGH types
+ * with no regime) is always scored; a regime is scored only when the project
+ * holds at least one document tagged for it, so a UAE project is not marked
+ * down for UK Gov or MOD documents it doesn't need. Used by /arckit:pages
+ * (projectHealth) and /arckit:graph-report alike (#1251).
+ *
+ * @param {Iterable<string>} presentTypes  doc-type codes the project holds
+ * @returns {{ engagedRegimes: string[], schemes: Array<{ scheme: string,
+ *   label: string, present: string[], missing: string[], pct: number,
+ *   total: number }> }}
+ */
+export function computeComplianceReadiness(presentTypes) {
+  const have = new Set(presentTypes);
+  const engagedRegimes = REGIMES.filter(r => [...have].some(t => DOC_TYPES[t]?.regime === r));
+  const schemes = [];
+  for (const scheme of ['UNIVERSAL', ...engagedRegimes]) {
+    const types = HIGH_SEVERITY_BY_REGIME[scheme] || [];
+    if (types.length === 0) continue;
+    const present = types.filter(t => have.has(t));
+    schemes.push({
+      scheme,
+      label: scheme === 'UNIVERSAL' ? 'Universal' : (REGIME_LABELS[scheme] || scheme),
+      present,
+      missing: types.filter(t => !have.has(t)),
+      pct: Math.round((present.length / types.length) * 100),
+      total: types.length,
+    });
+  }
+  return { engagedRegimes, schemes };
+}
+
+/** The HIGH-severity types of every scheme that has any, for the manifest. */
+export const HIGH_SEVERITY_BY_SCHEME = Object.fromEntries(
+  Object.entries(HIGH_SEVERITY_BY_REGIME).filter(([, types]) => types.length > 0)
+);
+
+
+/**
  * Compute a per-project rollup with coverage, compliance, density, and
  * recommended next commands. Mirrors the formulas used in graph-inject.mjs
  * formatNavigator + formatGraphReport but returns structured data.
@@ -154,13 +189,6 @@ export function computeProjectRollup(projectName, graph, baseline = new Date()) 
 
   // Contextual artifact suggestions (only flag those NOT present)
   const contextualMissing = CONTEXTUAL_TYPES.filter(c => !presentTypes.has(c.type));
-
-  // Compliance readiness (HIGH-severity types)
-  const presentHigh = HIGH_SEVERITY_TYPES.filter(t => presentTypes.has(t));
-  const missingHigh = HIGH_SEVERITY_TYPES.filter(t => !presentTypes.has(t));
-  const compliancePct = HIGH_SEVERITY_TYPES.length === 0
-    ? 0
-    : Math.round((presentHigh.length / HIGH_SEVERITY_TYPES.length) * 100);
 
   // Coverage by category — counts vs total possible types per category
   const presentByCategory = {};
@@ -213,12 +241,7 @@ export function computeProjectRollup(projectName, graph, baseline = new Date()) 
       presentTypes: [...presentTypes].sort(),
       presentByCategory,
     },
-    compliance: {
-      presentHigh,
-      missingHigh,
-      pct: compliancePct,
-      total: HIGH_SEVERITY_TYPES.length,
-    },
+    compliance: computeComplianceReadiness(presentTypes),
     health: { stale: staleCount, draft: draftCount, orphan: orphanCount },
     contextualSuggestions: contextualMissing.map(c => ({
       command: c.command,

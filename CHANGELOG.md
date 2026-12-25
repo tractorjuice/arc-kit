@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Pages scores compliance readiness the way Graph Report does** (#1251). The Project Health panel in `/arckit:pages` scored every project against the same 12 UK and MOD types, so a fully covered UAE project showed 42% and listed UK and MOD documents as missing, while `/arckit:graph-report` gave it 8/8 universal and 4/4 UAE. Both now use one calculation from the doc-type registry: a Universal score, plus one score for each regime the project has documents for, each named. In `docs/manifest.json`, `projectHealth.projects[].compliance` now holds `schemes` and `engagedRegimes`, and `projectHealth.highSeverityByScheme` replaces `highSeverityTypes`. The panel still shows a site built from an older manifest.
+
 ## [6.29.0] — 2026-12-22
 
 ### Changed

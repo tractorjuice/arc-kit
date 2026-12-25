@@ -470,17 +470,24 @@
 <td>Cross-refs per artifact (a traceability proxy)</td>
 </tr>
 <tr>
-<td><strong>Compliance readiness</strong></td>
-<td>Fraction of 12 HIGH-severity doc types present</td>
+<td><strong>Universal readiness</strong></td>
+<td>Fraction of the universal HIGH-severity doc types present</td>
+</tr>
+<tr>
+<td><strong>Engaged regimes</strong></td>
+<td>The regimes the project has documents for</td>
 </tr>
 </tbody>
 </table>
 <h3 id="2-coverage-by-category">2. Coverage by Category</h3>
 <p>A matrix showing each project's doc-type coverage in each ArcKit category (Discovery, Planning, Architecture, Governance, Compliance, Operations, Procurement, Research, Reporting). Each cell shows <code>present / total (%)</code>.</p>
-<h3 id="3-compliance-readiness-high-severity-doc-types">3. Compliance Readiness (HIGH-severity doc types)</h3>
-<p>For each project, lists which of these 12 HIGH-severity doc types are present and which are missing:</p>
-<p><code>TCOP, SECD, SECD-MOD, DPIA, SVCASS, RISK, TRAC, CONF, PRIN-COMP, AIPB, ATRS, JSP936</code></p>
-<p>Not every project needs all 12. UK Gov projects typically need TCOP / SECD / DPIA / SVCASS / TRAC / CONF; MOD projects add SECD-MOD / JSP936; AI-related projects add AIPB / ATRS. The dashboard surfaces gaps for the architect to decide.</p>
+<h3 id="3-compliance-readiness-high-severity-doc-types-per-scheme">3. Compliance Readiness (HIGH-severity doc types, per scheme)</h3>
+<p>For each project, one row per scheme, each listing which HIGH-severity doc types are present and which are missing. The types come from the doc-type registry, so overlay types count too:</p>
+<ul>
+<li><strong>Universal</strong> is always scored: types that apply whatever the jurisdiction, such as RISK, TRAC, CONF, PRIN-COMP and SECD.</li>
+<li><strong>A regime row</strong> (UK Gov, MOD, EU, France, UAE and the rest) appears only when the project holds at least one document tagged for that regime. A UAE project is scored against the UAE types, not marked down for missing UK Gov or MOD documents.</li>
+</ul>
+<p><code>/arckit:pages</code> shows the same scores, from the same calculation, in its Project Health panel.</p>
 <h3 id="4-cross-reference-density-interpretation">4. Cross-Reference Density Interpretation</h3>
 <p>A legend mapping density values to qualitative meaning:</p>
 <table>
@@ -559,7 +566,7 @@
 <li><strong>No trend data</strong>: this is a point-in-time snapshot. Future enhancements could compare against historical manifests for delta tracking.</li>
 <li><strong>Compliance readiness is a presence check, not a quality check</strong>: a one-paragraph DPIA counts the same as a complete DPIA. Use <code>/arckit:analyze</code> for quality signals.</li>
 <li><strong>Density doesn't measure direction</strong>: a doc that references many others scores the same as one referenced by many. For directional traceability, use <code>/arckit:traceability</code>.</li>
-<li><strong>HIGH-severity list is fixed</strong>: domain-specific compliance frameworks (e.g. EU AI Act community commands) aren't yet counted in the readiness score. They show up in the category matrix instead.</li>
+<li><strong>A regime is engaged by any document tagged for it</strong>: one stray document from another jurisdiction adds that regime's row. Remove or move the document if the regime doesn't apply.</li>
 </ul>
 </div>
 <script src="../films.js"></script>

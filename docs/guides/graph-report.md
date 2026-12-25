@@ -23,19 +23,21 @@ One row per project:
 | **Artifacts** | Count of `ARC-*.md` documents |
 | **Cross-refs** | Count of cross-reference edges originating in the project |
 | **Density** | Cross-refs per artifact (a traceability proxy) |
-| **Compliance readiness** | Fraction of 12 HIGH-severity doc types present |
+| **Universal readiness** | Fraction of the universal HIGH-severity doc types present |
+| **Engaged regimes** | The regimes the project has documents for |
 
 ### 2. Coverage by Category
 
 A matrix showing each project's doc-type coverage in each ArcKit category (Discovery, Planning, Architecture, Governance, Compliance, Operations, Procurement, Research, Reporting). Each cell shows `present / total (%)`.
 
-### 3. Compliance Readiness (HIGH-severity doc types)
+### 3. Compliance Readiness (HIGH-severity doc types, per scheme)
 
-For each project, lists which of these 12 HIGH-severity doc types are present and which are missing:
+For each project, one row per scheme, each listing which HIGH-severity doc types are present and which are missing. The types come from the doc-type registry, so overlay types count too:
 
-`TCOP, SECD, SECD-MOD, DPIA, SVCASS, RISK, TRAC, CONF, PRIN-COMP, AIPB, ATRS, JSP936`
+- **Universal** is always scored: types that apply whatever the jurisdiction, such as RISK, TRAC, CONF, PRIN-COMP and SECD.
+- **A regime row** (UK Gov, MOD, EU, France, UAE and the rest) appears only when the project holds at least one document tagged for that regime. A UAE project is scored against the UAE types, not marked down for missing UK Gov or MOD documents.
 
-Not every project needs all 12. UK Gov projects typically need TCOP / SECD / DPIA / SVCASS / TRAC / CONF; MOD projects add SECD-MOD / JSP936; AI-related projects add AIPB / ATRS. The dashboard surfaces gaps for the architect to decide.
+`/arckit:pages` shows the same scores, from the same calculation, in its Project Health panel.
 
 ### 4. Cross-Reference Density Interpretation
 
@@ -74,4 +76,4 @@ Density is `edges / nodes`. Edges are extracted from `ARC-NNN-XXX-vN.M` referenc
 - **No trend data**: this is a point-in-time snapshot. Future enhancements could compare against historical manifests for delta tracking.
 - **Compliance readiness is a presence check, not a quality check**: a one-paragraph DPIA counts the same as a complete DPIA. Use `/arckit:analyze` for quality signals.
 - **Density doesn't measure direction**: a doc that references many others scores the same as one referenced by many. For directional traceability, use `/arckit:traceability`.
-- **HIGH-severity list is fixed**: domain-specific compliance frameworks (e.g. EU AI Act community commands) aren't yet counted in the readiness score. They show up in the category matrix instead.
+- **A regime is engaged by any document tagged for it**: one stray document from another jurisdiction adds that regime's row. Remove or move the document if the regime doesn't apply.
