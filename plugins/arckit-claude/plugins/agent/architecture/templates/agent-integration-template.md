@@ -40,6 +40,16 @@ templateVersion: "1.0"
 
 > **Minimum**: At least 3 agent contracts must be documented.
 
+### Authority Across Contracts
+
+Every contract carries the delegation and correlation terms from the overlay reference's Authority and Assurance Model. Delegation is attenuated across the boundary: the receiver's scope is a subset of the sender's, its Max Level is the same or lower, and its expiry is no later. An action's effective level can never exceed the delegation the receiving agent holds. The receiving agent's tool calls still pass the policy enforcement point (PEP); a message from another agent never authorises a tool call by itself.
+
+Write Delegated Scope Passed as `resource:action` items separated by semicolons, or "None (results only)" where a contract passes no delegation, such as a result returned to the sender.
+
+| Contract ID | Delegated Scope Passed | Sender Max Level | Receiver Max Level | Delegation Expiry | Receiver Tool Calls via PEP | Correlation ID Propagated |
+|-------------|------------------------|------------------|--------------------|-------------------|-----------------------------|---------------------------|
+| CNT-001 | [resource:action; resource:action] | [A0–A5] | [Same or lower] | [No later than sender's] | Yes | Yes |
+
 ### Contract Specification
 
 ```json
@@ -50,6 +60,15 @@ templateVersion: "1.0"
     "type": "object",
     "properties": {
       "taskId": { "type": "string" },
+      "correlationId": { "type": "string" },
+      "delegation": {
+        "type": "object",
+        "properties": {
+          "scope": { "type": "array", "items": { "type": "string" } },
+          "maxLevel": { "type": "string", "enum": ["A0", "A1", "A2", "A3", "A4", "A5"] },
+          "expiresAt": { "type": "string", "format": "date-time" }
+        }
+      },
       "payload": { "type": "object" }
     }
   },

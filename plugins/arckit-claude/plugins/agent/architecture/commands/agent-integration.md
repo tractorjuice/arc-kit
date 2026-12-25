@@ -77,6 +77,8 @@ Run this command after `/arckit-agent-architecture:agent-governance` and `/arcki
 
    > **Tip**: Users can customize templates with `/arckit:customize agent-integration`
 
+   **Read the shared terms**: read `${CLAUDE_PLUGIN_ROOT}/references/agent-architecture-reference.md`, specifically its **Authority and Assurance Model** section. Use its delegation, action level (A0–A5), PEP and correlation terms exactly as written there, and take each agent's Max Level and scope from the AAGR Identity and Delegation Matrix.
+
 5. **Analyze agent designs for integration points**:
 
    Read all AAGR documents to identify:
@@ -105,6 +107,8 @@ Run this command after `/arckit-agent-architecture:agent-governance` and `/arcki
    - Document: Contract ID, source agent, target agent, interface, protocol, SLA
    - Include JSON schema for each contract input/output
    - Minimum: ≥3 agent contracts documented
+   - For each contract, fill the **Authority Across Contracts** row: the delegated scope passed, sender and receiver Max Level, delegation expiry, and that the correlation ID is propagated
+   - State for every contract that the receiving agent's tool calls still pass the PEP, and that delegation is attenuated across the boundary. An action's effective level can never exceed the delegation the receiving agent holds. If a receiver needs a wider scope, a higher level or a later expiry than the sender holds, record it as a gap; never widen the delegation in the contract
 
    **C. Message Protocol** (Mermaid sequence diagram):
    - Create a sequence diagram showing agent communication flows
@@ -232,6 +236,7 @@ Before writing the output file, verify:
 
 - **Inter-Agent Contracts**: ≥3 contracts with ID, source, target, interface, protocol, SLA
 - **Contract Specification**: JSON schema for each contract with input/output types
+- **Authority Across Contracts**: every contract has a row; receiver scope within the sender's, receiver Max Level no higher, expiry no later; receiver tool calls via the PEP and correlation ID propagated both Yes
 - **Sequence Diagram**: Mermaid sequence diagram present showing message protocol
 - **Shared State Design**: Stores documented with type, purpose, and access pattern
 - **Failure Isolation Boundaries**: Boundaries defined with isolation level, failure mode, and recovery
@@ -264,7 +269,7 @@ After writing the file, show ONLY a concise summary:
 ### Integration Summary
 
 **Agents**: [Number] agents integrated
-**Contracts**: [Number] inter-agent contracts defined
+**Contracts**: [Number] inter-agent contracts defined, each with attenuated delegation and tool calls through the PEP
 **Patterns**: [Pattern 1, Pattern 2]
 
 **Shared State Stores**: [Number] stores configured

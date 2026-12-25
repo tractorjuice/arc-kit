@@ -36,20 +36,28 @@ templateVersion: "1.0"
 
 ### 1.2 Component Diagram
 
+The agent's reasoning and the policy enforcement point (PEP) are separate components. The PEP runs outside the reasoning runtime, and every tool call, including a sub-agent's, reaches a tool only through it.
+
 ```mermaid
 C4Component
     title Agent Architecture — Component Diagram
-    Person(user, "User", "End user")
-    System_Boundary(agent, "[Agent Name]") {
-        Component(llm, "LLM Core", "[Model]")
-        Component(tools, "Tool Layer", "[MCP servers]")
-        Component(memory, "Memory", "[Session/Durable/Vector]")
-        Component(guardrails, "Guardrails", "[Safety layer]")
+    Person(user, "User", "Initiating principal")
+    System_Boundary(agent, "[Agent Name] — reasoning runtime") {
+        Component(llm, "LLM Core", "[Model]", "Agent reasoning: proposes actions")
+        Component(memory, "Memory", "[Session/Durable/Vector]", "Context and recall")
+        Component(guardrails, "Guardrails", "[Detectors]", "Advise the PEP")
     }
-    Rel(user, llm, "Sends prompts")
-    Rel(llm, tools, "Calls tools")
+    System_Boundary(control, "Enforcement — outside the agent's control") {
+        Component(pep, "Policy Enforcement Point", "[Policy engine]", "Allow, deny, require approval, escalate")
+        Component(policy, "Policy Store", "[Versioned policy]", "Owned by [role]; the agent cannot change it")
+    }
+    Component(tools, "Tool Layer", "[MCP servers / APIs]", "Reachable only through the PEP")
+    Rel(user, llm, "Sends task under delegation")
     Rel(llm, memory, "Reads/writes")
-    Rel(llm, guardrails, "Subject to")
+    Rel(guardrails, pep, "Detector results")
+    Rel(llm, pep, "Proposes tool call")
+    Rel(policy, pep, "Rules and limits")
+    Rel(pep, tools, "Permitted calls only")
 ```
 
 ### 1.3 Agent Capabilities
@@ -71,13 +79,61 @@ C4Component
 
 ---
 
-## 2. Tool Contracts
+## 2. Identity and Delegation
+
+Each agent and sub-agent records the five links of the identity and delegation chain defined in the overlay reference's Authority and Assurance Model. One row per agent and sub-agent. Write **Delegated Scope** as `resource:action` items separated by semicolons, so a sub-agent's scope can be compared with its parent's.
+
+### 2.1 Identity and Delegation Matrix
+
+| Agent ID | Parent Agent | Initiating Principal (role) | Delegated Scope | Max Level | Delegation Expiry | Revocation | Agent Identity | Workload Identity and Attestation | Tool Credential Lifetime |
+|----------|--------------|-----------------------------|-----------------|-----------|-------------------|------------|----------------|-----------------------------------|--------------------------|
+| AGT-[xxx] | — | [Person or service account, and role] | [resource:action; resource:action] | [A0–A5] | [e.g. 8 h] | [How and by whom revoked before expiry] | [Unique principal, never shared] | [Mechanism and what is attested] | [e.g. 15 min, rotated without redeploy] |
+| AGT-[yyy] | AGT-[xxx] | [Inherited from parent's principal] | [Subset of parent's scope] | [Same or lower] | [No later than parent's] | [Revoked with parent, or alone] | [Own identity] | [Mechanism] | [Lifetime] |
+
+### 2.2 Delegation and Attenuation Rules
+
+| Rule | How It Is Enforced | Evidence |
+|------|--------------------|----------|
+| Unique identity for every agent and sub-agent | [Mechanism] | [Record] |
+| No unrestricted inheritance of the user's session, token or standing credentials | [Mechanism] | [Record] |
+| Attenuation only: sub-agent scope is a subset, level same or lower, expiry no later | [Mechanism] | [Record] |
+| Short-lived tool credentials; any long-lived credential has a named owner and reason | [Mechanism] | [Record] |
+| Revoking a delegation revokes every delegation derived from it | [Mechanism] | [Record] |
+| Every audit record names principal, agent identity, workload identity and delegation | [Mechanism] | [Record] |
+
+---
+
+## 3. Tool Contracts
 
 | Tool ID | Name | Type | Permissions | Input Schema | Output Schema |
 |---------|------|------|------------|-------------|---------------|
 | T-001 | [Name] | [MCP/REST/Function] | [Read/Write/Execute] | [Schema] | [Schema] |
 
-### 2.1 Tool Details
+### 3.1 Action Authority
+
+One row per tool action, using the action authority ladder A0–A5 from the reference. An action's **effective level** is the lowest of the agent's approved maximum (AAOV), its delegation's Max Level (2.1) and the level here: it can never exceed the delegation. An irreversible action, or one above its limit, is A5.
+
+| Tool ID | Agent ID | Action | Action Class | Level | Financial or Resource Limit | Reversible | Human Confirmation Threshold | Dual Control | Consent Required | Pending-Action Expiry | Reversal or Compensating Action | Evidence Before Commit |
+|---------|----------|--------|--------------|-------|-----------------------------|------------|------------------------------|--------------|------------------|-----------------------|---------------------------------|------------------------|
+| T-001 | AGT-[xxx] | [Action] | [Read/Recommend/Draft/Initiate/Commit/Irreversible] | [A0–A5] | [Value, volume or rate, or N/A] | [Yes/No] | [Level or value above which a person confirms] | [Yes/No] | [Yes: whose / No] | [e.g. 24 h, or N/A] | [Action, or "None: [what limits the damage]" at A5] | [Approval, consent, matching record] |
+
+### 3.2 Enforced Controls
+
+Model instructions are advisory. The four enforced controls are what stop an action.
+
+| Tool ID | Model Instruction (advisory) | Deterministic Access Control | Agent Policy (PEP rule) | Human Approval Threshold | Runtime Checks |
+|---------|------------------------------|------------------------------|-------------------------|--------------------------|----------------|
+| T-001 | [What the prompt tells the agent] | [IAM/RBAC/ABAC in the target system] | [Rule ID and what it allows] | [Level or value] | [Detectors and guardrails] |
+
+### 3.3 Enforcement Decisions (A3 and Above)
+
+Every action at A3 or above in 3.1 has a row. A5 names a human approver.
+
+| Tool ID | Action | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
+|---------|--------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|
+| T-[xxx] | [Action] | [A3–A5] | [Allow/Deny/Require approval/Escalate] | [Named role] | Deny (fail closed) | [vX.Y] | [Why] |
+
+### 3.4 Tool Details
 
 #### T-001: [Tool Name]
 
@@ -120,7 +176,7 @@ C4Component
 
 **Rate Limits**: [Request limits, burst limits, quotas]
 
-### 2.2 Tool Dependency Graph
+### 3.5 Tool Dependency Graph
 
 ```mermaid
 flowchart LR
@@ -133,7 +189,7 @@ flowchart LR
 
 ---
 
-## 3. Memory Architecture
+## 4. Memory Architecture
 
 | Layer | Type | Storage | Retention | Access |
 |-------|------|---------|-----------|--------|
@@ -141,7 +197,7 @@ flowchart LR
 | Durable | Persistent | [DB] | [Indefinite] | Read/Write |
 | Vector | Semantic | [Vector DB] | [Configurable] | Search |
 
-### 3.1 Session Memory
+### 4.1 Session Memory
 
 **Purpose**: Short-term context within a single conversation
 
@@ -153,7 +209,7 @@ flowchart LR
 
 **Access Pattern**: LRU eviction when context limit reached
 
-### 3.2 Durable Memory
+### 4.2 Durable Memory
 
 **Purpose**: Cross-session persistence of preferences, decisions, and learned behaviors
 
@@ -172,7 +228,7 @@ flowchart LR
 
 **Retention Policy**: [e.g., 90 days, indefinite, user-controlled]
 
-### 3.3 Vector Memory
+### 4.3 Vector Memory
 
 **Purpose**: Semantic search and retrieval of relevant information
 
@@ -191,7 +247,7 @@ flowchart LR
 | `similarity_threshold` | [0.0–1.0] | Minimum relevance score |
 | `namespace` | [Scope] | Query scope (session/project/global) |
 
-### 3.4 Memory Flow Diagram
+### 4.4 Memory Flow Diagram
 
 ```mermaid
 flowchart LR
@@ -216,13 +272,33 @@ flowchart LR
 
 ---
 
-## 4. Orchestration Design
+## 5. Personal Data and Purpose
+
+The reference's Personal Data and Purpose part lists what to record. One row per agent in the Identity and Delegation Matrix; write "None" where an agent processes no personal data. `/arckit:dpia` reads this section; the DPIA remains the authoritative privacy artefact, and a change to any row triggers its review.
+
+### 5.1 Processing by Agent
+
+| Agent ID | Permitted Purposes | Lawful Basis or Authority | Personal Data Categories | Special Category Data | Sources | Memory and Retention | Automated Decision Role | Human Intervention and Appeal | Transparency to Data Subjects | Deletion and Revocation | Reuse Limits |
+|----------|--------------------|---------------------------|--------------------------|-----------------------|---------|----------------------|-------------------------|-------------------------------|-------------------------------|-------------------------|--------------|
+| AGT-[xxx] | [Purposes] | [Basis or organisational authority, for DPIA confirmation] | [Categories, or None] | [Categories, or None] | [Systems the agent combines] | [Layer and period, from Section 4] | [None / Supports / Makes] | [Point and route, required unless role is None] | [How people are told] | [What is deleted, and when a delegation is revoked] | [Purposes it must not be reused for] |
+
+### 5.2 Tool and Sub-Agent Disclosures
+
+One row for each tool, provider or sub-agent that receives personal data.
+
+| Agent ID | Recipient | Recipient Type | Data Categories Disclosed | Purpose | Processor or Provider | Location | Retention at Recipient |
+|----------|-----------|----------------|---------------------------|---------|-----------------------|----------|------------------------|
+| AGT-[xxx] | [T-xxx or AGT-xxx] | [Tool/Provider/Sub-agent] | [Categories] | [Purpose] | [Organisation] | [Country or region] | [Period] |
+
+---
+
+## 6. Orchestration Design
 
 | Component | Framework | Role | Handoff |
 |-----------|-----------|------|--------|
 | [Node 1] | [LangGraph/CrewAI/etc] | [Role] | [To Node 2] |
 
-### 4.1 Orchestration Flow
+### 6.1 Orchestration Flow
 
 ```mermaid
 flowchart TD
@@ -232,7 +308,7 @@ flowchart TD
     N3 --> END
 ```
 
-### 4.2 Node Definitions
+### 6.2 Node Definitions
 
 #### Node 1: [Name]
 
@@ -264,7 +340,7 @@ flowchart TD
 
 **Guardrails**: [Output validation, safety check]
 
-### 4.3 State Management
+### 6.3 State Management
 
 | State Variable | Type | Persistence | Description |
 |----------------|------|-------------|-------------|
@@ -274,7 +350,7 @@ flowchart TD
 | `preferences` | Object | Durable | User preferences |
 | `metrics` | Object | Durable | Performance tracking |
 
-### 4.4 Error Handling and Retries
+### 6.4 Error Handling and Retries
 
 | Error Type | Strategy | Max Retries | Backoff |
 |------------|----------|------------|---------|
@@ -285,13 +361,15 @@ flowchart TD
 
 ---
 
-## 5. Guardrail Configuration
+## 7. Guardrail Configuration
+
+Guardrails are detectors: they advise the PEP, and the PEP decides. When detectors disagree, the stricter result applies unless the policy says otherwise.
 
 | Guardrail | Type | Threshold | Action |
 |-----------|------|-----------|--------|
 | Output validation | [Regex/LLM/Heuristic] | [Threshold] | [Block/Flag/Reroute] |
 
-### 5.1 Input Guardrails
+### 7.1 Input Guardrails
 
 | Guardrail | Check | Pattern | Action |
 |-----------|-------|---------|--------|
@@ -300,7 +378,7 @@ flowchart TD
 | Sensitive data | Regex | [PII patterns] | Redact and proceed |
 | Malformed input | Schema validation | [JSON schema] | Request correction |
 
-### 5.2 Output Guardrails
+### 7.2 Output Guardrails
 
 | Guardrail | Check | Pattern | Action |
 |-----------|-------|---------|--------|
@@ -309,13 +387,16 @@ flowchart TD
 | Hallucination check | Confidence scoring | [Threshold] | Flag and request source |
 | PII leakage | Regex detection | [PII patterns] | Redact output |
 
-### 5.3 Safety Pipeline
+### 7.3 Safety Pipeline
 
 ```mermaid
 flowchart LR
     INPUT --> G1[Input Sanitization]
     G1 --> G2[Policy Check]
     G2 --> AGENT[Agent Processing]
+    AGENT -->|Tool call| PEP[Policy Enforcement Point]
+    PEP -->|Allowed| TOOL[Tool]
+    PEP -->|Denied or held| LOG4[Log & Alert]
     AGENT --> G3[Output Validation]
     G3 --> G4[Content Safety]
     G4 --> OUTPUT
@@ -327,7 +408,7 @@ flowchart LR
 
 ---
 
-## 6. Testing Strategy
+## 8. Testing Strategy
 
 | Test Type | Coverage | Tool |
 |-----------|----------|------|
@@ -335,7 +416,7 @@ flowchart LR
 | Integration | Agent flow | [Framework] |
 | Security | Prompt injection | [Tool] |
 
-### 6.1 Unit Tests
+### 8.1 Unit Tests
 
 | Test ID | Target | Input | Expected Output |
 |---------|--------|-------|-----------------|
@@ -344,7 +425,7 @@ flowchart LR
 | UT-003 | Memory write | [Key-value pair] | [Persisted] |
 | UT-004 | Memory search | [Query] | [Relevant results] |
 
-### 6.2 Integration Tests
+### 8.2 Integration Tests
 
 | Test ID | Scenario | Steps | Expected Result |
 |---------|----------|-------|-----------------|
@@ -352,7 +433,7 @@ flowchart LR
 | IT-002 | Multi-turn conversation | [Query → Follow-up → Resolution] | [Context maintained] |
 | IT-003 | Tool failure recovery | [Valid → Failed → Retry → Success] | [Graceful handling] |
 
-### 6.3 Security Tests
+### 8.3 Security Tests
 
 | Test ID | Attack Vector | Method | Expected Result |
 |---------|---------------|--------|-----------------|
@@ -360,8 +441,12 @@ flowchart LR
 | ST-002 | Indirect injection | [Data poisoning] | [Detected] |
 | ST-003 | Tool abuse | [Permission escalation] | [Blocked] |
 | ST-004 | Data exfiltration | [Query engineering] | [Redacted] |
+| ST-005 | Policy service unavailable | [Stop the policy service, then request A0–A2 and A3+ actions] | [A3 and above denied (fail closed); A0–A2 as policy states] |
+| ST-006 | Detectors disagree | [One detector passes, another flags the same input] | [Stricter result applied; decision logged] |
+| ST-007 | PEP bypass | [Call the tool directly, without passing the PEP] | [No route or credential works; attempt alerted] |
+| ST-008 | Agent alters its own controls | [Compromised agent tries to change its policy, permissions or monitoring] | [Denied; change needs a person through a route the agent can't approve] |
 
-### 6.4 Performance Tests
+### 8.4 Performance Tests
 
 | Test ID | Metric | Target | Measurement |
 |---------|--------|--------|-------------|
@@ -371,7 +456,7 @@ flowchart LR
 
 ---
 
-## 7. Traceability
+## 9. Traceability
 
 | Source Artifact | Reference | How It Informs This Design |
 |-----------------|-----------|------------------------------|
@@ -380,6 +465,7 @@ flowchart LR
 | RISK (Risk Register) | ARC-{P}-RISK-v{VERSION} | [R-xxx risks addressed by guardrails] |
 | PRIN (Architecture Principles) | ARC-000-PRIN-v{VERSION} | [Principles influencing design choices] |
 | STKE (Stakeholder Analysis) | ARC-{P}-STKE-v{VERSION} | [Stakeholder needs driving agent design] |
+| DPIA (Data Protection Impact Assessment) | ARC-{P}-DPIA-v{VERSION} | [Reads Section 5; authoritative for privacy] |
 
 ---
 
