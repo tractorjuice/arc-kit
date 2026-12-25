@@ -569,3 +569,20 @@ test('a checkout that is part of the repository lends it none of its own options
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('outside Git too, a supplier clone in the repository lends it none of its options (#1269)', () => {
+  const root = makeRepo();
+  try {
+    mkdirSync(join(root, 'projects', '000-global'));
+    writeConfig(root, { organisation_name: 'Acme Ltd' });
+    const cwd = join(root, 'projects', '001-demo', 'external', 'supplier');
+    mkdirSync(join(cwd, '.git'), { recursive: true });
+    writeConfig(cwd, { organisation_name: 'Supplier Ltd' });
+    assert.equal(findConfigRoot(cwd, root), root);
+    const context = hookContext(cwd, cleanEnv({ CLAUDE_PROJECT_DIR: cwd }));
+    assert.match(context, /- organisation_name: Acme Ltd/);
+    assert.equal(context.includes('Supplier Ltd'), false);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});

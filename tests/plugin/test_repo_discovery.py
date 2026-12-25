@@ -874,3 +874,39 @@ def test_gemini_gate_leaves_a_supplier_repository_alone(tmp_path: Path) -> None:
     (supplier / "docs").mkdir(parents=True)
     (supplier / ".git").mkdir()
     assert _gemini_gate(tmp_path, supplier / "docs/ARC-001-ADR-v1.0.md") is None
+
+
+def _claude_gate(cwd: Path, path: Path, env: dict):
+    """The deny reason from the Claude filename gate, or None when it allows the write."""
+    result = subprocess.run(
+        ["node", PLUGIN / "hooks/validate-arc-filename.mjs"],
+        input=json.dumps({"cwd": str(cwd), "tool_name": "Write",
+                          "tool_input": {"file_path": str(path), "content": "# x\n"}}),
+        text=True, capture_output=True, timeout=30, env=env,
+    )
+    assert result.returncode == 0, result.stderr
+    out = result.stdout.strip()
+    return json.loads(out)["hookSpecificOutput"]["permissionDecisionReason"] if out else None
+
+
+def test_gates_leave_a_repository_in_the_home_folders_projects_alone(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A session in the home folder, outside Git: a repository kept at
+    ~/projects/acme-arch has documents of its own, and acme-arch is not one of
+    the home folder's projects (#1269)."""
+    home = tmp_path / "home"
+    monkeypatch.setenv("HOME", str(home))
+    env = {**_no_session_env(), "HOME": str(home)}
+    repo = home / "projects/acme-arch"
+    (repo / "projects/001-demo").mkdir(parents=True)
+    (repo / ".git").mkdir()
+    adr = repo / "projects/001-demo/ARC-001-ADR-v1.0.md"
+    assert _gemini_gate(home, adr) is None
+    assert _claude_gate(home, adr, env) is None
+    assert not (repo / "decisions").exists()
+    # A project of the home folder's own still gets the check.
+    (home / "projects/001-mine").mkdir()
+    assert _gemini_gate(home, home / "projects/001-mine/ARC-001-REQ-v1.0.md") is None
+    assert _gemini_gate(home, home / "projects/001-mine/ARC-1-REQ-v1.md") == str(home / "projects/001-mine/ARC-001-REQ-v1.0.md")
+    assert _claude_gate(home, home / "projects/001-mine/ARC-001-REQ-v1.0.md", env) is None
+    assert "ARC-001-REQ-v1.0.md" in _claude_gate(home, home / "projects/001-mine/ARC-1-REQ-v1.md", env)
