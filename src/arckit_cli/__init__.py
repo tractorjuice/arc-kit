@@ -379,6 +379,49 @@ def update_ignore_rules(project_path: Path, assistant: str, arckit_copies: set[s
         )
 
 
+def copy_without_links(source: Path, project_path: Path, name: str) -> list[str]:
+    """Copy ArcKit's file or folder `source` to `project_path/name`, refreshing it.
+
+    Nothing is written through a link: a destination that is a link, sits in a
+    linked folder inside the project, or isn't the same kind of entry is left
+    alone, so a cloned `.arckit/VERSION -> ~/.bashrc` can't replace the file it
+    names. Returns the names skipped, relative to the project.
+    """
+    skipped = []
+
+    def blocked(relative: Path) -> bool:
+        path = project_path
+        for part in relative.parts:
+            path = path / part
+            if path.is_symlink():
+                return True
+        return False
+
+    def copy_file(src: Path, relative: Path) -> None:
+        destination = project_path / relative
+        if blocked(relative) or (destination.exists() and not destination.is_file()):
+            skipped.append(relative.as_posix())
+            return
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, destination)
+
+    relative = Path(name)
+    if source.is_file():
+        copy_file(source, relative)
+        return skipped
+    for folder, subfolders, files in os.walk(source):
+        here = relative / Path(folder).relative_to(source)
+        destination = project_path / here
+        if blocked(here) or (destination.exists() and not destination.is_dir()):
+            skipped.append(here.as_posix())
+            subfolders.clear()
+            continue
+        destination.mkdir(parents=True, exist_ok=True)
+        for file in sorted(files):
+            copy_file(Path(folder) / file, here / file)
+    return skipped
+
+
 def missing_required_assets(data_paths, ai_assistant, all_ai=False):
     """Return [(key, path)] for each required asset that is not on disk.
 
@@ -946,15 +989,15 @@ def init(
     # KNOWN_TYPES and SUBDIR_MAP exist in exactly one place (#723). The relative
     # layout matters: generate-document-id.mjs resolves ../config/doc-types.mjs,
     # so .arckit/scripts/ and .arckit/config/ must sit side by side.
+    # What a link in the project kept init from writing (see copy_without_links).
+    skipped_links = []
     docid_src = data_paths.get("docid_generator")
     doctypes_src = data_paths.get("doctypes_config")
     if docid_src and docid_src.exists() and doctypes_src and doctypes_src.exists():
-        docid_dst = project_path / ".arckit" / "scripts" / "generate-document-id.mjs"
-        doctypes_dst = project_path / ".arckit" / "config" / "doc-types.mjs"
-        docid_dst.parent.mkdir(parents=True, exist_ok=True)
-        doctypes_dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(docid_src, docid_dst)
-        shutil.copy2(doctypes_src, doctypes_dst)
+        skipped_links += copy_without_links(
+            docid_src, project_path, ".arckit/scripts/generate-document-id.mjs")
+        skipped_links += copy_without_links(
+            doctypes_src, project_path, ".arckit/config/doc-types.mjs")
         console.print(
             "[green]✓[/green] Copied document-ID generator to .arckit/scripts/ "
             "and doc-type registry to .arckit/config/"
@@ -979,17 +1022,21 @@ def init(
     # ../config/doc-types.mjs and okf-types.mjs, so hooks/, config/ and scripts/
     # sit side by side. /arckit:pages reads config/guide-groups.mjs and VERSION.
     shared = [
-        (data_paths.get("shared_hooks"), "hooks"),
-        (data_paths.get("shared_skills"), "skills"),
-        (doctypes_src.parent if doctypes_src else None, "config"),
+        (data_paths.get("shared_hooks"), ".arckit/hooks"),
+        (data_paths.get("shared_skills"), ".arckit/skills"),
+        (doctypes_src.parent if doctypes_src else None, ".arckit/config"),
+        (data_paths.get("version"), ".arckit/VERSION"),
     ]
-    for source, directory in shared:
-        if source and source.is_dir():
-            shutil.copytree(source, project_path / ".arckit" / directory, dirs_exist_ok=True)
-    version_src = data_paths.get("version")
-    if version_src and version_src.is_file():
-        shutil.copy2(version_src, project_path / ".arckit" / "VERSION")
+    for source, name in shared:
+        if source and source.exists():
+            skipped_links += copy_without_links(source, project_path, name)
     console.print("[green]✓[/green] Copied shared helpers and reference skills to .arckit/")
+    for name in skipped_links:
+        console.print(
+            f"[yellow]Skipped {name}: it, or a folder it is in, is a link, so ArcKit "
+            "wrote nothing there. Replace the link with a folder or file of your own "
+            "and run arckit init again.[/yellow]",
+        )
 
     # Copy references if they exist
     references_src = data_paths.get("codex_references")
