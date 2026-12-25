@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [6.30.0] — 2026-12-25
+
 ### Added
 
 - **Agent documents say who an agent acts for, how much it may commit, and what stops it** (#1175, #1176, #1182). The AI Agent Architecture overlay's documents now share one model, set out in its reference file, so a value written in one document can be checked against another:
