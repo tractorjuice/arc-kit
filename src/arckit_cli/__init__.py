@@ -11,6 +11,7 @@ A toolkit for enterprise architects to manage:
 - Requirements traceability
 """
 
+import fnmatch
 import os
 import re
 import subprocess
@@ -379,6 +380,86 @@ def update_ignore_rules(project_path: Path, assistant: str, arckit_copies: set[s
         )
 
 
+def link_on_the_way(project_path: Path, name: str | Path) -> Path | None:
+    """Return the first entry on the way to `project_path/name` that is a link.
+
+    The project folder itself may be a link: the user chose it. Below it, a link
+    could take a write anywhere, such as a cloned `.arckit -> ~`.
+    """
+    path = project_path
+    for part in Path(name).parts:
+        path = path / part
+        if path.is_symlink():
+            return path.relative_to(project_path)
+    return None
+
+
+def copy_without_links(source: Path, project_path: Path, name: str, ignore=None) -> list[str]:
+    """Copy ArcKit's file or folder `source` to `project_path/name`, refreshing it.
+
+    Works as `shutil.copytree(..., dirs_exist_ok=True, ignore=ignore)` or
+    `shutil.copy2` would in a project with no links. Nothing is written through
+    a link: a destination that is a link, or sits in a linked folder inside the
+    project, is left alone, as is one that isn't the same kind of entry, so a
+    cloned `.arckit/VERSION -> ~/.bashrc` can't replace the file it names.
+    Returns what was skipped, relative to the project: the link itself where
+    there is one.
+    """
+    skipped = []
+
+    def refused(relative: Path, folder: bool) -> bool:
+        link = link_on_the_way(project_path, relative)
+        destination = project_path / relative
+        if link is not None:
+            skipped.append(link.as_posix())
+        elif destination.exists() and not (destination.is_dir() if folder else destination.is_file()):
+            skipped.append(relative.as_posix())
+        else:
+            return False
+        return True
+
+    def copy_file(src: Path, relative: Path) -> None:
+        if not refused(relative, folder=False):
+            (project_path / relative).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(src, project_path / relative)
+
+    relative = Path(name)
+    if not source.is_dir():
+        copy_file(source, relative)
+        return skipped
+    # copytree copies what a link in the source names, so this follows them too.
+    for folder, subfolders, files in os.walk(source, followlinks=True):
+        if ignore is not None:
+            left_out = ignore(folder, subfolders + files)
+            subfolders[:] = [d for d in subfolders if d not in left_out]
+            files = [f for f in files if f not in left_out]
+        here = relative / Path(folder).relative_to(source)
+        if refused(here, folder=True):
+            subfolders.clear()
+            continue
+        (project_path / here).mkdir(parents=True, exist_ok=True)
+        for file in sorted(files):
+            copy_file(Path(folder) / file, here / file)
+    return skipped
+
+
+def only_files(keep):
+    """An `ignore` for copy_without_links: the top folder's files that `keep` names."""
+    def ignore(folder, names):
+        return {name for name in names if (Path(folder) / name).is_dir() or not keep(name)}
+    return ignore
+
+
+def matching(pattern: str):
+    """only_files() for the names a glob such as `*.prompt.md` matches."""
+    return only_files(lambda name: fnmatch.fnmatchcase(name, pattern))
+
+
+def count_kept(source: Path, ignore) -> int:
+    names = os.listdir(source)
+    return len(set(names) - ignore(str(source), names))
+
+
 def missing_required_assets(data_paths, ai_assistant, all_ai=False):
     """Return [(key, path)] for each required asset that is not on disk.
 
@@ -424,6 +505,12 @@ def get_data_paths():
             "codex_hook_config": base_path / "extensions" / "arckit-codex" / "config",
             "codex_scripts": base_path / "extensions" / "arckit-codex" / "scripts",
             "codex_schemas": base_path / "extensions" / "arckit-codex" / "schemas",
+            # The helpers in the plugin's hooks/ that commands and scripts run
+            # (owm-tidy.mjs, okf-frontmatter.mjs and what they import), and the
+            # reference skills whose files commands read. OpenCode's copies are
+            # exactly those; Codex's hooks/ also holds its own hook runner.
+            "shared_hooks": base_path / "extensions" / "arckit-opencode" / "hooks",
+            "shared_skills": base_path / "extensions" / "arckit-opencode" / "skills",
             # Vendored reference data a command declares as its ONLY source of
             # truth (e.g. the EUCSF Annex calculator catalogue). Under the plugin
             # these resolve via ${CLAUDE_PLUGIN_ROOT}/data/; the converter rewrites
@@ -584,9 +671,19 @@ def find_data_root(module_file=None, *, env=None, prefixes=None):
 
 
 def create_project_structure(
-    project_path: Path, ai_assistant: str, all_ai: bool = False
+    project_path: Path, ai_assistant: str, all_ai: bool = False, skipped: list | None = None
 ):
-    """Create the basic ArcKit project structure."""
+    """Create the basic ArcKit project structure.
+
+    A folder reached through a link is left out and its link added to `skipped`.
+    """
+    skipped = [] if skipped is None else skipped
+
+    def linked(name: str) -> bool:
+        link = link_on_the_way(project_path, name)
+        if link is not None:
+            skipped.append(link.as_posix())
+        return link is not None
 
     console.print("[cyan]Creating project structure...[/cyan]")
 
@@ -625,7 +722,8 @@ def create_project_structure(
             directories.append(f"{agent_folder}agents")
 
     for directory in directories:
-        (project_path / directory).mkdir(parents=True, exist_ok=True)
+        if not linked(directory):
+            (project_path / directory).mkdir(parents=True, exist_ok=True)
 
     # Add .gitkeep files to empty directories so git tracks them
     gitkeep_dirs = [
@@ -635,7 +733,7 @@ def create_project_structure(
     ]
     for directory in gitkeep_dirs:
         gitkeep = project_path / directory / ".gitkeep"
-        if not gitkeep.exists():
+        if not linked(f"{directory}/.gitkeep") and not gitkeep.exists():
             gitkeep.touch()
 
     console.print("[green]✓[/green] Project structure created")
@@ -856,6 +954,11 @@ def init(
     replacements = set(replace or ())
     preserved = []
     arckit_copies = set()
+    # What a link in the project kept init from writing (see copy_without_links).
+    skipped_links = []
+
+    def copy_in(source: Path, name: str, ignore=None) -> None:
+        skipped_links.extend(copy_without_links(source, project_path, name, ignore))
 
     def install_project_file(name: str, source: Path | str, earlier: str | None = None) -> None:
         """Install a starter file, leaving project-owned content alone by default.
@@ -865,9 +968,13 @@ def init(
         """
         destination = project_path / name
         content = source.read_bytes() if isinstance(source, Path) else source.encode("utf-8")
-        destination.parent.mkdir(parents=True, exist_ok=True)
         overwrite = name in replacements
         replacements.discard(name)
+        link = link_on_the_way(project_path, Path(name).parent)
+        if link is not None:
+            skipped_links.append(link.as_posix())
+            return
+        destination.parent.mkdir(parents=True, exist_ok=True)
         if destination.is_symlink() or (destination.exists() and not destination.is_file()):
             console.print(f"[yellow]Skipped {name} (not a regular file)[/yellow]")
             return
@@ -891,7 +998,7 @@ def init(
 
     # Anything in the folder before this is for the user to commit, not for ArcKit.
     new_project = not project_path.exists() or not any(project_path.iterdir())
-    create_project_structure(project_path, ai_assistant, all_ai)
+    create_project_structure(project_path, ai_assistant, all_ai, skipped_links)
     install_project_file(".arckit/templates-custom/README.md", CUSTOM_TEMPLATES_README)
 
     # Copy templates from installed package or source
@@ -900,8 +1007,6 @@ def init(
     templates_src = data_paths["templates"]
     scripts_src = data_paths["scripts"]
 
-    templates_dst = project_path / ".arckit" / "templates"
-    scripts_dst = project_path / ".arckit" / "scripts"
     agent_folder = AGENT_CONFIG[ai_assistant]["folder"]
 
     # Determine destination subfolder based on assistant type
@@ -914,8 +1019,8 @@ def init(
         # Rendering rules and Document Control headers live in _partials/, and
         # /arckit:pages needs pages-template.html; commands need the complete
         # template tree, not only the top-level *.md files.
-        shutil.copytree(templates_src, templates_dst, dirs_exist_ok=True)
-        template_count = sum(1 for _ in templates_dst.rglob("*.md"))
+        copy_in(templates_src, ".arckit/templates")
+        template_count = sum(1 for _ in templates_src.rglob("*.md"))
         console.print(f"[green]✓[/green] Copied {template_count} templates")
     else:
         console.print(
@@ -925,12 +1030,7 @@ def init(
     # Copy scripts if they exist
     if scripts_src.exists():
         console.print(f"[dim]Copying scripts from: {scripts_src}[/dim]")
-        shutil.copytree(
-            scripts_src,
-            scripts_dst,
-            dirs_exist_ok=True,
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc"),
-        )
+        copy_in(scripts_src, ".arckit/scripts", shutil.ignore_patterns("__pycache__", "*.pyc"))
         console.print(f"[green]✓[/green] Scripts copied")
     else:
         console.print(f"[yellow]Warning: Scripts not found at {scripts_src}[/yellow]")
@@ -943,12 +1043,8 @@ def init(
     docid_src = data_paths.get("docid_generator")
     doctypes_src = data_paths.get("doctypes_config")
     if docid_src and docid_src.exists() and doctypes_src and doctypes_src.exists():
-        docid_dst = project_path / ".arckit" / "scripts" / "generate-document-id.mjs"
-        doctypes_dst = project_path / ".arckit" / "config" / "doc-types.mjs"
-        docid_dst.parent.mkdir(parents=True, exist_ok=True)
-        doctypes_dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(docid_src, docid_dst)
-        shutil.copy2(doctypes_src, doctypes_dst)
+        copy_in(docid_src, ".arckit/scripts/generate-document-id.mjs")
+        copy_in(doctypes_src, ".arckit/config/doc-types.mjs")
         console.print(
             "[green]✓[/green] Copied document-ID generator to .arckit/scripts/ "
             "and doc-type registry to .arckit/config/"
@@ -965,14 +1061,28 @@ def init(
     for key, directory in [("codex_scripts", "scripts"), ("codex_schemas", "schemas")]:
         source = data_paths.get(key)
         if source and source.is_dir():
-            shutil.copytree(source, project_path / ".arckit" / directory, dirs_exist_ok=True)
+            copy_in(source, f".arckit/{directory}")
+
+    # The converter points ${CLAUDE_PLUGIN_ROOT} at .arckit/, so a command that
+    # names a plugin file reads it there (#1245). import-okf.mjs and
+    # export-okf.mjs import ../hooks/okf-frontmatter.mjs, which imports
+    # ../config/doc-types.mjs and okf-types.mjs, so hooks/, config/ and scripts/
+    # sit side by side. /arckit:pages reads config/guide-groups.mjs and VERSION.
+    shared = [
+        (data_paths.get("shared_hooks"), ".arckit/hooks"),
+        (data_paths.get("shared_skills"), ".arckit/skills"),
+        (doctypes_src.parent if doctypes_src else None, ".arckit/config"),
+        (data_paths.get("version"), ".arckit/VERSION"),
+    ]
+    for source, name in shared:
+        if source and source.exists():
+            copy_in(source, name)
+    console.print("[green]✓[/green] Copied shared helpers and reference skills to .arckit/")
 
     # Copy references if they exist
     references_src = data_paths.get("codex_references")
     if references_src and references_src.exists():
-        references_dst = project_path / ".arckit" / "references"
-        references_dst.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(references_src, references_dst, dirs_exist_ok=True)
+        copy_in(references_src, ".arckit/references")
         console.print(f"[green]✓[/green] References copied")
 
     # Copy vendored reference data if it exists. Unconditional, like references
@@ -981,9 +1091,7 @@ def init(
     # others pointing at a file that was never scaffolded.
     data_src = data_paths.get("codex_data")
     if data_src and data_src.exists():
-        data_dst = project_path / ".arckit" / "data"
-        data_dst.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(data_src, data_dst, dirs_exist_ok=True)
+        copy_in(data_src, ".arckit/data")
         console.print(f"[green]✓[/green] Reference data copied")
 
     # Copy slash commands
@@ -992,11 +1100,9 @@ def init(
         # Copy Codex skills to .agents/skills/ (replaces deprecated .codex/prompts/)
         codex_skills_src = data_paths.get("codex_skills")
         if codex_skills_src and codex_skills_src.exists():
-            skills_dst = project_path / ".agents" / "skills"
-            skills_dst.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(codex_skills_src, skills_dst, dirs_exist_ok=True)
+            copy_in(codex_skills_src, ".agents/skills")
             skill_count = sum(
-                1 for d in skills_dst.iterdir()
+                1 for d in codex_skills_src.iterdir()
                 if d.is_dir() and not d.name.startswith(".")
             )
             console.print(f"[green]✓[/green] Copied {skill_count} skills to .agents/skills/")
@@ -1008,13 +1114,9 @@ def init(
         # Copy Codex agent configs
         codex_agents_src = data_paths.get("codex_agents")
         if codex_agents_src and codex_agents_src.exists():
-            agents_dst = project_path / ".codex" / "agents"
-            agents_dst.mkdir(parents=True, exist_ok=True)
-            agent_count = 0
-            for agent_file in sorted(codex_agents_src.iterdir()):
-                if agent_file.suffix in (".toml", ".md"):
-                    shutil.copy2(agent_file, agents_dst / agent_file.name)
-                    agent_count += 1
+            keep = only_files(lambda name: Path(name).suffix in (".toml", ".md"))
+            copy_in(codex_agents_src, ".codex/agents", keep)
+            agent_count = count_kept(codex_agents_src, keep)
             console.print(f"[green]✓[/green] Copied {agent_count} agent configs to .codex/agents/")
 
         # Copy Codex config.toml (MCP servers + agent roles)
@@ -1033,56 +1135,41 @@ def init(
         # Copy Codex lifecycle hooks
         codex_hooks_src = data_paths.get("codex_hooks")
         if codex_hooks_src and codex_hooks_src.exists():
-            hooks_dst = project_path / ".codex" / "hooks"
-            hooks_dst.mkdir(parents=True, exist_ok=True)
-            for hook_file in sorted(codex_hooks_src.iterdir()):
-                if hook_file.is_file() and hook_file.name != "hooks.json":
-                    shutil.copy2(hook_file, hooks_dst / hook_file.name)
+            copy_in(codex_hooks_src, ".codex/hooks", only_files(lambda name: name != "hooks.json"))
             console.print(f"[green]✓[/green] Copied Codex lifecycle hooks to .codex/hooks/")
 
         # The copied hooks import ../config/{doc-types,guide-groups,okf-types}.mjs.
         # Keep the bundle's sibling layout; .arckit/config serves project scripts.
-        shutil.copytree(
-            data_paths["codex_hook_config"],
-            project_path / ".codex" / "config",
-            dirs_exist_ok=True,
-        )
+        copy_in(data_paths["codex_hook_config"], ".codex/config")
         console.print(f"[green]✓[/green] Copied Codex hook configuration to .codex/config/")
 
         # Copy Codex schemas and deterministic validators used by research workflows
         codex_schemas_src = data_paths.get("codex_schemas")
         if codex_schemas_src and codex_schemas_src.exists():
-            schemas_dst = project_path / ".arckit" / "schemas"
-            shutil.copytree(codex_schemas_src, schemas_dst, dirs_exist_ok=True)
+            copy_in(codex_schemas_src, ".arckit/schemas")
             console.print(f"[green]✓[/green] Copied Codex schemas to .arckit/schemas/")
 
         codex_validator_src = data_paths.get("codex_validator")
         if codex_validator_src and codex_validator_src.exists():
-            validator_dst = project_path / ".arckit" / "scripts" / "validate-handoff.mjs"
-            validator_dst.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(codex_validator_src, validator_dst)
+            copy_in(codex_validator_src, ".arckit/scripts/validate-handoff.mjs")
             console.print(f"[green]✓[/green] Copied handoff validator to .arckit/scripts/")
 
     # Copy OpenCode commands and agents
     if ai_assistant == "opencode" or all_ai:
         # Copy commands
         commands_src = data_paths["opencode_commands"]
-        if all_ai:
-            target_cmd_dst = project_path / ".opencode" / "commands"
-            target_agent_dst = project_path / ".opencode" / "agents"
-        else:
-            target_cmd_dst = project_path / agent_folder / "commands"
-            target_agent_dst = project_path / agent_folder / "agents"
+        opencode_folder = ".opencode/" if all_ai else agent_folder
+        target_cmd = f"{opencode_folder}commands"
+        target_agent = f"{opencode_folder}agents"
 
         if commands_src.exists():
             console.print(f"[dim]Copying OpenCode commands from: {commands_src}[/dim]")
-            command_count = 0
-            target_cmd_dst.mkdir(parents=True, exist_ok=True)
-            for command_file in commands_src.glob("arckit.*.md"):
-                shutil.copy2(command_file, target_cmd_dst / command_file.name)
-                command_count += 1
+            keep = matching("arckit.*.md")
+            copy_in(commands_src, target_cmd, keep)
+            command_count = count_kept(commands_src, keep)
             console.print(f"[green]✓[/green] Copied {command_count} OpenCode commands")
-            removed = remove_renamed_command_files(target_cmd_dst, "opencode")
+            removed = [] if link_on_the_way(project_path, target_cmd) else (
+                remove_renamed_command_files(project_path / target_cmd, "opencode"))
             if removed:
                 console.print(
                     f"[green]✓[/green] Removed {len(removed)} OpenCode commands "
@@ -1097,11 +1184,9 @@ def init(
         agents_src = data_paths["opencode_agents"]
         if agents_src.exists():
             console.print(f"[dim]Copying OpenCode agents from: {agents_src}[/dim]")
-            agent_count = 0
-            target_agent_dst.mkdir(parents=True, exist_ok=True)
-            for agent_file in agents_src.glob("*.md"):
-                shutil.copy2(agent_file, target_agent_dst / agent_file.name)
-                agent_count += 1
+            keep = matching("*.md")
+            copy_in(agents_src, target_agent, keep)
+            agent_count = count_kept(agents_src, keep)
             console.print(f"[green]✓[/green] Copied {agent_count} OpenCode agents")
         else:
             console.print(
@@ -1115,14 +1200,12 @@ def init(
         # Copy prompt files to .github/prompts/
         copilot_prompts_src = data_paths.get("copilot_prompts")
         if copilot_prompts_src and copilot_prompts_src.exists():
-            prompts_dst = project_path / ".github" / "prompts"
-            prompts_dst.mkdir(parents=True, exist_ok=True)
-            prompt_count = 0
-            for prompt_file in copilot_prompts_src.glob("*.prompt.md"):
-                shutil.copy2(prompt_file, prompts_dst / prompt_file.name)
-                prompt_count += 1
+            keep = matching("*.prompt.md")
+            copy_in(copilot_prompts_src, ".github/prompts", keep)
+            prompt_count = count_kept(copilot_prompts_src, keep)
             console.print(f"[green]✓[/green] Copied {prompt_count} prompt files to .github/prompts/")
-            removed = remove_renamed_command_files(prompts_dst, "copilot")
+            removed = [] if link_on_the_way(project_path, ".github/prompts") else (
+                remove_renamed_command_files(project_path / ".github/prompts", "copilot"))
             if removed:
                 console.print(
                     f"[green]✓[/green] Removed {len(removed)} prompt files "
@@ -1136,12 +1219,9 @@ def init(
         # Copy agent files to .github/agents/
         copilot_agents_src = data_paths.get("copilot_agents")
         if copilot_agents_src and copilot_agents_src.exists():
-            agents_dst = project_path / ".github" / "agents"
-            agents_dst.mkdir(parents=True, exist_ok=True)
-            agent_count = 0
-            for agent_file in copilot_agents_src.glob("*.agent.md"):
-                shutil.copy2(agent_file, agents_dst / agent_file.name)
-                agent_count += 1
+            keep = matching("*.agent.md")
+            copy_in(copilot_agents_src, ".github/agents", keep)
+            agent_count = count_kept(copilot_agents_src, keep)
             console.print(f"[green]✓[/green] Copied {agent_count} agent files to .github/agents/")
 
         # Copy copilot-instructions.md
@@ -1160,10 +1240,8 @@ def init(
         # Copy docs/guides/
         docs_guides_src = data_paths["docs_guides"]
         if docs_guides_src.exists():
-            docs_guides_dst = project_path / "docs" / "guides"
-            docs_guides_dst.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(docs_guides_src, docs_guides_dst, dirs_exist_ok=True)
-            guide_count = len(list(docs_guides_dst.glob("*.md")))
+            copy_in(docs_guides_src, "docs/guides")
+            guide_count = len(list(docs_guides_src.glob("*.md")))
             console.print(f"[green]✓[/green] Copied {guide_count} command guides")
 
         for key, name in (
@@ -1333,8 +1411,6 @@ Example:
         if opencode_src and opencode_src.exists():
             opencode_readme_src = opencode_src / "README.md"
             opencode_gitignore_src = opencode_src / ".gitignore"
-            opencode_dst = project_path / ".opencode"
-            opencode_dst.mkdir(parents=True, exist_ok=True)
 
             if opencode_readme_src.exists():
                 install_project_file(".opencode/README.md", opencode_readme_src)
@@ -1378,10 +1454,7 @@ Example:
             # Copy skills if they exist
             opencode_skills_src = opencode_src / "skills"
             if opencode_skills_src.exists():
-                opencode_skills_dst = opencode_dst / "skills"
-                shutil.copytree(
-                    opencode_skills_src, opencode_skills_dst, dirs_exist_ok=True
-                )
+                copy_in(opencode_skills_src, ".opencode/skills")
                 console.print(f"[green]✓[/green] Copied .opencode/skills")
 
         console.print("[green]✓[/green] OpenCode environment configured")
@@ -1399,6 +1472,12 @@ Example:
     if should_init_git and not is_git_repo(project_path):
         init_git_repo(project_path, commit=new_project)
 
+    for name in dict.fromkeys(skipped_links):
+        console.print(
+            f"[yellow]Skipped {name}[/yellow]: it is a link, or isn't the kind of entry "
+            "ArcKit installs there, so ArcKit wrote nothing through it. Replace it with "
+            "a folder or file of your own and run arckit init again."
+        )
     if preserved:
         for name in preserved:
             console.print(f"[yellow]Preserved {name}[/yellow]")
