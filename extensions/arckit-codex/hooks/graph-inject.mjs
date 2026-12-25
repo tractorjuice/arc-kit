@@ -314,6 +314,29 @@ function compareVersions(a, b) {
   return 0;
 }
 
+// Documents in other projects that cite `projectName`'s requirements with its
+// number, `002:FR-002` (#1279), as [{ node, ids }]. A REQ credits nothing, nor
+// does a retired document, judged as health judges it.
+function crossProjectCiters(nodes, projectName) {
+  const number = String(projectName).slice(0, 3);
+  const byProject = new Map();
+  for (const n of nodes) {
+    if (n.project === projectName) continue;
+    if (!byProject.has(n.project)) byProject.set(n.project, []);
+    byProject.get(n.project).push(n);
+  }
+  const citers = [];
+  for (const group of byProject.values()) {
+    const retiredDocs = retiredDocuments(group);
+    for (const n of group) {
+      if (!n.reqRefs || n.type === 'REQ' || isRetired(n) || retiredDocs.has(documentKey(n))) continue;
+      const ids = n.reqRefs.filter(ref => ref.startsWith(`${number}:`)).map(ref => ref.slice(number.length + 1));
+      if (ids.length) citers.push({ node: n, ids });
+    }
+  }
+  return citers;
+}
+
 const EXT_RECOMMEND = [
   { patterns: [/api/i, /swagger/i, /openapi/i], commands: '$arckit-requirements, $arckit-data-model, $arckit-diagram' },
   { patterns: [/schema/i, /erd/i, /\.sql$/i], commands: '$arckit-data-model, $arckit-data-mesh-contract' },
@@ -850,6 +873,9 @@ function formatAnalyzeProject(projectName, graph, arckitVersion) {
       if (!refMap[id]) refMap[id] = [];
       refMap[id].push({ file: rel(n), type: label, vendor: n.vendor });
     }
+  }
+  for (const { node, ids } of crossProjectCiters(Object.values(graph.nodes), projectName)) {
+    for (const id of ids) (refMap[id] || (refMap[id] = [])).push({ file: node.path, type: node.type, vendor: node.vendor });
   }
 
   const coverage = { total: allRequirements.length, covered: 0, orphan: [], byCategory: {}, byPriority: {} };
@@ -1601,7 +1627,7 @@ function formatHealth(graph, prompt, repoRoot) {
   return lines.join('\n');
 }
 
-function formatTraceability(graph, prompt) {
+function formatTraceability(graph, prompt, repoRoot) {
   const arg = parseProjectArg(prompt, 'traceability');
 
   if (graph.projects.length === 0) return null;
@@ -1653,6 +1679,10 @@ function formatTraceability(graph, prompt) {
       if (!refMap[id]) refMap[id] = [];
       refMap[id].push({ file: rel, type: label, vendor: n.vendor });
     }
+  }
+  // With a project named, only it was scanned, so the others are read for this.
+  for (const { node, ids } of crossProjectCiters((arg && repoRoot ? Object.values(scanAllArtifacts(join(repoRoot, 'projects'), { excludeGlobal: true, withNodeMetadata: true }).nodes) : Object.values(graph.nodes)), projectName)) {
+    for (const id of ids) (refMap[id] || (refMap[id] = [])).push({ file: node.path, type: node.type, vendor: node.vendor });
   }
 
   // Coverage

@@ -914,7 +914,7 @@ function parsePriorityValue(value) {
  * Returns array of { id, category, description, priority }, where priority
  * is one of REQUIREMENT_PRIORITIES.
  */
-export function extractRequirementDetails(content) {
+export function extractRequirementDetails(content, ownProject) {
   const requirements = [];
   const lines = content.split('\n');
 
@@ -976,7 +976,8 @@ export function extractRequirementDetails(content) {
   // Merge: also extract IDs via regex to catch requirements not under headings
   // (e.g. table rows, inline references, or unexpected heading levels)
   const headingIds = new Set(requirements.map(r => r.id));
-  const allIds = extractRequirementIds(content);
+  // `ownProject` keeps an ID the document names with its own prefix, `002:FR-003`.
+  const allIds = extractRequirementIds(content, ownProject);
   for (const id of allIds) {
     if (headingIds.has(id)) continue; // already captured via heading
     let category = 'Unknown';

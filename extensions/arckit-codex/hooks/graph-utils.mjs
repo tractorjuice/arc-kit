@@ -438,7 +438,7 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       // Aggregations
       if (reqAccum && docType === 'REQ') {
         if (!reqAccum[projectName]) reqAccum[projectName] = [];
-        const details = extractRequirementDetails(content);
+        const details = extractRequirementDetails(content, projectName);
         for (const r of details) {
           reqAccum[projectName].push({ ...r, sourceFile: f });
         }

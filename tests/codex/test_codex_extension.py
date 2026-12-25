@@ -752,6 +752,31 @@ def test_codex_health_counts_mixed_format_requirements_and_skips_ignored_coverag
         "  Examples: FR-003"]
 
 
+def test_codex_traceability_reads_project_prefixes(tmp_path):
+    """The Codex traceability keeps an ID the REQ names with its own prefix, and credits another
+    project's ADR that cites the requirement with this project's prefix (PR #1300)."""
+
+    def doc(doc_id: str, body: str) -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | APPROVED |\n| **Last Modified** | 2099-01-01 |\n\n{body}\n")
+
+    files = {
+        "001-portal/decisions/ARC-001-ADR-001-v1.0.md": doc("ARC-001-ADR-001-v1.0", "Addresses 002:FR-002."),
+        "002-gateway/ARC-002-REQ-v1.0.md": doc(
+            "ARC-002-REQ-v1.0", "#### FR-001: Route\n\n#### FR-002: Limit\n\nAlso 002:FR-003 must log every request."),
+    }
+    for name, text in files.items():
+        path = tmp_path / "projects" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    output = run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                                 "prompt": "$arckit-traceability 002"})
+    context = json.dumps(output)
+    assert "| FR-003 |" in context
+    assert re.search(r"\| FR-002 \|[^\\]*\| Yes \|[^\\]*ARC-001-ADR-001-v1\.0\.md", context)
+
+
 def test_codex_hook_blocks_secret_prompt():
     output = run_codex_hook(
         "UserPromptSubmit",

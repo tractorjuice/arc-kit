@@ -394,3 +394,42 @@ test('docs/health.json counts no coverage from a project Git ignores (PR #1300)'
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+// ── Third review of PR #1300 ──
+
+test('traceability and analyze keep a requirement a REQ document names with its own prefix (PR #1300)', () => {
+  const root = makeRepo({
+    '002-gateway/ARC-002-REQ-v1.0.md': doc('ARC-002-REQ-v1.0',
+      '#### FR-001: Route\n\n#### FR-002: Limit\n\nAlso 002:FR-003 must log every request.'),
+  });
+  try {
+    const trac = runGraphInject({ prompt: '/arckit:traceability 002', cwd: root }).hookSpecificOutput.additionalContext;
+    assert.match(trac, /\| FR-003 \|/);
+    const analyze = runGraphInject({ prompt: '/arckit:analyze 002', cwd: root }).hookSpecificOutput.additionalContext;
+    assert.match(analyze, /- \*\*FR-003\*\*/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('traceability and analyze credit another project\'s document that cites the requirement with its prefix (PR #1300)', () => {
+  const root = makeRepo({
+    ...FILES,
+    // A rejected ADR covers nothing.
+    '001-portal/decisions/ARC-001-ADR-002-v1.0.md': doc('ARC-001-ADR-002-v1.0', 'Addresses 002:FR-001.')
+      .replace('| APPROVED |', '| Rejected |'),
+  });
+  try {
+    const trac = runGraphInject({ prompt: '/arckit:traceability 002', cwd: root }).hookSpecificOutput.additionalContext;
+    assert.match(trac, /\| FR-002 \|[^\n]*\| Yes \|[^\n]*ARC-001-ADR-001-v1\.0\.md/);
+    assert.match(trac, /\| FR-001 \|[^\n]*\| No \| — \|/);
+    const orphans = trac.slice(trac.indexOf('Orphan Requirements'));
+    assert.ok(!/FR-002/.test(orphans.split('\n###')[0]), 'FR-002 is not an orphan');
+    const analyze = runGraphInject({ prompt: '/arckit:analyze 002', cwd: root }).hookSpecificOutput.additionalContext;
+    const analyzeOrphans = analyze.slice(analyze.indexOf('### Orphan Requirements')).split('\n###')[0];
+    assert.match(analyzeOrphans, /\*\*FR-001\*\*/);
+    assert.ok(!/FR-002/.test(analyzeOrphans), 'FR-002 is not an orphan');
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
