@@ -48,6 +48,9 @@ REQUIRED_ASSETS = {
         "commands",
         "agents",
         "templates",
+        # `arckit init` copies these to .arckit/ for every assistant (#1245).
+        "hooks",
+        "skills",
     ],
     "extensions/arckit-copilot": [
         "prompts",
