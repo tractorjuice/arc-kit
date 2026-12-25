@@ -29,8 +29,12 @@ const REPO = resolve(import.meta.dirname, '../..');
 const CLAUDE_ROOT = join(REPO, 'plugins/arckit-claude');
 const CODEX_HOOKS = join(REPO, 'extensions/arckit-codex/hooks');
 
+// Git must not read this machine's settings: a global excludes file could
+// ignore the test's files, or fail to.
+const GIT_ENV = { GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
+
 function git(cwd, ...args) {
-  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8', env: { ...process.env, ...GIT_ENV } });
   if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
 }
 
@@ -56,14 +60,14 @@ function withScaffold(guides, fn) {
   }
 }
 
-function runPages(dir, script = join(dir, '.codex/hooks/sync-guides.mjs'), env = {}) {
+function runPages(dir, script = join(dir, '.codex/hooks/sync-guides.mjs'), env = {}, prompt = '$arckit-pages') {
   const childEnv = { ...process.env };
   delete childEnv.CLAUDE_PLUGIN_ROOT;
   delete childEnv.CODEX_PLUGIN_ROOT;
-  Object.assign(childEnv, env);
+  Object.assign(childEnv, GIT_ENV, env);
   const r = spawnSync('node', [script], {
     cwd: dir,
-    input: JSON.stringify({ prompt: '$arckit-pages', cwd: dir }),
+    input: JSON.stringify({ prompt, cwd: dir }),
     encoding: 'utf8',
     env: childEnv,
     timeout: 60000,
@@ -114,5 +118,54 @@ test("the plugin's own guides folder, when empty, is reported as empty", () => {
     assert.match(context, /nothing written/);
     assert.match(context, /plugin's guides folder is empty/);
     assert.match(context, /reinstall the ArcKit plugin/);
+  });
+});
+
+// In the fallback the guides are the repository's own files, so what Git
+// ignores there must stay out of the site's index, as it does for documents.
+// The Claude plugin lists only the guides it ships, from its own folder.
+function withIgnoredGuides(dir) {
+  writeFileSync(join(dir, '.gitignore'), 'docs/guides/private-notes.md\ndocs/guides/roles/x.md\n');
+  writeFileSync(join(dir, 'docs/guides/private-notes.md'), '# Private Notes On The Bid\n');
+  mkdirSync(join(dir, 'docs/guides/roles'), { recursive: true });
+  writeFileSync(join(dir, 'docs/guides/roles/x.md'), '# Secret Role Guide\n');
+}
+
+function assertIgnoredGuidesLeftOut(dir) {
+  const text = readFileSync(join(dir, 'docs/manifest.json'), 'utf8');
+  for (const leak of ['private-notes', 'Private Notes On The Bid', 'roles/x.md', 'Secret Role Guide']) {
+    assert.ok(!text.includes(leak), `docs/manifest.json lists ${leak}`);
+  }
+  const manifest = JSON.parse(text);
+  assert.ok(manifest.guides.length > 50, `expected the ArcKit guides, got ${manifest.guides.length}`);
+  assert.ok(manifest.roleGuides.length > 5, `expected the role guides, got ${manifest.roleGuides.length}`);
+}
+
+test('guides Git ignores in docs/guides/ stay out of the manifest', () => {
+  withScaffold('full', (dir) => {
+    withIgnoredGuides(dir);
+    const context = runPages(dir);
+    assert.doesNotMatch(context, /nothing written/);
+    assertIgnoredGuidesLeftOut(dir);
+    assert.match(context, /\*\*2\*\* gitignored guide/);
+  });
+});
+
+test('when Git ignores every guide in docs/guides/, Pages says so', () => {
+  withScaffold('empty', (dir) => {
+    writeFileSync(join(dir, '.gitignore'), 'docs/guides/\n');
+    writeFileSync(join(dir, 'docs/guides/private-notes.md'), '# Private Notes On The Bid\n');
+    const context = runPages(dir);
+    assert.match(context, /nothing written/);
+    assert.match(context, /Git ignores every guide/);
+    assert.ok(!context.includes('Private Notes'));
+  });
+});
+
+test("the Claude plugin's hook lists only its own guides, not ignored repository files", () => {
+  withScaffold('full', (dir) => {
+    withIgnoredGuides(dir);
+    runPages(dir, join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'), { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT }, '/arckit:pages');
+    assertIgnoredGuidesLeftOut(dir);
   });
 });

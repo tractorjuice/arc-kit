@@ -23,7 +23,7 @@
  */
 
 import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
-import { join, dirname, resolve, relative, basename, extname } from 'node:path';
+import { join, dirname, resolve, relative, basename, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
 import {
@@ -1069,7 +1069,23 @@ if (!isDir(sourceDir)) return nothingWritten(`Pages found no guides folder, so i
 
 // ── 1. Guide titles ──
 
-const sourceFiles = walkMdFiles(sourceDir);
+let sourceFiles = walkMdFiles(sourceDir);
+
+// Guides read from docs/guides/ are the repository's own files, so a guide Git
+// ignores stays out of the index, as a document does. The shared filter in
+// dropGitIgnored() doesn't see them: it takes docs/guides/ for the guides
+// ArcKit ships.
+let ignoredGuides = 0;
+if (!fromPlugin && sourceFiles.length > 0) {
+  const asGuide = ({ rel }) => `docs/guides/${rel.split(sep).join('/')}`;
+  const { ignored, problem } = gitIgnoredPaths(repoRoot, sourceFiles.map(asGuide));
+  if (problem) return nothingWritten(`Git didn't say which files it ignores, so Pages can't tell which guides to keep out of the site. ${sanitizeContextValue(problem)}.`, `Put that right, then run $arckit-pages again.`);
+  const kept = sourceFiles.filter((file) => !ignored.has(asGuide(file)));
+  ignoredGuides = sourceFiles.length - kept.length;
+  if (kept.length === 0) return nothingWritten(`Git ignores every guide in this repository's \`docs/guides/\`, so Pages could not build the site.`, `Stop Git ignoring \`docs/guides/\`, or put ArcKit's guides back by running \`arckit init --here --ai codex\`, without \`--minimal\`, in the repository's top folder. Then run $arckit-pages again.`);
+  sourceFiles = kept;
+}
+
 if (sourceFiles.length === 0) return nothingWritten(fromPlugin
   ? `The ArcKit plugin's guides folder is empty, so Pages could not build the site.`
   : `This repository's \`docs/guides/\` is empty, so Pages could not build the site.`, restoreGuides);
@@ -1359,6 +1375,9 @@ const message = [
     : '',
   omittedByGit.paths > 0
     ? `  - **${omittedByGit.paths}** gitignored file(s) inside published projects omitted`
+    : '',
+  ignoredGuides > 0
+    ? `  - **${ignoredGuides}** gitignored guide(s) in \`docs/guides/\` omitted`
     : '',
   `- \`docs/llms.txt\` — ${llmsTxtAction}`,
   ``,
