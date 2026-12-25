@@ -46,8 +46,19 @@ symlinkSync(join(CLAUDE_ROOT, 'docs/guides'), join(codexRoot, 'docs/guides'));
 symlinkSync(join(CLAUDE_ROOT, 'templates'), join(codexRoot, 'templates'));
 after(() => rmSync(codexRoot, { recursive: true, force: true }));
 
+// governance_framework is a user option that applies in every repository, so
+// the document-driven tests also run with it set to 'UK Gov': a project whose
+// documents engage a regime must score the same either way (#1251 review).
+// Each Claude runtime sets the option explicitly rather than clearing it.
 const RUNTIMES = {
-  claude: { root: CLAUDE_ROOT, env: { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT }, prefix: '/arckit:' },
+  claude: {
+    root: CLAUDE_ROOT, prefix: '/arckit:',
+    env: { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT, CLAUDE_PLUGIN_OPTION_GOVERNANCE_FRAMEWORK: '' },
+  },
+  'claude (UK Gov option)': {
+    root: CLAUDE_ROOT, prefix: '/arckit:', framework: 'UK Gov',
+    env: { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT, CLAUDE_PLUGIN_OPTION_GOVERNANCE_FRAMEWORK: 'UK Gov' },
+  },
   codex: { root: codexRoot, env: { CODEX_PLUGIN_ROOT: codexRoot }, prefix: '$arckit-' },
 };
 
@@ -56,7 +67,6 @@ function runHook(rt, script, command, cwd, extraEnv = {}) {
   delete env.CLAUDE_PLUGIN_ROOT;
   delete env.CODEX_PLUGIN_ROOT;
   delete env.ARCKIT_DISABLE_REPO_OPTIONS;
-  for (const key of Object.keys(env)) if (key.startsWith('CLAUDE_PLUGIN_OPTION_')) delete env[key];
   Object.assign(env, rt.env, extraEnv);
   const r = spawnSync(process.execPath, [join(rt.root, 'hooks', script)], {
     cwd,
@@ -218,7 +228,9 @@ for (const [name, rt] of Object.entries(RUNTIMES)) {
     });
   });
 
-  test(`${name}: a project with no agent-architecture or O-AA document can complete Universal (#1251 review)`, () => {
+  // A project no document ties to a regime takes the framework's, so this one
+  // runs without it.
+  if (!rt.framework) test(`${name}: a project with no agent-architecture or O-AA document can complete Universal (#1251 review)`, () => {
     const files = ['RISK', 'TRAC', 'PRIN-COMP', 'CONF', 'SECD', 'MMOD'].map(t => `ARC-001-${t}-v1.0.md`);
     withRepo({ '001-core': files }, (dir) => {
       runHook(rt, 'sync-guides.mjs', 'pages', dir);
@@ -277,6 +289,57 @@ test('claude: the repository\'s framework engages its regime and that regime\'s 
     assert.deepEqual(scoreOf(compliance, 'UAE').missing, ['PDPL', 'IAS', 'AICH', 'AUTI']);
     assert.equal(scoreOf(compliance, 'UK'), undefined);
     assertSameScores(compliance, graphReportSchemes(ctx, '001-new'));
+  }, { config: { governance_framework: 'UAE Federal' } });
+});
+
+const UK_GOV = { CLAUDE_PLUGIN_OPTION_GOVERNANCE_FRAMEWORK: 'UK Gov' };
+
+test('claude: the framework adds no regime to a project its documents already tie to one (#1251 review)', () => {
+  withRepo({ '001-uae': UAE_FILES }, (dir) => {
+    runHook(claude, 'sync-guides.mjs', 'pages', dir, UK_GOV);
+    const ctx = runHook(claude, 'graph-inject.mjs', 'graph-report', dir, UK_GOV);
+    const { compliance } = pagesSchemes(dir, '001-uae');
+    assert.deepEqual(compliance.engagedRegimes, ['UAE']);
+    assert.deepEqual(compliance.schemes.map(s => s.scheme), ['UNIVERSAL', 'UAE']);
+    assertSameScores(compliance, graphReportSchemes(ctx, '001-uae'));
+  });
+});
+
+test('claude: a UK Gov option and a UK document give the UK row as before (#1251 review)', () => {
+  withRepo({ '001-uk': ['ARC-001-TCOP-v1.0.md'] }, (dir) => {
+    runHook(claude, 'sync-guides.mjs', 'pages', dir, UK_GOV);
+    const ctx = runHook(claude, 'graph-inject.mjs', 'graph-report', dir, UK_GOV);
+    const { compliance } = pagesSchemes(dir, '001-uk');
+    assert.deepEqual(compliance.engagedRegimes, ['UK']);
+    const uk = scoreOf(compliance, 'UK');
+    assert.deepEqual([uk.present, uk.total], [['TCOP'], 5]);
+    assertSameScores(compliance, graphReportSchemes(ctx, '001-uk'));
+  });
+});
+
+test('claude: in one repository the framework fills in only for the project with no regime of its own (#1251 review)', () => {
+  withRepo({ '001-uae': UAE_FILES, '002-plain': ['ARC-002-RISK-v1.0.md'] }, (dir) => {
+    runHook(claude, 'sync-guides.mjs', 'pages', dir, UK_GOV);
+    const ctx = runHook(claude, 'graph-inject.mjs', 'graph-report', dir, UK_GOV);
+    const uae = pagesSchemes(dir, '001-uae').compliance;
+    const plain = pagesSchemes(dir, '002-plain').compliance;
+    assert.deepEqual(uae.schemes.map(s => s.scheme), ['UNIVERSAL', 'UAE']);
+    assert.deepEqual(plain.schemes.map(s => s.scheme), ['UNIVERSAL', 'UK']);
+    assertSameScores(uae, graphReportSchemes(ctx, '001-uae'));
+    assertSameScores(plain, graphReportSchemes(ctx, '002-plain'));
+  });
+});
+
+test('claude: the repository\'s framework follows the same fallback rule (#1251 review)', () => {
+  withRepo({ '001-uk': ['ARC-001-TCOP-v1.0.md'], '002-plain': ['ARC-002-RISK-v1.0.md'] }, (dir) => {
+    runHook(claude, 'sync-guides.mjs', 'pages', dir);
+    const ctx = runHook(claude, 'graph-inject.mjs', 'graph-report', dir);
+    const uk = pagesSchemes(dir, '001-uk').compliance;
+    const plain = pagesSchemes(dir, '002-plain').compliance;
+    assert.deepEqual(uk.schemes.map(s => s.scheme), ['UNIVERSAL', 'UK']);
+    assert.deepEqual(plain.schemes.map(s => s.scheme), ['UNIVERSAL', 'UAE']);
+    assertSameScores(uk, graphReportSchemes(ctx, '001-uk'));
+    assertSameScores(plain, graphReportSchemes(ctx, '002-plain'));
   }, { config: { governance_framework: 'UAE Federal' } });
 });
 

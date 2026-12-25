@@ -1032,8 +1032,7 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
           type: e.type, tier: e.tier, command: e.command, label: e.label,
         })),
         highSeverityByScheme: HIGH_SEVERITY_BY_SCHEME,
-        // The framework engages its regime before the project holds a
-        // document tagged for it (#1251).
+        // A project with no regime of its own takes the framework's (#1251).
         projects: computeAllProjectRollups(graph, baseline, {
           governanceFramework: resolvedGovernanceFramework(findConfigRoot(repoRoot, repoRoot)),
         }),

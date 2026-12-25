@@ -139,11 +139,13 @@ export const FRAMEWORK_SCOPES = Object.freeze({
  * (projectHealth) and /arckit:graph-report alike (#1251).
  *
  * - Universal (HIGH types with no regime) is always scored.
- * - A regime is scored when the project holds a document tagged for it, or
- *   when the governance framework names it (FRAMEWORK_SCOPES).
+ * - A regime is scored when the project holds a document tagged for it. A
+ *   project with no such document takes the governance framework's regime
+ *   (FRAMEWORK_SCOPES) instead; the framework never adds a regime to a
+ *   project whose documents already engage one.
  * - A type an overlay's command writes (config/doc-type-owners.mjs) is scored
  *   only when the project holds a document from that overlay, or the framework
- *   names it: a UK central-government project is not marked down for NHS or
+ *   it falls back on names it: a UK central-government project is not marked down for NHS or
  *   G-Cloud bid documents, nor any project for the agent-architecture overlay.
  *   Core types are scored whatever overlays are in use.
  *
@@ -155,13 +157,18 @@ export const FRAMEWORK_SCOPES = Object.freeze({
  */
 export function computeComplianceReadiness(presentTypes, { governanceFramework = null } = {}) {
   const have = new Set(presentTypes);
-  const scope = Object.hasOwn(FRAMEWORK_SCOPES, governanceFramework || '') ? FRAMEWORK_SCOPES[governanceFramework] : null;
+  const byDocuments = REGIMES.filter(r => [...have].some(t => DOC_TYPES[t]?.regime === r));
+  // The framework is a fallback: the user option applies in every repository
+  // and a repository can hold projects for several jurisdictions, so it speaks
+  // only for a project whose own documents tie it to no regime.
+  const scope = byDocuments.length === 0 && Object.hasOwn(FRAMEWORK_SCOPES, governanceFramework || '')
+    ? FRAMEWORK_SCOPES[governanceFramework]
+    : null;
+  const engagedRegimes = scope ? [scope.regime] : byDocuments;
   const overlays = new Set(scope ? scope.overlays : []);
   for (const t of have) for (const o of OVERLAY_DOC_TYPES[t] || []) overlays.add(o);
   const applies = t => !OVERLAY_DOC_TYPES[t] || OVERLAY_DOC_TYPES[t].some(o => overlays.has(o));
 
-  const engagedRegimes = REGIMES.filter(r =>
-    scope?.regime === r || [...have].some(t => DOC_TYPES[t]?.regime === r));
   const schemes = [];
   for (const scheme of ['UNIVERSAL', ...engagedRegimes]) {
     const types = (HIGH_SEVERITY_BY_REGIME[scheme] || []).filter(applies);
