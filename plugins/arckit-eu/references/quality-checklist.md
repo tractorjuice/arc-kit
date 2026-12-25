@@ -198,6 +198,9 @@ All artifacts must pass these 10 checks:
 - Privacy risks assessed with likelihood and severity
 - Mitigation measures proposed for each identified risk
 - DPO consultation requirements noted
+- Where the project has AAGR, AAOV or AAGI documents: section 15.4 fills or flags all nine agent-sourced fields, every tool, sub-agent and model-provider flow appears in the processing flows, and every external recipient in those flows is in the processor and sub-processor table
+- Where an agent takes a significant decision based solely on automated processing, the human intervention point and the route to contest it are named
+- Every regulatory or ICO statement in section 15.4 carries a provenance label (Enacted / Official guidance / Proposal / Commentary)
 
 ### TCOP -- Technology Code of Practice
 
@@ -1024,6 +1027,10 @@ All artifacts must pass these 10 checks:
 - Audit requirement set per agent, and set to Yes wherever data sensitivity is High
 - Lifecycle status set (Active / In Development / Deprecating / Retired)
 - Agent dependencies resolve to AGT-xxx IDs in the register
+- Discovery and Reconciliation states its discovery sources and period, and gives every agent one of the five discovery statuses (Registered / Discovered, unregistered / Dormant / Decommissioned / Unknown owner)
+- An agent found running with no register entry has a provisional `AGT-PROV-NNN` ID and a Shadow reconciliation row, and isn't added to the design-time register
+- Every agent with an `Unknown` owner or an assurance status of `None` has a `Governance gap` finding raised to AAOV and AASE
+- A Dormant agent with Active credentials older than the rotation limit has a `Stale credentials` finding
 
 ### AAGR -- AI Agent Design
 
