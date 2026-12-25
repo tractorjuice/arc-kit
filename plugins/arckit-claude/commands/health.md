@@ -60,7 +60,7 @@ At its default threshold, the `STALE-DRAFT` rule reports every draft the session
 | STALE-RSCH | Stale Research | HIGH | RSCH documents with created/modified date >6 months old, unless retired |
 | FORGOTTEN-ADR | Forgotten ADR | HIGH | ADR with status "Proposed" for >30 days with no review activity |
 | UNRESOLVED-COND | Unresolved Conditions | HIGH | HLD/DLD review whose Review Record lists a BLOCKING condition that isn't MET with evidence, or a review that needs a manual check (an older conditional or unreadable review, or an unfilled, malformed or conflicting record) |
-| ORPHAN-REQ | Orphaned Requirements | MEDIUM | REQ documents not referenced by any ADR in the same project, unless the REQ is retired |
+| ORPHAN-REQ | Orphaned Requirements | MEDIUM | Requirements a REQ document defines that no ADR, design review or traceability matrix in any project references, unless the REQ is retired |
 | MISSING-TRACE | Missing Traceability | MEDIUM | ADR documents that do not reference any requirement (REQ, FR-xxx, NFR-xxx, BR-xxx) |
 | VERSION-DRIFT | Version Drift | LOW | Two or more versions of the same document are in use (not retired), and the latest is >3 months old |
 | STALE-EXT | Unincorporated External Files | HIGH | External file in `external/` newer than all ARC-* artifacts in the same project |
@@ -157,19 +157,21 @@ For unreadable or unfinished reviews, replace the verdict and condition list wit
 
 #### Rule 4: ORPHAN-REQ — Orphaned Requirements
 
-**Scan**: All `ARC-*-REQ-*.md` files, cross-referenced with `decisions/ARC-*-ADR-*-*.md` files in the same project
+**Scan**: All `ARC-*-REQ-*.md` files, cross-referenced with the ADR (`decisions/ARC-*-ADR-*-*.md`), HLD and DLD review (HLDR, DLDR) and traceability matrix (TRAC) documents in **every** project, including those outside a `PROJECT=` filter
+
+**Project prefixes**: a requirement ID with a project number before it, `001:FR-029`, is project 001's FR-029, whichever project's document cites it. An ID with no prefix belongs to the project the citing document is in. So `001:FR-029` and `FR-029` are different requirements.
 
 **Logic**:
 
 1. For each project that has a REQ document:
    a. Skip a retired REQ document: its IDs belong to the live version's mapping, and an ID a later version dropped is not an orphan. A retired ADR, review or traceability matrix doesn't count as referencing a requirement
-   b. Extract the list of requirement IDs from the REQ document (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx)
-   c. Read all ADR documents in the same project
-   d. Search each ADR for references to any requirement ID
-   e. Identify requirement IDs that are NOT referenced by any ADR
+   b. Extract the requirement IDs the REQ document **defines** (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx): those in a requirement heading (`#### FR-001: ...`) or in the first cell of a table row (`| DR-001 | ... |`). An ID it only cites, such as a **Relates To** or **Derived From** value, or `001:FR-029` from another project, is not one of its requirements. If it defines none in these forms, use every unprefixed ID it mentions
+   c. Read every live ADR, HLDR, DLDR and TRAC document in all projects
+   d. Search each for references to the requirement IDs, reading each reference with its project as above: in project 001's ADR, `FR-002` is 001's FR-002 and `002:FR-002` is 002's
+   e. Identify requirement IDs that are NOT referenced by any ADR, design review or traceability matrix
    f. If orphaned requirements exist: **flag as MEDIUM severity**
 
-**Note**: Not all requirements need a dedicated ADR. This rule flags the gap for awareness — the architect decides whether an ADR is needed. Requirements covered by traceability matrices (TRAC) or design reviews (HLDR/DLDR) may be adequately governed without a specific ADR.
+**Note**: Not all requirements need a dedicated ADR. This rule flags the gap for awareness — the architect decides whether an ADR is needed.
 
 **Output per finding**:
 
@@ -177,7 +179,7 @@ For unreadable or unfinished reviews, replace the verdict and condition list wit
 [MEDIUM] ORPHAN-REQ: {project-dir}
   Requirements document: {filepath}
   Total requirements: {count}
-  Requirements not referenced by any ADR: {count}
+  Requirements not referenced by any ADR, design review or traceability matrix: {count}
   Examples: {first 5 orphaned requirement IDs}
   Action: Review whether these requirements need architectural decisions documented as ADRs
 ```
@@ -391,7 +393,7 @@ PROJECT: {project-dir}
 
   [MEDIUM] ORPHAN-REQ: ARC-001-REQ-v2.0.md
     Total requirements: 45
-    Requirements not referenced by any ADR: 12
+    Requirements not referenced by any ADR, design review or traceability matrix: 12
     Examples: FR-015, FR-016, NFR-P-003, NFR-SEC-008, INT-005
     Action: Review whether these requirements need architectural decisions
 

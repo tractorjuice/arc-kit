@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/arckit:health` keeps each project's requirements apart** (#1279). A requirement cited with its project's number, such as `001:FR-029`, was read as the citing project's own FR-029. So a REQ document was charged with every ID it cited from another project, an ADR citing `002:FR-002` marked its own project's FR-002 as covered, and project 002 got no credit for it. ORPHAN-REQ now counts only the requirements a REQ document defines, in a requirement heading or the first cell of a table row, and checks the ADRs, design reviews and traceability matrices of every project, including with `PROJECT=`. Its finding now says "not referenced by any ADR, design review or traceability matrix", which is what it checks. `/arckit:traceability` and `/arckit:analyze` no longer list another project's cited ID as a requirement, or count it as covering one, and `/arckit:impact 001:FR-029` reaches only what cites project 001's FR-029. The requirements and ADR templates now say how to cite another project's requirement. The Codex hooks have the same fix for health and traceability.
+
 ## [6.29.0] — 2026-12-22
 
 ### Changed

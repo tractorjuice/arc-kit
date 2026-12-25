@@ -795,7 +795,12 @@ const DOC_CONTROL_RE = /^\|\s*\*\*([^*]+)\*\*\s*\|\s*(\S[^|]*|)\|/;
 // (e.g. Azure Security Benchmark "Backup & Recovery" historically used BR-1)
 // are handled by renaming the colliding IDs in the colliding templates rather
 // than constraining the scanner — see arckit-claude/templates/azure-research-template.md.
-const REQ_ID_PATTERN = /\b(BR-\d{1,3}|FR-\d{1,3}|NFR-[A-Z]+-\d{1,3}|NFR-\d{1,3}|INT-\d{1,3}|DR-\d{1,3})\b/g;
+//
+// An ID can carry the number of the project it belongs to, `001:FR-029`, when a
+// document cites another project's requirement. The prefix is captured, so
+// `001:FR-029` and FR-029 are two requirements (#1279).
+const REQ_ID_BODY = '(BR-\\d{1,3}|FR-\\d{1,3}|NFR-[A-Z]+-\\d{1,3}|NFR-\\d{1,3}|INT-\\d{1,3}|DR-\\d{1,3})';
+const REQ_ID_PATTERN = new RegExp(`(?:\\b(\\d{3}):)?\\b${REQ_ID_BODY}\\b`, 'g');
 
 export function extractDocControlFields(content) {
   const fields = {};
@@ -808,12 +813,57 @@ export function extractDocControlFields(content) {
   return fields;
 }
 
-export function extractRequirementIds(content) {
+/** The three-digit number of a project, from `001` or `001-portal`. */
+function projectNumber(project) {
+  return String(project || '').match(/^\d{3}/)?.[0] || null;
+}
+
+/**
+ * The requirement IDs a document mentions that belong to its own project: every
+ * unprefixed ID, and an ID prefixed with `ownProject`'s number (`001` or
+ * `001-portal`). An ID prefixed with another project's number, `002:FR-002`, is
+ * that project's and is left out; see extractRequirementRefs (#1279).
+ */
+export function extractRequirementIds(content, ownProject) {
+  const own = projectNumber(ownProject);
   const ids = new Set();
-  let m;
-  const re = new RegExp(REQ_ID_PATTERN.source, 'g');
-  while ((m = re.exec(content)) !== null) {
-    ids.add(m[1]);
+  for (const m of String(content).matchAll(REQ_ID_PATTERN)) {
+    if (!m[1] || m[1] === own) ids.add(m[2]);
+  }
+  return ids;
+}
+
+/**
+ * Every requirement ID a document mentions, as `NNN:ID`: a prefixed ID keeps its
+ * prefix, and an unprefixed one takes the number of `ownProject`, the project
+ * the document is in. With no `ownProject`, an unprefixed ID is returned bare.
+ */
+export function extractRequirementRefs(content, ownProject) {
+  const own = projectNumber(ownProject);
+  const refs = new Set();
+  for (const m of String(content).matchAll(REQ_ID_PATTERN)) {
+    const project = m[1] || own;
+    refs.add(project ? `${project}:${m[2]}` : m[2]);
+  }
+  return refs;
+}
+
+// A requirement is defined by a heading, `### BR-001: Book` (the template puts
+// BR at h3 and FR, NFR, INT and DR at h4), or by a table row whose first cell is
+// its ID, `| DR-001 | Customer record |`.
+const REQ_HEADING_RE = /^#{3,4}\s+((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\d{1,3}):\s*(.+)/;
+const REQ_ROW_RE = /^\s*\|\s*\*{0,2}((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\d{1,3})\*{0,2}\s*\|/;
+
+/**
+ * The requirement IDs a REQ document defines, in a heading or as the first cell
+ * of a table row. An ID it only cites, such as a Relates To or Derived From
+ * value, is not one of them (#1279).
+ */
+export function extractDefinedRequirementIds(content) {
+  const ids = new Set();
+  for (const line of String(content).split('\n')) {
+    const m = line.match(REQ_HEADING_RE) || line.match(REQ_ROW_RE);
+    if (m) ids.add(m[1]);
   }
   return ids;
 }
@@ -859,7 +909,7 @@ export function extractRequirementDetails(content) {
 
   // Pattern for requirement headings: ### or #### BR-001: Description text
   // Template uses ### for BR, #### for FR/NFR/INT/DR — match both levels
-  const headingRe = /^#{3,4}\s+((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\d{1,3}):\s*(.+)/;
+  const headingRe = REQ_HEADING_RE;
   // A Priority field: "**Priority**: MUST_HAVE", "**Priority:** Must Have"
   // or a "| Priority | MUST |" table row
   const priorityFieldRe = /^\s*(?:[-*]\s+)?\|?\s*\*{0,2}Priority\*{0,2}\s*(?::\*{0,2}|\|)\s*\*{0,2}\s*(.+)$/i;

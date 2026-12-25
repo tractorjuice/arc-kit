@@ -650,6 +650,39 @@ def test_codex_health_asks_nothing_of_a_retired_artefact(tmp_path):
     assert flagged("FORGOTTEN-ADR") == []
 
 
+def test_codex_health_keeps_project_prefixes_apart(tmp_path):
+    """The Codex copy of ORPHAN-REQ reads `001:FR-029` as project 001's requirement, as the plugin's
+    does (#1279): a REQ counts only the IDs it defines, and coverage is checked across projects."""
+
+    def doc(doc_id: str, body: str) -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | APPROVED |\n| **Created Date** | 2099-01-01 |\n"
+                f"| **Last Modified** | 2099-01-01 |\n\n{body}\n")
+
+    files = {
+        "001-portal/ARC-001-REQ-v1.0.md": doc("ARC-001-REQ-v1.0", "#### FR-001: Sign in\n\n#### FR-002: Sign out"),
+        "001-portal/decisions/ARC-001-ADR-001-v1.0.md": doc("ARC-001-ADR-001-v1.0", "Addresses FR-001 and 002:FR-002."),
+        "002-gateway/ARC-002-REQ-v1.0.md": doc(
+            "ARC-002-REQ-v1.0",
+            "#### FR-001: Route\n\n**Derived From**: 001:FR-029\n\n#### FR-002: Limit\n\n**Derived From**: 001:FR-030"),
+    }
+    for name, text in files.items():
+        path = tmp_path / "projects" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                        "prompt": "$arckit-health"})
+    report = json.loads((tmp_path / ".arckit" / "memory" / "health" / "report.json").read_text(encoding="utf-8"))
+    messages = {p["id"]: [f["message"] for f in p["findings"] if f["rule"] == "ORPHAN-REQ"] for p in report["projects"]}
+    assert messages["001-portal"] == [
+        "Total requirements: 2\n  Requirements not referenced by any ADR, design review or traceability matrix: 1\n"
+        "  Examples: FR-002"]
+    assert messages["002-gateway"] == [
+        "Total requirements: 2\n  Requirements not referenced by any ADR, design review or traceability matrix: 1\n"
+        "  Examples: FR-001"]
+
+
 def test_codex_hook_blocks_secret_prompt():
     output = run_codex_hook(
         "UserPromptSubmit",
