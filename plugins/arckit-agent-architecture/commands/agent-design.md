@@ -245,7 +245,7 @@ Before generating the document ID, check if a previous version exists:
    - Tool contract matrix with: Tool ID, Name, Type, Permissions, Input Schema, Output Schema
    - Action Authority table: one row per tool action, with every action-authority field
    - Enforced Controls table: model instruction kept apart from the four enforced controls
-   - Enforcement Decisions table: a row for every action at A3 or above. Copy the Tool ID and Action from section 3.1 exactly, so a reader can match each decision to its action; where the outcome depends on a condition, add a row per condition under the same Action and put the condition in the Condition column ("Always" if there is none). A row's Level is never below the action's level in 3.1, and every A5 row names a human approver
+   - Enforcement Decisions table: a row for every action at A3 or above. Copy the Tool ID and Action from section 3.1 exactly, so a reader can match each decision to its action; where the outcome depends on a condition, add a row per condition under the same Action and put the condition in the Condition column ("Always" if there is none). A row's Level is the action's level in 3.1. A condition that changes the level, such as going over a limit, is its own action in section 3.1, so the Action Authority table always shows the highest level an agent can reach. Every A5 row names a human approver
    - Tool details, MCP server configurations (3.6) and tool dependency graph (Mermaid)
 
    **Section 4: Memory Architecture**

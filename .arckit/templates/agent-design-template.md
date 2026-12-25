@@ -127,7 +127,7 @@ Model instructions are advisory. The four enforced controls are what stop an act
 
 ### 3.3 Enforcement Decisions (A3 and Above)
 
-Every action at A3 or above in 3.1 has a row, with its Tool ID and Action copied from 3.1 exactly. Where the outcome depends on a condition (an amount, a warning sign), give each condition its own row under the same Action; otherwise write "Always". A row's Level is the level for that condition: never below the action's level in 3.1, and A5 where the condition takes the action over its limit. Every A5 row names a human approver.
+Every action at A3 or above in 3.1 has a row, with its Tool ID and Action copied from 3.1 exactly. Where the outcome depends on a condition (an amount, a warning sign), give each condition its own row under the same Action; otherwise write "Always". A row's Level is the action's level in 3.1. A condition that changes the level, such as going over a limit (which makes the action A5), is its own action in 3.1, so 3.1 always shows the highest level an agent can reach. Every A5 row names a human approver.
 
 | Tool ID | Action | Condition | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
 |---------|--------|-----------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|

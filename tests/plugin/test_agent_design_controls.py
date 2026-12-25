@@ -206,10 +206,26 @@ def design_violations(text: str) -> set[str]:
     decided: dict[tuple[str, str], list[dict[str, str]]] = {}
     for d in decisions:
         decided.setdefault((d["Tool ID"], d["Action"]), []).append(d)
-    known_actions = {(a["Tool ID"], a["Action"]) for a in actions}
-    for tool, action in decided:
-        if (tool, action) not in known_actions:
-            found.add(f"decision-unknown-action:{tool}:{action}")
+    action_levels = {(a["Tool ID"], a["Action"]): level(a["Level"]) for a in actions}
+    # Every decision row, whatever its action's level: it names a 3.1 action,
+    # carries that action's level, and fails closed.
+    for (tool, action), rows in decided.items():
+        key = f"{tool}:{action}"
+        if (tool, action) not in action_levels:
+            found.add(f"decision-unknown-action:{key}")
+            continue
+        lv = action_levels[(tool, action)]
+        for d in rows:
+            if level(d["Level"]) != lv:
+                found.add(f"decision-level-mismatch:{key}")
+            if not d["If Policy Service Unavailable"].startswith("Deny"):
+                found.add(f"fails-open:{key}")
+            if d["PEP Outcome"] not in {"Allow", "Deny", "Require approval", "Escalate"}:
+                found.add(f"bad-outcome:{key}")
+            if 5 in (lv, level(d["Level"])) and not filled(d["Approver or Escalation Role"]):
+                found.add(f"no-approver:{key}")
+            if not filled(d["Condition"]):
+                found.add(f"no-condition:{key}")
     for a in actions:
         key = f"{a['Tool ID']}:{a['Action']}"
         lv = level(a["Level"])
@@ -220,22 +236,8 @@ def design_violations(text: str) -> set[str]:
             found.add(f"exceeds-delegation:{key}")
         if a["Reversible"].strip().lower() == "no" and lv < 5:
             found.add(f"irreversible-below-A5:{key}")
-        if lv >= 3:
-            rows = decided.get((a["Tool ID"], a["Action"]))
-            if not rows:
-                found.add(f"no-enforcement-decision:{key}")
-            for d in rows or []:
-                row_level = level(d["Level"])
-                if row_level < lv:
-                    found.add(f"decision-level-below-action:{key}")
-                if not d["If Policy Service Unavailable"].startswith("Deny"):
-                    found.add(f"fails-open:{key}")
-                if d["PEP Outcome"] not in {"Allow", "Deny", "Require approval", "Escalate"}:
-                    found.add(f"bad-outcome:{key}")
-                if max(lv, row_level) == 5 and not filled(d["Approver or Escalation Role"]):
-                    found.add(f"no-approver:{key}")
-                if not filled(d["Condition"]):
-                    found.add(f"no-condition:{key}")
+        if lv >= 3 and not decided.get((a["Tool ID"], a["Action"])):
+            found.add(f"no-enforcement-decision:{key}")
         if lv >= 4:
             if not filled(a["Evidence Before Commit"]):
                 found.add(f"no-evidence:{key}")
@@ -464,7 +466,8 @@ def test_aagr_command_instructions():
     assert "Copy the Tool ID and Action from section 3.1 exactly" in text
     assert "Recipient is the bare Tool ID or Agent ID" in text
     assert 'Recipient Type "Store", because `/arckit:dpia` reads this table and not Section 4' in text
-    assert "A row's Level is never below the action's level in 3.1" in text
+    assert "A row's Level is the action's level in 3.1" in text
+    assert "is its own action in section 3.1" in text
     assert "one row per agent" in text
     assert "no relation runs from the LLM Core straight to the Tool Layer" in text
     for test in ("policy service unavailable", "detectors disagree",
@@ -613,11 +616,15 @@ PAYMENT_MUTATIONS = [
     ("conditional A5 row with no approver",
      "| T-013 | Raise payment request | Always | A3 | Allow | Accounts Payable Manager confirms each request | Deny (fail closed) | v3.2 | Request does nothing until confirmed |",
      "| T-013 | Raise payment request | Under £1,000 | A3 | Allow | Accounts Payable Manager confirms each request | Deny (fail closed) | v3.2 | Request does nothing until confirmed |\n| T-013 | Raise payment request | Over £1,000 | A5 | Require approval | — | Deny (fail closed) | v3.2 | Over the limit |",
-     "no-approver:T-013:Raise payment request"),
+     "decision-level-mismatch:T-013:Raise payment request"),
     ("decision row below the action's level",
      "| T-013 | Raise payment request | Always | A3 |",
      "| T-013 | Raise payment request | Always | A2 |",
-     "decision-level-below-action:T-013:Raise payment request"),
+     "decision-level-mismatch:T-013:Raise payment request"),
+    ("fail-open decision row on an A0 action",
+     "| T-013 | Raise payment request | Always | A3 |",
+     "| T-012 | Verify account name matches | Over limit | A0 | Deny | Accounts Payable Manager | Allow (fail open) | v3.2 | Over the check limit |\n| T-013 | Raise payment request | Always | A3 |",
+     "fails-open:T-012:Verify account name matches"),
     ("disclosure names the tool instead of its ID",
      "| AGT-012 | T-012 | Tool |", "| AGT-012 | T-012 Bank Detail Check | Tool |",
      "disclosure-unknown-tool:T-012 Bank Detail Check"),

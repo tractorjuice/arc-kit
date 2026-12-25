@@ -15,7 +15,7 @@
 - agent-governance matches reassessment trigger 9 to the deployment each incident in agent-security's feed names: that deployment goes to Reassessment due or Suspended and the incident gets a change record. A feed written before governance exists names the deployment and says "AAOV not yet produced"
 - agent-inventory asks for its scope with the question tool, takes it from the arguments when they give one, and defaults to this project's agents; with no project named it uses the only project or asks which, and never creates an unnamed one
 - agent-security's description lists the threat model, tool permissions, policy enforcement, identity and credentials, and agentic incident response
-- agent-design: each enforcement decision copies its tool and action from the Action Authority table and states its condition in a new Condition column; disclosures name a tool by its bare ID, one row per agent, with a Store row for a store such as the audit log; a condition row's level is never below its action's; new sections 3.6 MCP Server Configuration, 7.4 Rate Limiting and Quotas and 8.5 Evaluation Framework, so templateVersion is 2.1
+- agent-design: each enforcement decision copies its tool and action from the Action Authority table and states its condition in a new Condition column; disclosures name a tool by its bare ID, one row per agent, with a Store row for a store such as the audit log; a condition row carries its action's level, and a condition that changes the level is its own action; new sections 3.6 MCP Server Configuration, 7.4 Rate Limiting and Quotas and 8.5 Evaluation Framework, so templateVersion is 2.1
 
 ## 1.0.0 (2026-07-01)
 
