@@ -50,7 +50,7 @@
 import { readFileSync } from 'node:fs';
 import { join, basename, resolve } from 'node:path';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
-import { isFile, findWriteRoot, gitIgnoredPaths, loadRepoDocTypes, parseHookInput, emitUpdatedToolOutput, projectRelPath, writeManifest } from './hook-utils.mjs';
+import { isFile, findWriteRoot, gitIgnoredPaths, loadRepoDocTypes, markDefaultPrinciples, parseHookInput, emitUpdatedToolOutput, projectRelPath, writeManifest } from './hook-utils.mjs';
 import { extractFirstHeading, parseFrontmatter } from './okf-frontmatter.mjs';
 
 // ── Static data (derived from central config) ──
@@ -234,13 +234,11 @@ if (projectDirName === '000-global') {
   manifest.global = manifest.global.filter(e => entryBaseId(e) !== newBaseId);
   manifest.global.push(newEntry);
 
-  // Update defaultDocument if this is a PRIN doc
+  // Update defaultDocument if this is a PRIN doc: the newest global principles,
+  // never a PRIN-COMP assessment, chosen as the full scan chooses (#1255)
   if (docType === 'PRIN') {
-    const existing = manifest.global.find(d => d.documentId && d.documentId.includes('PRIN'));
-    if (existing) {
-      existing.isDefault = true;
-      manifest.defaultDocument = existing.path;
-    }
+    const principles = markDefaultPrinciples(manifest.global);
+    if (principles) manifest.defaultDocument = principles.path;
   }
 
   // Update timestamp and write

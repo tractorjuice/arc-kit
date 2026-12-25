@@ -451,7 +451,7 @@
 <li><strong>Stale research</strong> -- vendor pricing and market analysis older than 6 months leads to unreliable procurement decisions</li>
 <li><strong>Forgotten ADRs</strong> -- decisions stuck in &quot;Proposed&quot; status create architectural ambiguity</li>
 <li><strong>Unresolved conditions</strong> -- design reviews approved with conditions that are never formally resolved</li>
-<li><strong>Orphaned requirements</strong> -- requirements not referenced by any ADR, lacking governance coverage</li>
+<li><strong>Orphaned requirements</strong> -- requirements not referenced by any ADR, design review or traceability matrix, lacking governance coverage</li>
 <li><strong>Missing traceability</strong> -- ADRs without requirement references reduce audit confidence</li>
 <li><strong>Version drift</strong> -- multiple artifact versions where the latest has gone stale</li>
 <li><strong>Unincorporated external files</strong> -- new external documents not yet reflected in architecture artifacts</li>
@@ -593,7 +593,7 @@
 <td>ORPHAN-REQ</td>
 <td>Orphaned Requirements</td>
 <td>MEDIUM</td>
-<td>Requirements not referenced by any ADR in the same project, unless their REQ document is retired</td>
+<td>Requirements a REQ document defines that no ADR, design review or traceability matrix in any project references (<code>001:FR-029</code> is project 001's FR-029), unless their REQ document is retired</td>
 </tr>
 <tr>
 <td>MISSING-TRACE</td>
@@ -772,7 +772,7 @@ PROJECT: 001-payment-gateway
 
   [MEDIUM] ORPHAN-REQ: ARC-001-REQ-v2.0.md
     Total requirements: 45
-    Requirements not referenced by any ADR: 12
+    Requirements not referenced by any ADR, design review or traceability matrix: 12
     Examples: FR-015, FR-016, NFR-P-003, NFR-SEC-008, INT-005
     Action: Review whether these requirements need architectural decisions
 

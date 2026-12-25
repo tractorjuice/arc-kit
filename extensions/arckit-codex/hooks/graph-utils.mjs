@@ -16,14 +16,14 @@ import { readReviewRecord, reviewLines } from './review-record.mjs';
 import {
   isDir, isFile, readText, listDir, listFilesRecursive, mtimeMs,
   extractDocType, extractVersion,
-  extractDocControlFields, extractRequirementIds,
+  extractDocControlFields, extractRequirementIds, extractRequirementRefs,
   extractRequirementDetails, extractPrinciples, extractRiskEntries,
 } from './hook-utils.mjs';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
 import { documentLines, extractFirstHeading } from './okf-frontmatter.mjs';
 
 const DEFAULT_OPTS = Object.freeze({
-  withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields (see scanProjectDir), reqIds
+  withNodeMetadata: false, // version, owner, classification, vendor, subdir, controlFields (see scanProjectDir), reqIds, reqRefs
   withContent: false,      // full text + mtimeMs
   withPreview: false,      // ~500-char post-control preview
   withRequirements: false, // full requirement records per project
@@ -366,7 +366,13 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       // document ID takes the key's last path segment.
       const key = nodes[fullId] ? `${projectName}/${prefix}${fullId}` : fullId;
 
-      const reqIdsSet = extractRequirementIds(content);
+      // The project's own requirement IDs. One cited with another project's
+      // prefix, `002:FR-002`, is indexed under that prefixed key, so impact can
+      // follow it without it counting as this project's FR-002 (#1279).
+      const reqIdsSet = extractRequirementIds(content, projectName);
+      const ownNumber = projectName.slice(0, 3);
+      const otherRefs = [...extractRequirementRefs(content, projectName)]
+        .filter(ref => !ref.startsWith(`${ownNumber}:`));
 
       // v1 fields — always populated, identical to pre-v2 output
       const node = {
@@ -393,6 +399,9 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
         // writeManifest() in hook-utils.mjs takes it out of the site's index.
         node.controlFields = { ...extractDocControlFields(content), ...fields, ...extractDocControlFields(ownRows.join('\n')) };
         node.reqIds = Array.from(reqIdsSet);
+        // Other projects' requirements it cites, `002:FR-002`; set only when
+        // there are some, so a repository that uses no prefix scans as before.
+        if (otherRefs.length) node.reqRefs = otherRefs;
       }
       if (o.withContent) {
         node.content = content;
@@ -404,7 +413,7 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
 
       nodes[key] = node;
 
-      for (const reqId of reqIdsSet) {
+      for (const reqId of [...reqIdsSet, ...otherRefs]) {
         if (!reqIndex[reqId]) reqIndex[reqId] = [];
         if (!reqIndex[reqId].includes(key)) {
           reqIndex[reqId].push(key);
@@ -429,7 +438,7 @@ export function scanProjectDir(projectDir, projectName, nodes, edges, reqIndex, 
       // Aggregations
       if (reqAccum && docType === 'REQ') {
         if (!reqAccum[projectName]) reqAccum[projectName] = [];
-        const details = extractRequirementDetails(content);
+        const details = extractRequirementDetails(content, projectName);
         for (const r of details) {
           reqAccum[projectName].push({ ...r, sourceFile: f });
         }

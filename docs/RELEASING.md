@@ -100,7 +100,17 @@ git checkout main && git pull
 #    worktree, release from a clean worktree of main instead:
 #      git worktree add ../arc-kit-release main
 #    That also keeps the session hook's .arckit/memory/sessions.md edits, which
-#    land in whichever checkout Claude Code runs in, out of the release tree.
+#    land in whichever checkout Claude Code runs in, out of the release tree,
+#    until every checkout has pulled past the commit that untracks it (#1243).
+#    The file is gitignored and left out of the wheel and sdist from then on.
+#    One-time step in each checkout, before the first pull past that commit
+#    (a plain pull refuses if the hook changed the file, and deletes it if
+#    not; `git rm --cached` first doesn't help, the pull then refuses to
+#    remove the untracked file):
+#      cp .arckit/memory/sessions.md /tmp/arckit-sessions.md
+#      git checkout -- .arckit/memory/sessions.md
+#      git pull
+#      mkdir -p .arckit/memory && cp /tmp/arckit-sessions.md .arckit/memory/sessions.md
 
 # 2. Edit CHANGELOGs manually (bump-version.sh then moves the oldest
 #    plugin releases to docs/changelog/arckit-plugin-archive.md).

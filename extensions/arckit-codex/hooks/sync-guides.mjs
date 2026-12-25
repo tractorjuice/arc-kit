@@ -22,8 +22,8 @@
  * Output (stdout): JSON with additionalContext containing summary
  */
 
-import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
-import { join, dirname, resolve, relative, basename, extname } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, unlinkSync, realpathSync } from 'node:fs';
+import { join, dirname, resolve, relative, basename, extname, sep, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
 import {
@@ -35,8 +35,8 @@ import {
   guideMetadataForStem,
 } from '../config/guide-groups.mjs';
 import {
-  isDir, isFile, mtimeMs, readText, listDir,
-  findRepoRoot, gitIgnoredPaths, parseHookInput, trimSiteHealth, writeManifest,
+  isDir, isFile, mtimeMs, readText, listDir, listFilesRecursive,
+  findRepoRoot, gitIgnoredPaths, markDefaultPrinciples, parseHookInput, trimSiteHealth, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
@@ -44,10 +44,20 @@ import { extractFirstHeading as firstHeading } from './okf-frontmatter.mjs';
 import {
   tagNodeHealth,
   computeAllProjectRollups,
-  HIGH_SEVERITY_TYPES,
+  HIGH_SEVERITY_BY_SCHEME,
   ESSENTIAL_TYPES,
   STALE_THRESHOLD_DAYS,
 } from './graph-rollups.mjs';
+
+// Whether dir, links resolved, is the repository's folder or one below it.
+function isInside(repoRoot, dir) {
+  try {
+    const rel = relative(realpathSync(repoRoot), realpathSync(dir));
+    return rel === '' || (rel.split(sep)[0] !== '..' && !isAbsolute(rel));
+  } catch {
+    return false;
+  }
+}
 
 function walkMdFiles(baseDir, currentDir = baseDir) {
   const results = [];
@@ -801,7 +811,9 @@ function buildLlmsTxt(manifest, repoInfo, version) {
       const next = (p.recommendations && p.recommendations[0])
         ? p.recommendations[0].command
         : 'all essentials present';
-      lines.push(`- ${p.project}: ${p.coverage.essentialPct}% essential coverage · ${p.compliance.pct}% compliance readiness${flagsText} · next: ${next}`);
+      const readiness = (p.compliance.schemes || [])
+        .map(sc => `${sc.label} ${sc.present.length}/${sc.total} (${sc.pct}%)`).join(', ');
+      lines.push(`- ${p.project}: ${p.coverage.essentialPct}% essential coverage · ${readiness} compliance readiness${flagsText} · next: ${next}`);
     }
     lines.push('');
   }
@@ -956,9 +968,8 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
 
   const { guides, global: globalDocs, globalExternal, globalPolicies, projects, graph } = scan;
 
-  // Find default document (principles if exists)
-  const defaultDoc = globalDocs.find(d => d.documentId && d.documentId.includes('PRIN'));
-  if (defaultDoc) defaultDoc.isDefault = true;
+  // The newest global principles document, never a PRIN-COMP assessment (#1255)
+  const defaultDoc = markDefaultPrinciples(globalDocs);
 
   const manifest = {
     generated: new Date().toISOString(),
@@ -997,7 +1008,7 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
         essentialTypes: ESSENTIAL_TYPES.map(e => ({
           type: e.type, tier: e.tier, command: e.command, label: e.label,
         })),
-        highSeverityTypes: HIGH_SEVERITY_TYPES,
+        highSeverityByScheme: HIGH_SEVERITY_BY_SCHEME,
         projects: computeAllProjectRollups(graph, baseline),
       };
     }
@@ -1048,8 +1059,6 @@ const includeVendorScores = optIn('VENDOR_SCORES');
 // Resolve roots
 const __dirname_hook = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = process.env.CODEX_PLUGIN_ROOT || process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname_hook, '..');
-const sourceDir = join(pluginRoot, 'docs', 'guides');
-if (!isDir(sourceDir)) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
@@ -1057,10 +1066,59 @@ if (!repoRoot) return nothingWritten(`No ArcKit project was found from this fold
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
+// The Codex plugin ships its guides beside the hooks, and its manifest in
+// .codex-plugin/plugin.json. A project set up with `arckit init --ai codex` has
+// the hooks in .codex/hooks/, no manifest and no .codex/docs/: init puts the
+// guides in the repository's docs/guides/ instead, so Pages reads them there
+// (#1269). The layout is told from the hooks' own folder, not from whether the
+// guides are there: a plugin install that has lost them is broken, and must
+// neither build from the repository's copy, which may be stale, nor suggest
+// `arckit init`, which would scaffold a project into a repository using the
+// plugin.
+const initLayout = basename(pluginRoot) === '.codex' && !isFile(join(pluginRoot, '.codex-plugin', 'plugin.json'));
+const fromPlugin = !initLayout;
+const sourceDir = fromPlugin ? join(pluginRoot, 'docs', 'guides') : destDir;
+const restoreGuides = fromPlugin
+  ? `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`
+  : `Put the guides back by running \`arckit init --here --ai codex\`, without \`--minimal\`, in the repository's top folder: it copies them to \`docs/guides/\`. Then run $arckit-pages again.`;
+if (!isDir(sourceDir)) return nothingWritten(fromPlugin
+  ? `The ArcKit plugin's guides folder is missing, so Pages could not build the site.`
+  : `Pages found no guides folder, so it could not build the site. It looked for this repository's \`docs/guides/\`, which \`arckit init\` makes unless it is run with \`--minimal\`.`, restoreGuides);
+
+// docs/guides/ is the repository's own folder, and a link in it can point
+// anywhere: at a document Git ignores, at a file outside the repository, or
+// back at the folder, which would list every guide again and again. So in the
+// fallback the folder must lie inside the repository, and listFilesRecursive()
+// reads it: it follows no link below the folder, and stops at a depth and a
+// number of entries. The plugin's own guides are read as before.
+if (!fromPlugin && !isInside(repoRoot, sourceDir)) return nothingWritten(`This repository's \`docs/guides/\` is a link to a folder outside this repository, so Pages didn't read it.`, `Replace the link with the guides themselves: run \`arckit init --here --ai codex\`, without \`--minimal\`, in the repository's top folder. Then run $arckit-pages again.`);
+
 // ── 1. Guide titles ──
 
-const sourceFiles = walkMdFiles(sourceDir);
-if (sourceFiles.length === 0) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
+let sourceFiles = fromPlugin
+  ? walkMdFiles(sourceDir)
+  : listFilesRecursive(sourceDir)
+    .filter(({ name }) => name.endsWith('.md'))
+    .map(({ path, relativePath }) => ({ abs: path, rel: relativePath }));
+
+// Guides read from docs/guides/ are the repository's own files, so a guide Git
+// ignores stays out of the index, as a document does. The shared filter in
+// dropGitIgnored() doesn't see them: it takes docs/guides/ for the guides
+// ArcKit ships.
+let ignoredGuides = 0;
+if (!fromPlugin && sourceFiles.length > 0) {
+  const asGuide = ({ rel }) => `docs/guides/${rel.split(sep).join('/')}`;
+  const { ignored, problem } = gitIgnoredPaths(repoRoot, sourceFiles.map(asGuide));
+  if (problem) return nothingWritten(`Git didn't say which files it ignores, so Pages can't tell which guides to keep out of the site. ${sanitizeContextValue(problem)}.`, `Put that right, then run $arckit-pages again.`);
+  const kept = sourceFiles.filter((file) => !ignored.has(asGuide(file)));
+  ignoredGuides = sourceFiles.length - kept.length;
+  if (kept.length === 0) return nothingWritten(`Git ignores every guide in this repository's \`docs/guides/\`, so Pages could not build the site.`, `Stop Git ignoring \`docs/guides/\`, or put ArcKit's guides back by running \`arckit init --here --ai codex\`, without \`--minimal\`, in the repository's top folder. Then run $arckit-pages again.`);
+  sourceFiles = kept;
+}
+
+if (sourceFiles.length === 0) return nothingWritten(fromPlugin
+  ? `The ArcKit plugin's guides folder is empty, so Pages could not build the site.`
+  : `This repository's \`docs/guides/\` is empty, so Pages could not build the site.`, restoreGuides);
 
 const guideTitles = {};
 for (const { abs: srcPath, rel: relPath } of sourceFiles) {
@@ -1347,6 +1405,9 @@ const message = [
     : '',
   omittedByGit.paths > 0
     ? `  - **${omittedByGit.paths}** gitignored file(s) inside published projects omitted`
+    : '',
+  ignoredGuides > 0
+    ? `  - **${ignoredGuides}** gitignored guide(s) in \`docs/guides/\` omitted`
     : '',
   `- \`docs/llms.txt\` — ${llmsTxtAction}`,
   ``,
