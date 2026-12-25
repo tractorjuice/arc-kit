@@ -22,8 +22,8 @@
  * Output (stdout): JSON with additionalContext containing summary
  */
 
-import { readFileSync, writeFileSync, mkdirSync, unlinkSync } from 'node:fs';
-import { join, dirname, resolve, relative, basename, extname, sep } from 'node:path';
+import { readFileSync, writeFileSync, mkdirSync, unlinkSync, realpathSync } from 'node:fs';
+import { join, dirname, resolve, relative, basename, extname, sep, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DOC_TYPES, SUBDIR_MAP } from '../config/doc-types.mjs';
 import {
@@ -35,7 +35,7 @@ import {
   guideMetadataForStem,
 } from '../config/guide-groups.mjs';
 import {
-  isDir, isFile, mtimeMs, readText, listDir,
+  isDir, isFile, mtimeMs, readText, listDir, listFilesRecursive,
   findRepoRoot, gitIgnoredPaths, parseHookInput, trimSiteHealth, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
@@ -48,6 +48,16 @@ import {
   ESSENTIAL_TYPES,
   STALE_THRESHOLD_DAYS,
 } from './graph-rollups.mjs';
+
+// Whether dir, links resolved, is the repository's folder or one below it.
+function isInside(repoRoot, dir) {
+  try {
+    const rel = relative(realpathSync(repoRoot), realpathSync(dir));
+    return rel === '' || (rel.split(sep)[0] !== '..' && !isAbsolute(rel));
+  } catch {
+    return false;
+  }
+}
 
 function walkMdFiles(baseDir, currentDir = baseDir) {
   const results = [];
@@ -1074,9 +1084,21 @@ if (!isDir(sourceDir)) return nothingWritten(fromPlugin
   ? `The ArcKit plugin's guides folder is missing, so Pages could not build the site.`
   : `Pages found no guides folder, so it could not build the site. It looked for this repository's \`docs/guides/\`, which \`arckit init\` makes unless it is run with \`--minimal\`.`, restoreGuides);
 
+// docs/guides/ is the repository's own folder, and a link in it can point
+// anywhere: at a document Git ignores, at a file outside the repository, or
+// back at the folder, which would list every guide again and again. So in the
+// fallback the folder must lie inside the repository, and listFilesRecursive()
+// reads it: it follows no link below the folder, and stops at a depth and a
+// number of entries. The plugin's own guides are read as before.
+if (!fromPlugin && !isInside(repoRoot, sourceDir)) return nothingWritten(`This repository's \`docs/guides/\` is a link to a folder outside this repository, so Pages didn't read it.`, `Replace the link with the guides themselves: run \`arckit init --here --ai codex\`, without \`--minimal\`, in the repository's top folder. Then run $arckit-pages again.`);
+
 // ── 1. Guide titles ──
 
-let sourceFiles = walkMdFiles(sourceDir);
+let sourceFiles = fromPlugin
+  ? walkMdFiles(sourceDir)
+  : listFilesRecursive(sourceDir)
+    .filter(({ name }) => name.endsWith('.md'))
+    .map(({ path, relativePath }) => ({ abs: path, rel: relativePath }));
 
 // Guides read from docs/guides/ are the repository's own files, so a guide Git
 // ignores stays out of the index, as a document does. The shared filter in

@@ -17,7 +17,7 @@
 
 import {
   mkdtempSync, rmSync, mkdirSync, writeFileSync, readFileSync, existsSync,
-  readdirSync, copyFileSync, cpSync, realpathSync,
+  readdirSync, copyFileSync, cpSync, realpathSync, symlinkSync,
 } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -187,5 +187,63 @@ test("the Claude plugin's hook lists only its own guides, not ignored repository
     withIgnoredGuides(dir);
     runPages(dir, join(CLAUDE_ROOT, 'hooks/sync-guides.mjs'), { CLAUDE_PLUGIN_ROOT: CLAUDE_ROOT }, '/arckit:pages');
     assertIgnoredGuidesLeftOut(dir);
+  });
+});
+
+// In the fallback docs/guides/ is the repository's own folder, and a link in it
+// can point anywhere: at a document Git ignores, at a file outside the
+// repository, or back at the folder itself. Pages skips links there, and a
+// docs/guides/ that leads out of the repository isn't read at all.
+function siteText(dir) {
+  return ['docs/manifest.json', 'docs/llms.txt']
+    .filter((rel) => existsSync(join(dir, rel)))
+    .map((rel) => readFileSync(join(dir, rel), 'utf8'))
+    .join('\n');
+}
+
+test('links in docs/guides/ are skipped: an ignored document, a file outside the repository, a loop', () => {
+  withScaffold('full', (dir) => {
+    const outside = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-outside-')));
+    try {
+      writeFileSync(join(dir, '.gitignore'), 'projects/*/vendors/\n');
+      mkdirSync(join(dir, 'projects/001-demo/vendors'), { recursive: true });
+      writeFileSync(join(dir, 'projects/001-demo/vendors/bid.md'), '# Acme Bid Secret Price\n');
+      writeFileSync(join(outside, 'plan.md'), '# Private Plan Outside\n');
+      symlinkSync('../../projects/001-demo/vendors/bid.md', join(dir, 'docs/guides/notes.md'));
+      symlinkSync(join(outside, 'plan.md'), join(dir, 'docs/guides/outside.md'));
+      symlinkSync('.', join(dir, 'docs/guides/loop'), 'junction');
+      symlinkSync(join(dir, 'docs/guides/roles'), join(dir, 'docs/guides/roles-again'), 'junction');
+
+      const context = runPages(dir, undefined, {}, '$arckit-pages LLMS=true');
+      assert.doesNotMatch(context, /nothing written/);
+      const text = siteText(dir);
+      for (const leak of ['Acme Bid', 'notes.md', 'Private Plan', 'outside.md', 'loop/', 'roles-again']) {
+        assert.ok(!text.includes(leak), `the site lists ${leak}`);
+      }
+      const manifest = JSON.parse(readFileSync(join(dir, 'docs/manifest.json'), 'utf8'));
+      const shipped = readdirSync(join(CLAUDE_ROOT, 'docs/guides/roles')).filter((f) => f.endsWith('.md') && f !== 'README.md');
+      assert.equal(manifest.roleGuides.length, shipped.length, 'each role guide once');
+      assert.equal(new Set(manifest.guides.map((g) => g.path)).size, manifest.guides.length, 'no guide twice');
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
+  });
+});
+
+test('a docs/guides/ that links out of the repository is not read', () => {
+  withScaffold('none', (dir) => {
+    const outside = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-outside-')));
+    try {
+      writeFileSync(join(outside, 'plan.md'), '# Private Plan Outside\n');
+      mkdirSync(join(dir, 'docs'), { recursive: true });
+      symlinkSync(outside, join(dir, 'docs/guides'), 'junction');
+      const context = runPages(dir);
+      assert.match(context, /nothing written/);
+      assert.match(context, /outside this repository/);
+      assert.ok(!context.includes('Private Plan'));
+      assert.equal(existsSync(join(dir, 'docs/manifest.json')), false);
+    } finally {
+      rmSync(outside, { recursive: true, force: true });
+    }
   });
 });
