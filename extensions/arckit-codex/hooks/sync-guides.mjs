@@ -1055,17 +1055,24 @@ if (!repoRoot) return nothingWritten(`No ArcKit project was found from this fold
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
-// The Codex plugin ships its guides beside the hooks. A project set up with
-// `arckit init --ai codex` has the hooks in .codex/hooks/ and no .codex/docs/:
-// init puts the guides in the repository's docs/guides/ instead, so Pages reads
-// them there (#1269). Reinstalling a plugin can't help such a project.
-const pluginGuidesDir = join(pluginRoot, 'docs', 'guides');
-const fromPlugin = isDir(pluginGuidesDir);
-const sourceDir = fromPlugin ? pluginGuidesDir : destDir;
+// The Codex plugin ships its guides beside the hooks, and its manifest in
+// .codex-plugin/plugin.json. A project set up with `arckit init --ai codex` has
+// the hooks in .codex/hooks/, no manifest and no .codex/docs/: init puts the
+// guides in the repository's docs/guides/ instead, so Pages reads them there
+// (#1269). The layout is told from the hooks' own folder, not from whether the
+// guides are there: a plugin install that has lost them is broken, and must
+// neither build from the repository's copy, which may be stale, nor suggest
+// `arckit init`, which would scaffold a project into a repository using the
+// plugin.
+const initLayout = basename(pluginRoot) === '.codex' && !isFile(join(pluginRoot, '.codex-plugin', 'plugin.json'));
+const fromPlugin = !initLayout;
+const sourceDir = fromPlugin ? join(pluginRoot, 'docs', 'guides') : destDir;
 const restoreGuides = fromPlugin
   ? `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`
   : `Put the guides back by running \`arckit init --here --ai codex\`, without \`--minimal\`, in the repository's top folder: it copies them to \`docs/guides/\`. Then run $arckit-pages again.`;
-if (!isDir(sourceDir)) return nothingWritten(`Pages found no guides folder, so it could not build the site. It looked for the ArcKit plugin's guides and for this repository's \`docs/guides/\`, which \`arckit init\` makes unless it is run with \`--minimal\`.`, restoreGuides);
+if (!isDir(sourceDir)) return nothingWritten(fromPlugin
+  ? `The ArcKit plugin's guides folder is missing, so Pages could not build the site.`
+  : `Pages found no guides folder, so it could not build the site. It looked for this repository's \`docs/guides/\`, which \`arckit init\` makes unless it is run with \`--minimal\`.`, restoreGuides);
 
 // ── 1. Guide titles ──
 

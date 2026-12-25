@@ -108,18 +108,38 @@ test('with an empty guides folder, Pages says it is empty', () => {
   });
 });
 
-test("the plugin's own guides folder, when empty, is reported as empty", () => {
-  withScaffold('full', (dir) => {
-    const root = join(dir, 'plugin-root');
-    mkdirSync(join(root, 'docs/guides'), { recursive: true });
-    cpSync(join(dir, '.codex/hooks'), join(root, 'hooks'), { recursive: true });
-    cpSync(join(dir, '.codex/config'), join(root, 'config'), { recursive: true });
-    const context = runPages(dir, join(root, 'hooks/sync-guides.mjs'), { CODEX_PLUGIN_ROOT: root });
-    assert.match(context, /nothing written/);
-    assert.match(context, /plugin's guides folder is empty/);
-    assert.match(context, /reinstall the ArcKit plugin/);
-  });
-});
+// A Codex plugin install carries .codex-plugin/plugin.json. One that has lost
+// its guides is a broken install, not an `arckit init` project: Pages must not
+// build from the repository's docs/guides/, which may be stale, or suggest
+// `arckit init`, which would scaffold .codex/, .agents/ and .arckit/ into a
+// repository that uses the plugin.
+function withPluginInstall(dir, guides) {
+  const root = join(dir, 'plugin-root');
+  mkdirSync(join(root, '.codex-plugin'), { recursive: true });
+  writeFileSync(join(root, '.codex-plugin/plugin.json'), '{"name":"arckit"}\n');
+  writeFileSync(join(root, 'config.toml'), '');
+  cpSync(join(dir, '.codex/hooks'), join(root, 'hooks'), { recursive: true });
+  cpSync(join(dir, '.codex/config'), join(root, 'config'), { recursive: true });
+  if (guides === 'empty') mkdirSync(join(root, 'docs/guides'), { recursive: true });
+  return join(root, 'hooks/sync-guides.mjs');
+}
+
+for (const guides of ['none', 'empty']) {
+  for (const [how, env] of [['found from the hook', {}], ['named in CODEX_PLUGIN_ROOT', null]]) {
+    test(`a plugin install with its guides folder ${guides === 'none' ? 'missing' : 'empty'} (root ${how}) says to reinstall, not to run arckit init`, () => {
+      withScaffold('full', (dir) => {
+        const script = withPluginInstall(dir, guides);
+        const context = runPages(dir, script, env ?? { CODEX_PLUGIN_ROOT: join(dir, 'plugin-root') });
+        assert.match(context, /nothing written/);
+        assert.match(context, guides === 'none' ? /plugin's guides folder is missing/ : /plugin's guides folder is empty/);
+        assert.match(context, /reinstall the ArcKit plugin/);
+        assert.doesNotMatch(context, /arckit init/);
+        assert.equal(existsSync(join(dir, 'docs/index.html')), false, 'docs/index.html must not be written');
+        assert.equal(existsSync(join(dir, 'docs/manifest.json')), false, 'docs/manifest.json must not be written');
+      });
+    });
+  }
+}
 
 // In the fallback the guides are the repository's own files, so what Git
 // ignores there must stay out of the site's index, as it does for documents.
