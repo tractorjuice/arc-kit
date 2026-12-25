@@ -12,6 +12,7 @@ Releases before 6.20.0 are in the [changelog archive](https://github.com/tractor
 ### Fixed
 
 - **Project pages work when the diagram library doesn't load** (#1247). If Mermaid couldn't be downloaded, because a network or browser blocked it, the whole site stopped: no navigation, no documents and no theme button, even for documents with no diagrams. The site now works without it, and each diagram shows its source text instead. An existing site gets this the next time you run `/arckit:pages`, unless the repository keeps its own copy of the page template in `.arckit/templates/`.
+- **A new project needs your architecture principles, not a compliance assessment of them** (#1255). Project creation checks that `projects/000-global` holds your architecture principles. It also accepted `ARC-000-PRIN-COMP-v1.0.md`, a principles compliance assessment, so a project could start with no principles at all. It now needs `ARC-000-PRIN-v1.0.md` or a later version; `--force` still skips the check. The site `/arckit:pages` makes opens on the newest version of your principles, compared by number so v1.10 comes after v1.9, and never on the assessment. Before, it could open on the assessment, or on v1.0 when you had a v2.0. Run `/arckit:pages` again to correct an existing site.
 
 ## [6.29.0] — 2026-12-22
 
