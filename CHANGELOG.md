@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **`arckit migrate-classification` leaves documents with their own classification scheme alone** (#1242). The helper that moves a project from the UK classifications to the UAE Smart Data classes changed every ArcKit document under the folder it was given, so in a project with overlay documents `--apply` turned a Canadian PIA marked `TOP SECRET`, an Australian PSPF document marked `OFFICIAL` and a US FIPS 199 document marked `SECRET` into UAE classes. It now reads each document's type from its file name and leaves a type that has a scheme of its own unchanged: the Austrian, Australian, Canadian, French, Dutch and US types. The report lists each one it skipped. It also changes only the Classification row of the Document Control table, where it used to change any matching row, including examples in the body and in code blocks. If you have already run it with `--apply` on a project with overlay documents, check their Classification fields and set them back by hand.
+
 ## [6.29.0] — 2026-12-22
 
 ### Changed

@@ -612,7 +612,8 @@ arckit migrate-classification --root projects --apply  # apply mappings
 </tr>
 </tbody>
 </table>
-<p>The UAE Smart Data Framework has four classes and nothing above <code>Secret</code>, so <code>TOP SECRET</code> collapses to <code>Secret</code>. The helper writes a unified diff to stdout. Review it before the <code>--apply</code> run. The mapping is a starting point: classify each dataset against the framework's own criteria (Part 2, Guidance Note 5.1) before publication.</p>
+<p>The UAE Smart Data Framework has four classes and nothing above <code>Secret</code>, so <code>TOP SECRET</code> collapses to <code>Secret</code>. The helper lists each proposed change. Review the list before the <code>--apply</code> run. The mapping is a starting point: classify each dataset against the framework's own criteria (Part 2, Guidance Note 5.1) before publication.</p>
+<p>Only the Classification row of each document's Document Control table changes; examples and other tables keep their values. A document whose type has its own classification scheme, such as a Canadian PIA, an Australian PSPF document or a US FIPS 199 document, keeps its classification: the helper lists it as unchanged and names its regime. These are the types that hard-route in the Regime routing table of <code>templates/_partials/RENDERING.md</code>. UAE document types are migrated, because their scheme is the UAE one.</p>
 <p>Earlier ArcKit releases used a five-rung UAE ladder (<code>Open / Shared / Confidential / Secret / Top Secret</code>). Nothing blocks a document that still carries those labels, and the helper leaves them alone. Re-label such a document when it is next revised: <code>Shared</code> usually becomes <code>Confidential</code>, <code>Top Secret</code> becomes <code>Secret</code>, and a <code>Confidential</code> label from the old ladder, which sat one rung higher, may now be <code>Sensitive</code>.</p>
 <hr />
 <h2 id="verified-citations">Verified Citations</h2>

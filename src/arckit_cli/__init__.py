@@ -1490,6 +1490,10 @@ def migrate_classification(
     The UAE Smart Data Framework has four classes (Open, Confidential,
     Sensitive, Secret) and nothing above Secret.
 
+    Only the Document Control Classification field changes. Documents whose
+    type has its own classification scheme (a Canadian PIA, an Australian
+    PSPF or a US FIPS 199 document, for example) are listed and left unchanged.
+
     Default is report-only; pass --apply to write the changes.
     """
     # Locate the migration script (works for source/dev, pip install, uv tool install).
