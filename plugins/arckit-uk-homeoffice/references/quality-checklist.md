@@ -1103,6 +1103,13 @@ All artifacts must pass these 10 checks:
 - Monitoring KPIs have numeric targets and a current value
 - Escalation procedures define the trigger condition, not only the route
 - Compliance mapping present where a regulatory regime applies (EU AI Act, sector rules)
+- Every agent has an accountable owner (a role and a person) in Delegation Authority, and no delegation grant exceeds the agent's approved maximum level
+- Action Authority Approval gives each agent and use case a maximum level A0–A5, an escalation threshold, prohibited action classes, and an accountable role for every A4 or A5 row; no AAGR tool contract or AASE tool permission level exceeds that maximum
+- Lifecycle Assurance versions all seven baseline elements per deployment, ties each status to a deployed configuration ID, and marks a deployment Assured only when that ID matches the approved one
+- All nine reassessment triggers say what is detected, by whom and what happens, and each names a gate; a change that raises risk or the action level passes a documented gate with a named approver
+- Rollback criteria and a last known good configuration stated per deployment
+- A Deployment Regulatory Profile for every deployment, classified by deployed purpose and context rather than by model, with declared values kept apart from evidence
+- Regulatory Crosswalk links each deployment to AIPB, ATRS, DPIA, TCOP, SECD and AIACT (or says "Not yet produced"), and every row carries a provenance label; no Proposal or Commentary is labelled Enacted or stated as an obligation
 
 ### AAMT -- AI Agent Maturity Assessment
 

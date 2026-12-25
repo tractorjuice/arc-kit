@@ -56,6 +56,9 @@ $ARGUMENTS
      - Extract: Training data sources, personal data, data quality, storage
    - **DPIA** (Data Protection Impact Assessment)
      - Extract: Data protection assessment, lawful basis, privacy risks
+   - **AAOV** (Agent Governance Framework, from the AI Agent Architecture overlay), only when the tool is an AI agent
+     - Extract, for the deployment this record describes: from `Deployment Regulatory Profile`, the intended purpose, user population, autonomy, consequential actions, transparency and register duties and accountable owner; from `Lifecycle Assurance`, the assurance status and the date the evaluation suite last passed
+     - Treat a value in the profile's Declared column as the deployer's statement and its Evidence column as evidence; never cite a declaration as evidence. Use one ATRS record per deployment: a profile for another deployment of the same agent doesn't apply
 
    **Read the template** (with user override support):
    - **First**, check if `.arckit/templates-custom/uk-gov-atrs-template.md` exists in the project root, then `.arckit/templates/uk-gov-atrs-template.md`

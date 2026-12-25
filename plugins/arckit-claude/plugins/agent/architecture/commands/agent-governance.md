@@ -1,5 +1,5 @@
 ---
-description: Design AI agent governance — oversight models, approval workflows, audit requirements, compliance mapping
+description: Design AI agent governance — oversight, delegation and action authority, lifecycle assurance, regulatory profile and crosswalk
 doc-type: AAOV
 argument-hint: "<agent or project ID, e.g. 'research-agent', '001'>"
 effort: high
@@ -29,6 +29,8 @@ $ARGUMENTS
 
 2. **Read Available Documents**:
 
+   **Read the shared terms first**: read `${CLAUDE_PLUGIN_ROOT}/references/agent-architecture-reference.md`, and specifically its **Authority and Assurance Model** section. Use its names exactly: the five links of the identity and delegation chain, the action authority levels A0–A5, the policy enforcement point (PEP), the five discovery statuses, the assurance baseline and the nine reassessment triggers, and the four provenance labels (Enacted, Official guidance, Proposal, Commentary). Point to it; don't restate its definitions in the artefact.
+
    **MANDATORY** (warn if missing):
    - **AAGI** (Agent Inventory) — Extract: Agent list, capabilities, risk levels
      - If missing: warn user to run `/arckit-agent-architecture:agent-inventory` first
@@ -40,6 +42,13 @@ $ARGUMENTS
      - If missing: warn user to run `/arckit:principles` first
    - **BORD** (Architecture Board Charter, from `/arckit-togaf-adm:architecture-board` in the TOGAF ADM overlay) — Extract: Board-approved policies, risk appetite, compliance mandates
      - If missing: note that board context is limited
+   - **RISK** (Risk Register) — Extract: residual risk and risk appetite for each agent, so Lifecycle Assurance can say which changes are material
+
+   **OPTIONAL** (read if available, skip silently if missing) — the Regulatory Crosswalk links to these, and names any that don't exist as "Not yet produced":
+   - **AASE** (Agent Security) — Extract: `Policy Enforcement Point` version; the authority level (A0–A5) per tool in its tool permission matrix; and, from `Agentic Incident Response`, the evidence it hands to governance (its last subsection): open incidents and near misses, which fire reassessment trigger 9
+   - **AIPB**, **ATRS**, **DPIA**, **TCOP**, **SECD** — Extract: document ID, status, risk level or scope finding
+   - **AIACT** (EU AI Act overlay) and any other installed jurisdiction overlay's assessment — Extract: document ID, classification, roles
+   - **ADR** files in `decisions/` — Extract: decisions on models, tools, PEP policy or roles
 
    **Read the template** (with user override support):
    - **First**, check if `.arckit/templates-custom/agent-governance-template.md` exists in the project root
@@ -55,8 +64,8 @@ $ARGUMENTS
    - If no governance context found, ask: "Please provide governance requirements or confirm this is a new governance framework. I can work with minimal context to generate a baseline framework."
 
 4. **Read agent inventory and design**:
-   - From AAGI: Extract all agents, their risk classifications, capabilities, and operational domains
-   - From AAGR: Extract decision-making patterns, autonomy levels, and integration architectures
+   - From AAGI: Extract all agents, their risk classifications, capabilities, and operational domains. From its `Discovery and Reconciliation` section, take every agent whose discovery status is not Registered, or that has no accountable owner or assurance record: each is a governance gap that sections 2 and 9 must close or record as open
+   - From AAGR: Extract decision-making patterns, autonomy levels, and integration architectures. Also take the `Identity and Delegation Matrix`, each tool contract's `Action Authority` level, and the `Personal Data and Purpose` section
    - If AAGI/AAGR not available: ask user for agent details and risk assessments
 
 5. **Generate governance framework**:
@@ -126,7 +135,43 @@ $ARGUMENTS
    - **EU AI Act**: Risk categories, conformity assessment, post-market monitoring
    - **NIST AI RMF**: Govern, Map, Measure, Manage functions with specific controls
 
-   For each framework, identify specific requirements, compliance status, and evidence sources.
+   For each framework, identify specific requirements, compliance status, and evidence sources. Give every row a provenance label.
+
+   ### H. Delegation Authority (template section 2)
+
+   - **2.1**: one accountable owner (a role and a named person) for every AGT-xxx in the inventory, never an agent or a team mailbox. An agent with no owner is a HIGH governance risk.
+   - **2.2**: who may grant each agent which action levels and which delegation scope, the maximum expiry, and whether sub-agent delegation is allowed. Sub-agent delegation is "Attenuation only" or "None". No grantor may grant above the agent's approved maximum in section 3. Point to AAGR's `Identity and Delegation Matrix` for the links themselves.
+   - **2.3**: who approves a new permitted purpose, and the rule that a change of purpose, data or tooling triggers a DPIA review. Don't copy AAGR's per-agent data fields; point to its `Personal Data and Purpose` section. The DPIA stays the authoritative privacy artefact.
+
+   ### I. Action Authority Approval (template section 3)
+
+   One row per agent and use case: the approved maximum level (A0–A5), the escalation threshold, the accountable role for consequential actions, and the prohibited action classes.
+   - A4 and A5 rows name an accountable role. For A5 that role is the human who approves each action, with dual control (four eyes) where the organisation's rules call for it.
+   - A3 and above state an escalation threshold as a condition (a value, a level or a case type), not "as needed".
+   - The approved maximum is the ceiling for both AAGR's tool contracts (`Action Authority`) and AASE's tool permission matrix. Where either gives a tool a higher level than the agent's approved maximum, the approval wins: record the mismatch as a gap for `/arckit-agent-architecture:agent-design` or `/arckit-agent-architecture:agent-security` to fix. A sub-agent never gets a higher maximum than its parent.
+
+   ### J. Lifecycle Assurance (template section 9)
+
+   - **9.1**: for each deployment (DEP-xxx), the approved and the deployed configuration ID (a release tag, digest or other immutable reference). Status is Assured only when the two match and the evaluation suite last passed on that configuration; otherwise Reassessment due or Suspended.
+   - **9.2**: every element of the reference's assurance baseline, each as a version or a link to a versioned source. "Latest" or "current" is not a version.
+   - **9.3**: the evaluation suite, its pass criteria and the date it last passed; operational monitoring signals with thresholds and who watches them.
+   - **9.4**: all nine reassessment triggers, each testable: what is detected, by whom, what happens, and the gate it goes through. Triggers 2 and 4, and any change of purpose, include a DPIA review. Trigger 9 reads the evidence AASE's `Agentic Incident Response` section hands to governance.
+   - **9.5**: the approval and deployment gates. A change that raises risk or the action level goes through a documented gate with a named approver before deployment.
+   - **9.6**: record each known change, the triggers it fires and its gate outcome. Material changes in residual risk go to RISK; significant architecture or control changes get an ADR.
+   - **9.7**: rollback criteria, method, last known good configuration and recovery target for each deployment.
+   - **9.8**: keep the integration table: AAGR supplies the configuration inputs, AASE the security and incident evidence; RISK, ADR, AIPB, ATRS and the regulatory overlays read the result.
+
+   ### K. Deployment Regulatory Profile (template section 10)
+
+   One profile per deployment, never per model or platform: the same platform can be low risk in one deployment and high risk in another. Fill every field: intended purpose, user population, jurisdictions, autonomy, consequential actions, data, the provider, deployer and operator, classification where a regime defines one, transparency and register duties, output-marking duties, accountable owner and linked artefacts. Keep the **Declared** column (what the deployer states) apart from the **Evidence** column (what an artefact or test shows), and set Status to Confirmed, Contradicted or Not yet evidenced. Never copy a declaration into the Evidence column.
+
+   ### L. Regulatory Crosswalk (template section 11)
+
+   One row per deployment and regime: UK AI Playbook (AIPB), ATRS, DPIA, TCoP (TCOP), Secure by Design (SECD) and the EU AI Act overlay (AIACT), plus other jurisdiction overlays where installed. Each row links the artefact by document ID or says "Not yet produced", and carries one provenance label: Enacted (with the date it applies from), Official guidance, Proposal or Commentary.
+   - Never present a Proposal or Commentary as an obligation, and never label a consultation, draft or bill as Enacted.
+   - A lifecycle or quality-management standard may be cited in the Source column as evidence for a row. Never state that a standard delivers compliance with a whole regime.
+   - Only state a regulatory fact (a name, date, article or status) that a linked artefact or an official page confirms. Otherwise word it generically and mark it "To confirm".
+   - The linked command is authoritative for its domain; the crosswalk only points to it.
 
 6. **Risk Assessment**:
 
@@ -218,6 +263,12 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
    - Escalation procedures cover low, medium, high, and critical risk scenarios
    - Incident response plan includes all phases (detection through post-mortem)
    - Compliance mapping covers ≥2 regulatory frameworks
+   - Every agent has an accountable owner (2.1); no delegation grant exceeds the approved maximum (2.2 vs 3)
+   - No AAGR tool contract `Action Authority` level and no AASE tool permission matrix level exceeds the agent's approved maximum in section 3; any that does is listed as a gap
+   - Every A4 and A5 approval names an accountable role, which for A5 is the human approver of each action
+   - Every deployment has an assurance baseline with all seven elements versioned, a status traceable to its deployed configuration ID, all nine triggers each with a gate, and rollback criteria
+   - Every deployment has its own regulatory profile with declared and evidenced values kept apart
+   - Every crosswalk and compliance row carries a provenance label, and no Proposal is labelled Enacted
    - Traceability links established to AAGI and AAGR documents
 
 9. **Write output**:
@@ -225,7 +276,7 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
    - Update traceability matrix with governance references
 
    **CRITICAL - Show Summary Only**:
-   After writing the file, show ONLY a brief summary with key governance metrics (oversight tiers assigned, compliance status, pending approvals). Do NOT output the full governance document content in your response.
+   After writing the file, show ONLY a brief summary with key governance metrics (oversight tiers assigned, highest approved action level, deployments not Assured, open gates, crosswalk rows marked "Not yet produced", pending approvals). Do NOT output the full governance document content in your response.
 
 ## Example Usage
 
@@ -252,7 +303,7 @@ You should:
 
 ## Important Notes
 
-- Governance is a LIVING framework — review and update quarterly or after significant agent changes
+- Governance is a LIVING framework — review it quarterly, and whenever a reassessment trigger in section 9.4 fires
 - Be thorough on regulatory compliance (gaps are BLOCKING for deployment)
 - All oversight decisions must reference specific agent capabilities and risk assessments
 - Human oversight requirements increase with agent autonomy and decision impact
