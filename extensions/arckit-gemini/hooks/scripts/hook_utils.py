@@ -670,7 +670,8 @@ def project_rel_path(root, file_path):
 def git_ignores(root, path):
     """Whether Git ignores a document, as gitIgnoredPaths() in hook-utils.mjs
     decides: also when a link leads to it and it is ignored where it really is,
-    also by the rules of a repository that Git in root doesn't read (#1269), and
+    also by the rules of a repository that Git in root doesn't read and of every
+    such repository around it (#1269), and
     when Git gives no answer in a repository, within two seconds for all the
     calls. The index can be public, and nobody knows then what must stay out of
     it. Outside a repository nothing is ignored."""
@@ -687,13 +688,17 @@ def git_ignores(root, path):
     except (OSError, subprocess.SubprocessError):
         if repository is not None:
             return True
+    # Every repository around it that Git in root doesn't read, from the
+    # innermost out: one can ignore the checkout that another one is.
     other = _repository_around(place)
-    if other is None or (repository is not None and _contains(repository, other)):
-        return False
-    try:
-        return _elsewhere_ignores(other, os.path.relpath(place, other).replace(os.sep, "/"), end)
-    except (OSError, subprocess.SubprocessError):
-        return True
+    while other is not None and not (repository is not None and _contains(repository, other)):
+        try:
+            if _elsewhere_ignores(other, os.path.relpath(place, other).replace(os.sep, "/"), end):
+                return True
+        except (OSError, subprocess.SubprocessError):
+            return True
+        other = None if os.path.dirname(other) == other else _repository_around(os.path.dirname(other))
+    return False
 
 
 def _elsewhere_ignores(repository, name, end):

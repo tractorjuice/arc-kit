@@ -678,19 +678,24 @@ def test_gemini_reads_the_rules_of_a_repository_that_git_in_the_root_does_not(
     else:
         own = repo / "projects/009-own"
     (own / "vendors").mkdir(parents=True)
-    names = ("ARC-009-REQ-v1.0.md", "ARC-009-RISK-v1.0.md", "ARC-009-STKE-v1.0.md", "ARC-009-SOBC-v1.0.md", "vendors/ARC-009-RSCH-v1.0.md")
+    (own / "inner").mkdir()
+    names = ("ARC-009-REQ-v1.0.md", "ARC-009-RISK-v1.0.md", "ARC-009-STKE-v1.0.md", "ARC-009-SOBC-v1.0.md", "vendors/ARC-009-RSCH-v1.0.md",
+             "inner/ARC-009-DATA-v1.0.md")
     for name in names:
         (own / name).write_text("# Plan\n")
-    _git(own, "init", "-q")
+    # inner/ is a checkout of its own whose rules ignore nothing, and the repository around it ignores it.
+    for checkout in (own / "inner", own):
+        _git(checkout, "init", "-q")
     (own / ".git/info/exclude").write_text("*-STKE-*\n")
-    (own / ".gitignore").write_text("*-RISK-*\nvendors/\n*-SOBC-*\n")
+    (own / ".gitignore").write_text("*-RISK-*\nvendors/\n*-SOBC-*\ninner/\n")
     _git(own, "add", "-f", ".gitignore", "ARC-009-SOBC-v1.0.md")  # in Git in spite of a rule: counts as ignored here
     _git(own, "commit", "-qm", "init")
     (tmp_path / "monitor").write_text(f"#!/bin/sh\ntouch '{tmp_path}/ran'\nprintf '/\\0'\n")
     (tmp_path / "monitor").chmod(0o755)
-    _git(own, "config", "core.fsmonitor", str(tmp_path / "monitor"))
-    _git(own, "update-index", "--fsmonitor")
-    _git(own, "ls-files")
+    for checkout in (own, own / "inner"):
+        _git(checkout, "config", "core.fsmonitor", str(tmp_path / "monitor"))
+        _git(checkout, "update-index", "--fsmonitor")
+        _git(checkout, "ls-files")
     assert (tmp_path / "ran").exists(), "precondition: Git runs the command in that repository"
     (tmp_path / "ran").unlink()
     if kind == "linked-from-elsewhere":
@@ -700,7 +705,7 @@ def test_gemini_reads_the_rules_of_a_repository_that_git_in_the_root_does_not(
         _gemini_write(repo, repo / "projects/009-own" / name)
     listed = sorted(d["documentId"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"])
     assert listed == ["ARC-009-REQ-v1.0"]
-    assert not re.search(r"ARC-009-(RISK|STKE|SOBC|RSCH)", manifest.read_text())
+    assert not re.search(r"ARC-009-(RISK|STKE|SOBC|RSCH|DATA)", manifest.read_text())
     assert not (tmp_path / "ran").exists(), "a command from the settings of the nested repository ran"
 
 

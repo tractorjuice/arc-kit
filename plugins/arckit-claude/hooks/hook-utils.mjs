@@ -353,7 +353,8 @@ export function projectRelPath(root, filePath) {
  *
  * A path whose real place is in a repository that Git in `root` doesn't read,
  * one a link leads to or one in a folder that isn't in Git, is asked about with
- * that repository's rules as well (#1269). Git never runs in it, because Git
+ * that repository's rules as well, and with those of every such repository
+ * around it (#1269). Git never runs in it, because Git
  * obeys the settings of the repository it runs in: see elsewhereIgnoredNames.
  *
  * When Git gives no answer in a repository, every path in it counts as ignored
@@ -377,8 +378,10 @@ export function gitIgnoredPaths(root, paths, timeout = 10000) {
     const place = realPath(join(root, path));
     const name = relative(here, place).split(sep).join('/');
     for (const asked of new Set(name !== '' && isBelow(repository ?? here, place) ? [path, name] : [path])) add(names, asked, path);
-    const other = repositoryAround(place);
-    if (other !== null && (repository === null || !(samePath(other, repository) || isBelow(repository, other)))) {
+    // Every repository around it that Git in root doesn't read, from the
+    // innermost out: one can ignore the checkout that another one is.
+    for (let other = repositoryAround(place); other !== null && (repository === null || !(samePath(other, repository) || isBelow(repository, other)));
+      other = other === dirname(other) ? null : repositoryAround(dirname(other))) {
       if (!elsewhere.has(other)) elsewhere.set(other, new Map());
       add(elsewhere.get(other), relative(other, place).split(sep).join('/') || '.', path);
     }

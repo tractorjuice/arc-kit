@@ -523,22 +523,26 @@ function withoutGitSettings(fn) {
 }
 
 // A repository of its own, with rules in .gitignore and in .git/info/exclude,
-// one document in Git in spite of a rule, and a command in its settings.
+// one document in Git in spite of a rule, and a command in its settings. Its
+// rules ignore inner/, a checkout of its own whose rules ignore nothing.
 function nestedRepository(folder, tools) {
   mkdirSync(join(folder, 'vendors'), { recursive: true });
-  for (const file of ['ARC-009-REQ-v1.0.md', 'ARC-009-RISK-v1.0.md', 'ARC-009-STKE-v1.0.md', 'ARC-009-SOBC-v1.0.md', 'vendors/ARC-009-RSCH-v1.0.md']) {
+  mkdirSync(join(folder, 'inner'));
+  for (const file of ['ARC-009-REQ-v1.0.md', 'ARC-009-RISK-v1.0.md', 'ARC-009-STKE-v1.0.md', 'ARC-009-SOBC-v1.0.md', 'vendors/ARC-009-RSCH-v1.0.md', 'inner/ARC-009-DATA-v1.0.md']) {
     writeFileSync(join(folder, file), '# Plan\n');
   }
-  cleanGit(folder, 'init', '-q');
+  for (const repository of [join(folder, 'inner'), folder]) cleanGit(repository, 'init', '-q');
   writeFileSync(join(folder, '.git/info/exclude'), '*-STKE-*\n');
-  writeFileSync(join(folder, '.gitignore'), '*-RISK-*\nvendors/\n*-SOBC-*\n');
+  writeFileSync(join(folder, '.gitignore'), '*-RISK-*\nvendors/\n*-SOBC-*\ninner/\n');
   cleanGit(folder, 'add', '-f', 'ARC-009-SOBC-v1.0.md', '.gitignore');
   cleanGit(folder, 'commit', '-qm', 'init');
   if (tools) {
     writeFileSync(join(tools, 'monitor'), `#!/bin/sh\ntouch '${tools}/ran'\nprintf '/\\0'\n`, { mode: 0o755 });
-    cleanGit(folder, 'config', 'core.fsmonitor', join(tools, 'monitor'));
-    cleanGit(folder, 'update-index', '--fsmonitor');
-    cleanGit(folder, 'status');
+    for (const repository of [folder, join(folder, 'inner')]) {
+      cleanGit(repository, 'config', 'core.fsmonitor', join(tools, 'monitor'));
+      cleanGit(repository, 'update-index', '--fsmonitor');
+      cleanGit(repository, 'status');
+    }
   }
 }
 
@@ -558,11 +562,13 @@ for (const [where, inGit] of [['a folder linked in from a repository elsewhere',
 
       const at = (file) => `projects/009-own/${file}`;
       const asked = ['projects/001-tender/ARC-001-REQ-v1.0.md', ...['ARC-009-REQ-v1.0.md', 'ARC-009-RISK-v1.0.md', 'ARC-009-STKE-v1.0.md',
-        'ARC-009-SOBC-v1.0.md', 'vendors', 'vendors/ARC-009-RSCH-v1.0.md', '.gitignore'].map(at)];
+        'ARC-009-SOBC-v1.0.md', 'vendors', 'vendors/ARC-009-RSCH-v1.0.md', '.gitignore', 'inner', 'inner/ARC-009-DATA-v1.0.md'].map(at)];
       const { ignored, problem } = withoutGitSettings(() => gitIgnoredPaths(dir, asked));
       assert.equal(problem, null);
       // Git can't tell from these rules alone that SOBC is in Git, so it counts as ignored: the private side.
-      assert.deepEqual([...ignored].sort(), ['ARC-009-RISK-v1.0.md', 'ARC-009-SOBC-v1.0.md', 'ARC-009-STKE-v1.0.md', 'vendors', 'vendors/ARC-009-RSCH-v1.0.md'].map(at));
+      // inner/ is ignored by the rules of the repository around it, not by its own.
+      assert.deepEqual([...ignored].sort(), ['ARC-009-RISK-v1.0.md', 'ARC-009-SOBC-v1.0.md', 'ARC-009-STKE-v1.0.md',
+        'inner', 'inner/ARC-009-DATA-v1.0.md', 'vendors', 'vendors/ARC-009-RSCH-v1.0.md'].map(at));
       assert.equal(existsSync(join(tools, 'ran')), false, 'a command from the settings of the nested repository ran');
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -968,7 +974,7 @@ for (const [name, hook] of Object.entries(HOOKS)) {
         mkdirSync(join(dir, 'docs'));
         writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
 
-        for (const file of ['ARC-009-REQ-v1.0.md', 'ARC-009-RISK-v1.0.md', 'vendors/ARC-009-RSCH-v1.0.md']) {
+        for (const file of ['ARC-009-REQ-v1.0.md', 'ARC-009-RISK-v1.0.md', 'vendors/ARC-009-RSCH-v1.0.md', 'inner/ARC-009-DATA-v1.0.md']) {
           saveDocument(hook, dir, join(dir, 'projects/009-own', file), doc(file.replace(/^.*\/|\.md$/g, ''), 'OFFICIAL-SENSITIVE'), NO_GIT_SETTINGS);
         }
         const documents = (m) => m.projects.flatMap((project) => project.documents.map((d) => d.documentId)).sort();
@@ -977,7 +983,7 @@ for (const [name, hook] of Object.entries(HOOKS)) {
         runHook(hook, dir, '', NO_GIT_SETTINGS);
         const m = manifestOf(dir);
         assert.deepEqual(documents(m), ['ARC-001-REQ-v1.0', 'ARC-009-REQ-v1.0']);
-        assert.doesNotMatch(JSON.stringify(m), /ARC-009-(RISK|STKE|SOBC|RSCH)|vendors\//);
+        assert.doesNotMatch(JSON.stringify(m), /ARC-009-(RISK|STKE|SOBC|RSCH|DATA)|vendors\/|inner\//);
         assert.equal(existsSync(join(tools, 'ran')), false, 'a command from the settings of the nested repository ran');
       } finally {
         rmSync(dir, { recursive: true, force: true });
