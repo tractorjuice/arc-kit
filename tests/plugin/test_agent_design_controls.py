@@ -225,11 +225,14 @@ def design_violations(text: str) -> set[str]:
             if not rows:
                 found.add(f"no-enforcement-decision:{key}")
             for d in rows or []:
+                row_level = level(d["Level"])
+                if row_level < lv:
+                    found.add(f"decision-level-below-action:{key}")
                 if not d["If Policy Service Unavailable"].startswith("Deny"):
                     found.add(f"fails-open:{key}")
                 if d["PEP Outcome"] not in {"Allow", "Deny", "Require approval", "Escalate"}:
                     found.add(f"bad-outcome:{key}")
-                if lv == 5 and not filled(d["Approver or Escalation Role"]):
+                if max(lv, row_level) == 5 and not filled(d["Approver or Escalation Role"]):
                     found.add(f"no-approver:{key}")
                 if not filled(d["Condition"]):
                     found.add(f"no-condition:{key}")
@@ -260,7 +263,7 @@ def design_violations(text: str) -> set[str]:
             found.add(f"disclosure-unknown-tool:{recipient}")
         if kind == "Sub-agent" and agents.get(recipient, {}).get("Parent Agent") != d["Agent ID"]:
             found.add(f"disclosure-unknown-sub-agent:{recipient}")
-        if kind not in {"Tool", "Provider", "Sub-agent"}:
+        if kind not in {"Tool", "Provider", "Sub-agent", "Store"}:
             found.add(f"disclosure-bad-type:{recipient}")
 
     # Component diagram: PEP separate, tools reached only through it.
@@ -460,6 +463,8 @@ def test_aagr_command_instructions():
     assert "Every action at A3 or above needs an enforcement decision" in text
     assert "Copy the Tool ID and Action from section 3.1 exactly" in text
     assert "Recipient is the bare Tool ID or Agent ID" in text
+    assert 'Recipient Type "Store", because `/arckit:dpia` reads this table and not Section 4' in text
+    assert "A row's Level is never below the action's level in 3.1" in text
     assert "one row per agent" in text
     assert "no relation runs from the LLM Core straight to the Tool Layer" in text
     for test in ("policy service unavailable", "detectors disagree",
@@ -605,6 +610,14 @@ PAYMENT_MUTATIONS = [
      "| T-014 | Release payment run | Always | A5 | Require approval | Accounts Payable Manager and Head of Finance Operations (dual control) | Deny (fail closed) | v3.2 | Funds can't be recalled reliably |",
      "| T-014 | Release payment run | Always | A5 | Require approval | Accounts Payable Manager and Head of Finance Operations (dual control) | Deny (fail closed) | v3.2 | Funds can't be recalled reliably |\n| T-014 | Release payment run | Run under £500 | A5 | Require approval | Head of Finance Operations | Allow (fail open) | v3.2 | Small runs |",
      "fails-open:T-014:Release payment run"),
+    ("conditional A5 row with no approver",
+     "| T-013 | Raise payment request | Always | A3 | Allow | Accounts Payable Manager confirms each request | Deny (fail closed) | v3.2 | Request does nothing until confirmed |",
+     "| T-013 | Raise payment request | Under £1,000 | A3 | Allow | Accounts Payable Manager confirms each request | Deny (fail closed) | v3.2 | Request does nothing until confirmed |\n| T-013 | Raise payment request | Over £1,000 | A5 | Require approval | — | Deny (fail closed) | v3.2 | Over the limit |",
+     "no-approver:T-013:Raise payment request"),
+    ("decision row below the action's level",
+     "| T-013 | Raise payment request | Always | A3 |",
+     "| T-013 | Raise payment request | Always | A2 |",
+     "decision-level-below-action:T-013:Raise payment request"),
     ("disclosure names the tool instead of its ID",
      "| AGT-012 | T-012 | Tool |", "| AGT-012 | T-012 Bank Detail Check | Tool |",
      "disclosure-unknown-tool:T-012 Bank Detail Check"),

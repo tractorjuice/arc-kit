@@ -245,7 +245,7 @@ Before generating the document ID, check if a previous version exists:
    - Tool contract matrix with: Tool ID, Name, Type, Permissions, Input Schema, Output Schema
    - Action Authority table: one row per tool action, with every action-authority field
    - Enforced Controls table: model instruction kept apart from the four enforced controls
-   - Enforcement Decisions table: a row for every action at A3 or above. Copy the Tool ID and Action from section 3.1 exactly, so a reader can match each decision to its action; where the outcome depends on a condition, add a row per condition under the same Action and put the condition in the Condition column ("Always" if there is none)
+   - Enforcement Decisions table: a row for every action at A3 or above. Copy the Tool ID and Action from section 3.1 exactly, so a reader can match each decision to its action; where the outcome depends on a condition, add a row per condition under the same Action and put the condition in the Condition column ("Always" if there is none). A row's Level is never below the action's level in 3.1, and every A5 row names a human approver
    - Tool details, MCP server configurations (3.6) and tool dependency graph (Mermaid)
 
    **Section 4: Memory Architecture**
@@ -255,7 +255,7 @@ Before generating the document ID, check if a previous version exists:
 
    **Section 5: Personal Data and Purpose**
    - Processing by Agent: one row per agent
-   - Tool and Sub-Agent Disclosures: one row per agent for each recipient of personal data. For a tool or sub-agent the Recipient is the bare Tool ID or Agent ID (`T-002`, not `T-002 CaseHub Reader`); for a provider, its name. A store only the PEP writes to, such as the audit log, belongs in Section 4, not here
+   - Tool and Sub-Agent Disclosures: one row per agent for each recipient of personal data. For a tool or sub-agent the Recipient is the bare Tool ID or Agent ID (`T-002`, not `T-002 CaseHub Reader`); for a provider, its name. A store that holds the agent's personal data but isn't one of its tools, such as the PEP's audit log, gets its own row with Recipient Type "Store", because `/arckit:dpia` reads this table and not Section 4
 
    **Section 6: Orchestration Design**
    - Orchestration table: Component, Framework, Role, Handoff

@@ -127,7 +127,7 @@ Model instructions are advisory. The four enforced controls are what stop an act
 
 ### 3.3 Enforcement Decisions (A3 and Above)
 
-Every action at A3 or above in 3.1 has a row, with its Tool ID and Action copied from 3.1 exactly. Where the outcome depends on a condition (an amount, a warning sign), give each condition its own row under the same Action; otherwise write "Always". A5 names a human approver.
+Every action at A3 or above in 3.1 has a row, with its Tool ID and Action copied from 3.1 exactly. Where the outcome depends on a condition (an amount, a warning sign), give each condition its own row under the same Action; otherwise write "Always". A row's Level is the level for that condition: never below the action's level in 3.1, and A5 where the condition takes the action over its limit. Every A5 row names a human approver.
 
 | Tool ID | Action | Condition | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
 |---------|--------|-----------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|
@@ -292,11 +292,11 @@ The reference's Personal Data and Purpose part lists what to record. One row per
 
 ### 5.2 Tool and Sub-Agent Disclosures
 
-One row per agent for each tool, provider or sub-agent that receives personal data: repeat the row for each agent rather than listing several agents in one. For a tool or sub-agent, Recipient is the bare Tool ID from 3.1 or the Agent ID; for a provider, its name. A store only the PEP writes to, such as the audit log, is not a disclosure by the agent: record it in Section 4.
+One row per agent for each tool, provider or sub-agent that receives personal data: repeat the row for each agent rather than listing several agents in one. For a tool or sub-agent, Recipient is the bare Tool ID from 3.1 or the Agent ID; for a provider, its name. A store that holds the agent's personal data but isn't one of its tools, such as the PEP's audit log, gets a row of its own with Recipient Type "Store" and the store's name, so `/arckit:dpia` sees it.
 
 | Agent ID | Recipient | Recipient Type | Data Categories Disclosed | Purpose | Processor or Provider | Location | Retention at Recipient |
 |----------|-----------|----------------|---------------------------|---------|-----------------------|----------|------------------------|
-| AGT-[xxx] | [T-xxx or AGT-xxx] | [Tool/Provider/Sub-agent] | [Categories] | [Purpose] | [Organisation] | [Country or region] | [Period] |
+| AGT-[xxx] | [T-xxx, AGT-xxx, provider or store name] | [Tool/Provider/Sub-agent/Store] | [Categories] | [Purpose] | [Organisation] | [Country or region] | [Period] |
 
 ---
 

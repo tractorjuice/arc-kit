@@ -1050,10 +1050,10 @@ All artifacts must pass these 10 checks:
 - Component diagram shows the policy enforcement point as a separate component from the LLM Core, and every tool call passes through it
 - Every tool action has a level A0–A5 no higher than the acting agent's delegation; irreversible actions are A5
 - Every A3+ action has an enforcement decision; A4 names a confirmation threshold and a reversal; A5 names a human approver; A4 and A5 list evidence before commit
-- Every enforcement decision copies its Tool ID and Action from the Action Authority table exactly, with a Condition ("Always" or the condition that changes the outcome), and every condition fails closed
+- Every enforcement decision copies its Tool ID and Action from the Action Authority table exactly, with a Condition ("Always" or the condition that changes the outcome); every condition fails closed, no row's Level is below the action's, and every A5 row names a human approver
 - Enforced Controls keep the model instruction apart from deterministic access control, agent policy, human approval threshold and runtime checks
 - Security tests cover policy service unavailable, detector disagreement, PEP bypass and an agent changing its own controls
-- Personal Data and Purpose has a row per agent and, for each agent, a disclosure row for every tool, provider or sub-agent that receives personal data, naming a tool or sub-agent by its bare ID
+- Personal Data and Purpose has a row per agent and, for each agent, a disclosure row for every tool, provider, sub-agent or store (such as the PEP's audit log) that receives personal data, naming a tool or sub-agent by its bare ID
 - MCP servers, rate limits and quotas, and the evaluation framework are in their own sections (3.6, 7.4, 8.5), with no sections added outside the template
 
 ### AASE -- AI Agent Security
