@@ -4,7 +4,10 @@ description: >
   AI Agent Architecture lifecycle: foundation artefacts, agent inventory,
   architecture specification, then governance, security and integration in
   that order (security reads the governance framework; integration reads
-  both), and an optional maturity assessment that reads all three.
+  both), and an optional maturity assessment that reads all three. The AI
+  Playbook assessment runs before governance, so governance's regulatory
+  crosswalk can link it by document ID; a later AI Playbook re-run reads
+  each deployment's regulatory profile and assurance status.
 
 defaults:
   version: "1.0"
@@ -73,7 +76,7 @@ targets:
     skill: arckit-agent-architecture:agent-governance
     args: "{P}"
     output: { project: "{P}-{NAME}", type: AAOV }
-    deps: [AAGI, AAGR, PRIN]
+    deps: [AAGI, AAGR, PRIN, RISK, AIPB]
 
   - id: AASE
     skill: arckit-agent-architecture:agent-security

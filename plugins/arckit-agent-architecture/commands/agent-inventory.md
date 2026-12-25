@@ -44,6 +44,8 @@ $ARGUMENTS
    - **APP** (Application Inventory)
      - Extract: Application context, hosting platforms, integrations, lifecycle and ownership details
 
+   **ALWAYS** read `${CLAUDE_PLUGIN_ROOT}/references/agent-architecture-reference.md`, and specifically its **Authority and Assurance Model** section (Operational Discovery above all). Use its discovery status names exactly; don't redefine them.
+
    **OPTIONAL** (read if available, skip silently if missing):
    - **AAGR** (Agent Architecture Specification)
      - Extract: Agent capability requirements, safety requirements, architecture patterns
@@ -85,6 +87,7 @@ $ARGUMENTS
    - Code repositories and deployment configurations
    - Any external documents referencing AI agents
    - Known agent frameworks in use (LangGraph, CrewAI, AutoGen, etc.)
+   - **Operational discovery evidence** (if any is in `external/` or the arguments): exports or reports of what is actually running. Examples, never requirements: a cloud asset inventory, a security posture tool, a platform's own agent registry, a CI/CD runner list, a manual return from teams. Record which sources were used. If there are none, say so in section 7 rather than inventing findings.
 
    For each agent found, document:
    - **Agent ID**: Unique identifier (AGT-001, AGT-002, etc.)
@@ -95,6 +98,8 @@ $ARGUMENTS
    - **Owner**: Business or technical owner
    - **Risk Level**: Critical, High, Medium, Low
    - **Oversight Level**: Human-in-the-loop, Human-on-the-loop, Human-out-of-the-loop
+
+   Keep the existing `AGT-xxx` ID of any agent already in an earlier AAGI. An agent found running with no register entry gets a provisional ID, `AGT-PROV-NNN`, used only in section 7 (see step 6.G).
 
    > **If fewer than 3 agents are found**, use the AskUserQuestion tool to ask: *"I've identified fewer than 3 agents. Do you have additional agents to include, or should I proceed with the agents found?"*, with "Proceed with the agents found (Recommended)" and "I have more to add" as its options, as `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md` sets out. With no answer, proceed with the agents found and list that as an assumption.
 
@@ -125,6 +130,14 @@ $ARGUMENTS
      - **Human-on-the-loop**: Human monitors and can intervene but doesn't approve each action
      - **Human-out-of-the-loop**: Agent operates independently with no human approval or real-time monitoring of each action; comprehensive logging and periodic (post-facto) review
    - Link oversight level to risk classification, and record the approval gates, monitoring and escalation criteria for each agent
+
+   **G. Discovery and Reconciliation** (section 7; the register in A–F stays the design-time view):
+   - State the discovery sources, the period covered, the dormancy period and the credential rotation limit.
+   - **7.1 Operational Register**: one row per agent, registered or discovered. Give its discovery status (Registered, Discovered, unregistered, Dormant, Decommissioned or Unknown owner), workload or agent identity, accountable owner, runtime or hosting location, models, tools and APIs, permissions, external network access, last observed activity, credential state and last rotation, and assurance status (the AASE and AAOV records that cover it, or `None`). Write `Unknown` for an owner nobody has named; never guess one.
+   - **7.2 Reconciliation**: compare each discovered agent with the register: Matched, Shadow (running, not registered), Register only (registered, not found running) or Mismatch (name the field, such as a different model). Give the action, its owner and a date.
+   - **7.3 Discovery Findings and Governance Gaps**: raise a `DISC-xxx` finding for each unknown owner, excessive permissions, unapproved model or provider, unmanaged MCP or tool endpoint and stale credential. Raise a `Governance gap` finding, routed to AAOV and AASE, for every agent with an `Unknown` owner or an assurance status of `None`. A Dormant agent with Active credentials older than the rotation limit raises `Stale credentials`.
+   - **Routing**: a finding's Raised To always names the documents its type needs, so every finding reaches one that acts on it. `Governance gap` (no owner or no assurance record), `Unknown owner` and `Unapproved model or provider`: AAOV and AASE. `Excessive permissions`, `Unmanaged MCP or tool endpoint` and `Stale credentials`: AASE. Add RISK, or any other document, where the finding also needs it; never leave out a document the type needs.
+   - A shadow agent gets `AGT-PROV-NNN` (next free number, never reused). It is not added to sections 1–6 until someone registers it; then it takes the next `AGT-xxx` and 7.2 records the mapping.
 
 7. **Read the quality checklist**:
 
@@ -180,6 +193,7 @@ Before completing the document, populate document information fields:
 - Number of unique tools across all agents
 - Agent dependency count (number of agent-to-agent connections)
 - Agents requiring audit (count)
+- Agents by discovery status, and governance gaps raised
 - Suggested next steps (e.g., "Run `/arckit:agent-design` for new agent architecture", followed by `/arckit:agent-governance`, `/arckit:agent-security` and `/arckit:agent-integration` in that order; each of those reads the agent design)
 
 ## Example Usage
@@ -205,7 +219,8 @@ You should:
 ## Important Notes
 
 - **Agent inventory is the foundation** for all subsequent agent architecture work (design, governance, security, maturity)
-- **Every agent MUST have an owner** — unowned agents are a governance risk
+- **Every agent MUST have an owner** — unowned agents are a governance risk. Record an unknown owner as `Unknown` and raise the governance gap; don't fill the field with a guess
+- **The register is not proof of completeness**: sections 1–6 record what was registered, section 7 records what was found running. A shadow agent is a finding, not an error in the document
 - **Risk classification drives oversight**: Critical/High risk agents require Human-in-the-loop or Human-on-the-loop
 - **Low risk agents** can run Human-out-of-the-loop, with audit logging
 - **Security classification is mandatory** — every agent needs sensitivity, access, isolation, and audit status defined
@@ -224,6 +239,7 @@ You should:
 - **Output**: Feeds into `/arckit:agent-security` (security assessment for each inventoried agent)
 - **Output**: Feeds into `/arckit:agent-integration` (integration patterns between inventoried agents)
 - **Output**: Feeds into `/arckit:agent-maturity` (maturity assessment across all agents)
+- **Output**: Section 7 `Discovery and Reconciliation` findings (`DISC-xxx`) feed `/arckit:agent-governance` (AAOV) and `/arckit:agent-security` (AASE), which read them by ID
 
 ## Quality Checks
 
@@ -235,6 +251,7 @@ Before writing the output file, verify:
 - **Security Classification**: All agents have sensitivity, access level, isolation, and audit status
 - **Lifecycle Status**: All agents have status, dates, and version
 - **Oversight Level**: All agents have explicit oversight model defined
+- **Discovery and Reconciliation**: Every discovered agent has a discovery status, and every `Unknown` owner or `None` assurance status has a `Governance gap` finding raised to AAOV and AASE
 
 ## Output Instructions
 
@@ -281,6 +298,10 @@ After writing the file, show ONLY a concise summary:
 
 **Dependencies**: [Number] agent-to-agent connections mapped
 
+**Discovery**: [Number] registered, [Number] discovered unregistered, [Number] dormant, [Number] decommissioned, [Number] unknown owner
+- Governance gaps raised: [Number] (to AAOV and AASE)
+- Other discovery findings: [Number]
+
 ### What's in the Document
 
 - Agent Register (complete table with ID, name, purpose, model, owner, risk, oversight)
@@ -289,6 +310,7 @@ After writing the file, show ONLY a concise summary:
 - Security Classification (sensitivity, access, isolation, audit)
 - Agent Lifecycle (status, dates, versions)
 - Oversight Model (per-agent oversight level, approval gates, monitoring, escalation)
+- Discovery and Reconciliation (operational register, reconciliation against the register, discovery findings and governance gaps)
 - Traceability (ADMP, APP, PRIN links)
 
 ### Next Steps

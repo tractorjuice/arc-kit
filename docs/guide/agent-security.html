@@ -14,18 +14,18 @@
     </script>
     <script>(function(){var t=localStorage.getItem('arckit-theme');if(t==='dark')document.documentElement.classList.add('dark-mode');else if(t==='light')document.documentElement.classList.add('light-mode');else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark-mode')})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, data handling…">
+    <meta name="description" content="/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, an independent…">
     <meta name="author" content="ArcKit">
     <title>AI Agent Security Playbook | ArcKit</title>
     <meta property="og:title" content="AI Agent Security Playbook">
-    <meta property="og:description" content="/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, data handling, prompt-injection defences, output validation, secret management…">
+    <meta property="og:description" content="/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, an independent policy enforcement point, data handling, prompt-injection defences…">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://arckit.org/guide/agent-security.html">
     <meta property="og:site_name" content="ArcKit">
     <meta property="og:image" content="https://arckit.org/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AI Agent Security Playbook">
-    <meta name="twitter:description" content="/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, data handling, prompt-injection defences, output validation, secret management…">
+    <meta name="twitter:description" content="/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, an independent policy enforcement point, data handling, prompt-injection defences…">
     <meta name="twitter:image" content="https://arckit.org/og-image.png">
     <link rel="canonical" href="https://arckit.org/guide/agent-security.html">
     <link rel="alternate" type="text/markdown" href="https://arckit.org/guides/agent-security.md">
@@ -339,7 +339,7 @@
                 "@type": "TechArticle",
                 "@id": "https://arckit.org/guide/agent-security.html",
                 "headline": "AI Agent Security Playbook",
-                "description": "/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, data handling, prompt-injection defences, output validation, secret management…",
+                "description": "/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, an independent policy enforcement point, data handling, prompt-injection defences…",
                 "url": "https://arckit.org/guide/agent-security.html",
                 "inLanguage": "en-GB",
                 "author": {
@@ -426,7 +426,7 @@
         <div class="govuk-width-container app-page-hero__content">
             <span class="app-page-hero__stat">Guide</span>
             <h1 class="app-page-hero__title">AI Agent Security Playbook</h1>
-            <p class="app-page-hero__description">/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, data handling, prompt-injection defences, output validation, secret management…</p>
+            <p class="app-page-hero__description">/arckit-agent-architecture:agent-security creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, an independent policy enforcement point, data handling, prompt-injection defences…</p>
         </div>
     </div>
 
@@ -443,7 +443,8 @@
 <blockquote>
 <p><strong>Guide Origin</strong>: Community</p>
 </blockquote>
-<p><code>/arckit-agent-architecture:agent-security</code> creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, data handling, prompt-injection defences, output validation, secret management, incident response, and traceability.</p>
+<p><code>/arckit-agent-architecture:agent-security</code> creates an Agent Security Architecture covering threat model, sandboxing, tool permissions, an independent policy enforcement point, data handling, prompt-injection defences, output validation, identity and credentials, incident response, agentic incident response, security testing, and traceability.</p>
+<p>It uses the shared terms in the overlay reference's Authority and Assurance Model: the identity and delegation chain, the action authority levels A0 to A5, the policy enforcement point, correlation and evidence, discovery statuses, reassessment triggers and provenance labels.</p>
 <hr />
 <h2 id="inputs">Inputs</h2>
 <table>
@@ -456,11 +457,11 @@
 <tbody>
 <tr>
 <td>Agent inventory (<code>ARC-&lt;id&gt;-AAGI-v1.0.md</code>)</td>
-<td>Mandatory agent list, capabilities, risk levels</td>
+<td>Mandatory agent list, capabilities, risk levels, and <code>Discovery and Reconciliation</code> findings</td>
 </tr>
 <tr>
 <td>Agent design (<code>ARC-&lt;id&gt;-AAGR-v1.0.md</code>)</td>
-<td>Mandatory tool contracts, memory, guardrails, integration points</td>
+<td>Mandatory tool contracts with authority levels, memory, guardrails, integration points, and the <code>Identity and Delegation Matrix</code></td>
 </tr>
 <tr>
 <td>Secure by Design (<code>ARC-&lt;id&gt;-SECD-v1.0.md</code>)</td>
@@ -476,7 +477,7 @@
 </tr>
 <tr>
 <td>Agent governance (<code>ARC-&lt;id&gt;-AAOV-v1.0.md</code>)</td>
-<td>Oversight tiers and compliance requirements</td>
+<td>Oversight tiers, compliance requirements, approved authority levels</td>
 </tr>
 <tr>
 <td>DPIA or AI Playbook artefacts</td>
@@ -503,7 +504,7 @@
 <tbody>
 <tr>
 <td>Threat Model</td>
-<td>Input, execution, output, and infrastructure attack surfaces</td>
+<td>Input, execution, output, and infrastructure attack surfaces, plus a threat and control for every finding the inventory raises to security that belongs in this document, under its <code>DISC-xxx</code> ID. Each finding is recorded once: in the AASE whose scope covers its agent, or, for a shadow agent or one no AASE covers, in the project's lowest-numbered AASE</td>
 </tr>
 <tr>
 <td>Sandboxing Architecture</td>
@@ -511,7 +512,11 @@
 </tr>
 <tr>
 <td>Tool Permission Matrix</td>
-<td>Permissions, access scope, risk, and mitigation by tool</td>
+<td>Permission, authority level, the four kinds of control, risk, and mitigation by tool</td>
+</tr>
+<tr>
+<td>Policy Enforcement Point</td>
+<td>Where enforcement runs, policy owner, failure behaviour by level, the four outcomes, decision record</td>
 </tr>
 <tr>
 <td>Data Handling Policy</td>
@@ -526,12 +531,20 @@
 <td>Schema, safety, PII, human review, release stages</td>
 </tr>
 <tr>
-<td>Secret Management</td>
-<td>Storage, scope, rotation, and ownership</td>
+<td>Identity, Credentials and Attestation</td>
+<td>Controls for each link of the identity chain, credential rules, secret and credential lifecycle</td>
 </tr>
 <tr>
 <td>Incident Response</td>
 <td>Severity tiers, owners, actions, and timing</td>
+</tr>
+<tr>
+<td>Agentic Incident Response</td>
+<td>Containment, evidence preservation, recovery, external impact, and the feed to governance reassessment</td>
+</tr>
+<tr>
+<td>Security Testing</td>
+<td>PEP tests (ST-005 to ST-008, the same IDs as in the agent design), termination and revocation tests, and a loss-of-control tabletop scenario</td>
 </tr>
 <tr>
 <td>Traceability</td>
@@ -540,18 +553,42 @@
 </tbody>
 </table>
 <hr />
+<h2 id="the-policy-enforcement-point-pattern">The Policy Enforcement Point Pattern</h2>
+<p>An agent may propose an action. A control the agent doesn't govern decides whether it runs:</p>
+<pre><code class="language-text">Agent reasoning → identity and delegation → detectors → policy enforcement point → allow | deny | require approval | escalate → tool or API
+</code></pre>
+<ul>
+<li>The PEP runs outside the reasoning runtime. A prompt instruction or a model guardrail is an input to it, not a substitute.</li>
+<li>Every route to a tool goes through it, including calls from sub-agents and from one tool to another.</li>
+<li>It enforces the declared authority level itself: an action above the lowest of the governance-approved maximum, the delegation and the tool contract is denied.</li>
+<li>If the policy service is down, actions at A3 and above are denied. Only A0 to A2 may fail open, with a reason.</li>
+<li>The agent can't change its own policy, permissions or monitoring.</li>
+</ul>
+<p>Any policy engine, gateway or service mesh can play the role. Open Policy Agent and Cedar are examples of policy languages, not requirements.</p>
+<h2 id="identity-and-attestation">Identity and Attestation</h2>
+<p>Each agent and sub-agent has its own identity. Its running workload proves what it is by attestation, and it gets short-lived credentials scoped to one tool and one delegation, never the user's own token. SPIFFE, an open standard, and SPIRE, its reference implementation, are one way to do this. Cloud workload identity services, Kubernetes service account tokens and mutual TLS are others. The document records which mechanism is used.</p>
+<h2 id="agentic-incident-response">Agentic Incident Response</h2>
+<p>Generic incident response assumes a person stops acting when the session ends. An agent may not. The agentic section plans five containment steps (terminate the agent and its child agents, revoke delegated credentials, isolate the workload, disable tools, stop queued actions), the evidence to keep, how downstream transactions are reversed or reconciled, and who must be told. Each containment step names the test that proves it works. Incidents and near misses feed governance reassessment trigger 9. Each names its deployment (<code>DEP-xxx</code>), because one agent can serve several, so <code>/arckit-agent-architecture:agent-governance</code> reopens that deployment's baseline on its next run. Run before governance exists, it names the deployment as the project does and says &quot;AAOV not yet produced&quot;.</p>
+<p>For UK deployments the command maps to published material with a provenance label: the government's plan to consult on agentic AI resilience measures is a <strong>Proposal</strong>, not law, and NCSC's interim advice on agentic AI is <strong>Official guidance</strong>.</p>
+<hr />
 <h2 id="review-checklist">Review Checklist</h2>
 <ul>
 <li>Threat model covers direct and indirect prompt injection.</li>
 <li>High-risk tools have explicit permission checks and mitigations.</li>
 <li>Sandboxing boundaries are enforceable, not just policy statements.</li>
 <li>Output validation includes schema, content, and PII checks.</li>
-<li>Secret lifecycle includes storage, scope, owner, and rotation cadence.</li>
+<li>The PEP sits outside the agent, fails closed at A3 and above, and can't be bypassed or reconfigured by the agent.</li>
+<li>No agent inherits a user's credentials; tool credentials are short-lived and scoped.</li>
+<li>Containment covers child agents, and each step has a test.</li>
+<li>One correlation ID traces a consequential action from the person who asked to the resource changed.</li>
+<li>Every notification obligation carries a provenance label, and no proposal is described as law.</li>
 </ul>
 <hr />
 <h2 id="related-commands">Related Commands</h2>
 <ul>
-<li><code>/arckit-agent-architecture:agent-governance</code> - Run before this command. Its oversight tiers and compliance requirements inform the controls.</li>
+<li><code>/arckit-agent-architecture:agent-inventory</code> - Its discovery findings become threats in this document.</li>
+<li><code>/arckit-agent-architecture:agent-design</code> - Its tool contracts and identity and delegation matrix are the inputs to the permission matrix and identity controls.</li>
+<li><code>/arckit-agent-architecture:agent-governance</code> - Run before this command. Its oversight tiers, compliance requirements and approved authority levels inform the controls, and it reads this document's incident evidence on its next run.</li>
 <li><code>/arckit:secure</code> - Produce wider Secure by Design evidence.</li>
 <li><code>/arckit-agent-architecture:agent-integration</code> - Run next. It designs inter-agent communication within these controls.</li>
 </ul>

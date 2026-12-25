@@ -501,7 +501,7 @@
 </tr>
 <tr>
 <td>Inter-Agent Contracts</td>
-<td>Contract name, sender, receiver, schema, SLA, failure mode</td>
+<td>Contract name, sender, receiver, schema, SLA, failure mode, and authority across the contract</td>
 </tr>
 <tr>
 <td>Message Protocol</td>
@@ -526,9 +526,13 @@
 </tbody>
 </table>
 <hr />
+<h2 id="authority-across-contracts">Authority Across Contracts</h2>
+<p>Each contract records the delegation passed across it, using the terms in the overlay reference's Authority and Assurance Model. Delegation is attenuated at the boundary: the receiver's scope is a subset of the sender's, its Max Level (A0–A5) is the same or lower, and its expiry is no later. An action's effective level can never exceed the delegation the receiving agent holds. The receiving agent's tool calls still pass the policy enforcement point: a message from another agent never authorises a tool call by itself. The correlation ID travels with every message, so an action can be traced back to the request that started it.</p>
+<hr />
 <h2 id="review-checklist">Review Checklist</h2>
 <ul>
 <li>Every integration has a named contract and accountable owner.</li>
+<li>Every contract attenuates delegation and keeps the receiver's tool calls behind the policy enforcement point.</li>
 <li>Message schemas include versioning and compatibility expectations.</li>
 <li>Shared state ownership is explicit and avoids hidden coupling.</li>
 <li>Failure isolation contains bad outputs, tool failures, and cross-agent injection.</li>

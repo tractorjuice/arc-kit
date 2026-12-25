@@ -14,18 +14,18 @@
     </script>
     <script>(function(){var t=localStorage.getItem('arckit-theme');if(t==='dark')document.documentElement.classList.add('dark-mode');else if(t==='light')document.documentElement.classList.add('light-mode');else if(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark-mode')})();</script>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="description" content="/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, approval workflow, audit requirements…">
+    <meta name="description" content="/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, delegation and action authority, approval…">
     <meta name="author" content="ArcKit">
     <title>AI Agent Governance Playbook | ArcKit</title>
     <meta property="og:title" content="AI Agent Governance Playbook">
-    <meta property="og:description" content="/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, approval workflow, audit requirements, monitoring KPIs, escalation procedures, incident response, and…">
+    <meta property="og:description" content="/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, delegation and action authority, approval workflow, audit requirements, monitoring KPIs, escalation…">
     <meta property="og:type" content="article">
     <meta property="og:url" content="https://arckit.org/guide/agent-governance.html">
     <meta property="og:site_name" content="ArcKit">
     <meta property="og:image" content="https://arckit.org/og-image.png">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="AI Agent Governance Playbook">
-    <meta name="twitter:description" content="/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, approval workflow, audit requirements, monitoring KPIs, escalation procedures, incident response, and…">
+    <meta name="twitter:description" content="/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, delegation and action authority, approval workflow, audit requirements, monitoring KPIs, escalation…">
     <meta name="twitter:image" content="https://arckit.org/og-image.png">
     <link rel="canonical" href="https://arckit.org/guide/agent-governance.html">
     <link rel="alternate" type="text/markdown" href="https://arckit.org/guides/agent-governance.md">
@@ -339,7 +339,7 @@
                 "@type": "TechArticle",
                 "@id": "https://arckit.org/guide/agent-governance.html",
                 "headline": "AI Agent Governance Playbook",
-                "description": "/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, approval workflow, audit requirements, monitoring KPIs, escalation procedures, incident response, and…",
+                "description": "/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, delegation and action authority, approval workflow, audit requirements, monitoring KPIs, escalation…",
                 "url": "https://arckit.org/guide/agent-governance.html",
                 "inLanguage": "en-GB",
                 "author": {
@@ -426,7 +426,7 @@
         <div class="govuk-width-container app-page-hero__content">
             <span class="app-page-hero__stat">Guide</span>
             <h1 class="app-page-hero__title">AI Agent Governance Playbook</h1>
-            <p class="app-page-hero__description">/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, approval workflow, audit requirements, monitoring KPIs, escalation procedures, incident response, and…</p>
+            <p class="app-page-hero__description">/arckit-agent-architecture:agent-governance creates an Agent Governance Framework covering oversight model, delegation and action authority, approval workflow, audit requirements, monitoring KPIs, escalation…</p>
         </div>
     </div>
 
@@ -443,7 +443,8 @@
 <blockquote>
 <p><strong>Guide Origin</strong>: Community</p>
 </blockquote>
-<p><code>/arckit-agent-architecture:agent-governance</code> creates an Agent Governance Framework covering oversight model, approval workflow, audit requirements, monitoring KPIs, escalation procedures, incident response, and compliance mapping.</p>
+<p><code>/arckit-agent-architecture:agent-governance</code> creates an Agent Governance Framework covering oversight model, delegation and action authority, approval workflow, audit requirements, monitoring KPIs, escalation procedures, incident response, lifecycle assurance, a regulatory profile for each deployment, a regulatory crosswalk, and compliance mapping.</p>
+<p>It uses the terms in the <strong>Authority and Assurance Model</strong> section of the overlay's reference (<code>references/agent-architecture-reference.md</code>): the action authority levels A0–A5, the assurance baseline, the nine reassessment triggers and the four provenance labels.</p>
 <hr />
 <h2 id="inputs">Inputs</h2>
 <table>
@@ -456,7 +457,7 @@
 <tbody>
 <tr>
 <td>Agent inventory (<code>ARC-&lt;id&gt;-AAGI-v1.0.md</code>)</td>
-<td>Mandatory agent list, capabilities, risk levels</td>
+<td>Mandatory agent list, capabilities, risk levels, and the discovery findings raised to governance</td>
 </tr>
 <tr>
 <td>Agent design (<code>ARC-&lt;id&gt;-AAGR-v1.0.md</code>)</td>
@@ -477,6 +478,18 @@
 <tr>
 <td>Existing governance policies (<code>projects/&lt;id&gt;/governance/</code>)</td>
 <td>Current oversight models and approval hierarchies</td>
+</tr>
+<tr>
+<td>Risk register (<code>ARC-&lt;id&gt;-RISK-v1.0.md</code>)</td>
+<td>Residual risk and appetite, so material changes can be judged</td>
+</tr>
+<tr>
+<td>Agent security (every <code>agent-security/ARC-&lt;id&gt;-AASE-&lt;NNN&gt;-v&lt;N.N&gt;.md</code>, one per scope), on a re-run</td>
+<td>Policy enforcement point version, incident and near-miss evidence by deployment</td>
+</tr>
+<tr>
+<td>AI Playbook, ATRS, DPIA, TCoP, Secure by Design, EU AI Act and other installed overlay assessments</td>
+<td>Linked from the regulatory crosswalk; any that don't exist are listed as &quot;Not yet produced&quot;</td>
 </tr>
 </tbody>
 </table>
@@ -500,6 +513,14 @@
 <td>Three oversight tiers (Tier 1 human-in-the-loop, Tier 2 human-on-the-loop, Tier 3 human-out-of-the-loop) assigned per agent by risk and autonomy</td>
 </tr>
 <tr>
+<td>Delegation Authority</td>
+<td>The accountable owner of each agent, who may grant which action levels and delegation scopes, who approves a new purpose, and the action on each discovery finding the inventory raises to governance</td>
+</tr>
+<tr>
+<td>Action Authority Approval</td>
+<td>The approved maximum level (A0–A5) per agent and use case, the escalation threshold, the accountable role for consequential actions, and prohibited action classes</td>
+</tr>
+<tr>
 <td>Approval Matrix</td>
 <td>Who approves design, deployment, tool access, and changes</td>
 </tr>
@@ -520,6 +541,18 @@
 <td>Severity, response times, owners, communications</td>
 </tr>
 <tr>
+<td>Lifecycle Assurance</td>
+<td>Per deployment: the assurance baseline, evaluation and monitoring, the nine reassessment triggers, gates, a change record and rollback</td>
+</tr>
+<tr>
+<td>Deployment Regulatory Profile</td>
+<td>Per deployment: purpose, users, jurisdictions, autonomy, data, the provider and deployer (EU AI Act terms) and the organisation that runs it day to day, any general-purpose AI model provider, classification and duties, with declared values kept apart from evidence</td>
+</tr>
+<tr>
+<td>Regulatory Crosswalk</td>
+<td>Each deployment against the AI Playbook, ATRS, DPIA, TCoP, Secure by Design and the EU AI Act overlay, with a provenance label on every row</td>
+</tr>
+<tr>
 <td>Compliance Mapping</td>
 <td>Applicable AI, security, data, and sector controls</td>
 </tr>
@@ -530,6 +563,21 @@
 </tbody>
 </table>
 <hr />
+<h2 id="design-time-assessment-and-operational-assurance">Design-Time Assessment and Operational Assurance</h2>
+<p>The first run is a design-time assessment: it approves one configuration of each deployment, before it goes live. That approval stops being true when the model, instructions, tools, policy, memory or delegations change, so the Lifecycle Assurance section turns it into continuous operational assurance:</p>
+<ul>
+<li>The assurance baseline records the exact version of each element that was approved, and the deployed configuration ID ties the status to what is actually running. A deployment is Assured only while the two match.</li>
+<li>Monitoring and the nine reassessment triggers say what is watched in operation, who notices a change, and what happens next.</li>
+<li>A change that raises risk or the action level waits at a documented gate until its approver signs it off. If it goes wrong, the rollback plan returns to the last known good configuration.</li>
+</ul>
+<p>Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. On a first build AASE doesn't exist yet, because <code>/arckit-agent-architecture:agent-security</code> reads this framework, so trigger 9 starts with no incident evidence; re-run this command after agent security to fill it. Each incident agent security reports names the deployment it happened in: that deployment goes to Reassessment due, or Suspended, and the incident gets its own change record. Material changes in residual risk go to the risk register (<code>/arckit:risk</code>), and significant changes get an ADR (<code>/arckit:adr</code>). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.</p>
+<p>The mechanism is implementation-neutral: any pipeline, evaluation tool or registry can produce the versions and dates the artefact records.</p>
+<hr />
+<h2 id="regulatory-profile-and-crosswalk">Regulatory Profile and Crosswalk</h2>
+<p>Classification belongs to the deployment, not the model. The same agent platform can run an internal drafting assistant and a public-facing benefits decision-support service, and only the second may be in scope of the ATRS or a high-risk category. Each deployment therefore gets its own profile.</p>
+<p>The profile keeps what the deployer <strong>declares</strong> (purpose, autonomy, roles, owner) apart from what the <strong>evidence</strong> shows, so a later assessment can confirm or contradict the declaration. Each crosswalk row carries one provenance label: Enacted, Official guidance, Proposal or Commentary. A proposal or commentary is never written as an obligation. A lifecycle or quality-management standard can be cited as evidence for a row, but not as proof of compliance with a whole regime. The linked commands stay authoritative for their own domains.</p>
+<p>Per-agent purposes, data and retention are recorded once, in the agent design's <code>Personal Data and Purpose</code> section. This framework records who approves a new purpose, and that a change of purpose, data or tooling triggers a DPIA review. The DPIA stays the authoritative privacy artefact.</p>
+<hr />
 <h2 id="review-checklist">Review Checklist</h2>
 <ul>
 <li>Oversight model matches autonomy, risk, and user impact.</li>
@@ -537,6 +585,10 @@
 <li>Audit requirements include retention, reviewers, and evidence location.</li>
 <li>Monitoring KPIs are actionable and assigned to owners.</li>
 <li>Compliance mapping distinguishes required controls from advisory practices.</li>
+<li>Every agent has an accountable owner, and every A4 or A5 approval names an accountable role.</li>
+<li>No agent's design-time action levels or delegation exceed its approved maximum. A tool's own contract maximum may be higher: the lowest of the three limits applies.</li>
+<li>Every deployment's status traces to its deployed configuration ID, and each of the nine triggers names a gate.</li>
+<li>Each deployment has its own regulatory profile, and every crosswalk row has a provenance label.</li>
 </ul>
 <hr />
 <h2 id="related-commands">Related Commands</h2>

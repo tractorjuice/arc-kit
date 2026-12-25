@@ -14,6 +14,7 @@
 | Data model (`ARC-<id>-DATA-v1.0.md`) | Training data, input/output data |
 | Risk register | AI-specific risks and mitigations |
 | DPIA / RGPD | Personal data in AI processing |
+| Agent governance framework (`ARC-<id>-AAOV-v1.0.md`), for an AI agent | Each deployment's purpose, roles (AI system provider, deployer, any general-purpose AI model provider), classification and transparency duties |
 
 ---
 

@@ -34,7 +34,7 @@ Output: `projects/<id>/ARC-<id>-AAIN-v1.0.md`
 | Section | Contents |
 |---------|----------|
 | Integration Architecture | Agent topology, orchestration, and boundaries |
-| Inter-Agent Contracts | Contract name, sender, receiver, schema, SLA, failure mode |
+| Inter-Agent Contracts | Contract name, sender, receiver, schema, SLA, failure mode, and authority across the contract |
 | Message Protocol | Transport, envelope, correlation, idempotency, retries |
 | Shared State Design | State ownership, locking, retention, consistency model |
 | Failure Isolation | Circuit breakers, fallback, dead-letter paths, containment |
@@ -43,9 +43,16 @@ Output: `projects/<id>/ARC-<id>-AAIN-v1.0.md`
 
 ---
 
+## Authority Across Contracts
+
+Each contract records the delegation passed across it, using the terms in the overlay reference's Authority and Assurance Model. Delegation is attenuated at the boundary: the receiver's scope is a subset of the sender's, its Max Level (A0–A5) is the same or lower, and its expiry is no later. An action's effective level can never exceed the delegation the receiving agent holds. The receiving agent's tool calls still pass the policy enforcement point: a message from another agent never authorises a tool call by itself. The correlation ID travels with every message, so an action can be traced back to the request that started it.
+
+---
+
 ## Review Checklist
 
 - Every integration has a named contract and accountable owner.
+- Every contract attenuates delegation and keeps the receiver's tool calls behind the policy enforcement point.
 - Message schemas include versioning and compatibility expectations.
 - Shared state ownership is explicit and avoids hidden coupling.
 - Failure isolation contains bad outputs, tool failures, and cross-agent injection.

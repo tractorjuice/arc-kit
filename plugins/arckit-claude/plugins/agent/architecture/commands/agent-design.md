@@ -26,7 +26,7 @@ $ARGUMENTS
 
 **MANDATORY** (warn if missing):
 
-- **AAGI** (Agent Inventory) — Extract: agent catalogue, AGT-xxx IDs, current capabilities, ownership, lifecycle status, and operational context. The Section 7 traceability starts from it (AAGI → AAGR → REQ)
+- **AAGI** (Agent Inventory) — Extract: agent catalogue, AGT-xxx IDs, current capabilities, ownership, lifecycle status, and operational context. The Section 9 traceability starts from it (AAGI → AAGR → REQ)
   - If missing: warn user to run `/arckit-agent-architecture:agent-inventory` first
 - **REQ** (Requirements) — Extract: FR/NFR for agent capabilities, tool requirements, memory requirements, guardrail requirements
   - If missing: warn user to run `/arckit:requirements` first
@@ -91,6 +91,8 @@ Before generating the agent design, use the **AskUserQuestion** tool to gather k
 
 > **Tip**: Users can customize templates with `/arckit:customize agent-design`
 
+**Read the shared terms**: read `${CLAUDE_PLUGIN_ROOT}/references/agent-architecture-reference.md`, specifically its **Authority and Assurance Model** section. Use its names, the level codes A0–A5 and its four PEP outcomes exactly as written there, so AAOV, AASE and the DPIA can check the values you record. Don't restate its definitions in the artefact.
+
 ### 5. Gather agent design information
 
 **Agent identity and purpose**:
@@ -118,6 +120,24 @@ Extract from REQ artifacts or define new:
 - **Input schema**: Key parameters
 - **Output schema**: Return format
 
+**Identity and delegation** (one entry per agent and sub-agent):
+
+- The five links of the chain: initiating principal and role, delegated authority (scope as `resource:action` items, Max Level, expiry, revocation), agent identity, workload identity and its attestation mechanism, tool credential lifetime
+- **Multi-agent designs** (Chain, Multi-Agent, Hierarchical): every sub-agent gets its own agent identity, never its parent's, and a delegation attenuated from its parent's: scope a subset, Max Level the same or lower, expiry no later. If a sub-agent needs more than its parent holds, record that as a gap; never widen the delegation
+- A workload identity standard such as SPIFFE is an example, never a requirement: record the mechanism actually used
+
+**Action authority** (one entry per tool action):
+
+- Action class, level A0–A5, financial or resource limit, reversible or not, human confirmation threshold, dual control, consent requirement, pending-action expiry, reversal or compensating action, evidence required before commit
+- The effective level is the lowest of the agent's approved maximum, its delegation's Max Level and the tool contract's level. **An action's level can never exceed the Max Level of the delegation the acting agent holds.** An irreversible action, or one over its limit, is A5
+- For each tool, separate the model instruction (advisory) from the four enforced controls: deterministic access control, agent policy (PEP rule), human approval threshold and runtime checks
+- Every action at A3 or above needs an enforcement decision: PEP outcome, approver or escalation role (named for A5), fail-closed behaviour and policy version
+
+**Personal data and purpose** (one row per agent, "None" where it processes none):
+
+- The fields in the reference's Personal Data and Purpose part, plus one disclosure row for each tool, provider or sub-agent that receives personal data
+- Record the lawful basis as the design's working assumption for the DPIA to confirm; the DPIA remains the authoritative privacy artefact
+
 **Memory design**:
 
 - **Session memory**: In-memory context, session-scoped
@@ -135,7 +155,7 @@ Extract from REQ artifacts or define new:
 
 - **Unit tests**: Tool contract validation
 - **Integration tests**: End-to-end agent flow
-- **Security tests**: Prompt injection, jailbreak resistance
+- **Security tests**: Prompt injection, jailbreak resistance, and the four enforcement tests: policy service unavailable, detectors disagree, direct tool call bypassing the PEP, compromised agent trying to change its own controls
 
 ### 6. Auto-Populate from Existing Artifacts
 
@@ -209,42 +229,53 @@ Before generating the document ID, check if a previous version exists:
 
 1. **This is a LARGE document** (architecture diagram + tool matrix + orchestration design, 600-1200+ lines). You MUST use the **Write tool** to create the file. DO NOT output the full document to the user: it is in the file, and printing it as well doubles the output.
 
-2. **Follow the template structure** with all 7 sections:
+2. **Follow the template structure** with all 9 sections:
 
    **Section 1: Agent Architecture Overview**
    - Architecture pattern selection with justification
    - Architecture pattern comparison table (Single / Chain / Multi-Agent / Hierarchical)
-   - Component diagram (Mermaid C4) showing: LLM Core, Tool Layer, Memory, Guardrails
+   - Component diagram (Mermaid C4) showing: LLM Core (agent reasoning), Tool Layer, Memory, Guardrails and the Policy Enforcement Point as a separate component outside the reasoning runtime. Every tool call goes through the PEP: no relation runs from the LLM Core straight to the Tool Layer
    - Agent capabilities summary table
 
-   **Section 2: Tool Contracts** (minimum 3 tools)
-   - Tool contract matrix with: Tool ID, Name, Type, Permissions, Input Schema, Output Schema
-   - MCP server configurations
-   - Tool dependency graph (Mermaid)
+   **Section 2: Identity and Delegation**
+   - Identity and Delegation Matrix: one row per agent and sub-agent, all five links filled
+   - Delegation and attenuation rules, each with how it is enforced and its evidence
 
-   **Section 3: Memory Architecture**
+   **Section 3: Tool Contracts** (minimum 3 tools)
+   - Tool contract matrix with: Tool ID, Name, Type, Permissions, Input Schema, Output Schema
+   - Action Authority table: one row per tool action, with every action-authority field
+   - Enforced Controls table: model instruction kept apart from the four enforced controls
+   - Enforcement Decisions table: a row for every action at A3 or above
+   - Tool details, MCP server configurations and tool dependency graph (Mermaid)
+
+   **Section 4: Memory Architecture**
    - Memory layer table: Session / Durable / Vector
    - Storage technology, retention policy, access patterns
    - Memory flow diagram (Mermaid)
 
-   **Section 4: Orchestration Design**
+   **Section 5: Personal Data and Purpose**
+   - Processing by Agent: one row per agent
+   - Tool and Sub-Agent Disclosures: one row per recipient of personal data
+
+   **Section 6: Orchestration Design**
    - Orchestration table: Component, Framework, Role, Handoff
    - Flow diagram (Mermaid flowchart) showing node transitions
    - Error handling and retry strategies
    - State management approach
 
-   **Section 5: Guardrail Configuration** (minimum 2 guardrails)
+   **Section 7: Guardrail Configuration** (minimum 2 guardrails)
    - Guardrail table: Name, Type, Threshold, Action
    - Prompt injection prevention strategy
    - Output validation pipeline
    - Rate limiting and quota management
 
-   **Section 6: Testing Strategy**
+   **Section 8: Testing Strategy**
    - Test matrix: Unit / Integration / Security / Performance
+   - Security tests ST-005 to ST-008 for the PEP, filled for this design. `/arckit-agent-architecture:agent-security` uses the same IDs for the same four tests, so keep them. ST-009 to ST-099 are reserved for `/arckit-agent-architecture:agent-security`'s own tests: number any further design test from ST-101 (ST-1xx)
    - Coverage targets and tooling
    - Evaluation framework (benchmarks, golden datasets)
 
-   **Section 7: Traceability**
+   **Section 9: Traceability**
    - AAGI → AAGR → REQ traceability links
    - Cross-references to related artifacts
 
@@ -266,7 +297,10 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
 **AAGR-specific quality checks**:
 
 - **Architecture pattern defined**: One of Single, Chain, Multi-Agent, or Hierarchical — not left as placeholder
-- **Component diagram present**: Valid Mermaid C4Component diagram with LLM Core, Tool Layer, Memory, Guardrails
+- **Component diagram present**: Valid Mermaid C4Component diagram with LLM Core, Tool Layer, Memory, Guardrails and a separate Policy Enforcement Point that every tool call passes through
+- **Identity and Delegation Matrix**: a row per agent and sub-agent; every sub-agent has its own identity and a scope, Max Level and expiry within its parent's
+- **Action authority**: every tool action has a level A0–A5 no higher than the acting agent's delegation; irreversible actions are A5; every A3+ action has an enforcement decision; A5 names a human approver; A4 and A5 name their evidence before commit and a reversal (or, at A5, what limits the damage)
+- **Personal Data and Purpose**: a row per agent, and a disclosure row for every tool or sub-agent that receives personal data
 - **Tool contracts**: At least 3 tools defined with complete schema (ID, name, type, permissions, input, output)
 - **Memory architecture**: All 3 layers (Session, Durable, Vector) documented with storage and retention
 - **Orchestration diagram**: Valid Mermaid flowchart with at least 3 nodes
@@ -340,6 +374,16 @@ The footer should be populated with:
 - **Tool Layer**: {N} tools — {tool names}
 - **Memory**: Session + Durable + Vector
 - **Guardrails**: {N} guardrails — {guardrail names}
+- **Policy Enforcement Point**: {mechanism} — fails closed at A3 and above
+
+### Identity and Authority
+
+| Agent | Parent | Max Level | Delegation Expiry |
+|-------|--------|-----------|-------------------|
+| {AGT-xxx} | — | {A0–A5} | {expiry} |
+
+- **Actions at A3 and above**: {N}, each with an enforcement decision
+- **Personal data**: {N} agents process personal data; {N} disclosures to tools or sub-agents (feeds `/arckit:dpia`)
 
 ### Tool Contracts
 
@@ -392,6 +436,7 @@ The footer should be populated with:
 - [ ] Implement guardrails and safety layer
 - [ ] Develop testing framework
 - [ ] Run `/arckit-agent-architecture:agent-governance` for oversight, approvals and audit
+- [ ] Run `/arckit:dpia` if Section 5 records personal data
 - [ ] Run `/arckit-agent-architecture:agent-security` for security review (it reads the governance framework)
 - [ ] Run `/arckit-agent-architecture:agent-integration` for multi-agent coordination (it reads the governance and security artefacts)
 

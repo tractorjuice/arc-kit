@@ -14,6 +14,7 @@
 | AI Playbook assessment | Responsible AI context |
 | Data model | Data sources and processing |
 | Stakeholder drivers | Business context and affected groups |
+| Agent governance framework (`ARC-<id>-AAOV-v1.0.md`), for an AI agent | Purpose, users, register duties, owner and assurance status of the deployment the record describes |
 
 ---
 

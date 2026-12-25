@@ -9,6 +9,10 @@ Releases before 6.20.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Added
+
+- **A DPIA covers what an agent does with personal data** (#1180). When a project has documents from the AI Agent Architecture overlay, `/arckit:dpia` reads each agent's purposes, data, memory and retention, its disclosures to tools, providers and sub-agents, and its part in automated decisions. It then adds an Agentic Processing section that fills or flags purpose limitation, minimisation, retention, processors and sub-processors, international transfers, automated decision-making with human intervention (UK GDPR Articles 22A to 22D), and residual risk. A change of an agent's purpose, data or tools is a reason to review the DPIA, which stays the authoritative privacy document. A DPIA for a project without agents is unchanged. `/arckit:atrs` and `/arckit:ai-playbook` also read an agent deployment's governance profile when there is one.
+
 ### Fixed
 
 - **Project pages work when the diagram library doesn't load** (#1247). If Mermaid couldn't be downloaded, because a network or browser blocked it, the whole site stopped: no navigation, no documents and no theme button, even for documents with no diagrams. The site now works without it, and each diagram shows its source text instead. An existing site gets this the next time you run `/arckit:pages`, unless the repository keeps its own copy of the page template in `.arckit/templates/`.

@@ -48,6 +48,7 @@ $ARGUMENTS
 
 - **PRIN** (Architecture Principles, 000-global) — Extract: AI ethics principles, responsible AI guidelines, fairness principles
 - **SECD** (Secure by Design) — Extract: security controls relevant to Article 15 (accuracy, robustness, cybersecurity)
+- **AAOV** (Agent Governance Framework, from the AI Agent Architecture overlay), only when the system is an AI agent — Extract, per deployment, from `Deployment Regulatory Profile`: intended purpose, user population, jurisdictions, autonomy, the provider and deployer (as the Act names them) and the organisation that runs it day to day, the provider of any general-purpose AI model it is built on (a separate role from the AI system's provider; the Act's "operator" is an umbrella term, not a third role), classification, transparency and output-marking duties and accountable owner; and from `Lifecycle Assurance`, the assurance status and reassessment triggers (for post-market monitoring). Classify each deployment by its own intended purpose and context, not by the underlying model. Treat the Declared column as the deployer's statement and the Evidence column as evidence; never cite a declaration as evidence
 
 ### Step 0b: Read external documents and policies
 

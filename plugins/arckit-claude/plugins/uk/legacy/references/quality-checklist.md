@@ -198,6 +198,9 @@ All artifacts must pass these 10 checks:
 - Privacy risks assessed with likelihood and severity
 - Mitigation measures proposed for each identified risk
 - DPO consultation requirements noted
+- Where the project has AAGR, AAOV or AAGI documents: section 15.4 fills or flags all nine agent-sourced fields, every tool, sub-agent and model-provider flow appears in the processing flows, and every external recipient in those flows is in the processor and sub-processor table
+- Where an agent takes a significant decision based solely on automated processing, the human intervention point and the route to contest it are named
+- Every regulatory or ICO statement in section 15.4 carries a provenance label (Enacted / Official guidance / Proposal / Commentary)
 
 ### TCOP -- Technology Code of Practice
 
@@ -1024,6 +1027,11 @@ All artifacts must pass these 10 checks:
 - Audit requirement set per agent, and set to Yes wherever data sensitivity is High
 - Lifecycle status set (Active / In Development / Deprecating / Retired)
 - Agent dependencies resolve to AGT-xxx IDs in the register
+- Discovery and Reconciliation states its discovery sources and period, and gives every agent one of the five discovery statuses (Registered / Discovered, unregistered / Dormant / Decommissioned / Unknown owner)
+- An agent found running with no register entry has a provisional `AGT-PROV-NNN` ID and a Shadow reconciliation row, and isn't added to the design-time register
+- Every agent with an `Unknown` owner or an assurance status of `None` has a `Governance gap` finding raised to AAOV and AASE
+- A Dormant agent with Active credentials older than the rotation limit has a `Stale credentials` finding
+- Every `DISC-xxx` finding's Raised To names the documents its type needs: AAOV and AASE for a governance gap, an unknown owner or an unapproved model or provider; AASE for excessive permissions, an unmanaged MCP or tool endpoint or stale credentials
 
 ### AAGR -- AI Agent Design
 
@@ -1037,6 +1045,14 @@ All artifacts must pass these 10 checks:
 - Retention and access rules stated per memory layer
 - LLM configuration records model, temperature and context limits with rationale
 - Guardrails specified for both the input and the output path
+- Identity and Delegation Matrix has a row per agent and sub-agent with all five links: initiating principal, delegated authority (scope, Max Level, expiry, revocation), agent identity, workload identity and attestation, tool credential lifetime
+- Every sub-agent has its own agent identity and a delegation within its parent's: scope a subset, Max Level the same or lower, expiry no later
+- Component diagram shows the policy enforcement point as a separate component from the LLM Core, and every tool call passes through it
+- Every tool action has a level A0–A5 no higher than the acting agent's delegation; irreversible actions are A5
+- Every A3+ action has an enforcement decision; A4 names a confirmation threshold and a reversal; A5 names a human approver; A4 and A5 list evidence before commit
+- Enforced Controls keep the model instruction apart from deterministic access control, agent policy, human approval threshold and runtime checks
+- Security tests cover policy service unavailable, detector disagreement, PEP bypass and an agent changing its own controls
+- Personal Data and Purpose has a row per agent and a disclosure row for every tool or sub-agent that receives personal data
 
 ### AASE -- AI Agent Security
 
@@ -1051,6 +1067,15 @@ All artifacts must pass these 10 checks:
 - Indirect injection via tool output and retrieved content specifically addressed, not only user input
 - Egress controls defined for network access
 - Output validation names the schema or filter applied, not merely that validation occurs
+- Every AAGI `DISC-xxx` finding whose Raised To names AASE appears, under its own ID and with a control, in exactly one AASE's Discovery and Reconciliation Threats: the one whose scope covers its agent, or the project's lowest-numbered AASE for a shadow agent or one no AASE scopes
+- Tool permission matrix gives each tool an authority level (A0–A5) and fills the four kinds of control separately; no prompt instruction counted as a control
+- Policy Enforcement Point runs outside the reasoning runtime, fails closed at A3–A5, enforces the effective authority limit and shows all four outcomes
+- The agent can't change its own policy, permissions or monitoring, and sub-agent and tool-to-tool calls pass through the PEP
+- Identity, Credentials and Attestation controls all five chain links from AAGR's Identity and Delegation Matrix, bans unrestricted inheritance of user credentials, and keeps tool credentials short-lived and scoped
+- Agentic Incident Response is separate from generic incident response: five containment steps covering child agents, each with a test; an unbroken correlation chain from principal to resource; downstream transactions reversed or reconciled
+- External impact obligations each carry a provenance label (Enacted / Official guidance / Proposal / Commentary); no proposal presented as law
+- Security testing covers policy service down, detector disagreement, PEP bypass, self-modification of controls, emergency termination and revocation, and a loss-of-control tabletop
+- Incidents and near misses recorded for AAOV reassessment trigger 9, each with its deployment (`DEP-xxx`) and the AAOV baseline rows it reopens, or the deployment's project name and "AAOV not yet produced" when there is no AAOV
 
 ### AAIN -- AI Agent Integration
 
@@ -1064,6 +1089,8 @@ All artifacts must pass these 10 checks:
 - No shared mutable state without a documented access pattern and concurrency control
 - Observability defines a metric and an alert threshold per component
 - Cascading failure across agents explicitly addressed
+- Every contract has an Authority Across Contracts row: receiver scope within the sender's, Max Level no higher, expiry no later
+- Every contract states the receiver's tool calls pass the policy enforcement point and the correlation ID is propagated
 
 ### AAOV -- AI Agent Governance
 
@@ -1077,6 +1104,15 @@ All artifacts must pass these 10 checks:
 - Monitoring KPIs have numeric targets and a current value
 - Escalation procedures define the trigger condition, not only the route
 - Compliance mapping present where a regulatory regime applies (EU AI Act, sector rules)
+- Every agent has an accountable owner (a role and a person) in Delegation Authority, and no delegation grant exceeds the agent's approved maximum level
+- Every AAGI `DISC-xxx` finding raised to AAOV is in Discovery Findings under its own ID, with a governance action and a status
+- Action Authority Approval gives each agent and use case a maximum level A0–A5, an escalation threshold, prohibited action classes, and an accountable role for every A4 or A5 row; none of the agent's AAGR Action Authority levels, delegation Max Level or AASE decision-record effective limits exceeds that maximum (a tool's contract maximum may)
+- Lifecycle Assurance versions all seven baseline elements per deployment, ties each status to a deployed configuration ID, and marks a deployment Assured only when that ID matches the approved one
+- All nine reassessment triggers say what is detected, by whom and what happens, and each names a gate; a change that raises risk or the action level passes a documented gate with a named approver
+- Each incident in an AASE Reassessment Feed sets its named deployment to Reassessment due or Suspended and has its own Change Record row with trigger 9
+- Rollback criteria and a last known good configuration stated per deployment
+- A Deployment Regulatory Profile for every deployment, classified by deployed purpose and context rather than by model, with declared values kept apart from evidence
+- Regulatory Crosswalk links each deployment to AIPB, ATRS, DPIA, TCOP, SECD and AIACT (or says "Not yet produced"), and every row carries a provenance label; no Proposal or Commentary is labelled Enacted or stated as an obligation
 
 ### AAMT -- AI Agent Maturity Assessment
 

@@ -1,7 +1,7 @@
 ---
 title: "AI Agent Inventory"
 docType: AAGI
-templateVersion: "1.0"
+templateVersion: "2.0"
 ---
 
 # AI Agent Inventory
@@ -64,7 +64,38 @@ flowchart TD
 | AGT-002 | [Human-in-the-loop/on-the-loop/out-of-the-loop] | [Gate descriptions] | [Dashboard/Alert/Audit] | [Criteria] |
 | AGT-003 | [Human-in-the-loop/on-the-loop/out-of-the-loop] | [Gate descriptions] | [Dashboard/Alert/Audit] | [Criteria] |
 
-## 7. Traceability
+## 7. Discovery and Reconciliation
+
+> Sections 1–6 are the design-time register: what teams registered. This section records what discovery found running, so completeness is checked, not assumed. Statuses and the gap rule follow the Operational Discovery part of the Authority and Assurance Model in the agent architecture reference.
+
+**Discovery sources**: [Examples only: cloud asset inventory, security posture tool, platform agent registry, manual return] | **Period**: [YYYY-MM-DD to YYYY-MM-DD] | **Dormancy period**: [N] days | **Credential rotation limit**: [N] days
+
+### 7.1 Operational Register
+
+| Agent ID | Discovery Status | Workload / Agent Identity | Accountable Owner | Runtime / Hosting | Models | Tools / APIs | Permissions | External Network Access | Last Observed Activity | Credential State | Credential Last Rotated | Assurance Status |
+|----------|------------------|---------------------------|-------------------|-------------------|--------|--------------|-------------|-------------------------|------------------------|------------------|-------------------------|------------------|
+| AGT-001 | [Registered/Discovered, unregistered/Dormant/Decommissioned/Unknown owner] | [Workload identity, e.g. service account or SPIFFE ID] | [Name and role, or Unknown] | [Platform, account, region] | [Model and provider, version] | [Tools, APIs, MCP endpoints] | [Scopes or roles held] | [None / named egress destinations] | [YYYY-MM-DD] | [Active/Revoked] | [YYYY-MM-DD] | [Assured: AASE/AAOV refs, or None] |
+| AGT-PROV-001 | Discovered, unregistered | [Identity] | [Owner or Unknown] | [Host] | [Model] | [Tools] | [Permissions] | [Egress] | [YYYY-MM-DD] | [Active/Revoked] | [YYYY-MM-DD] | None |
+
+> **Provisional IDs**: an agent found running with no register entry gets `AGT-PROV-NNN`. It never appears in sections 1–6 and is never reused. When the agent is registered it takes the next `AGT-xxx`, and 7.2 records the mapping.
+
+### 7.2 Reconciliation
+
+| Agent ID | Discovered As (source and identifier) | Match Result | Action | Action Owner | Due |
+|----------|----------------------------------------|--------------|--------|--------------|-----|
+| AGT-001 | [Source: identifier] | [Matched/Shadow/Register only/Mismatch: field] | [Register, assign owner, revoke, decommission, correct register] | [Name/Role] | [YYYY-MM-DD] |
+
+### 7.3 Discovery Findings and Governance Gaps
+
+| Finding ID | Agent ID | Type | Evidence | Severity | Raised To | Owner | Due |
+|------------|----------|------|----------|----------|-----------|-------|-----|
+| DISC-001 | [AGT-xxx or AGT-PROV-NNN] | [Governance gap: no owner/Governance gap: no assurance record/Unknown owner/Excessive permissions/Unapproved model or provider/Unmanaged MCP or tool endpoint/Stale credentials] | [What discovery showed] | [Critical/High/Med/Low] | [AAOV, AASE, RISK] | [Name/Role] | [YYYY-MM-DD] |
+
+> **Rules**: an agent whose owner is Unknown, or whose Assurance Status is None, has a `Governance gap` finding raised to AAOV and AASE. A Dormant agent with Active credentials older than the rotation limit has a `Stale credentials` finding. A Decommissioned agent's credentials are Revoked. AASE and AAOV read these findings by `DISC-xxx` ID.
+>
+> **Routing**: Raised To always includes the documents the finding's type needs. Governance gap, Unknown owner, and Unapproved model or provider: AAOV and AASE. Excessive permissions, Unmanaged MCP or tool endpoint, and Stale credentials: AASE. Add RISK or another document where the finding also needs it.
+
+## 8. Traceability
 
 | Source | Reference | Link |
 |--------|-----------|------|

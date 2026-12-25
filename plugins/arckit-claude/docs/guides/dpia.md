@@ -123,6 +123,16 @@ Output: `projects/<id>/ARC-<id>-DPIA-v1.0.md`
 | Mitigations & Controls | Technical/organisational measures | Engineering & Operations |
 | Sign-off | DPO, SIRO/SRO, Project Lead | Governance board |
 
+### Projects with AI agents
+
+If the project has agent artefacts from the AI Agent Architecture overlay (an agent design, AAGR; agent governance, AAOV; or an agent inventory, AAGI), `/arckit:dpia` reads them and adds section 15.4, Agentic Processing. Without them, the DPIA is the same as before.
+
+Section 15.4 takes each agent's purposes, data, memory and retention, tools, sub-agents, model providers and decisions, and uses them to fill or flag nine DPIA fields: the processing description, necessity and proportionality, data minimisation, purpose limitation, retention, processors and sub-processors, international transfers, automated decision-making, and residual risk. Every tool call, sub-agent hand-off and model call that carries personal data is listed as a processing flow, and every outside recipient must appear in the processor table.
+
+The DPIA remains the authoritative privacy record. If an agent artefact disagrees with it, the DPIA flags the difference and the agent artefact is corrected. A change to an agent's purpose, data, tools, model or memory is a reason to review the DPIA.
+
+Each regulatory point in section 15.4 is labelled Enacted, Official guidance, Proposal or Commentary. For example, the safeguards for solely automated significant decisions in [UK GDPR Article 22C](https://www.legislation.gov.uk/eur/2016/679/article/22C) are enacted law. The ICO's [tech futures report on agentic AI](https://ico.org.uk/about-the-ico/research-reports-impact-and-evaluation/research-and-reports/technology-and-innovation/tech-horizons-and-ico-tech-futures/ico-tech-futures-agentic-ai/introduction/) is not: the ICO says its tech futures reports are not guidance or formal regulatory expectations. The ICO's guidance on [automated decision-making, including profiling](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/individual-rights/automated-decision-making/), final since 9 December 2026, is official guidance; the statutory code on AI and automated decision-making that it will inform is still a proposal. When the ICO publishes guidance on agentic AI, it is added as a new row and mapped to the existing sections.
+
 ### Linkages
 
 - Feed mitigation actions into `/arckit:risk` and `/arckit:servicenow`.

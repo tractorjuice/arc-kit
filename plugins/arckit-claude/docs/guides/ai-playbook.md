@@ -98,6 +98,7 @@ The playbook's ethics section names six themes to address:
 | Architecture diagrams | AI system components and data flows |
 | Data model | Training data sources, personal data processing |
 | Stakeholder drivers | Business context and user impact |
+| Agent governance framework (`ARC-<id>-AAOV-v1.0.md`), for an AI agent, when it exists | Each deployment's purpose, autonomy, approved action level and assurance status. The agent architecture recipe builds this assessment first, so a re-run picks the framework up |
 
 ### Command
 

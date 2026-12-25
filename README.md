@@ -978,11 +978,11 @@ Governance, design, and security for autonomous AI agent programs — 6 commands
 
 | Command | Doc Type | Description |
 |---------|----------|-------------|
-| `/arckit-agent-architecture:agent-inventory` | AAGI | Agent catalog with capabilities, security classification |
+| `/arckit-agent-architecture:agent-inventory` | AAGI | Agent catalog with capabilities, security classification, discovery of unregistered agents |
 | `/arckit-agent-architecture:agent-design` | AAGR | Agent architecture spec — patterns, tools, memory, orchestration |
-| `/arckit-agent-architecture:agent-governance` | AAOV | Oversight models, approval workflows, audit, compliance |
+| `/arckit-agent-architecture:agent-governance` | AAOV | Oversight, delegation and action authority, lifecycle assurance, regulatory profile |
 | `/arckit-agent-architecture:agent-integration` | AAIN | Multi-agent orchestration, contracts, shared state |
-| `/arckit-agent-architecture:agent-security` | AASE | Sandboxing, permissions, injection defences, output validation |
+| `/arckit-agent-architecture:agent-security` | AASE | Sandboxing, permissions, policy enforcement, injection defences, agentic incident response |
 | `/arckit-agent-architecture:agent-maturity` | AAMT | 5×5 maturity model for agent programs |
 
 **Install:** `claude plugin install arckit-agent-architecture@arckit-claude`, then `claude plugin enable arckit-agent-architecture`

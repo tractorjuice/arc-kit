@@ -72,6 +72,9 @@ $ARGUMENTS
      - Extract: Affected populations, decision authority, accountability
    - **DPIA** (Data Protection Impact Assessment)
      - Extract: Data protection context, lawful basis, privacy risks
+   - **AAOV** (Agent Governance Framework, from the AI Agent Architecture overlay), only when the system is an AI agent and an AAOV exists. In the `agent-architecture` build recipe this assessment runs before governance, so the first build has no AAOV; a re-run once the AAOV is written reads it
+     - Extract, per deployment: from `Deployment Regulatory Profile`, the intended purpose, user population, autonomy, consequential actions and accountable owner (evidence for principles 4, 5 and 7); from `Lifecycle Assurance`, the assurance status, monitoring and reassessment triggers (principle 5); from `Action Authority Approval`, the approved maximum action level
+     - Assess each deployment by its own profile, not by the underlying model. Treat a value in the Declared column as the deployer's statement and the Evidence column as evidence; never cite a declaration as evidence
 
    **Read the template** (with user override support):
    - **First**, check if `.arckit/templates-custom/uk-gov-ai-playbook-template.md` exists in the project root, then `.arckit/templates/uk-gov-ai-playbook-template.md`
