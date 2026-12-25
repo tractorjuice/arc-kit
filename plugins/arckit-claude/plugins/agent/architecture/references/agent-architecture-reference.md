@@ -221,7 +221,7 @@ Rules that hold at every link:
 - **Short-lived by default.** Tool credentials expire in minutes or hours, not months, and are rotated without a redeploy. A long-lived credential is an exception with a named owner and a reason.
 - **Identity-bound evidence.** Every audit record names the initiating principal, the agent identity, the workload identity and the delegation in force when the action ran.
 
-**Example implementation (optional).** SPIFFE, an open standard, gives each workload a cryptographic identity (a SPIFFE ID in a short-lived X.509 or JWT document), and SPIRE is its open-source reference implementation, which issues those documents after attesting the node and workload. Cloud workload identity services, Kubernetes service account tokens and mutual TLS meet the same need. The artefact records which mechanism is used; it doesn't require SPIFFE.
+**Example implementation (optional).** SPIFFE, an open standard, gives each workload a cryptographic identity (a SPIFFE ID in a short-lived X.509 or JWT document), and SPIRE, one open-source implementation of it, issues those documents after attesting the node and workload. Cloud workload identity services, Kubernetes service account tokens and mutual TLS meet the same need. The artefact records which mechanism is used; it doesn't require SPIFFE.
 
 ### Action Authority Ladder
 
@@ -304,15 +304,15 @@ Agents can find personal data, combine it from several sources, keep it in memor
 
 ### Deployment Regulatory Profile
 
-One agent platform can serve several deployments with different obligations, so classification belongs to the **deployment** (its intended purpose, users, jurisdiction, autonomy, consequential actions and data), not to the model or platform. Each deployment profile records the roles (for example the provider and deployer, as the EU AI Act names them, and the organisation that runs it day to day), its classification where a regime defines one, transparency and register duties, output-marking duties where relevant, the accountable owner, and links to the artefacts that hold the evidence (AI Playbook, ATRS, DPIA, TCoP, Secure by Design, and jurisdiction overlays where installed). Those commands stay authoritative for their own domains; the profile only points to them.
+One agent platform can serve several deployments with different obligations, so classification belongs to the **deployment** (identified as `DEP-xxx` in AAOV, and named by that ID wherever another artefact refers to it) (its intended purpose, users, jurisdiction, autonomy, consequential actions and data), not to the model or platform. Each deployment profile records the roles (for example the provider and deployer, as the EU AI Act names them, and the organisation that runs it day to day), its classification where a regime defines one, transparency and register duties, output-marking duties where relevant, the accountable owner, and links to the artefacts that hold the evidence (AI Playbook, ATRS, DPIA, TCoP, Secure by Design, and jurisdiction overlays where installed). Those commands stay authoritative for their own domains; the profile only points to them.
 
 Keep what the deployer **declares** (purpose, autonomy, roles, owner) apart from what **evidence** later shows, so the evidence can confirm or contradict the declaration.
 
 Every regulatory statement carries its provenance:
 
-- **Enacted**: law or regulation in force, with the date it applies from.
+- **Enacted**: law or regulation in force, with the date it applies from (the date it came into force, when it has no later application date).
 - **Official guidance**: published by a regulator or government body, not itself law.
 - **Proposal**: a consultation, draft or bill, which may change or not proceed.
-- **Commentary**: an analysis by anyone else.
+- **Commentary**: an analysis by anyone else, or a regulator's own report that it says isn't guidance.
 
 Never present a proposal or commentary as an obligation.
