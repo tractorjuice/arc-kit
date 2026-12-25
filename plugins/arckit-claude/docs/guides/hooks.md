@@ -22,7 +22,7 @@ ArcKit's Claude Code plugin includes automation hooks across 9 event types. Hook
 
 ### arckit-session
 
-Fires once at session start (and on resume/clear/compact). Injects ArcKit plugin version into context and exports environment variables (`ARCKIT_VERSION`, `CLAUDE_CODE_NO_FLICKER=1`) for the session.
+Fires once at session start (and on resume/clear/compact). Injects ArcKit plugin version into context, and writes `ARCKIT_SESSION_DIR` (the folder the session started in) to the file Claude Code names in `CLAUDE_ENV_FILE`, so ArcKit's scripts still find the repository after Claude runs `cd` into a nested checkout.
 
 Also detects:
 

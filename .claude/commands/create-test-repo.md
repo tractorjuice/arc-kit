@@ -113,7 +113,7 @@ See the [ArcKit Documentation](https://tractorjuice.github.io/arc-kit/) for the 
 
 ### 4f. `README.md`
 
-```markdown
+````markdown
 # ${DISPLAY_NAME}
 
 ${DESCRIPTION}
@@ -169,9 +169,7 @@ This project uses the ArcKit plugin which provides 53 slash commands for archite
 - [ArcKit Documentation](https://tractorjuice.github.io/arc-kit/)
 - [ArcKit Repository](https://github.com/tractorjuice/arc-kit)
 - [ArcKit Claude Plugin Marketplace](https://github.com/tractorjuice/arckit-claude)
-
-<!-- markdownlint-disable-next-line MD040 -->
-```
+````
 
 ### 4g. `CLAUDE.md`
 

@@ -1048,8 +1048,6 @@ const includeVendorScores = optIn('VENDOR_SCORES');
 // Resolve roots
 const __dirname_hook = dirname(fileURLToPath(import.meta.url));
 const pluginRoot = process.env.CODEX_PLUGIN_ROOT || process.env.CLAUDE_PLUGIN_ROOT || resolve(__dirname_hook, '..');
-const sourceDir = join(pluginRoot, 'docs', 'guides');
-if (!isDir(sourceDir)) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
 
 const cwd = data.cwd || process.cwd();
 const repoRoot = findRepoRoot(cwd);
@@ -1057,10 +1055,24 @@ if (!repoRoot) return nothingWritten(`No ArcKit project was found from this fold
 
 const destDir = join(repoRoot, 'docs', 'guides');
 
+// The Codex plugin ships its guides beside the hooks. A project set up with
+// `arckit init --ai codex` has the hooks in .codex/hooks/ and no .codex/docs/:
+// init puts the guides in the repository's docs/guides/ instead, so Pages reads
+// them there (#1269). Reinstalling a plugin can't help such a project.
+const pluginGuidesDir = join(pluginRoot, 'docs', 'guides');
+const fromPlugin = isDir(pluginGuidesDir);
+const sourceDir = fromPlugin ? pluginGuidesDir : destDir;
+const restoreGuides = fromPlugin
+  ? `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`
+  : `Put the guides back by running \`arckit init --here --ai codex\`, without \`--minimal\`, in the repository's top folder: it copies them to \`docs/guides/\`. Then run $arckit-pages again.`;
+if (!isDir(sourceDir)) return nothingWritten(`Pages found no guides folder, so it could not build the site. It looked for the ArcKit plugin's guides and for this repository's \`docs/guides/\`, which \`arckit init\` makes unless it is run with \`--minimal\`.`, restoreGuides);
+
 // ── 1. Guide titles ──
 
 const sourceFiles = walkMdFiles(sourceDir);
-if (sourceFiles.length === 0) return nothingWritten(`The ArcKit plugin's guides folder was not found, so Pages could not build the site.`, `Update or reinstall the ArcKit plugin, then run $arckit-pages again.`);
+if (sourceFiles.length === 0) return nothingWritten(fromPlugin
+  ? `The ArcKit plugin's guides folder is empty, so Pages could not build the site.`
+  : `This repository's \`docs/guides/\` is empty, so Pages could not build the site.`, restoreGuides);
 
 const guideTitles = {};
 for (const { abs: srcPath, rel: relPath } of sourceFiles) {

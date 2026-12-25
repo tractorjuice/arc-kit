@@ -497,7 +497,7 @@
 </table>
 <h2 id="sessionstart-hooks">SessionStart Hooks</h2>
 <h3 id="arckit-session">arckit-session</h3>
-<p>Fires once at session start (and on resume/clear/compact). Injects ArcKit plugin version into context and exports environment variables (<code>ARCKIT_VERSION</code>, <code>CLAUDE_CODE_NO_FLICKER=1</code>) for the session.</p>
+<p>Fires once at session start (and on resume/clear/compact). Injects ArcKit plugin version into context, and writes <code>ARCKIT_SESSION_DIR</code> (the folder the session started in) to the file Claude Code names in <code>CLAUDE_ENV_FILE</code>, so ArcKit's scripts still find the repository after Claude runs <code>cd</code> into a nested checkout.</p>
 <p>Also detects:</p>
 <ul>
 <li>Whether a <code>projects/</code> directory exists</li>
