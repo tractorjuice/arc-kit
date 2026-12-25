@@ -1037,6 +1037,14 @@ All artifacts must pass these 10 checks:
 - Retention and access rules stated per memory layer
 - LLM configuration records model, temperature and context limits with rationale
 - Guardrails specified for both the input and the output path
+- Identity and Delegation Matrix has a row per agent and sub-agent with all five links: initiating principal, delegated authority (scope, Max Level, expiry, revocation), agent identity, workload identity and attestation, tool credential lifetime
+- Every sub-agent has its own agent identity and a delegation within its parent's: scope a subset, Max Level the same or lower, expiry no later
+- Component diagram shows the policy enforcement point as a separate component from the LLM Core, and every tool call passes through it
+- Every tool action has a level A0–A5 no higher than the acting agent's delegation; irreversible actions are A5
+- Every A3+ action has an enforcement decision; A4 names a confirmation threshold and a reversal; A5 names a human approver; A4 and A5 list evidence before commit
+- Enforced Controls keep the model instruction apart from deterministic access control, agent policy, human approval threshold and runtime checks
+- Security tests cover policy service unavailable, detector disagreement, PEP bypass and an agent changing its own controls
+- Personal Data and Purpose has a row per agent and a disclosure row for every tool or sub-agent that receives personal data
 
 ### AASE -- AI Agent Security
 
@@ -1064,6 +1072,8 @@ All artifacts must pass these 10 checks:
 - No shared mutable state without a documented access pattern and concurrency control
 - Observability defines a metric and an alert threshold per component
 - Cascading failure across agents explicitly addressed
+- Every contract has an Authority Across Contracts row: receiver scope within the sender's, Max Level no higher, expiry no later
+- Every contract states the receiver's tool calls pass the policy enforcement point and the correlation ID is propagated
 
 ### AAOV -- AI Agent Governance
 
