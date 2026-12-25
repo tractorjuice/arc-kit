@@ -82,7 +82,7 @@ Architecture governance artifacts have a shelf life. Research data goes stale, d
 
 **Severity**: MEDIUM
 
-**What it means**: Requirements a REQ document defines, on a line that starts with the ID (a heading, a bold label or list item such as `- **DR-001**: ...`, or the first cell of a table row), are not referenced by any ADR, design review or traceability matrix in any project, and the REQ document is not retired. An ID the REQ document only cites isn't one of its requirements. These requirements exist in isolation without documented architectural decisions explaining how they will be satisfied.
+**What it means**: Requirements a REQ document states, in any format, as opposed to IDs it only cites after a label such as **Relates To** or **Derived From**, are not referenced by any ADR, design review or traceability matrix in any project, and the REQ document is not retired. An ID the REQ document only cites isn't one of its requirements. These requirements exist in isolation without documented architectural decisions explaining how they will be satisfied.
 
 **Project prefixes**: `001:FR-029` is project 001's FR-029, whichever project's document cites it; an ID with no prefix belongs to the citing document's own project. So an ADR in project 001 that cites `002:FR-002` covers project 002's FR-002, not 001's. The other projects' documents are read for this even with `PROJECT=`.
 

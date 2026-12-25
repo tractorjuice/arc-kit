@@ -708,6 +708,50 @@ def test_codex_health_reads_bullet_and_no_colon_requirement_definitions(tmp_path
         "  Examples: FR-002, DR-001"]
 
 
+def test_codex_health_counts_mixed_format_requirements_and_skips_ignored_coverage(tmp_path):
+    """The Codex ORPHAN-REQ counts every requirement a REQ document states, in any format, less those
+    it only cites; and docs/health.json takes no coverage from a project Git ignores (PR #1300)."""
+
+    def doc(doc_id: str, body: str) -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | APPROVED |\n| **Last Modified** | 2099-01-01 |\n\n{body}\n")
+
+    files = {
+        "001-mixed/ARC-001-REQ-v1.0.md": doc("ARC-001-REQ-v1.0", "\n\n".join([
+            "### BR-001: Goal", "FR-001: The system shall sign in.", "**FR-002** The system shall sign out.",
+            "| 1 | FR-003 | Export |", "**Relates To**: BR-007", "**Derived From**: FR-009"])),
+        "001-mixed/decisions/ARC-001-ADR-001-v1.0.md": doc("ARC-001-ADR-001-v1.0", "Addresses BR-001, FR-001 and FR-002."),
+        "009-private/decisions/ARC-009-ADR-001-v1.0.md": doc("ARC-009-ADR-001-v1.0", "Addresses 001:FR-003."),
+    }
+    for name, text in files.items():
+        path = tmp_path / "projects" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitignore").write_text("projects/009-private/\n", encoding="utf-8")
+
+    def health() -> tuple[dict, dict]:
+        run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                            "prompt": "$arckit-health"})
+        report = json.loads((tmp_path / ".arckit" / "memory" / "health" / "report.json").read_text(encoding="utf-8"))
+        site = json.loads((tmp_path / "docs" / "health.json").read_text(encoding="utf-8"))
+        return report, site
+
+    def orphans(data: dict) -> list[dict]:
+        project = next(p for p in data["projects"] if p["id"] == "001-mixed")
+        return [f for f in project["findings"] if f["rule"] == "ORPHAN-REQ"]
+
+    report, site = health()
+    assert orphans(report) == [], "the ignored project's ADR covers FR-003 in the full report"
+    assert len(orphans(site)) == 1, "but not on the site"
+
+    (tmp_path / "projects" / "009-private" / "decisions" / "ARC-009-ADR-001-v1.0.md").unlink()
+    report, _ = health()
+    assert [f["message"] for f in orphans(report)] == [
+        "Total requirements: 4\n  Requirements not referenced by any ADR, design review or traceability matrix: 1\n"
+        "  Examples: FR-003"]
+
+
 def test_codex_hook_blocks_secret_prompt():
     output = run_codex_hook(
         "UserPromptSubmit",

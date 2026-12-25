@@ -852,32 +852,38 @@ export function extractRequirementRefs(content, ownProject) {
 // puts BR at h3 and FR, NFR, INT and DR at h4).
 const REQ_HEADING_RE = /^#{3,4}\s+((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\d{1,3}):\s*(.+)/;
 
-// The lines that define a requirement rather than cite it: a line that starts
-// with the ID, as a heading at any level from h2 (`#### FR-002 — Sign out`,
-// colon optional), a bold label (`- **DR-001**: Retain`, `**DR-002:** Delete`),
-// a list item with a colon or a dash (`1. DR-004: Archive`), or a table row's
-// first cell (`| DR-001 | Customer record |`). The template gives data
-// requirements no heading, so they are often bullets.
-const REQ_ID_GROUP = '((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\\d{1,3})';
-const REQ_DEFINITION_RES = [
-  new RegExp(`^#{2,6}\\s+\\**${REQ_ID_GROUP}\\**(?=[\\s:.\\-–—]|$)`),
-  new RegExp(`^\\s*(?:(?:[-*+]|\\d+[.)])\\s+)?\\*\\*${REQ_ID_GROUP}(?::\\*\\*|\\*\\*\\s*(?=[:(–—-]))`),
-  new RegExp(`^\\s*(?:[-*+]|\\d+[.)])\\s+${REQ_ID_GROUP}\\s*(?=:|[–—]|-\\s)`),
-  new RegExp(`^\\s*\\|\\s*\\*{0,2}${REQ_ID_GROUP}\\*{0,2}\\s*\\|`),
-];
+// The labels that introduce a requirement cited, not stated: `**Relates To**:
+// BR-001`, `Derived From: 001:FR-029`, `| Depends On | FR-010 |`.
+const CITATION_LABEL = String.raw`(?:relates?|related)(?:\s+to)?|related\s+requirements?|derived\s+from|depends\s+on|dependenc(?:y|ies)|trace[sd]?\s+(?:to|from)|parent(?:\s+requirements?)?|supersedes|superseded\s+by|replaces|replaced\s+by|see\s+also|links?\s+to|linked\s+requirements?|conflicts?\s+with|refines|source\s+requirements?`;
+const CITATION_RE = new RegExp(String.raw`\*{0,2}\b(?:${CITATION_LABEL})\b\s*\*{0,2}\s*:`, 'i');
+const CITATION_CELL_RE = new RegExp(String.raw`^(?:${CITATION_LABEL})\s*:?$`, 'i');
+
+// The part of a line, or of a table cell, before any citation label.
+function statedText(text) {
+  const m = text.match(CITATION_RE);
+  return m ? text.slice(0, m.index) : text;
+}
 
 /**
- * The requirement IDs a REQ document defines (see REQ_DEFINITION_RES). An ID it
- * only cites, such as a Relates To or Derived From value, is not one of them
- * (#1279).
+ * The requirement IDs a REQ document states as its own: those of its own
+ * project (see extractRequirementIds) that it mentions at least once other than
+ * as a citation. A mention after a citation label, such as a Relates To or
+ * Derived From value, or in a table row whose first cell is one, is a citation
+ * (#1279). Any other mention counts, whatever the format: a heading, a bullet,
+ * a plain `FR-001: The system shall` line, or any table cell.
  */
-export function extractDefinedRequirementIds(content) {
+export function extractDefinedRequirementIds(content, ownProject) {
   const ids = new Set();
   for (const line of String(content).split('\n')) {
-    for (const re of REQ_DEFINITION_RES) {
-      const m = line.match(re);
-      if (m) { ids.add(m[1]); break; }
+    let stated;
+    if (/^\s*\|/.test(line)) {
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|');
+      if (CITATION_CELL_RE.test(cells[0].replace(/\*/g, '').trim())) continue;
+      stated = cells.map(statedText).join(' | ');
+    } else {
+      stated = statedText(line);
     }
+    for (const id of extractRequirementIds(stated, ownProject)) ids.add(id);
   }
   return ids;
 }

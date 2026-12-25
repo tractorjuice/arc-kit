@@ -165,7 +165,7 @@ For unreadable or unfinished reviews, replace the verdict and condition list wit
 
 1. For each project that has a REQ document:
    a. Skip a retired REQ document: its IDs belong to the live version's mapping, and an ID a later version dropped is not an orphan. A retired ADR, review or traceability matrix doesn't count as referencing a requirement
-   b. Extract the requirement IDs the REQ document **defines** (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx): those on a line that starts with the ID: a heading at h2 or below (`#### FR-001: ...`, or `#### FR-002 — ...` with no colon), a bold label or list item (`- **DR-001**: ...`, `1. DR-002: ...`), or the first cell of a table row (`| DR-003 | ... |`). An ID it only cites, such as a **Relates To** or **Derived From** value, or `001:FR-029` from another project, is not one of its requirements. If it defines none in these forms, use every unprefixed ID it mentions
+   b. Extract the requirement IDs the REQ document **states** (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx): every ID of its own project that it mentions at least once other than as a citation, in any format (a heading, a bullet, a plain `FR-001: The system shall ...` line, any table cell). A citation is an ID after a label such as **Relates To**, **Derived From**, **Depends On**, **Traces To**, **Supersedes** or **Replaces**, or in a table row whose first cell is such a label, and an ID with another project's prefix, `001:FR-029`. An ID the document only cites is not one of its requirements
    c. Read every live ADR, HLDR, DLDR and TRAC document in all projects
    d. Search each for references to the requirement IDs, reading each reference with its project as above: in project 001's ADR, `FR-002` is 001's FR-002 and `002:FR-002` is 002's
    e. Identify requirement IDs that are NOT referenced by any ADR, design review or traceability matrix
@@ -477,10 +477,10 @@ All clear. No stale artifacts, forgotten decisions, or traceability gaps detecte
 
 The hook writes two files, so you write neither:
 
-- **`docs/health.json`** feeds the dashboard on the site that `/arckit:pages` builds. A site can be public while its repository is private, so this file holds counts and no text from a document. Never add a file name, a message or an action to it. It leaves out what Git ignores, as the site does. If Git doesn't say what that is, the hook leaves the file as it was, and its output says why: tell the user.
+- **`docs/health.json`** feeds the dashboard on the site that `/arckit:pages` builds. A site can be public while its repository is private, so this file holds counts and no text from a document. Never add a file name, a message or an action to it. It leaves out what Git ignores, as the site does, and its ORPHAN-REQ counts take no coverage from an ignored project or document. If Git doesn't say what that is, the hook leaves the file as it was, and its output says why: tell the user.
 - **`.arckit/memory/health/report.json`** holds every finding in full. It has the same shape, and each finding also has `file` (artifact filename), `message` (human-readable detail) and `action` (suggested remediation). It can quote your documents, so the hook puts a `.gitignore` beside it that keeps the folder out of Git.
 
-If there was no hook data and you write `docs/health.json` yourself, keep to the schema below and leave out every project, document and external file that Git ignores.
+If there was no hook data and you write `docs/health.json` yourself, keep to the schema below and leave out every project, document and external file that Git ignores, including as coverage for ORPHAN-REQ.
 
 **Dashboard integration**: Run `/arckit:pages` after the health check to see health data on the governance dashboard.
 

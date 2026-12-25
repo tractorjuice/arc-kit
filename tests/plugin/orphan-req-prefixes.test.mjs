@@ -13,6 +13,7 @@
  */
 
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -126,7 +127,7 @@ test('ORPHAN-REQ with PROJECT= still reads the other projects\' coverage (#1279)
 test('ORPHAN-REQ leaves out an unprefixed ID the REQ document cites but doesn\'t define (#1279)', () => {
   const root = makeRepo({
     '003-billing/ARC-003-REQ-v1.0.md': doc('ARC-003-REQ-v1.0',
-      '#### FR-001: Invoice\n\n**Relates To**: BR-007\n\n#### FR-002: Refund\n\nReplaces FR-009, removed in v0.9.'),
+      '#### FR-001: Invoice\n\n**Relates To**: BR-007\n\n#### FR-002: Refund\n\n**Derived From**: FR-009 (removed in v0.9)'),
     '003-billing/decisions/ARC-003-ADR-001-v1.0.md': doc('ARC-003-ADR-001-v1.0', 'Addresses FR-001.'),
   });
   try {
@@ -231,8 +232,8 @@ test('extractDefinedRequirementIds reads bullet, bold and no-colon heading defin
     '**DR-003**: Export on request',
     '1. DR-004: Archive monthly',
     '- **Relates To**: BR-007, FR-009',
-    '- BR-008 addresses the CFO\'s goal',
-    '- [ ] Performance tests meet the NFR-P-001 targets',
+    '| Depends On | FR-010 |',
+    '- **Derived From**: 001:FR-029, FR-011',
   ].join('\n');
   assert.deepEqual([...extractDefinedRequirementIds(text)].sort(),
     ['DR-001', 'DR-002', 'DR-003', 'DR-004', 'FR-001', 'FR-002', 'FR-003', 'NFR-SEC-001']);
@@ -288,6 +289,107 @@ test('a Spec Kit tag with its owning project\'s prefix counts for that project (
     assert.ok(f.ids.has('FR-012') && f.ids.has('FR-001'), [...f.ids].join(', '));
     assert.ok(!f.ids.has('FR-003'), 'another project\'s requirement is not this feature\'s');
     assert.deepEqual(f.taskIds['FR-012'], { total: 1, done: 1 });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+// ── Second review of PR #1300 ──
+
+const MIXED_REQ = [
+  '### BR-001: Goal',
+  'FR-001: The system shall sign in.',
+  '**FR-002** The system shall sign out.',
+  '| FR-003: Reset password | MUST_HAVE |',
+  '| 1 | FR-004 | Export records |',
+  '**Relates To**: BR-007',
+  '**Derived From**: FR-009',
+  '| Depends On | FR-010 |',
+  '- **Traces To**: 002:FR-001',
+].join('\n\n');
+
+test('extractDefinedRequirementIds counts every ID mentioned other than as a citation (PR #1300)', () => {
+  assert.deepEqual([...extractDefinedRequirementIds(MIXED_REQ)].sort(), ['BR-001', 'FR-001', 'FR-002', 'FR-003', 'FR-004']);
+  // An ID cited on one line and stated on another is the document's.
+  assert.deepEqual([...extractDefinedRequirementIds('**Relates To**: BR-001\n\nBR-001 Book a slot')], ['BR-001']);
+  // A citation later in a line leaves what comes before it alone.
+  assert.deepEqual([...extractDefinedRequirementIds('- FR-005: Refund (Relates To: BR-002)')], ['FR-005']);
+  // The document's own prefix names its own requirement.
+  assert.deepEqual([...extractDefinedRequirementIds('#### 005:FR-001: Pay', '005-pay')], ['FR-001']);
+});
+
+test('ORPHAN-REQ counts mixed-format requirements a REQ document states (PR #1300)', () => {
+  const root = makeRepo({
+    '005-mixed/ARC-005-REQ-v1.0.md': doc('ARC-005-REQ-v1.0', MIXED_REQ),
+    '005-mixed/decisions/ARC-005-ADR-001-v1.0.md': doc('ARC-005-ADR-001-v1.0', 'Addresses BR-001.'),
+  });
+  try {
+    runGraphInject({ prompt: '/arckit:health', cwd: root });
+    const finding = orphanFinding(root, '005-mixed');
+    assert.match(finding.message, /^Total requirements: 5\n/);
+    assert.match(finding.message, /: 4\n {2}Examples: FR-001, FR-002, FR-003, FR-004$/);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a Spec Kit task line naming one requirement in both forms counts once (PR #1300)', () => {
+  const root = mkdtempSync(join(tmpdir(), 'arckit-speckit-dup-'));
+  try {
+    const feature = join(root, 'specs', '001-booking');
+    mkdirSync(feature, { recursive: true });
+    writeFileSync(join(feature, 'spec.md'), '[ArcKit Project 001] Book [ArcKit FR-012]\n');
+    writeFileSync(join(feature, 'tasks.md'), '- [x] T001 Slot [ArcKit FR-012] [ArcKit 001:FR-012]\n- [ ] T002 API [ArcKit 001:FR-012]\n');
+    const [f] = scanSpecKitFeatures(join(root, 'specs'));
+    assert.deepEqual(f.taskIds['FR-012'], { total: 2, done: 1 });
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('impact and search tell the model what a prefixed requirement key means (PR #1300)', () => {
+  const root = makeRepo();
+  try {
+    for (const prompt of ['/arckit:impact 001:FR-029', '/arckit:search --id=001:FR-029']) {
+      const ctx = runGraphInject({ prompt, cwd: root }).hookSpecificOutput.additionalContext;
+      assert.match(ctx, /`NNN:ID`/, prompt);
+      assert.match(ctx, /bare/, prompt);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('the commands that read requirement IDs state the project-prefix rule (PR #1300)', () => {
+  const ROOT = join(import.meta.dirname, '..', '..');
+  for (const name of ['impact', 'search', 'traceability', 'analyze', 'health']) {
+    const text = readFileSync(join(ROOT, 'plugins/arckit-claude/commands', `${name}.md`), 'utf8');
+    assert.match(text, /\*\*Project prefixes\*\*:[^\n]*`001:FR-029`[^\n]*project 001's/, name);
+  }
+});
+
+function git(cwd, ...args) {
+  const r = spawnSync('git', args, { cwd, encoding: 'utf8' });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+}
+
+test('docs/health.json counts no coverage from a project Git ignores (PR #1300)', () => {
+  const root = makeRepo({
+    ...FILES,
+    '003-private/decisions/ARC-003-ADR-001-v1.0.md': doc('ARC-003-ADR-001-v1.0', 'Addresses 001:FR-002.'),
+  });
+  try {
+    git(root, 'init', '-q');
+    writeFileSync(join(root, '.gitignore'), 'projects/003-private/\n');
+    for (const prompt of ['/arckit:health', '/arckit:health PROJECT=001']) {
+      runGraphInject({ prompt, cwd: root });
+      // The full report, which stays on this machine, counts the ignored project's ADR.
+      assert.equal(orphanFinding(root, '001-portal'), undefined, prompt);
+      const site = JSON.parse(readFileSync(join(root, 'docs', 'health.json'), 'utf8'));
+      const rules = site.projects.find(p => p.id === '001-portal').findings.map(f => f.rule);
+      assert.deepEqual(rules, ['ORPHAN-REQ'], prompt);
+      assert.equal(site.byType['ORPHAN-REQ'], prompt.includes('PROJECT') ? 1 : 2, prompt);
+    }
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
