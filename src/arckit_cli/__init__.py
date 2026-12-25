@@ -1492,7 +1492,8 @@ def migrate_classification(
 
     Only the Document Control Classification field changes. Documents whose
     type has its own classification scheme (a Canadian PIA, an Australian
-    PSPF or a US FIPS 199 document, for example) are listed and left unchanged.
+    PSPF or a US FIPS 199 document, for example), or whose type can't be read
+    from the file name or isn't registered, are listed and left unchanged.
 
     Default is report-only; pass --apply to write the changes.
     """

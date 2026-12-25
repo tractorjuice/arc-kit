@@ -25,13 +25,17 @@ document; see the Regime routing table in templates/_partials/RENDERING.md)
 keep their classification and are listed as left unchanged (#1242). The
 document type comes from the filename and its regime from the doc-type
 registry, plugins/arckit-claude/config/doc-types.mjs, which ships beside this
-script in both a source checkout and an installed CLI.
+script in both a source checkout and an installed CLI, or from the
+repository's own .arckit/doc-types.json for a code /arckit:template-builder
+made up. A document whose type can't be read from its name, or whose code is
+registered in neither, is left unchanged too: its scheme can't be told.
 
 Use:
   arckit migrate-classification              # report only, propose mappings
   arckit migrate-classification --apply      # write the changes (architect-approved)
 """
 import argparse
+import json
 import re
 import sys
 from pathlib import Path
@@ -90,6 +94,41 @@ def load_regimes(registry: Path) -> dict[str, str | None]:
     if not regimes or not any(regimes.values()):
         raise ValueError("no doc-types or hard-routing regimes parsed from doc-types.mjs")
     return regimes
+
+
+# Rules hooks/hook-utils.mjs (loadRepoDocTypes) applies to .arckit/doc-types.json.
+REPO_DOC_TYPES = Path(".arckit") / "doc-types.json"
+REPO_DOC_TYPE_CODE = re.compile(r"^[A-Z][A-Z0-9]{2,9}$")
+REPO_DOC_TYPES_MAX_BYTES = 64 * 1024
+REPO_DOC_TYPES_MAX_ENTRIES = 200
+
+
+def load_repo_doc_types(root: Path, registry: dict[str, str | None]) -> set[str]:
+    """Codes the repository adds in .arckit/doc-types.json, found from `root` upwards.
+
+    The file can only add codes, never redefine one ArcKit registers, so a
+    repository can't take a Canadian PIA's scheme away. Anything missing,
+    too large or malformed adds nothing.
+    """
+    for folder in (root.resolve(), *root.resolve().parents):
+        path = folder / REPO_DOC_TYPES
+        if path.is_file():
+            try:
+                if path.stat().st_size > REPO_DOC_TYPES_MAX_BYTES:
+                    return set()
+                types = json.loads(path.read_text(encoding="utf-8")).get("types")
+            except (OSError, ValueError, AttributeError):
+                return set()
+            if not isinstance(types, dict):
+                return set()
+            return {
+                code
+                for code in list(types)[:REPO_DOC_TYPES_MAX_ENTRIES]
+                if REPO_DOC_TYPE_CODE.match(code) and code not in registry
+            }
+        if (folder / ".git").exists() or (folder / ".arckit").is_dir():
+            return set()
+    return set()
 
 
 def keeps_own_scheme(regime: str | None) -> bool:
@@ -180,6 +219,8 @@ def main() -> int:
         )
         return 2
 
+    repo_types = load_repo_doc_types(root, registry)
+
     total_files = 0
     total_changes = 0
     skipped = 0
@@ -189,7 +230,15 @@ def main() -> int:
         if not changes:
             continue
         code = doc_type(art.name, registry)
-        regime = registry.get(code) if code else None
+        if code not in registry and code not in repo_types:
+            skipped += 1
+            print(
+                f"{art}: unchanged (document type unknown: "
+                f"{f'{code} is not a registered code' if code else 'no type code can be read from the name'}"
+                f"; {changes[0][0]} kept)"
+            )
+            continue
+        regime = registry.get(code)
         if keeps_own_scheme(regime):
             skipped += 1
             print(
@@ -207,7 +256,7 @@ def main() -> int:
     action = "applied" if args.apply else "proposed (use --apply to write)"
     print(f"\n{total_changes} change(s) {action} across {total_files} file(s).")
     if skipped:
-        print(f"{skipped} file(s) left unchanged: their document type has its own classification scheme.")
+        print(f"{skipped} file(s) left unchanged: their document type has its own classification scheme or is unknown.")
     return 0
 
 

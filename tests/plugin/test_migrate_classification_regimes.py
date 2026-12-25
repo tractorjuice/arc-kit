@@ -11,7 +11,9 @@ the documents it does migrate.
 """
 
 import importlib.util
+import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -179,3 +181,79 @@ def test_skipped_types_match_the_regime_routing_table() -> None:
     assert {"PIA", "AUPSPF", "FIPS199"} <= skipped.keys()
     for code in ("REQ", "TCOP", "SECD-MOD", "RGPD", "PDPL"):
         assert code not in skipped
+
+
+@pytest.mark.parametrize(
+    "name",
+    [
+        "ARC-001-AUPSPF-v1.0-draft.md",  # no version at the end: no type can be read
+        "ARC-001-PIA-v1.0-fr.md",
+        "ARC-PIA-v1.0.md",  # no project number
+        "ARC-001-NOTATYPE-v1.0.md",  # parsed, but registered nowhere
+    ],
+)
+def test_a_document_of_unknown_type_is_left_unchanged(tmp_path: Path, name: str) -> None:
+    """Without a registered type the helper can't tell its scheme, so it fails closed."""
+    project = tmp_path / "projects" / "001-demo"
+    project.mkdir(parents=True)
+    path = project / name
+    original = document("document-control-uk.md", "OFFICIAL", name)
+    path.write_text(original, encoding="utf-8")
+
+    for extra in ((), ("--apply",)):
+        result = run(tmp_path / "projects", *extra)
+        assert result.returncode == 0, result.stderr
+        lines = [line for line in result.stdout.splitlines() if name in line]
+        assert len(lines) == 1, result.stdout
+        assert "unchanged" in lines[0] and "document type unknown" in lines[0], lines[0]
+        assert " -> " not in result.stdout
+        assert "1 file(s) left unchanged" in result.stdout
+        assert path.read_text(encoding="utf-8") == original
+
+
+def test_a_repository_registered_type_is_migrated(tmp_path: Path) -> None:
+    """A code /arckit:template-builder recorded in .arckit/doc-types.json has no regime."""
+    (tmp_path / ".arckit").mkdir()
+    (tmp_path / ".arckit" / "doc-types.json").write_text(
+        '{"types": {"SECAS": {"name": "Security Assessment", "category": "Governance"}}}',
+        encoding="utf-8",
+    )
+    project = tmp_path / "projects" / "001-demo"
+    project.mkdir(parents=True)
+    path = project / "ARC-001-SECAS-v1.0.md"
+    path.write_text(document("document-control-uk.md", "OFFICIAL", "SECAS"), encoding="utf-8")
+    result = run(tmp_path / "projects", "--apply")
+    assert result.returncode == 0, result.stderr
+    assert "OFFICIAL -> Confidential" in result.stdout
+    assert "| **Classification** | Confidential |" in path.read_text(encoding="utf-8")
+
+
+def test_repository_file_cannot_give_a_registered_code_a_new_meaning(tmp_path: Path) -> None:
+    """Listing PIA in .arckit/doc-types.json doesn't strip its Canadian scheme."""
+    (tmp_path / ".arckit").mkdir()
+    (tmp_path / ".arckit" / "doc-types.json").write_text('{"types": {"PIA": {"name": "x"}}}', encoding="utf-8")
+    project = tmp_path / "projects" / "001-demo"
+    project.mkdir(parents=True)
+    path = project / "ARC-001-PIA-v1.0.md"
+    original = document("document-control-ca.md", "TOP SECRET", "PIA")
+    path.write_text(original, encoding="utf-8")
+    run(tmp_path / "projects", "--apply")
+    assert path.read_text(encoding="utf-8") == original
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not on PATH")
+def test_regex_parse_matches_nodes_import_of_the_registry() -> None:
+    module = load_module()
+    script = (
+        f"const m = await import({json.dumps(module.REGISTRY.as_uri())});"
+        "const out = {};"
+        "for (const [code, info] of Object.entries(m.DOC_TYPES)) {"
+        "  const r = info.regime ?? null;"
+        "  out[code] = r && !m.UK_FALLBACK_BY_DESIGN.has(r) ? r : null;"
+        "}"
+        "console.log(JSON.stringify(out));"
+    )
+    result = subprocess.run(
+        ["node", "--input-type=module", "-e", script], capture_output=True, text=True, check=True
+    )
+    assert module.load_regimes(module.REGISTRY) == json.loads(result.stdout)
