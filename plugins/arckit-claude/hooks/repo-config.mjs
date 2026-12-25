@@ -18,7 +18,7 @@
  * object is an empty config. Callers keep working on the user-level values.
  */
 
-import { readFileSync, realpathSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { findSearchLimit, searchPath } from './hook-utils.mjs';
 
@@ -212,7 +212,9 @@ function isAtOrBelow(dir, root) {
  * projects stops at (findSearchLimit in hook-utils.mjs), so a session in a
  * checkout of the repository's `projects/`, of a project or of a project's
  * `external/` folder gets the repository's options as well as its projects
- * (#1269), and one in any other checkout nested in it gets neither. Outside a git
+ * (#1269), and one in any other checkout nested in it gets neither. A config
+ * file held in such a checkout, below the repository's own, doesn't count: the
+ * documents go to the repository, so its options do. Outside a git
  * repository the search goes no higher than `projectsRoot`, the folder whose
  * `projects/` the inventory comes from, so a session started in a project
  * folder still gets the options kept beside `projects/`. With no
@@ -231,6 +233,10 @@ export function findConfigRoot(cwd, projectsRoot = null) {
   while (true) {
     if (!nearest && hasConfig(current)) nearest = current;
     if (limit !== null && samePath(current, limit)) return nearest;
+    // A checkout below the repository's, such as a supplier's clone in a
+    // project's external/ folder or a project kept as a submodule, holds the
+    // options of its own repository, not of the one the documents go to.
+    if (limit !== null && existsSync(join(current, '.git'))) nearest = null;
     const parent = dirname(current);
     if (parent === current) {
       if (nearest === start) return start;

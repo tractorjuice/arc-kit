@@ -548,3 +548,24 @@ test('a session in a checkout that is part of the repository gets its options (#
     }
   }
 });
+
+test('a checkout that is part of the repository lends it none of its own options (#1269)', () => {
+  // A supplier's clone in external/ with its own .arckit/config.json: the
+  // documents go to the repository, so the options come from it too.
+  const root = makeRepo();
+  try {
+    mkdirSync(join(root, '.git'));
+    writeConfig(root, { organisation_name: 'Acme Ltd' });
+    for (const checkout of ['projects/001-demo/external/supplier', 'projects/001-demo']) {
+      const cwd = join(root, ...checkout.split('/'));
+      mkdirSync(join(cwd, '.git'), { recursive: true });
+      writeConfig(cwd, { organisation_name: 'Supplier Ltd' });
+      assert.equal(findConfigRoot(cwd, root), root, checkout);
+      const context = hookContext(cwd, cleanEnv({ CLAUDE_PROJECT_DIR: cwd }));
+      assert.match(context, /- organisation_name: Acme Ltd/, checkout);
+      assert.equal(context.includes('Supplier Ltd'), false, checkout);
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
