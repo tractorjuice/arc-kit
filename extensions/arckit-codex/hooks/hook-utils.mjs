@@ -283,6 +283,47 @@ export function projectRelPath(root, filePath) {
 
 // ── END of a document's place ──
 
+// ── The default document ──
+
+// The site opens the global architecture principles first (#1255). Only a PRIN
+// document counts: PRIN-COMP assesses a project against the principles and is
+// not them. Of several versions the newest by number wins, so v1.10 is newer
+// than v1.9. An entry with no documentId, from an older index, goes by its path.
+const PRINCIPLES_ID_RE = /^ARC-000-PRIN-v(\d+)(?:\.(\d+))?$/;
+
+function principlesVersion(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const id = typeof entry.documentId === 'string' && entry.documentId
+    ? entry.documentId
+    : basename(String(entry.path || '')).replace(/\.md$/, '');
+  const m = id.match(PRINCIPLES_ID_RE);
+  return m ? [Number(m[1]), Number(m[2] || 0)] : null;
+}
+
+/**
+ * Marks the newest global principles entry in `entries` with isDefault, takes
+ * the mark off every other entry, and returns that entry, or null when there
+ * is none. sync-guides.mjs (the full scan) and the incremental update on a
+ * write both call it, so they can't choose differently.
+ */
+export function markDefaultPrinciples(entries) {
+  let best = null;
+  let bestVersion = null;
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (entry && typeof entry === 'object') delete entry.isDefault;
+    const version = principlesVersion(entry);
+    if (!version) continue;
+    if (!bestVersion || version[0] > bestVersion[0] || (version[0] === bestVersion[0] && version[1] > bestVersion[1])) {
+      best = entry;
+      bestVersion = version;
+    }
+  }
+  if (best) best.isDefault = true;
+  return best;
+}
+
+// ── END of the default document ──
+
 // ── Ignored files ──
 //
 // KEEP IDENTICAL in plugins/arckit-claude/hooks/hook-utils.mjs and

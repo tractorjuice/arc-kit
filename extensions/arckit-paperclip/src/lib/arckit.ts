@@ -180,7 +180,7 @@ export function createProject(name: string, opts?: { repoRoot?: string; force?: 
       fs.existsSync(globalDir) &&
       fs
         .readdirSync(globalDir)
-        .some((f) => /^ARC-000-PRIN-.*\.md$/.test(f));
+        .some((f) => /^ARC-000-PRIN-v\d+(\.\d+)?\.md$/.test(f));
     if (!hasPrinciples) {
       throw new Error(
         "Prerequisites not met: Architecture principles not found. Expected projects/000-global/ARC-000-PRIN-v*.md. Run /arckit:principles first, or pass force=true to skip.",
@@ -438,7 +438,7 @@ export function checkPrerequisites(repoRoot?: string): PrerequisiteCheck {
 
   const principlesPresent =
     fs.existsSync(memoryDir) &&
-    fs.readdirSync(memoryDir).some((f) => /^ARC-000-PRIN-.*\.md$/.test(f));
+    fs.readdirSync(memoryDir).some((f) => /^ARC-000-PRIN-v\d+(\.\d+)?\.md$/.test(f));
 
   const templatesPresent = fs.existsSync(templatesDir);
 

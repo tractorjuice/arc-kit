@@ -52,6 +52,7 @@ import {
   ESSENTIAL_TYPES,
   CONTEXTUAL_TYPES,
   STALE_THRESHOLD_DAYS,
+  computeComplianceReadiness,
 } from './graph-rollups.mjs';
 
 // ── Recipe table ───────────────────────────────────────────────────────────
@@ -473,32 +474,13 @@ function formatGraphReport(graph) {
       }
     }
 
-    // Compliance readiness — scored per-regime so projects targeting non-UK
-    // jurisdictions are not penalised for missing UK Gov / MOD artifacts.
-    // A project is considered "engaged" with a regime when any of its artifacts
-    // (HIGH-severity or otherwise) carry that regime tag in DOC_TYPES.
-    const engagedRegimes = new Set();
-    for (const t of presentTypes) {
-      const r = DOC_TYPES[t]?.regime;
-      if (r) engagedRegimes.add(r);
-    }
-
-    const readiness = {};
-    // UNIVERSAL is always scored — these types apply regardless of jurisdiction.
-    for (const bucket of ['UNIVERSAL', ...REGIMES]) {
-      if (bucket !== 'UNIVERSAL' && !engagedRegimes.has(bucket)) continue;
-      const types = HIGH_SEVERITY_BY_REGIME[bucket] || [];
-      if (types.length === 0) continue;
-      const present = types.filter(t => presentTypes.has(t));
-      const missing = types.filter(t => !presentTypes.has(t));
-      const pct = Math.round((present.length / types.length) * 100);
-      readiness[bucket] = { present, missing, pct, total: types.length };
-    }
-
-    // Headline: UNIVERSAL pct (regime-agnostic governance hygiene).
-    const headlinePct = readiness.UNIVERSAL?.pct ?? 0;
-    const headlinePresent = readiness.UNIVERSAL?.present.length ?? 0;
-    const headlineTotal = readiness.UNIVERSAL?.total ?? 0;
+    // Compliance readiness, per scheme, from the calculation /arckit:pages
+    // uses too (graph-rollups.mjs, #1251).
+    const { engagedRegimes, schemes } = computeComplianceReadiness(presentTypes);
+    const universal = schemes.find(sc => sc.scheme === 'UNIVERSAL');
+    const headlinePct = universal?.pct ?? 0;
+    const headlinePresent = universal?.present.length ?? 0;
+    const headlineTotal = universal?.total ?? 0;
 
     rows.push({
       project: projectName,
@@ -506,8 +488,8 @@ function formatGraphReport(graph) {
       edgeCount: projectEdges.length,
       density,
       presentByCategory,
-      readiness,
-      engagedRegimes: [...engagedRegimes],
+      schemes,
+      engagedRegimes,
       headlinePct,
       headlinePresent,
       headlineTotal,
@@ -571,11 +553,8 @@ function formatGraphReport(graph) {
     lines.push('');
     lines.push('| Regime | Score | Present | Missing |');
     lines.push('|--------|-------|---------|---------|');
-    const buckets = ['UNIVERSAL', ...REGIMES.filter(reg => r.readiness[reg])];
-    for (const b of buckets) {
-      const data = r.readiness[b];
-      if (!data) continue;
-      const label = b === 'UNIVERSAL' ? 'Universal' : (REGIME_LABELS[b] || b);
+    for (const data of r.schemes) {
+      const label = data.label;
       const score = `${data.present.length}/${data.total} (${data.pct}%)`;
       const present = data.present.length > 0 ? data.present.join(', ') : '_none_';
       const missing = data.missing.length > 0 ? data.missing.join(', ') : '_all present_';

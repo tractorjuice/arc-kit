@@ -2337,7 +2337,12 @@
             };
         }
 
-        mermaid.initialize(mermaidSettings());
+        // Mermaid comes from a CDN. If it didn't load, the rest of the viewer still
+        // works, and each diagram shows its source, which its block already holds.
+        // drawDiagrams() makes the same check.
+        if (typeof mermaid !== 'undefined' && typeof mermaid.initialize === 'function') {
+            mermaid.initialize(mermaidSettings());
+        }
 
         // Whether a diagram was drawn for a dark page: its author chose a dark theme, so
         // its text and its lines are both pale. Flipping it would hide the lines.
@@ -2359,6 +2364,7 @@
 
         // One at a time, so each is marked before it's shown, even one that fails to draw.
         async function drawDiagrams(diagrams) {
+            if (typeof mermaid === 'undefined' || typeof mermaid.run !== 'function') return;
             for (const diagram of diagrams) {
                 try { await mermaid.run({ nodes: [diagram] }); } catch (e) { console.warn('Mermaid render error:', e); }
                 const svg = diagram.querySelector('svg');
@@ -3066,8 +3072,19 @@
             }
 
             const cards = ph.projects.map(p => {
-                const compPct = p.compliance.pct;
                 const covPct = p.coverage.essentialPct;
+                // One bar per scheme: Universal, then each regime the project
+                // has documents for (#1251). A manifest written before that
+                // has one score against a fixed list of types.
+                const schemes = Array.isArray(p.compliance.schemes)
+                    ? p.compliance.schemes.map(s => ({ label: `${s.label} readiness`, pct: s.pct, got: s.present.length, total: s.total }))
+                    : [{ label: 'Compliance readiness', pct: p.compliance.pct, got: p.compliance.presentHigh.length, total: p.compliance.total }];
+                const compHtml = schemes.map(s => `
+                        <div class="app-dashboard-bar-row" style="margin:0.25rem 0">
+                            <div class="app-dashboard-bar-label" style="font-size:12px">${escapeHtml(s.label)}</div>
+                            <div class="app-dashboard-bar-track"><div class="app-dashboard-bar-fill" style="width:${Number(s.pct) || 0}%;background:${pctColor(s.pct)}"></div></div>
+                            <div class="app-dashboard-bar-value">${Number(s.got) || 0}/${Number(s.total) || 0}</div>
+                        </div>`).join('');
                 const recHtml = (p.recommendations || []).slice(0, 3).map(r =>
                     `<li><code>${escapeHtml(r.command)}</code> <span style="color:var(--text-secondary);font-size:12px">— Tier ${r.tier} ${escapeHtml(r.label)}</span></li>`
                 ).join('');
@@ -3093,11 +3110,7 @@
                             <div class="app-dashboard-bar-track"><div class="app-dashboard-bar-fill" style="width:${covPct}%;background:${pctColor(covPct)}"></div></div>
                             <div class="app-dashboard-bar-value">${covPct}%</div>
                         </div>
-                        <div class="app-dashboard-bar-row" style="margin:0.25rem 0">
-                            <div class="app-dashboard-bar-label" style="font-size:12px">Compliance readiness</div>
-                            <div class="app-dashboard-bar-track"><div class="app-dashboard-bar-fill" style="width:${compPct}%;background:${pctColor(compPct)}"></div></div>
-                            <div class="app-dashboard-bar-value">${p.compliance.presentHigh.length}/${p.compliance.total}</div>
-                        </div>
+                        ${compHtml}
                         <div style="margin-top:0.5rem">${flagHtml}</div>
                         <div style="margin-top:0.75rem">
                             <div style="font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.25rem">Next steps</div>
@@ -3111,7 +3124,7 @@
                 <div class="app-dashboard-panel" style="margin-bottom:1.5rem">
                     <h3>Project Health & Next Steps</h3>
                     <p style="font-size:12px;color:var(--text-secondary);margin:0 0 0.75rem 0">
-                        Coverage = essential doc types present (Tiers 1–4). Compliance = HIGH-severity governance types present.
+                        Coverage = essential doc types present (Tiers 1–4). Readiness = HIGH-severity types present, scored for universal types and for each regime the project has documents for.
                         Stale = lastModified ${ph.staleThresholdDays}+ days ago. Generated ${new Date(ph.baseline).toLocaleString()}.
                     </p>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem">
