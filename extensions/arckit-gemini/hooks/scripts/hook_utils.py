@@ -689,9 +689,11 @@ def git_ignores(root, path):
         if repository is not None:
             return True
     # Every repository around it that Git in root doesn't read, from the
-    # innermost out: one can ignore the checkout that another one is.
+    # innermost out: one can ignore the checkout that another one is. Not root's
+    # own, one in it, or one around it, whose rules Git in root doesn't apply
+    # either. Without a repository around root, none can be around it.
     other = _repository_around(place)
-    while other is not None and not (repository is not None and _contains(repository, other)):
+    while other is not None and not (repository is not None and (_contains(repository, other) or _contains(other, repository))):
         try:
             if _elsewhere_ignores(other, os.path.relpath(place, other).replace(os.sep, "/"), end):
                 return True

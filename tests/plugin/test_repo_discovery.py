@@ -709,6 +709,26 @@ def test_gemini_reads_the_rules_of_a_repository_that_git_in_the_root_does_not(
     assert not (tmp_path / "ran").exists(), "a command from the settings of the nested repository ran"
 
 
+def test_gemini_asks_no_repository_around_the_arckit_repository(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """A dotfiles repository in the home folder can ignore everything with *. Git in
+    the ArcKit repository below it doesn't read it, so a linked-in project stays listed."""
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    (tmp_path / ".gitignore").write_text("*\n")
+    _git(tmp_path, "init", "-q")
+    repo = tmp_path / "work/arckit"
+    add_projects(repo)
+    _git(repo, "init", "-q")
+    shared = tmp_path / "shared/elsewhere"
+    shared.mkdir(parents=True)
+    (shared / "ARC-009-REQ-v1.0.md").write_text("# Plan\n")
+    _git(shared, "init", "-q")
+    (repo / "projects/009-own").symlink_to(shared, target_is_directory=True)
+    manifest = _manifest(repo)
+    _gemini_write(repo, repo / "projects/009-own/ARC-009-REQ-v1.0.md")
+    assert [p["id"] for p in json.loads(manifest.read_text())["projects"]] == ["009-own"]
+
+
 def test_gemini_knows_a_folder_renamed_in_letter_case_only(tmp_path: Path) -> None:
     """Git keeps the old name then. The document is in Git, whatever the rules say."""
     document = tmp_path / "projects/001-Example/ARC-001-REQ-v1.0.md"

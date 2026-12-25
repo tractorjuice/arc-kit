@@ -379,8 +379,11 @@ export function gitIgnoredPaths(root, paths, timeout = 10000) {
     const name = relative(here, place).split(sep).join('/');
     for (const asked of new Set(name !== '' && isBelow(repository ?? here, place) ? [path, name] : [path])) add(names, asked, path);
     // Every repository around it that Git in root doesn't read, from the
-    // innermost out: one can ignore the checkout that another one is.
-    for (let other = repositoryAround(place); other !== null && (repository === null || !(samePath(other, repository) || isBelow(repository, other)));
+    // innermost out: one can ignore the checkout that another one is. Not root's
+    // own, one in it, or one around it, whose rules Git in root doesn't apply
+    // either. Without a repository around root, none can be around it.
+    for (let other = repositoryAround(place); other !== null && (repository === null
+      || !(samePath(other, repository) || isBelow(repository, other) || isBelow(other, repository)));
       other = other === dirname(other) ? null : repositoryAround(dirname(other))) {
       if (!elsewhere.has(other)) elsewhere.set(other, new Map());
       add(elsewhere.get(other), relative(other, place).split(sep).join('/') || '.', path);
@@ -521,7 +524,8 @@ function ignoredNames(root, names, end, empty = null) {
 
   // Only the rules are asked about here. With the files in Git as well, the name
   // is a pattern: an ignored quote[1].pdf would pass because quote1.pdf is in Git.
-  const matched = new Set(git(['check-ignore', '--no-index', '-z', '--stdin'], [...own].map((name) => `${spell(name)}\0`).join('')));
+  // Not '.': Git never ignores its own top folder, though a rule such as * fits it.
+  const matched = new Set(git(['check-ignore', '--no-index', '-z', '--stdin'], [...own].filter((name) => name !== '.').map((name) => `${spell(name)}\0`).join('')));
   const ignored = new Set([...own].filter((name) => matched.has(spell(name)) && !inGit.has(key(name))));
 
   // Git has no folders, so it doesn't name one in which it ignores every file.

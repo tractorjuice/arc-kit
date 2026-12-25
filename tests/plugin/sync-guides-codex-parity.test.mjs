@@ -577,6 +577,55 @@ for (const [where, inGit] of [['a folder linked in from a repository elsewhere',
   });
 }
 
+// Git never ignores its own work tree's top, though a rule such as * matches it.
+const ALLOWLIST = '*\n!*/\n!*.md\n';
+
+// The ArcKit repository, and a project linked in from another repository or kept
+// as a repository of its own when the ArcKit folder isn't in Git.
+function nestedLayout(base, inGit, ignore) {
+  const dir = join(base, 'arckit');
+  mkdirSync(join(dir, 'projects/001-tender'), { recursive: true });
+  writeFileSync(join(dir, 'projects/001-tender/ARC-001-REQ-v1.0.md'), doc('ARC-001-REQ-v1.0', 'OFFICIAL'));
+  if (inGit) cleanGit(dir, 'init', '-q');
+  const own = inGit ? join(base, 'shared/elsewhere') : join(dir, 'projects/009-own');
+  mkdirSync(own, { recursive: true });
+  writeFileSync(join(own, 'ARC-009-REQ-v1.0.md'), doc('ARC-009-REQ-v1.0', 'OFFICIAL'));
+  writeFileSync(join(own, 'notes.txt'), 'x');
+  if (ignore !== null) writeFileSync(join(own, '.gitignore'), ignore);
+  cleanGit(own, 'init', '-q');
+  if (inGit) symlinkSync(own, join(dir, 'projects/009-own'), 'dir');
+  return dir;
+}
+
+for (const [where, inGit] of [['linked in from a repository elsewhere', true], ['kept as its own repository when the ArcKit folder is not in Git', false]]) {
+  test(`a project ${where} with an allowlist of rules is not ignored as a whole`, { skip: process.platform === 'win32' }, () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+    try {
+      const dir = nestedLayout(base, inGit, ALLOWLIST);
+      const { ignored } = withoutGitSettings(() => gitIgnoredPaths(dir, ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md', 'projects/009-own/notes.txt']));
+      assert.deepEqual([...ignored], ['projects/009-own/notes.txt']);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+}
+
+// A dotfiles repository in the home folder can ignore everything with *, and
+// Git in the ArcKit repository below it doesn't read it, nor should ArcKit.
+test('a repository around the ArcKit repository is not asked about a project linked in from beside it', { skip: process.platform === 'win32' }, () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  try {
+    writeFileSync(join(base, '.gitignore'), '*\n');
+    cleanGit(base, 'init', '-q');
+    const dir = nestedLayout(base, true, null);
+    const { ignored, problem } = withoutGitSettings(() => gitIgnoredPaths(dir, ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md', 'projects/001-tender/ARC-001-REQ-v1.0.md']));
+    assert.deepEqual([...ignored], []);
+    assert.equal(problem, null);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test('a repository of its own in which Git ignores every file counts as ignored', { skip: process.platform === 'win32' }, () => {
   const dir = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
   try {
@@ -957,6 +1006,28 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       rmSync(shared, { recursive: true, force: true });
     }
   });
+
+  for (const [what, dotfiles, ignore] of [['an allowlist of rules in a project linked in from elsewhere', false, ALLOWLIST],
+    ['a repository around the ArcKit repository that ignores everything', true, null]]) {
+    test(`${name}: ${what} doesn't take the project off the site`, { skip: process.platform === 'win32' }, () => {
+      const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+      try {
+        if (dotfiles) {
+          writeFileSync(join(base, '.gitignore'), '*\n');
+          cleanGit(base, 'init', '-q');
+        }
+        const dir = nestedLayout(base, true, ignore);
+        mkdirSync(join(dir, 'docs'));
+        writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+        saveDocument(hook, dir, join(dir, 'projects/009-own/ARC-009-REQ-v1.0.md'), doc('ARC-009-REQ-v1.0', 'OFFICIAL'), NO_GIT_SETTINGS);
+        assert.deepEqual(manifestOf(dir).projects.map((p) => p.id), ['009-own']);
+        runHook(hook, dir, '', NO_GIT_SETTINGS);
+        assert.deepEqual(manifestOf(dir).projects.map((p) => p.id).sort(), ['001-tender', '009-own']);
+      } finally {
+        rmSync(base, { recursive: true, force: true });
+      }
+    });
+  }
 
   // Those repositories' own rules apply too (#1269).
   for (const [where, inGit] of [['linked in from a repository elsewhere', true], ['kept as its own repository when the ArcKit folder is not in Git', false]]) {
