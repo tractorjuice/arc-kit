@@ -520,11 +520,57 @@
 <td>Human-in-the-loop, human-on-the-loop or human-out-of-the-loop per agent, with approval gates, monitoring and escalation</td>
 </tr>
 <tr>
+<td>Discovery and Reconciliation</td>
+<td>What discovery found running: discovery status, identity, owner, hosting, models, tools, permissions, network access, last activity, credentials and assurance status; reconciliation against the register; findings and governance gaps for AAOV and AASE</td>
+</tr>
+<tr>
 <td>Traceability</td>
 <td>Links to ADM, applications, design, governance, and security artefacts</td>
 </tr>
 </tbody>
 </table>
+<hr />
+<h2 id="design-time-inventory-and-operational-discovery">Design-time Inventory and Operational Discovery</h2>
+<p>The inventory has two views, and they answer different questions.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Design-time inventory (sections 1–6)</th>
+<th>Operational discovery (section 7)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Question</td>
+<td>What agents did teams register, and how are they meant to work?</td>
+<td>What agents are actually running, and does the register match?</td>
+</tr>
+<tr>
+<td>Source</td>
+<td>Agent designs, governance and security artefacts, team returns</td>
+<td>Evidence from running platforms. Examples, not requirements: a cloud asset inventory, a security posture tool, a platform's own agent registry</td>
+</tr>
+<tr>
+<td>When</td>
+<td>Each time the inventory is revised</td>
+<td>Continuously or on a schedule, with the period stated</td>
+</tr>
+<tr>
+<td>IDs</td>
+<td><code>AGT-001</code>, <code>AGT-002</code>, kept between versions</td>
+<td>Registered agents keep their <code>AGT-xxx</code>. An agent found running with no register entry gets <code>AGT-PROV-001</code> until it is registered</td>
+</tr>
+<tr>
+<td>Output</td>
+<td>The governed register</td>
+<td>Discovery statuses, a reconciliation, and <code>DISC-xxx</code> findings</td>
+</tr>
+</tbody>
+</table>
+<p>Each agent has one of five discovery statuses: Registered; Discovered, unregistered (a shadow agent); Dormant; Decommissioned; Unknown owner. They are defined in the overlay reference's Authority and Assurance Model.</p>
+<p>An agent with no accountable owner, or no assurance record, is a governance gap. The inventory raises it, and <code>/arckit-agent-architecture:agent-governance</code> and <code>/arckit-agent-architecture:agent-security</code> pick it up by its <code>DISC-xxx</code> ID. Discovery also raises findings for excessive permissions, an unapproved model or provider, an unmanaged MCP or tool endpoint, and stale credentials, for example on a dormant agent whose credentials are still active.</p>
+<p>The inventory is an assurance artefact, not the live source of truth. Re-run the command when discovery evidence changes.</p>
 <hr />
 <h2 id="review-checklist">Review Checklist</h2>
 <ul>
@@ -533,6 +579,8 @@
 <li>Tool, data, model, and system dependencies are captured.</li>
 <li>Oversight level matches autonomy and risk.</li>
 <li>Security classification is evidence-backed, not inferred from the agent name.</li>
+<li>Discovery sources and the period they cover are stated, or the document says there were none.</li>
+<li>Every shadow agent has a provisional ID, a reconciliation row and a governance gap if it has no owner or no assurance record.</li>
 </ul>
 <hr />
 <h2 id="related-commands">Related Commands</h2>

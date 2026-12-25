@@ -129,25 +129,25 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-design.html</loc>
-        <lastmod>2026-10-27</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-governance.html</loc>
-        <lastmod>2026-10-27</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-integration.html</loc>
-        <lastmod>2026-12-09</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-inventory.html</loc>
-        <lastmod>2026-12-09</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -159,7 +159,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/agent-security.html</loc>
-        <lastmod>2026-12-09</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -183,7 +183,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/ai-playbook.html</loc>
-        <lastmod>2026-10-25</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
@@ -291,7 +291,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/atrs.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>
@@ -615,7 +615,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/dpia.html</loc>
-        <lastmod>2026-10-25</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.7</priority>
     </url>
@@ -627,7 +627,7 @@
     </url>
     <url>
         <loc>https://arckit.org/guide/eu-ai-act.html</loc>
-        <lastmod>2026-11-25</lastmod>
+        <lastmod>2026-12-25</lastmod>
         <changefreq>monthly</changefreq>
         <priority>0.6</priority>
     </url>

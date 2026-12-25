@@ -52,28 +52,28 @@
     "text_sha256": "fec7dd5cb6da4c5bbd48d4528c9309cb1e434b79edecefebe6c4594a62883dda"
   },
   "guide/agent-design.html": {
-    "lastmod": "2026-10-27",
-    "text_sha256": "7b2b15220035014bc9a528c2394db0d6f0ebb3c2ae37a92eee58fa510a180754"
+    "lastmod": "2026-12-25",
+    "text_sha256": "e1ee79854f6ac4db5c7a0aa60f8297562aad4b0b0f0fb5ab4f21a0e776841e3b"
   },
   "guide/agent-governance.html": {
-    "lastmod": "2026-10-27",
-    "text_sha256": "0869a4abc0b5e1fca6b211b593fdf846c780d94c6a715596b484b90b59facdd0"
+    "lastmod": "2026-12-25",
+    "text_sha256": "35cc28aa20c48b1da19528f89682eee8b073a52e46ed9fa4ab02c5cd3e809da6"
   },
   "guide/agent-integration.html": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "e9155a7c359b90fec93094816dcab4f4cae2a5ed6cb70563bfc86560c2d8b214"
+    "lastmod": "2026-12-25",
+    "text_sha256": "61a13a99935428d8dc4362e3042e2d9261b3ac69214d7b3dfa9fa0dada9b773f"
   },
   "guide/agent-inventory.html": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "85b42e681c388882c2220367bebbae9dbbb00fb0dd6c614e5f197435b4b5819f"
+    "lastmod": "2026-12-25",
+    "text_sha256": "62fcd4c94d6fabd509591ecc28c7f67c9f40a618253903a51248aa2b4027a3e1"
   },
   "guide/agent-maturity.html": {
     "lastmod": "2026-12-09",
     "text_sha256": "d9036d8795a08046c6b354375b7dcd2cea7c35c90575063cf201384ea0b7f90b"
   },
   "guide/agent-security.html": {
-    "lastmod": "2026-12-09",
-    "text_sha256": "31eb87d5cea416ba335ec3241ff4c7ea8262e3cc2644b8cf9e11ff1c71a3f5d2"
+    "lastmod": "2026-12-25",
+    "text_sha256": "3be13b8b2c8c18e8df27fcdd0c421d90d0e18217264f572eaa3fd5bb3c43d19a"
   },
   "guide/agile-governance.html": {
     "lastmod": "2026-10-27",
@@ -88,8 +88,8 @@
     "text_sha256": "e6d9c78ed57d56189cb4c47eb9dfe3a049d9a7cad738be375fc0c924ef3844e0"
   },
   "guide/ai-playbook.html": {
-    "lastmod": "2026-10-25",
-    "text_sha256": "8c97f64ff5c28f8c86baaf2385f49f46e7b6fbc5e2a66057b5735d882d305913"
+    "lastmod": "2026-12-25",
+    "text_sha256": "dc80c0f773a1a34ee1b492aa90e72c275270aa6422804280f88d5359b299403c"
   },
   "guide/analyze.html": {
     "lastmod": "2026-11-25",
@@ -160,8 +160,8 @@
     "text_sha256": "07f5c12941dc07202c58755b1cd78e786aea4a486e0918dd2e61cc18b4e6538e"
   },
   "guide/atrs.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "45e3c870ff1f98b708dd22b3918374d2eecde1cba369ef35ce0c4740e35c5e5e"
+    "lastmod": "2026-12-25",
+    "text_sha256": "34eaebec00ee49585c9fe4f57fbf8db58981e83a9c410b708d703f1f982df5c4"
   },
   "guide/au-aescsf.html": {
     "lastmod": "2026-10-27",
@@ -376,16 +376,16 @@
     "text_sha256": "d4a9ca4ce3ce93cd9676ed110e026f692bf4fe89e61815befcd419a2086012d2"
   },
   "guide/dpia.html": {
-    "lastmod": "2026-10-25",
-    "text_sha256": "e9ff55967e7f19fee68cd0529262d3ab50c9844e280932a43c283c8120481711"
+    "lastmod": "2026-12-25",
+    "text_sha256": "76dcd01c9ec1917ef569c3a5bcb870ed06fb391089c01da81e5bafacfe31c025"
   },
   "guide/enterprise-scale.html": {
     "lastmod": "2026-12-12",
     "text_sha256": "b12aee8e1d3d922ac4a8bac845b144cccec5b8f0954edb806f82b66404db1e6a"
   },
   "guide/eu-ai-act.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "65b367de8d4f0e1a7889636188da0be1148ada6a6ca09b77e39db0ede50c8334"
+    "lastmod": "2026-12-25",
+    "text_sha256": "77ed146d473f5be9fb851afc1f384a9b09a205be91fd4a06309ff34b9b8bb471"
   },
   "guide/eu-cloud-sovereignty.html": {
     "lastmod": "2026-10-27",
