@@ -1051,6 +1051,15 @@ All artifacts must pass these 10 checks:
 - Indirect injection via tool output and retrieved content specifically addressed, not only user input
 - Egress controls defined for network access
 - Output validation names the schema or filter applied, not merely that validation occurs
+- Every AAGI shadow-agent, unknown-owner or stale-credential finding appears in Discovery and Reconciliation Threats with a control
+- Tool permission matrix gives each tool an authority level (A0–A5) and fills the four kinds of control separately; no prompt instruction counted as a control
+- Policy Enforcement Point runs outside the reasoning runtime, fails closed at A3–A5, enforces the effective authority limit and shows all four outcomes
+- The agent can't change its own policy, permissions or monitoring, and sub-agent and tool-to-tool calls pass through the PEP
+- Identity, Credentials and Attestation controls all five chain links from AAGR's Identity and Delegation Matrix, bans unrestricted inheritance of user credentials, and keeps tool credentials short-lived and scoped
+- Agentic Incident Response is separate from generic incident response: five containment steps covering child agents, each with a test; an unbroken correlation chain from principal to resource; downstream transactions reversed or reconciled
+- External impact obligations each carry a provenance label (Enacted / Official guidance / Proposal / Commentary); no proposal presented as law
+- Security testing covers policy service down, detector disagreement, PEP bypass, self-modification of controls, emergency termination and revocation, and a loss-of-control tabletop
+- Incidents and near misses recorded for AAOV reassessment trigger 9
 
 ### AAIN -- AI Agent Integration
 
