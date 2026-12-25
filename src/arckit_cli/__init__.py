@@ -424,6 +424,12 @@ def get_data_paths():
             "codex_hook_config": base_path / "extensions" / "arckit-codex" / "config",
             "codex_scripts": base_path / "extensions" / "arckit-codex" / "scripts",
             "codex_schemas": base_path / "extensions" / "arckit-codex" / "schemas",
+            # The helpers in the plugin's hooks/ that commands and scripts run
+            # (owm-tidy.mjs, okf-frontmatter.mjs and what they import), and the
+            # reference skills whose files commands read. OpenCode's copies are
+            # exactly those; Codex's hooks/ also holds its own hook runner.
+            "shared_hooks": base_path / "extensions" / "arckit-opencode" / "hooks",
+            "shared_skills": base_path / "extensions" / "arckit-opencode" / "skills",
             # Vendored reference data a command declares as its ONLY source of
             # truth (e.g. the EUCSF Annex calculator catalogue). Under the plugin
             # these resolve via ${CLAUDE_PLUGIN_ROOT}/data/; the converter rewrites
@@ -966,6 +972,24 @@ def init(
         source = data_paths.get(key)
         if source and source.is_dir():
             shutil.copytree(source, project_path / ".arckit" / directory, dirs_exist_ok=True)
+
+    # The converter points ${CLAUDE_PLUGIN_ROOT} at .arckit/, so a command that
+    # names a plugin file reads it there (#1245). import-okf.mjs and
+    # export-okf.mjs import ../hooks/okf-frontmatter.mjs, which imports
+    # ../config/doc-types.mjs and okf-types.mjs, so hooks/, config/ and scripts/
+    # sit side by side. /arckit:pages reads config/guide-groups.mjs and VERSION.
+    shared = [
+        (data_paths.get("shared_hooks"), "hooks"),
+        (data_paths.get("shared_skills"), "skills"),
+        (doctypes_src.parent if doctypes_src else None, "config"),
+    ]
+    for source, directory in shared:
+        if source and source.is_dir():
+            shutil.copytree(source, project_path / ".arckit" / directory, dirs_exist_ok=True)
+    version_src = data_paths.get("version")
+    if version_src and version_src.is_file():
+        shutil.copy2(version_src, project_path / ".arckit" / "VERSION")
+    console.print("[green]✓[/green] Copied shared helpers and reference skills to .arckit/")
 
     # Copy references if they exist
     references_src = data_paths.get("codex_references")

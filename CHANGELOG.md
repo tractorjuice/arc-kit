@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **A new Codex, OpenCode or Copilot project has every ArcKit file its commands use** (#1245). `arckit init` left out some files that the commands name under `.arckit/`. Importing or exporting an OKF bundle stopped with a "module not found" error, `/arckit:wardley --tidy-owm` had no tidy helper, and commands that draw diagrams or Wardley maps, such as `/arckit:diagram` and `/arckit:wardley`, pointed at Mermaid, PlantUML and mapping references that weren't there. New projects now get the helpers in `.arckit/hooks/`, the reference material in `.arckit/skills/`, all of `.arckit/config/` and `.arckit/VERSION`. To add them to an existing project, upgrade the CLI and run `arckit init --here` with your `--ai` option.
+
 ## [6.29.0] — 2026-12-22
 
 ### Changed
