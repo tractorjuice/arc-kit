@@ -32,10 +32,11 @@ A matrix showing each project's doc-type coverage in each ArcKit category (Disco
 
 ### 3. Compliance Readiness (HIGH-severity doc types, per scheme)
 
-For each project, one row per scheme, each listing which HIGH-severity doc types are present and which are missing. The types come from the doc-type registry, so overlay types count too:
+For each project, one row per scheme, each listing which HIGH-severity doc types are present and which are missing. The types come from the doc-type registry:
 
-- **Universal** is always scored: types that apply whatever the jurisdiction, such as RISK, TRAC, CONF, PRIN-COMP and SECD.
-- **A regime row** (UK Gov, MOD, EU, France, UAE and the rest) appears only when the project holds at least one document tagged for that regime. A UAE project is scored against the UAE types, not marked down for missing UK Gov or MOD documents.
+- **Universal** is always scored: RISK, TRAC, CONF, PRIN-COMP, SECD and MMOD apply whatever the jurisdiction.
+- **A regime row** (UK Gov, MOD, EU, France, UAE and the rest) appears when the project holds a document tagged for that regime, or when your `governance_framework` option names it (`UK Gov`, `UAE Federal` or `AT Gov`; `Generic` names none). A UAE project is scored against the UAE types, not marked down for missing UK Gov or MOD documents, and a new UK Gov project sees its missing TCOP, DPIA and SVCASS before it writes any of them.
+- **An overlay's types count once you use the overlay.** A type written by an overlay command, such as an NHS, financial services or G-Cloud bid document, or the agent architecture (AASE) and Open Agile Architecture (OASEC) security documents, counts only when the project holds a document from that overlay. So a UK central-government row is TCOP, AIPB, ATRS, DPIA and SVCASS. `UAE Federal` and `AT Gov` also count the UAE and Austrian overlays' types, which those frameworks are built on.
 
 `/arckit:pages` shows the same scores, from the same calculation, in its Project Health panel.
 
@@ -77,3 +78,4 @@ Density is `edges / nodes`. Edges are extracted from `ARC-NNN-XXX-vN.M` referenc
 - **Compliance readiness is a presence check, not a quality check**: a one-paragraph DPIA counts the same as a complete DPIA. Use `/arckit:analyze` for quality signals.
 - **Density doesn't measure direction**: a doc that references many others scores the same as one referenced by many. For directional traceability, use `/arckit:traceability`.
 - **A regime is engaged by any document tagged for it**: one stray document from another jurisdiction adds that regime's row. Remove or move the document if the regime doesn't apply.
+- **The framework option reaches Claude Code only**: Codex and the other tools give the hooks no `governance_framework`, so there a regime row waits for the project's first document tagged for it.

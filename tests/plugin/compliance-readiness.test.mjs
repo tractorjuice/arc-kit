@@ -51,11 +51,13 @@ const RUNTIMES = {
   codex: { root: codexRoot, env: { CODEX_PLUGIN_ROOT: codexRoot }, prefix: '$arckit-' },
 };
 
-function runHook(rt, script, command, cwd) {
+function runHook(rt, script, command, cwd, extraEnv = {}) {
   const env = { ...process.env };
   delete env.CLAUDE_PLUGIN_ROOT;
   delete env.CODEX_PLUGIN_ROOT;
-  Object.assign(env, rt.env);
+  delete env.ARCKIT_DISABLE_REPO_OPTIONS;
+  for (const key of Object.keys(env)) if (key.startsWith('CLAUDE_PLUGIN_OPTION_')) delete env[key];
+  Object.assign(env, rt.env, extraEnv);
   const r = spawnSync(process.execPath, [join(rt.root, 'hooks', script)], {
     cwd,
     input: JSON.stringify({ prompt: `${rt.prefix}${command}`, cwd }),
@@ -69,10 +71,14 @@ function runHook(rt, script, command, cwd) {
 }
 
 // One artefact per relative path, under projects/<project>/.
-function withRepo(projects, fn) {
+function withRepo(projects, fn, { config = null } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'arckit-readiness-'));
   try {
     spawnSync('git', ['init', '-q'], { cwd: dir });
+    if (config) {
+      mkdirSync(join(dir, '.arckit'), { recursive: true });
+      writeFileSync(join(dir, '.arckit/config.json'), JSON.stringify(config));
+    }
     for (const [project, files] of Object.entries(projects)) {
       for (const rel of files) {
         const file = join(dir, 'projects', project, rel);
@@ -167,12 +173,16 @@ for (const [name, rt] of Object.entries(RUNTIMES)) {
       assert.deepEqual(compliance.schemes.map(s => s.scheme), ['UNIVERSAL', 'UK', 'MOD', 'EU', 'UAE']);
       assert.deepEqual(compliance.engagedRegimes, ['UK', 'MOD', 'EU', 'UAE']);
       const by = Object.fromEntries(compliance.schemes.map(s => [s.scheme, s]));
+      // No agent-architecture or O-AA document, so neither overlay's type counts.
       assert.deepEqual(by.UNIVERSAL.present, ['RISK', 'SECD']);
+      assert.deepEqual(by.UNIVERSAL.missing, ['TRAC', 'PRIN-COMP', 'CONF', 'MMOD']);
       assert.deepEqual(by.MOD.present, ['SECD-MOD']);
       assert.deepEqual(by.MOD.missing, ['JSP936']);
       assert.deepEqual(by.EU.present, ['RGPD', 'NIS2']);
       assert.equal(by.EU.total, HIGH_SEVERITY_BY_REGIME.EU.length);
-      assert.equal(by.UK.total, HIGH_SEVERITY_BY_REGIME.UK.length);
+      // Core UK types only: no G-Cloud, financial services or NHS document.
+      assert.deepEqual(by.UK.present, ['TCOP', 'DPIA']);
+      assert.deepEqual(by.UK.missing, ['AIPB', 'ATRS', 'SVCASS']);
       assert.ok(!compliance.schemes.some(s => s.scheme === 'FR'), 'an unrelated regime is excluded');
 
       assertSameScores(compliance, graphReportSchemes(ctx, '002-mixed'));
@@ -192,6 +202,94 @@ for (const [name, rt] of Object.entries(RUNTIMES)) {
     });
   });
 }
+
+const scoreOf = (compliance, scheme) => compliance.schemes.find(s => s.scheme === scheme);
+
+for (const [name, rt] of Object.entries(RUNTIMES)) {
+  test(`${name}: a finished central-government project scores UK 5/5 on the core UK types (#1251 review)`, () => {
+    const files = ['TCOP', 'AIPB', 'ATRS', 'DPIA', 'SVCASS', 'RISK'].map(t => `ARC-001-${t}-v1.0.md`);
+    withRepo({ '001-central': files }, (dir) => {
+      runHook(rt, 'sync-guides.mjs', 'pages', dir);
+      const ctx = runHook(rt, 'graph-inject.mjs', 'graph-report', dir);
+      const { compliance } = pagesSchemes(dir, '001-central');
+      const uk = scoreOf(compliance, 'UK');
+      assert.deepEqual([uk.present, uk.missing, uk.total, uk.pct], [['TCOP', 'AIPB', 'ATRS', 'DPIA', 'SVCASS'], [], 5, 100]);
+      assertSameScores(compliance, graphReportSchemes(ctx, '001-central'));
+    });
+  });
+
+  test(`${name}: a project with no agent-architecture or O-AA document can complete Universal (#1251 review)`, () => {
+    const files = ['RISK', 'TRAC', 'PRIN-COMP', 'CONF', 'SECD', 'MMOD'].map(t => `ARC-001-${t}-v1.0.md`);
+    withRepo({ '001-core': files }, (dir) => {
+      runHook(rt, 'sync-guides.mjs', 'pages', dir);
+      const ctx = runHook(rt, 'graph-inject.mjs', 'graph-report', dir);
+      const { compliance } = pagesSchemes(dir, '001-core');
+      assert.deepEqual(compliance.schemes.map(s => [s.scheme, s.present.length, s.total, s.pct, s.missing]), [
+        ['UNIVERSAL', 6, 6, 100, []],
+      ]);
+      assertSameScores(compliance, graphReportSchemes(ctx, '001-core'));
+    });
+  });
+
+  test(`${name}: an overlay's types count once the project holds one of its documents (#1251 review)`, () => {
+    // SUPP is a G-Cloud supplier profile, not itself HIGH severity.
+    withRepo({ '001-bid': ['ARC-001-TCOP-v1.0.md', 'ARC-001-SUPP-v1.0.md'] }, (dir) => {
+      runHook(rt, 'sync-guides.mjs', 'pages', dir);
+      const ctx = runHook(rt, 'graph-inject.mjs', 'graph-report', dir);
+      const { compliance } = pagesSchemes(dir, '001-bid');
+      const uk = scoreOf(compliance, 'UK');
+      for (const t of ['SDD', 'DECL', 'SECA', 'SOCV', 'LOTQ']) assert.ok(uk.missing.includes(t), `${t} counts for a G-Cloud bid`);
+      for (const t of ['FSSCA', 'NHSDTAC']) assert.ok(!uk.missing.includes(t) && !uk.present.includes(t), `${t} is another overlay's`);
+      assertSameScores(compliance, graphReportSchemes(ctx, '001-bid'));
+    });
+  });
+}
+
+// The governance_framework option reaches the Claude hooks two ways: the user's
+// plugin option (CLAUDE_PLUGIN_OPTION_GOVERNANCE_FRAMEWORK) and the
+// repository's .arckit/config.json (hooks/repo-config.mjs). The Codex hooks
+// have neither, so these run on Claude only.
+const claude = RUNTIMES.claude;
+
+test('claude: a UK Gov framework shows the UK row before any UK document exists (#1251 review)', () => {
+  withRepo({ '001-new': ['ARC-001-RISK-v1.0.md'] }, (dir) => {
+    const env = { CLAUDE_PLUGIN_OPTION_GOVERNANCE_FRAMEWORK: 'UK Gov' };
+    runHook(claude, 'sync-guides.mjs', 'pages', dir, env);
+    const ctx = runHook(claude, 'graph-inject.mjs', 'graph-report', dir, env);
+    const { compliance } = pagesSchemes(dir, '001-new');
+    assert.deepEqual(compliance.engagedRegimes, ['UK']);
+    const uk = scoreOf(compliance, 'UK');
+    assert.ok(uk, 'UK row shown');
+    for (const t of ['TCOP', 'DPIA', 'SVCASS']) assert.ok(uk.missing.includes(t), `${t} missing`);
+    assert.equal(uk.total, 5);
+    assertSameScores(compliance, graphReportSchemes(ctx, '001-new'));
+  });
+});
+
+test('claude: the repository\'s framework engages its regime and that regime\'s overlay (#1251 review)', () => {
+  withRepo({ '001-new': ['ARC-001-RISK-v1.0.md'] }, (dir) => {
+    // The repository value takes precedence over the user's.
+    const env = { CLAUDE_PLUGIN_OPTION_GOVERNANCE_FRAMEWORK: 'UK Gov' };
+    runHook(claude, 'sync-guides.mjs', 'pages', dir, env);
+    const ctx = runHook(claude, 'graph-inject.mjs', 'graph-report', dir, env);
+    const { compliance } = pagesSchemes(dir, '001-new');
+    assert.deepEqual(compliance.engagedRegimes, ['UAE']);
+    assert.deepEqual(scoreOf(compliance, 'UAE').missing, ['PDPL', 'IAS', 'AICH', 'AUTI']);
+    assert.equal(scoreOf(compliance, 'UK'), undefined);
+    assertSameScores(compliance, graphReportSchemes(ctx, '001-new'));
+  }, { config: { governance_framework: 'UAE Federal' } });
+});
+
+test('claude: a Generic framework or an unknown value engages no regime (#1251 review)', () => {
+  for (const value of ['Generic', 'UK Government']) {
+    withRepo({ '001-new': ['ARC-001-RISK-v1.0.md'] }, (dir) => {
+      const env = { CLAUDE_PLUGIN_OPTION_GOVERNANCE_FRAMEWORK: value };
+      runHook(claude, 'sync-guides.mjs', 'pages', dir, env);
+      const { compliance } = pagesSchemes(dir, '001-new');
+      assert.deepEqual(compliance.schemes.map(s => s.scheme), ['UNIVERSAL'], value);
+    });
+  }
+});
 
 // ── The dashboard panel ────────────────────────────────────────────────────
 

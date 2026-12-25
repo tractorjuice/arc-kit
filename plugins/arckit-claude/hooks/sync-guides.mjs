@@ -40,6 +40,7 @@ import {
   findRepoRoot, gitIgnoredPaths, loadRepoDocTypes, overlayGuideDirs, parseHookInput, trimSiteHealth, writeManifest,
 } from './hook-utils.mjs';
 import { sanitizeContextValue } from './project-context-builder.mjs';
+import { findConfigRoot, resolvedGovernanceFramework } from './repo-config.mjs';
 import { scanAllArtifacts } from './graph-utils.mjs';
 import { extractFirstHeading as firstHeading } from './okf-frontmatter.mjs';
 import {
@@ -1031,7 +1032,11 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
           type: e.type, tier: e.tier, command: e.command, label: e.label,
         })),
         highSeverityByScheme: HIGH_SEVERITY_BY_SCHEME,
-        projects: computeAllProjectRollups(graph, baseline),
+        // The framework engages its regime before the project holds a
+        // document tagged for it (#1251).
+        projects: computeAllProjectRollups(graph, baseline, {
+          governanceFramework: resolvedGovernanceFramework(findConfigRoot(repoRoot, repoRoot)),
+        }),
       };
     }
   }

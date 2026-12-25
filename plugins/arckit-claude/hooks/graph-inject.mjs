@@ -42,6 +42,7 @@ import {
 import { scanAllArtifacts, extractReviewVerdict } from './graph-utils.mjs';
 import { readReviewRecord, normaliseConditionId } from './review-record.mjs';
 import { legacyBlockingConditions } from './legacy-review.mjs';
+import { findConfigRoot, resolvedGovernanceFramework } from './repo-config.mjs';
 import {
   DOC_TYPES,
   HIGH_SEVERITY_TYPES,
@@ -631,9 +632,10 @@ export function impactReach(graph, text) {
   return reached;
 }
 
-function formatGraphReport(graph) {
+function formatGraphReport(graph, _prompt, repoRoot) {
   const workingProjects = graph.projects.filter(p => p !== '000-global');
   if (workingProjects.length === 0) return null;
+  const governanceFramework = resolvedGovernanceFramework(repoRoot ? findConfigRoot(repoRoot, repoRoot) : null);
 
   // Build per-project metrics
   const rows = [];
@@ -668,7 +670,7 @@ function formatGraphReport(graph) {
 
     // Compliance readiness, per scheme, from the calculation /arckit:pages
     // uses too (graph-rollups.mjs, #1251).
-    const { engagedRegimes, schemes } = computeComplianceReadiness(presentTypes);
+    const { engagedRegimes, schemes } = computeComplianceReadiness(presentTypes, { governanceFramework });
     const universal = schemes.find(sc => sc.scheme === 'UNIVERSAL');
     const headlinePct = universal?.pct ?? 0;
     const headlinePresent = universal?.present.length ?? 0;
