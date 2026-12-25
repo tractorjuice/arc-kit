@@ -697,7 +697,7 @@ Use this heuristic to prioritise findings:
 
 Generate a comprehensive Markdown report and save it to `projects/{project-dir}/ARC-{PROJECT_ID}-ANAL-v{VERSION}.md` with the following structure:
 
-```markdown
+````markdown
 # Architecture Governance Analysis Report
 
 **Project**: {project-name}
@@ -1253,7 +1253,7 @@ Based on findings, consider running:
 After making changes, re-run analysis:
 ```bash
 /arckit:analyze
-```text
+```
 
 Expected improvement in scores after addressing findings.
 
@@ -1336,9 +1336,7 @@ FR-025: System SHALL deploy to on-premise servers in corporate datacenter
 ---
 
 **END OF ANALYSIS REPORT**
-
-<!-- markdownlint-disable-next-line MD040 -->
-```
+````
 
 ---
 
