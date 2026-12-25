@@ -746,6 +746,7 @@ UK GDPR Article 35(11) requires a review at least when the risk represented by t
 - [ ] ICO guidance changes
 - [ ] Data subjects raise concerns
 - [ ] Periodic review date reached
+- [ ] Agent change (only when section 15.4 is present): a change of an agent's purpose, personal data, tools, sub-agents, model or provider, memory or retention, jurisdiction or users
 
 **Periodic Review Frequency**: Every [6/12/24] months (ArcKit default: 12 months)
 
@@ -808,6 +809,7 @@ UK GDPR Article 35(11) requires a review at least when the risk represented by t
 | **Stakeholder Analysis** | `projects/{project_id}/ARC-{PROJECT_ID}-STKE-v*.md` | Data subject categories, vulnerable groups, RACI for data governance roles |
 | **Risk Register** | `projects/{project_id}/ARC-{PROJECT_ID}-RISK-v*.md` | Existing data protection risks |
 | **Secure by Design Assessment** | `projects/{project_id}/ARC-*-SECD-*.md` | Security controls used as DPIA mitigations |
+| **Agent artefacts** (only when present) | `ARC-*-AAGR-*.md`, `ARC-*-AAOV-*.md`, `ARC-*-AAGI-*.md` | Purposes, memory and retention, tool and model disclosures, decision roles, discovery findings (section 15.4) |
 
 ### 11.2 Traceability Matrix: Data → Requirements → DPIA
 
@@ -1061,6 +1063,58 @@ If YES, also complete `/arckit:ai-playbook` and `/arckit:atrs` assessments.
 - [Describe how decisions are explained to data subjects]
 
 **ATRS Compliance**: [Link to ATRS record at `projects/{project_id}/ARC-{PROJECT_ID}-ATRS-v*.md`]
+
+<!-- AGENTIC-PROCESSING: include 15.4 only when the project has AAGR, AAOV or AAGI documents. Otherwise delete from this comment to the end of 15.4, leaving no heading behind. -->
+
+### 15.4 Agentic Processing
+
+**Sources**: [AAGR `Personal Data and Purpose` ref (`Processing by Agent`, `Tool and Sub-Agent Disclosures`), AAOV ref, AAGI `Discovery and Reconciliation` ref]. This DPIA remains the authoritative privacy artefact. Where an agent artefact disagrees with it, record the difference as a flag and correct the agent artefact.
+
+#### 15.4.1 Agent-Sourced DPIA Fields
+
+| DPIA Field | DPIA Section | Agent Source | Value or Finding | Status |
+|------------|--------------|--------------|------------------|--------|
+| Processing description | 2.1, 2.2 | [AAGR ref: agent, sources combined] | [Summary] | [Filled/Flagged: reason] |
+| Necessity and proportionality | 4.3, 4.4 | [AAGR ref] | [Why the agent needs each source] | [Filled/Flagged] |
+| Data minimisation | 4.4 | [AAGR ref: data categories, tool scopes] | [Fields the agent sees beyond need] | [Filled/Flagged] |
+| Purpose limitation | 2.3 | [AAGR ref: permitted purposes, reuse limits] | [Purposes; reuse restrictions] | [Filled/Flagged] |
+| Retention | 2.2 | [AAGR ref: memory and retention rules] | [Session and durable memory, retention, deletion] | [Filled/Flagged] |
+| Processors and sub-processors | 15.4.3 | [AAGR tools; AAGI 7.1 models and tools] | [Tool and model providers] | [Filled/Flagged] |
+| International transfers | 13 | [AAGI 7.1 hosting; provider locations] | [Countries outside the UK] | [Filled/Flagged/Not applicable] |
+| Automated decision-making | 2.1, 12.1, 15.4.4 | [AAGR ref: decision role; AAOV ref: action authority] | [Decisions and action levels A0–A5] | [Filled/Flagged/Not applicable] |
+| Residual risk | 6.4 | [AAGI 7.3 DISC-xxx; AAOV refs] | [DPIA-xxx risks raised] | [Filled/Flagged] |
+
+#### 15.4.2 Agent Processing Flows
+
+| Flow ID | Agent ID | From | To | Recipient Type | Data Categories | Recipient Role | Location |
+|---------|----------|------|----|----------------|-----------------|----------------|----------|
+| APF-001 | [AGT-xxx] | [Source system] | [Tool, sub-agent or model provider] | [Source/Tool/Sub-agent/Model provider] | [Categories] | [Controller/Processor/Sub-processor/Internal] | [Country] |
+
+> Every tool call, sub-agent hand-off and model call that carries personal data is a row. Every recipient outside the controller appears in 15.4.3; every location outside the UK appears in section 13.
+
+#### 15.4.3 Processors and Sub-processors
+
+| Provider | Service | Role | Engaged By | Contract or DPA | Data Categories | Processing Location | Transfer Safeguard |
+|----------|---------|------|------------|-----------------|-----------------|---------------------|--------------------|
+| [Provider] | [Tool or model] | [Processor/Sub-processor] | [Controller or the processor that engaged it] | [Reference, or MISSING] | [Categories] | [Country] | [Section 13 ref, or Not applicable] |
+
+#### 15.4.4 Automated Decisions by Agents
+
+| Agent ID | Decision | Action Level | Solely Automated? | Significant Effect? | Human Intervention Point | Contest or Appeal Route |
+|----------|----------|--------------|-------------------|---------------------|--------------------------|-------------------------|
+| [AGT-xxx] | [Decision] | [A0–A5] | [Yes/No: who reviews] | [Yes/No] | [Role and step, or Not applicable] | [Route, or Not applicable] |
+
+> A significant decision based solely on automated processing names its human intervention point and contest route. UK GDPR Article 22C requires safeguards that let the person obtain human intervention and contest the decision (Enacted; Articles 22A–22D replaced Article 22 in full from 5 February 2026).
+
+#### 15.4.5 Regulatory and Guidance Mapping
+
+| Source | Provenance | Checked | Requirement | DPIA Section | Control |
+|--------|------------|---------|-------------|--------------|---------|
+| [Source and link] | [Enacted/Official guidance/Proposal/Commentary] | [YYYY-MM-DD] | [What it asks] | [Section] | [Control or DPIA-xxx] |
+
+> New regulator guidance on agentic AI is added here as a row, mapped to existing sections. Enacted: law in force. Official guidance: published by a regulator, not law. Proposal: consultation or draft. Commentary: anyone else's analysis. Never present a proposal or commentary as an obligation.
+
+<!-- END AGENTIC-PROCESSING -->
 
 ---
 
