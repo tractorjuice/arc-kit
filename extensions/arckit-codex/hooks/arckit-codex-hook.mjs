@@ -6,7 +6,7 @@ import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProjectContext, sanitizeContextValue } from "./project-context-builder.mjs";
 import { runGraphInjectHook } from "./graph-inject.mjs";
-import { gitIgnoredPaths, projectRelPath, writeManifest } from "./hook-utils.mjs";
+import { findWriteRoot, gitIgnoredPaths, projectRelPath, writeManifest } from "./hook-utils.mjs";
 import { extractFirstHeading } from "./okf-frontmatter.mjs";
 import { runSyncGuidesHook } from "./sync-guides.mjs";
 
@@ -1178,22 +1178,31 @@ function stampProvenance(filePath, data) {
 }
 
 function handlePostToolUse(data) {
-  const workspaceRoot = findWorkspaceRoot(data.cwd);
-  const changedArtifacts = getChangedPaths(data).filter(isArcProjectArtifact);
-  if (!changedArtifacts.length) {
-    return;
+  const cwd = resolve(data.cwd || process.cwd());
+  // Each document goes with the repository whose project holds it, found from
+  // the file as the plugin's hooks do, so a write into the repository around a
+  // nested checkout is recorded there, and an ARC-* file anywhere else, such as
+  // docs/ in a clone under ~/projects or a test fixture, is left alone (#1269).
+  const byRoot = new Map();
+  for (const artifactPath of getChangedPaths(data).filter(isArcProjectArtifact)) {
+    const root = findWriteRoot(artifactPath, cwd);
+    if (root && pathInProjects(root, artifactPath)) {
+      byRoot.set(root, [...(byRoot.get(root) || []), artifactPath]);
+    }
   }
 
-  // Asked once for the whole patch: Git can take the two seconds each time, and this hook has ten.
-  const { ignored } = gitIgnoredPaths(workspaceRoot, changedArtifacts.map((path) => pathInProjects(workspaceRoot, path)).filter(Boolean), 2000);
   const notes = [];
-  for (const artifactPath of changedArtifacts) {
-    if (stampProvenance(artifactPath, data)) {
-      notes.push(`Provenance stamped: ${pathInProjects(workspaceRoot, artifactPath) || artifactPath}`);
-    }
-    const manifestUpdate = updateManifestForArtifact(workspaceRoot, artifactPath, ignored);
-    if (manifestUpdate) {
-      notes.push(`Manifest updated: ${manifestUpdate}`);
+  for (const [workspaceRoot, artifacts] of byRoot) {
+    // Asked once for the whole patch: Git can take the two seconds each time, and this hook has ten.
+    const { ignored } = gitIgnoredPaths(workspaceRoot, artifacts.map((path) => pathInProjects(workspaceRoot, path)), 2000);
+    for (const artifactPath of artifacts) {
+      if (stampProvenance(artifactPath, data)) {
+        notes.push(`Provenance stamped: ${pathInProjects(workspaceRoot, artifactPath)}`);
+      }
+      const manifestUpdate = updateManifestForArtifact(workspaceRoot, artifactPath, ignored);
+      if (manifestUpdate) {
+        notes.push(`Manifest updated: ${manifestUpdate}`);
+      }
     }
   }
 

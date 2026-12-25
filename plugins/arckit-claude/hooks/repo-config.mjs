@@ -18,9 +18,9 @@
  * object is an empty config. Callers keep working on the user-level values.
  */
 
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { searchPath } from './hook-utils.mjs';
+import { findSearchLimit, searchPath } from './hook-utils.mjs';
 
 /** Document Control options a repository may override. */
 export const REPO_PLUGIN_OPTIONS = Object.freeze([
@@ -194,6 +194,12 @@ export function inspectRepoOptions(repoRoot, env = process.env) {
   };
 }
 
+// Whether two paths name one folder, links and letter case aside.
+function samePath(a, b) {
+  const real = (p) => { try { return realpathSync.native(p); } catch { return resolve(p); } };
+  return relative(real(a), real(b)) === '';
+}
+
 /** Whether `dir` is `root` or a folder inside it. */
 function isAtOrBelow(dir, root) {
   const rel = relative(root, dir);
@@ -202,7 +208,11 @@ function isAtOrBelow(dir, root) {
 
 /**
  * The nearest folder holding `.arckit/config.json`, looking from `cwd` up to
- * the repository root (the first folder with `.git`), or null. Outside a git
+ * the repository root, or null. The root is the Git checkout the search for the
+ * projects stops at (findSearchLimit in hook-utils.mjs), so a session in a
+ * checkout of the repository's `projects/`, of a project or of a project's
+ * `external/` folder gets the repository's options as well as its projects
+ * (#1269), and one in any other checkout nested in it gets neither. Outside a git
  * repository the search goes no higher than `projectsRoot`, the folder whose
  * `projects/` the inventory comes from, so a session started in a project
  * folder still gets the options kept beside `projects/`. With no
@@ -215,11 +225,12 @@ function isAtOrBelow(dir, root) {
 export function findConfigRoot(cwd, projectsRoot = null) {
   const hasConfig = dir => readArckitConfig(dir).reason !== 'missing';
   const start = searchPath(cwd);
+  const limit = findSearchLimit(cwd);
   let current = start;
   let nearest = null;
   while (true) {
     if (!nearest && hasConfig(current)) nearest = current;
-    if (existsSync(join(current, '.git'))) return nearest;
+    if (limit !== null && samePath(current, limit)) return nearest;
     const parent = dirname(current);
     if (parent === current) {
       if (nearest === start) return start;

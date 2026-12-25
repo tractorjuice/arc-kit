@@ -527,3 +527,24 @@ test('writers are told a blank or [PENDING] option never falls back to the plugi
   const build = readFileSync(join(plugin, 'skills', 'arckit-build', 'SKILL.md'), 'utf8');
   assert.match(build, /pass it as `- key: blank` or `- key: \[PENDING\]`/);
 });
+
+test('a session in a checkout that is part of the repository gets its options (#1269)', () => {
+  // The projects/ folder kept as its own repository, a project kept as a
+  // submodule, and a supplier's clone in a project's external/ folder: the
+  // search for the projects carries on to the repository, so the options do too.
+  for (const checkout of ['projects', 'projects/001-demo', 'projects/001-demo/external/supplier']) {
+    const root = makeRepo();
+    try {
+      mkdirSync(join(root, '.git'));
+      writeConfig(root, { organisation_name: 'Acme Ltd' });
+      const cwd = join(root, ...checkout.split('/'));
+      mkdirSync(join(cwd, '.git'), { recursive: true });
+      assert.equal(findConfigRoot(cwd, root), root, checkout);
+      assert.match(hookContext(cwd, cleanEnv({ CLAUDE_PROJECT_DIR: cwd })), /- organisation_name: Acme Ltd/, checkout);
+      const input = { tool_name: 'Skill', cwd, tool_input: { skill: 'arckit:requirements' } };
+      assert.match(skillDecide(input, {}).hookSpecificOutput.additionalContext, /Acme Ltd/, checkout);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  }
+});

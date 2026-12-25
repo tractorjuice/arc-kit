@@ -111,6 +111,16 @@ export function findRepoRoot(cwd) {
   return search(here, searchLimit(here));
 }
 
+/**
+ * The highest folder findRepoRoot(cwd) looks in, or null when its search has
+ * no limit. A checkout of the repository's projects/ folder, of a project or of
+ * a project's external/ folder belongs to the repository, so this is then the
+ * repository's checkout, not the one cwd is in (#1269).
+ */
+export function findSearchLimit(cwd) {
+  return searchLimit(searchPath(cwd));
+}
+
 // The highest folder to search, or null for no limit: the checkout the session
 // started in while `here` is inside it, otherwise here's own. A session started
 // outside Git has no limit while `here` is inside the ArcKit folder it started

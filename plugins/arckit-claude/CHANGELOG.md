@@ -9,6 +9,11 @@ Releases before 6.20.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Fixed
+
+- **Repository options reach a session in a checkout that belongs to the repository** (#1269, item 6). A session started in the repository's `projects/` folder kept as its own Git repository, in a project kept as a submodule, or in a supplier's clone in a project's `external/` folder found the repository's projects but not its `.arckit/config.json`, so documents took the organisation name and classification from your user settings instead. The options now come from the same repository as the projects. A different repository nested inside still doesn't take them.
+- **Wardley Map labels are tidied when the map is written from a subfolder or a nested checkout** (#1269, item 7). The label tidying ran only for maps whose path began with `projects/` in the folder the session started in. It now runs for a map in any ArcKit project's `wardley-maps/` folder, and leaves alone a `wardley-maps/` folder that isn't in an ArcKit project, such as one in another kind of repository or in a supplier's clone.
+
 ## [6.29.0] — 2026-12-22
 
 ### Changed
