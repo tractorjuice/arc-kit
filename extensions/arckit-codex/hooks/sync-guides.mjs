@@ -44,7 +44,7 @@ import { extractFirstHeading as firstHeading } from './okf-frontmatter.mjs';
 import {
   tagNodeHealth,
   computeAllProjectRollups,
-  HIGH_SEVERITY_TYPES,
+  HIGH_SEVERITY_BY_SCHEME,
   ESSENTIAL_TYPES,
   STALE_THRESHOLD_DAYS,
 } from './graph-rollups.mjs';
@@ -801,7 +801,9 @@ function buildLlmsTxt(manifest, repoInfo, version) {
       const next = (p.recommendations && p.recommendations[0])
         ? p.recommendations[0].command
         : 'all essentials present';
-      lines.push(`- ${p.project}: ${p.coverage.essentialPct}% essential coverage · ${p.compliance.pct}% compliance readiness${flagsText} · next: ${next}`);
+      const readiness = (p.compliance.schemes || [])
+        .map(sc => `${sc.label} ${sc.present.length}/${sc.total} (${sc.pct}%)`).join(', ');
+      lines.push(`- ${p.project}: ${p.coverage.essentialPct}% essential coverage · ${readiness} compliance readiness${flagsText} · next: ${next}`);
     }
     lines.push('');
   }
@@ -996,7 +998,7 @@ function buildManifest(repoRoot, repoInfo, guideTitles, omitted = {}) {
         essentialTypes: ESSENTIAL_TYPES.map(e => ({
           type: e.type, tier: e.tier, command: e.command, label: e.label,
         })),
-        highSeverityTypes: HIGH_SEVERITY_TYPES,
+        highSeverityByScheme: HIGH_SEVERITY_BY_SCHEME,
         projects: computeAllProjectRollups(graph, baseline),
       };
     }

@@ -28,9 +28,9 @@ The hook scans every working project and computes:
 
 | Section | Meaning |
 |---|---|
-| **Project Comparison** | One row per project: artifact count, cross-reference count, density, compliance readiness |
+| **Project Comparison** | One row per project: artifact count, cross-reference count, density, Universal readiness, engaged regimes |
 | **Coverage by Category** | Per-project matrix of how many doc types are present in each category (Discovery, Planning, Architecture, Governance, Compliance, …) |
-| **Compliance Readiness** | Per-project list of which HIGH-severity doc types are present and which are missing |
+| **Compliance Readiness** | Per project and per scheme (Universal, then each regime the project has documents for): which HIGH-severity doc types are present and which are missing |
 | **Cross-Reference Density** | Edges per artifact — a proxy for traceability strength |
 
 The hook delivers this as a structured pre-processor block (`## Graph Report Pre-processor Complete (hook)`).
@@ -62,19 +62,19 @@ PROJECT COMPARISON
 COVERAGE BY CATEGORY
    <render the category matrix>
 
-COMPLIANCE READINESS (HIGH-severity doc types)
+COMPLIANCE READINESS (HIGH-severity doc types, per scheme)
    <render the per-project breakdown>
 
 DENSITY INTERPRETATION
    <render the legend>
 
 🔎 Outliers
-   - Lowest compliance readiness: <project, percentage>
+   - Lowest compliance readiness: <project, scheme, percentage>
    - Lowest cross-reference density: <project, density>
    - Projects missing whole categories: <list, if any>
 
 ▶ Recommended actions
-   - <bullet list — for each project with <50% compliance readiness, suggest the top missing /arckit:* command>
+   - <bullet list — for each project and scheme below 50% readiness, suggest the top missing /arckit:* command>
 ```
 
 ### Step 3: Stop
@@ -85,7 +85,7 @@ No file is written. The output is the deliverable.
 
 ## Notes
 
-- **Compliance readiness** counts the presence of these 12 HIGH-severity doc types: TCOP, SECD, SECD-MOD, DPIA, SVCASS, RISK, TRAC, CONF, PRIN-COMP, AIPB, ATRS, JSP936. Not all are required for every project — UK Gov projects need more of them than internal-only ones — but the dashboard surfaces gaps so the architect can decide.
+- **Compliance readiness** is scored per scheme from the doc-type registry (`config/doc-types.mjs`, types with `severity: 'HIGH'`). The Universal row is always scored: RISK, TRAC, CONF, PRIN-COMP, SECD and MMOD, plus AASE or OASEC once the project uses the agent architecture or Open Agile Architecture overlay. A regime row (UK Gov, MOD, EU, UAE and the rest) appears when the project holds a document tagged for that regime. A project with no such document takes the regime the `governance_framework` option names (`UK Gov`, `UAE Federal`, `AT Gov`); the option never adds a row to a project whose documents already tie it to a regime. A type written by an overlay command counts only once the project holds a document from that overlay, so a UK central-government row is TCOP, AIPB, ATRS, DPIA and SVCASS, with no NHS, financial services or G-Cloud bid documents. Name the scheme with every score you report. `/arckit:pages` shows the same scores in its Project Health panel.
 - **Density** is `edges / nodes` per project. Higher density means better-connected artifacts. The legend in the hook output gives interpretation guidance.
 - For a single-project repo the comparison table has one row — the report is still useful for category coverage and compliance readiness in that case.
 - `000-global` (architecture principles) is excluded from the per-project rows but principles still inform the artifacts via cross-references in working projects.

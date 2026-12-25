@@ -194,6 +194,26 @@ export function inspectRepoOptions(repoRoot, env = process.env) {
   };
 }
 
+/**
+ * The `governance_framework` in force, by the precedence _partials/RENDERING.md
+ * gives: an accepted repository value, else the user's plugin option. A
+ * repository that sets a rejected framework, or sets only the classification
+ * scheme, leaves it blank. Only documented values are returned; anything else
+ * is null.
+ *
+ * @param {string|null} configRoot  from findConfigRoot()
+ * @param {NodeJS.ProcessEnv} [env]
+ * @returns {string|null}
+ */
+export function resolvedGovernanceFramework(configRoot, env = process.env) {
+  const inspection = inspectRepoOptions(configRoot, env);
+  const repo = inspection.resolved.find(item => item.key === 'governance_framework');
+  if (repo) return repo.value;
+  if (inspection.rejected.includes('governance_framework') || inspection.blanked.includes('governance_framework')) return null;
+  const user = clean((env || {})[pluginOptionEnvName('governance_framework')]);
+  return GOVERNANCE_FRAMEWORKS.includes(user) ? user : null;
+}
+
 /** Whether `dir` is `root` or a folder inside it. */
 function isAtOrBelow(dir, root) {
   const rel = relative(root, dir);

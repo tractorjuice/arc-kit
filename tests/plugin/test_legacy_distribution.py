@@ -97,8 +97,8 @@ def test_paperclip_package_includes_runtime_assets_and_resolves_token():
 
 def test_legacy_is_contextual_and_does_not_reduce_universal_readiness():
     script = """import { DOC_TYPES } from './plugins/arckit-claude/config/doc-types.mjs';
-import { HIGH_SEVERITY_TYPES } from './plugins/arckit-claude/hooks/graph-rollups.mjs';
-console.log(JSON.stringify({type: DOC_TYPES.LEGACY, universal: HIGH_SEVERITY_TYPES.includes('LEGACY')}));"""
+import { HIGH_SEVERITY_BY_SCHEME } from './plugins/arckit-claude/hooks/graph-rollups.mjs';
+console.log(JSON.stringify({type: DOC_TYPES.LEGACY, universal: HIGH_SEVERITY_BY_SCHEME.UNIVERSAL.includes('LEGACY')}));"""
     r = subprocess.run(['node', '--input-type=module', '-e', script], cwd=ROOT, text=True, capture_output=True, check=True)
     info = json.loads(r.stdout)
     assert info['type']['regime'] == 'UK'

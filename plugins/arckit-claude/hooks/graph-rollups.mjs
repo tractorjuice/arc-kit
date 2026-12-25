@@ -10,16 +10,13 @@
  * Pure data — no Markdown formatting. Callers shape the output.
  */
 
-import { DOC_TYPES } from '../config/doc-types.mjs';
+import {
+  DOC_TYPES, HIGH_SEVERITY_BY_REGIME, REGIMES, REGIME_LABELS,
+} from '../config/doc-types.mjs';
+import { OVERLAY_DOC_TYPES } from '../config/doc-type-owners.mjs';
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-/**
- * Doc types whose category yields HIGH severity in classifySeverity().
- * Used for "compliance readiness" scoring.
- */
-export const HIGH_SEVERITY_TYPES = ['TCOP', 'SECD', 'SECD-MOD', 'DPIA', 'SVCASS',
-  'RISK', 'TRAC', 'CONF', 'PRIN-COMP', 'AIPB', 'ATRS', 'JSP936'];
 
 /**
  * Essential doc types per tier — used by navigator to compute coverage and
@@ -124,6 +121,78 @@ export function tagNodeHealth(graph, baseline = new Date()) {
 // ── Per-project rollup ─────────────────────────────────────────────────────
 
 /**
+ * What a `governance_framework` option value says applies: its regime, and the
+ * overlay that implements that regime's instruments (plugin.json describes
+ * 'UAE Federal' as PDPL + IAS and 'AT Gov' as DSG/NISG/BVergG, the arckit-uae
+ * and arckit-at overlays). 'Generic', a blank value or anything else engages
+ * nothing.
+ */
+export const FRAMEWORK_SCOPES = Object.freeze({
+  'UK Gov': Object.freeze({ regime: 'UK', overlays: Object.freeze([]) }),
+  'UAE Federal': Object.freeze({ regime: 'UAE', overlays: Object.freeze(['arckit-uae']) }),
+  'AT Gov': Object.freeze({ regime: 'AT', overlays: Object.freeze(['arckit-at']) }),
+});
+
+/**
+ * Compliance readiness, scored per scheme from the doc-type registry
+ * (config/doc-types.mjs `severity: 'HIGH'`). Used by /arckit:pages
+ * (projectHealth) and /arckit:graph-report alike (#1251).
+ *
+ * - Universal (HIGH types with no regime) is always scored.
+ * - A regime is scored when the project holds a document tagged for it. A
+ *   project with no such document takes the governance framework's regime
+ *   (FRAMEWORK_SCOPES) instead; the framework never adds a regime to a
+ *   project whose documents already engage one.
+ * - A type an overlay's command writes (config/doc-type-owners.mjs) is scored
+ *   only when the project holds a document from that overlay, or the framework
+ *   it falls back on names it: a UK central-government project is not marked down for NHS or
+ *   G-Cloud bid documents, nor any project for the agent-architecture overlay.
+ *   Core types are scored whatever overlays are in use.
+ *
+ * @param {Iterable<string>} presentTypes  doc-type codes the project holds
+ * @param {{ governanceFramework?: string|null }} [options]
+ * @returns {{ engagedRegimes: string[], schemes: Array<{ scheme: string,
+ *   label: string, present: string[], missing: string[], pct: number,
+ *   total: number }> }}
+ */
+export function computeComplianceReadiness(presentTypes, { governanceFramework = null } = {}) {
+  const have = new Set(presentTypes);
+  const byDocuments = REGIMES.filter(r => [...have].some(t => DOC_TYPES[t]?.regime === r));
+  // The framework is a fallback: the user option applies in every repository
+  // and a repository can hold projects for several jurisdictions, so it speaks
+  // only for a project whose own documents tie it to no regime.
+  const scope = byDocuments.length === 0 && Object.hasOwn(FRAMEWORK_SCOPES, governanceFramework || '')
+    ? FRAMEWORK_SCOPES[governanceFramework]
+    : null;
+  const engagedRegimes = scope ? [scope.regime] : byDocuments;
+  const overlays = new Set(scope ? scope.overlays : []);
+  for (const t of have) for (const o of OVERLAY_DOC_TYPES[t] || []) overlays.add(o);
+  const applies = t => !OVERLAY_DOC_TYPES[t] || OVERLAY_DOC_TYPES[t].some(o => overlays.has(o));
+
+  const schemes = [];
+  for (const scheme of ['UNIVERSAL', ...engagedRegimes]) {
+    const types = (HIGH_SEVERITY_BY_REGIME[scheme] || []).filter(applies);
+    if (types.length === 0) continue;
+    const present = types.filter(t => have.has(t));
+    schemes.push({
+      scheme,
+      label: scheme === 'UNIVERSAL' ? 'Universal' : (REGIME_LABELS[scheme] || scheme),
+      present,
+      missing: types.filter(t => !have.has(t)),
+      pct: Math.round((present.length / types.length) * 100),
+      total: types.length,
+    });
+  }
+  return { engagedRegimes, schemes };
+}
+
+/** The HIGH-severity types of every scheme that has any, for the manifest. */
+export const HIGH_SEVERITY_BY_SCHEME = Object.fromEntries(
+  Object.entries(HIGH_SEVERITY_BY_REGIME).filter(([, types]) => types.length > 0)
+);
+
+
+/**
  * Compute a per-project rollup with coverage, compliance, density, and
  * recommended next commands. Mirrors the formulas used in graph-inject.mjs
  * formatNavigator + formatGraphReport but returns structured data.
@@ -133,7 +202,7 @@ export function tagNodeHealth(graph, baseline = new Date()) {
  * @param {Date}   baseline     reference "now" for stale calculations
  * @returns {object}            project rollup
  */
-export function computeProjectRollup(projectName, graph, baseline = new Date()) {
+export function computeProjectRollup(projectName, graph, baseline = new Date(), { governanceFramework = null } = {}) {
   const projectNodes = Object.values(graph.nodes).filter(n => n.project === projectName);
   // Edges originating in this project, matched on the source node's project:
   // two project folders can share a number, and so a document ID.
@@ -154,13 +223,6 @@ export function computeProjectRollup(projectName, graph, baseline = new Date()) 
 
   // Contextual artifact suggestions (only flag those NOT present)
   const contextualMissing = CONTEXTUAL_TYPES.filter(c => !presentTypes.has(c.type));
-
-  // Compliance readiness (HIGH-severity types)
-  const presentHigh = HIGH_SEVERITY_TYPES.filter(t => presentTypes.has(t));
-  const missingHigh = HIGH_SEVERITY_TYPES.filter(t => !presentTypes.has(t));
-  const compliancePct = HIGH_SEVERITY_TYPES.length === 0
-    ? 0
-    : Math.round((presentHigh.length / HIGH_SEVERITY_TYPES.length) * 100);
 
   // Coverage by category — counts vs total possible types per category
   const presentByCategory = {};
@@ -213,12 +275,7 @@ export function computeProjectRollup(projectName, graph, baseline = new Date()) 
       presentTypes: [...presentTypes].sort(),
       presentByCategory,
     },
-    compliance: {
-      presentHigh,
-      missingHigh,
-      pct: compliancePct,
-      total: HIGH_SEVERITY_TYPES.length,
-    },
+    compliance: computeComplianceReadiness(presentTypes, { governanceFramework }),
     health: { stale: staleCount, draft: draftCount, orphan: orphanCount },
     contextualSuggestions: contextualMissing.map(c => ({
       command: c.command,
@@ -235,10 +292,11 @@ export function computeProjectRollup(projectName, graph, baseline = new Date()) 
  *
  * @param {object} graph     from scanAllArtifacts
  * @param {Date}   baseline  reference "now"
+ * @param {{ governanceFramework?: string|null }} [options]  see computeComplianceReadiness
  * @returns {object[]}       array of per-project rollups, sorted by project name
  */
-export function computeAllProjectRollups(graph, baseline = new Date()) {
+export function computeAllProjectRollups(graph, baseline = new Date(), options = {}) {
   if (!graph || !graph.projects) return [];
   const working = graph.projects.filter(p => p !== '000-global').sort();
-  return working.map(p => computeProjectRollup(p, graph, baseline));
+  return working.map(p => computeProjectRollup(p, graph, baseline, options));
 }
