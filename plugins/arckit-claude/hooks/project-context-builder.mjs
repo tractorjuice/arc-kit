@@ -297,7 +297,7 @@ export function buildProjectContext(repoRoot, {
   budget = HOOK_CONTEXT_BUDGET, env = process.env, configRoot, omitOptions = false,
 } = {}) {
   if (!repoRoot) return null;
-  const optionsRoot = omitOptions ? null : (configRoot === undefined ? findConfigRoot(repoRoot) : configRoot);
+  const optionsRoot = omitOptions ? null : (configRoot === undefined ? findConfigRoot(repoRoot, repoRoot) : configRoot);
   const projectsDir = join(repoRoot, 'projects');
   // Before the first project exists, a repository's own options still apply.
   const optionsOnly = () => buildOptionsContext(optionsRoot, env);

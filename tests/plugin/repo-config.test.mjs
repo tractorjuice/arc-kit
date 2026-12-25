@@ -586,3 +586,28 @@ test('outside Git too, a supplier clone in the repository lends it none of its o
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('an ArcKit repository nested in another keeps its own options (#1269)', () => {
+  const outer = makeRepo();
+  try {
+    mkdirSync(join(outer, '.git'));
+    writeConfig(outer, { organisation_name: 'R Org' });
+    const acme = join(outer, 'acme');
+    mkdirSync(join(acme, '.git'), { recursive: true });
+    mkdirSync(join(acme, 'projects', '001-b'), { recursive: true });
+    writeConfig(acme, { organisation_name: 'Acme' });
+    const saved = process.env.CLAUDE_PROJECT_DIR;
+    process.env.CLAUDE_PROJECT_DIR = outer;
+    try {
+      assert.equal(findConfigRoot(acme, acme), acme);
+      assert.equal(findConfigRoot(acme), acme);
+    } finally {
+      if (saved === undefined) delete process.env.CLAUDE_PROJECT_DIR; else process.env.CLAUDE_PROJECT_DIR = saved;
+    }
+    const context = hookContext(acme, cleanEnv({ CLAUDE_PROJECT_DIR: outer }));
+    assert.match(context, /- organisation_name: Acme/);
+    assert.equal(context.includes('R Org'), false);
+  } finally {
+    rmSync(outer, { recursive: true, force: true });
+  }
+});

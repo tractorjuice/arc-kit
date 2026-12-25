@@ -236,9 +236,9 @@ export function findConfigRoot(cwd, projectsRoot = null) {
     if (limit !== null && samePath(current, limit)) return nearest;
     // A checkout below the repository's, such as a supplier's clone in a
     // project's external/ folder or a project kept as a submodule, holds the
-    // options of its own repository, not of the one the documents go to. With
-    // no Git checkout to stop at, any below the projects' folder counts as one.
-    const below = limit !== null || (projectsRoot && !samePath(current, projectsRoot) && isAtOrBelow(current, resolve(projectsRoot)));
+    // options of its own repository, not of the one the documents go to. Only
+    // one strictly below the projects' folder: that folder's own config counts.
+    const below = projectsRoot && !samePath(current, projectsRoot) && isAtOrBelow(current, resolve(projectsRoot));
     if (below && existsSync(join(current, '.git'))) { nearest = null; inCheckout = true; }
     const parent = dirname(current);
     if (parent === current) {
