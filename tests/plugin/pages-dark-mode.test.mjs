@@ -425,7 +425,9 @@ for (const template of TEMPLATES) {
     assert.ok(setting.length, 'nothing sets the colour of a drawing');
     for (const selector of setting) {
       assert.ok(excluded(selector).includes('[color]'), `${selector} doesn't leave a drawing with a colour alone`);
-      assert.ok(excluded(selector).includes('[color] svg'), `${selector} doesn't leave a drawing inside one alone`);
+      // Only inside a drawing: the page doesn't tidy the color attribute of a div or a
+      // font element, and a drawing inside one of those still needs its ink.
+      assert.ok(excluded(selector).includes('svg[color] svg'), `${selector} doesn't leave a drawing inside one alone`);
     }
   });
 

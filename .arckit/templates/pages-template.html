@@ -1108,7 +1108,7 @@
            attribute, and its shapes would be drawn black. tidyDrawingColours()
            removes an attribute that names no colour first. */
         .app-markdown img,
-        .app-markdown svg:not([color]):not([color] svg):not(.mermaid svg):not(.mermaid-controls svg) {
+        .app-markdown svg:not([color]):not(svg[color] svg):not(.mermaid svg):not(.mermaid-controls svg) {
             color: var(--image-text);
         }
 
@@ -2097,7 +2097,10 @@
             const keywords = ['currentcolor', 'inherit', 'initial', 'unset', 'revert', 'revert-layer'];
             root.querySelectorAll('svg[color]').forEach(svg => {
                 const colour = svg.getAttribute('color').trim();
-                if (colour && !keywords.includes(colour.toLowerCase()) && CSS.supports('color', colour)) {
+                // An attribute can't use var(), and a colour made from currentColor is made
+                // from the pale text around the drawing.
+                if (colour && !keywords.includes(colour.toLowerCase()) && !/var\(|currentcolor/i.test(colour)
+                    && CSS.supports('color', colour)) {
                     svg.setAttribute('color', colour);
                 } else {
                     svg.removeAttribute('color');
@@ -5225,13 +5228,15 @@
             });
         }
 
-        // A diagram's size, from its viewBox, which Mermaid sets to the diagram itself.
-        // getBBox() counts everything drawn, and that includes a Gantt chart's line
-        // for today, however far outside the chart: a plan from years ago was shown
-        // a few pixels tall.
+        // A diagram's size. getBBox() counts everything drawn, and that includes a Gantt
+        // chart's line for today, however far outside the chart: a plan from years ago
+        // was shown a few pixels tall. So a Gantt chart is sized from its viewBox, which
+        // Mermaid sets to the chart itself. Others keep getBBox(): some draw past their
+        // viewBox, as a radar chart's legend does with a long label.
         function diagramSize(svg) {
             const box = svg.viewBox && svg.viewBox.baseVal;
-            if (box && box.width && box.height) return { width: box.width, height: box.height };
+            const gantt = svg.getAttribute('aria-roledescription') === 'gantt';
+            if (gantt && box && box.width && box.height) return { width: box.width, height: box.height };
             const drawn = svg.getBBox();
             return { width: drawn.width, height: drawn.height };
         }

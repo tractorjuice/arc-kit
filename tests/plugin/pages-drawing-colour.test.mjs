@@ -29,7 +29,9 @@ const TEMPLATES = [
 ];
 
 // What CSS.supports('color', value) says in a browser, for the values tested.
-const COLOURS = new Set(['#d4351c', 'rebeccapurple', 'currentcolor', 'inherit', 'initial', 'unset']);
+const COLOURS = new Set(['#d4351c', 'rebeccapurple', 'currentcolor', 'inherit', 'initial', 'unset', 'var(--x)',
+  'color-mix(in srgb, currentcolor 40%, red)', 'rgb(from currentcolor r g b)', 'light-dark(currentcolor, red)',
+  'color-mix(in srgb, var(--x) 40%, red)', 'color-mix(in srgb, #d4351c 40%, white)']);
 const CSS = { supports: (property, value) => property === 'color' && COLOURS.has(value.toLowerCase()) };
 
 function load(html, name) {
@@ -64,6 +66,14 @@ for (const template of TEMPLATES) {
       currentColor: null,
       INHERIT: null,
       unset: null,
+      // CSS takes these, but an attribute can't use a custom property, and a colour
+      // made from currentColor is made from the pale text around the drawing.
+      'var(--x)': null,
+      'color-mix(in srgb, currentColor 40%, red)': null,
+      'rgb(from CURRENTCOLOR r g b)': null,
+      'light-dark(currentColor, red)': null,
+      'color-mix(in srgb, VAR(--x) 40%, red)': null,
+      'color-mix(in srgb, #d4351c 40%, white)': 'color-mix(in srgb, #d4351c 40%, white)',
       '#d4351c': '#d4351c',
       ' #d4351c ': '#d4351c',
       rebeccapurple: 'rebeccapurple',
