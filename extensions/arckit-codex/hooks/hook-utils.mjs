@@ -11,8 +11,8 @@
 
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, lstatSync, mkdirSync, readFileSync, realpathSync, renameSync, statSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
-import { homedir } from 'node:os';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, renameSync, rmSync, statSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
+import { homedir, tmpdir } from 'node:os';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { DOC_TYPES } from '../config/doc-types.mjs';
 
@@ -376,31 +376,103 @@ export function markDefaultPrinciples(entries) {
  * Ignored isn't untracked: a document written a moment ago isn't in Git yet and
  * still counts as published, and a file in Git always does.
  *
- * When Git gives no answer in a repository, every path counts as ignored and
- * `problem` says why: a site can be public, and nobody knows then what must stay
- * out of it. Git may not be installed, may need more than `timeout` milliseconds
- * for all the calls, or may refuse a folder that another user owns. Outside a
- * repository nothing is ignored.
+ * A path whose real place is in a repository that Git in `root` doesn't read,
+ * one a link leads to or one in a folder that isn't in Git, is asked about with
+ * that repository's rules as well, and with those of every such repository
+ * around it (#1269). Git never runs in it, because Git
+ * obeys the settings of the repository it runs in: see elsewhereIgnoredNames.
+ *
+ * When Git gives no answer in a repository, every path in it counts as ignored
+ * and `problem` says why: a site can be public, and nobody knows then what must
+ * stay out of it. Git may not be installed, may need more than `timeout`
+ * milliseconds for the calls in root, or as long again for those elsewhere, or
+ * may refuse a folder that another user owns.
+ * Outside a repository nothing is ignored.
  */
 export function gitIgnoredPaths(root, paths, timeout = 10000) {
   if (paths.length === 0) return { ignored: new Set(), problem: null };
+  const end = Date.now() + timeout;
   const here = realPath(root);
   const repository = repositoryAround(here);
   const names = new Map(); // what to ask Git about → the paths it answers for
+  const elsewhere = new Map(); // a repository Git in root doesn't read → its names → the paths
+  const add = (map, key, path) => {
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(path);
+  };
   for (const path of paths) {
     const place = realPath(join(root, path));
     const name = relative(here, place).split(sep).join('/');
-    for (const asked of new Set(name !== '' && isBelow(repository ?? here, place) ? [path, name] : [path])) {
-      if (!names.has(asked)) names.set(asked, []);
-      names.get(asked).push(path);
+    for (const asked of new Set(name !== '' && isBelow(repository ?? here, place) ? [path, name] : [path])) add(names, asked, path);
+    // Every repository around it that Git in root doesn't read, from the
+    // innermost out: one can ignore the checkout that another one is. Not root's
+    // own or one in it, which Git in root reads. Past the innermost, not one
+    // around root's own either: Git in root doesn't apply its rules to root's
+    // files. And never one in the home folder, kept for settings files, whose
+    // rules often ignore everything.
+    for (let other = repositoryAround(place), innermost = true; other !== null;
+      other = other === dirname(other) ? null : repositoryAround(dirname(other)), innermost = false) {
+      if (repository !== null && (samePath(other, repository) || isBelow(repository, other))) break;
+      if (repository !== null && !innermost && isBelow(other, repository)) break;
+      if (isHome(other)) continue;
+      if (!elsewhere.has(other)) elsewhere.set(other, new Map());
+      add(elsewhere.get(other), relative(other, place).split(sep).join('/') || '.', path);
     }
   }
+  const ignored = new Set();
   try {
-    const ignored = ignoredNames(root, [...names.keys()], Date.now() + timeout);
-    return { ignored: new Set(ignored.flatMap((name) => names.get(name))), problem: null };
+    for (const name of ignoredNames(root, [...names.keys()], end)) for (const path of names.get(name)) ignored.add(path);
   } catch (error) {
-    return repository === null ? { ignored: new Set(), problem: null } : { ignored: new Set(paths), problem: error.message };
+    if (repository !== null) return { ignored: new Set(paths), problem: error.message };
   }
+  // A time of their own: a slow answer in root mustn't leave them none.
+  const elsewhereEnd = Date.now() + timeout;
+  let problem = null;
+  for (const [other, asked] of elsewhere) {
+    try {
+      for (const name of elsewhereIgnoredNames(other, [...asked.keys()], elsewhereEnd)) for (const path of asked.get(name)) ignored.add(path);
+    } catch (error) {
+      for (const list of asked.values()) for (const path of list) ignored.add(path);
+      problem ??= error.message;
+    }
+  }
+  return { ignored, problem };
+}
+
+/**
+ * The names that a repository's own rules ignore, for one that Git in the
+ * ArcKit repository doesn't read. Git doesn't run in it: it would obey its
+ * settings, and core.fsmonitor names a command that Git runs. So Git runs in an
+ * empty Git folder that ArcKit makes, pointed at that repository's files, and
+ * reads nothing but the rules in their .gitignore files and, copied, the rules
+ * in its info/exclude. With no index, Git can't tell a file that is in Git in
+ * spite of a rule, so that one counts as ignored too.
+ */
+function elsewhereIgnoredNames(repository, names, end) {
+  const gitDir = mkdtempSync(join(tmpdir(), 'arckit-git-dir-'));
+  try {
+    for (const folder of ['objects', 'refs', 'info']) mkdirSync(join(gitDir, folder));
+    writeFileSync(join(gitDir, 'HEAD'), 'ref: refs/heads/main\n');
+    const exclude = join(ownGitDir(repository) ?? repository, 'info', 'exclude');
+    if (isFile(exclude)) writeFileSync(join(gitDir, 'info', 'exclude'), readText(exclude) ?? '');
+    // The two settings `git init` gives a repository from its disk.
+    const settings = [`core.ignorecase=${existsSync(join(repository, '.GIT'))}`, `core.precomposeunicode=${process.platform === 'darwin'}`];
+    return ignoredNames(repository, names, end, { gitDir, settings });
+  } finally {
+    rmSync(gitDir, { recursive: true, force: true });
+  }
+}
+
+// The Git folder that holds a repository's info/: its .git folder, or for a
+// linked worktree or submodule the one its .git file names, or theirs in common.
+function ownGitDir(repository) {
+  const dotGit = join(repository, '.git');
+  if (isDir(dotGit)) return dotGit;
+  const named = /^gitdir: (.+)/.exec(readText(dotGit) ?? '')?.[1].trim();
+  if (!named) return null;
+  const gitDir = resolve(repository, named);
+  const common = isFile(join(gitDir, 'commondir')) ? readText(join(gitDir, 'commondir')).trim() : '';
+  return common ? resolve(gitDir, common) : gitDir;
 }
 
 /**
@@ -412,12 +484,14 @@ export function gitIgnoredPaths(root, paths, timeout = 10000) {
  * about its own files. Git runs in no other repository: it obeys the settings of
  * the one it runs in, which can name a command, and a supplier's repository
  * unpacked into external/ came with its own. Submodules are the ones
- * `git status` runs in as well.
+ * `git status` runs in as well. With `empty`, Git runs in that empty Git folder
+ * instead, with these settings, and reads only the rules in root's files.
  */
-function ignoredNames(root, names, end) {
+function ignoredNames(root, names, end, empty = null) {
+  const where = empty === null ? [] : [`--git-dir=${empty.gitDir}`, `--work-tree=${root}`, ...empty.settings.flatMap((setting) => ['-c', setting])];
   const git = (args, input = '') => {
-    const { status, stdout, stderr, error } = spawnSync('git', ['-c', 'core.fsmonitor=', ...args], {
-      cwd: root,
+    const { status, stdout, stderr, error } = spawnSync('git', [...where, '-c', 'core.fsmonitor=', ...args], {
+      cwd: empty === null ? root : empty.gitDir,
       input,
       encoding: 'utf8',
       timeout: Math.max(1, end - Date.now()),
@@ -443,10 +517,14 @@ function ignoredNames(root, names, end) {
   const key = (name) => (ignoresCase ? spell(name).toLowerCase() : spell(name));
   const listFiles = (options, folders) => git(['ls-files', '-z', ...options, '--',
     ...folders.map((folder) => `:(literal${ignoresCase ? ',icase' : ''})${folder}`)]);
+  // '.' too, for a repository asked about its own folder.
   const withFoldersAbove = (paths) => {
     const keys = new Set();
     for (const path of paths) {
-      for (let at = path.replace(/\/$/, ''); at !== '.' && !keys.has(key(at)); at = dirname(at)) keys.add(key(at));
+      for (let at = path.replace(/\/$/, ''); !keys.has(key(at)); at = dirname(at)) {
+        keys.add(key(at));
+        if (at === '.') break;
+      }
     }
     return keys;
   };
@@ -478,15 +556,20 @@ function ignoredNames(root, names, end) {
 
   // Only the rules are asked about here. With the files in Git as well, the name
   // is a pattern: an ignored quote[1].pdf would pass because quote1.pdf is in Git.
-  const matched = new Set(git(['check-ignore', '--no-index', '-z', '--stdin'], [...own].map((name) => `${spell(name)}\0`).join('')));
+  // Not '.': Git never ignores its own top folder, though a rule such as * fits it.
+  const matched = new Set(git(['check-ignore', '--no-index', '-z', '--stdin'], [...own].filter((name) => name !== '.').map((name) => `${spell(name)}\0`).join('')));
   const ignored = new Set([...own].filter((name) => matched.has(spell(name)) && !inGit.has(key(name))));
 
   // Git has no folders, so it doesn't name one in which it ignores every file.
   const folders = names.filter((name) => own.has(name) && !ignored.has(name) && !inGit.has(key(name)) && isDir(join(root, name)));
   if (folders.length > 0) {
-    const shown = withFoldersAbove(listFiles(['--others', '--exclude-standard'], folders));
-    const hidden = withFoldersAbove(listFiles(['--others', '--ignored', '--exclude-standard'], folders)
-      .filter((path) => !basename(path).startsWith('.'))); // a .DS_Store in a new project doesn't make it one
+    // A folder is named once, not with every file in it, such as node_modules:
+    // the first list names one that holds a file Git doesn't ignore, the second
+    // one in which Git ignores every file.
+    const shown = withFoldersAbove(listFiles(['--others', '--exclude-standard', '--directory', '--no-empty-directory'], folders));
+    const hidden = withFoldersAbove(listFiles(['--others', '--ignored', '--exclude-standard', '--directory', '--no-empty-directory'], folders)
+      .filter((path) => (path.endsWith('/') // a .DS_Store in a new project doesn't make it one
+        ? listDir(join(root, path)).some((entry) => !entry.startsWith('.')) : !basename(path).startsWith('.'))));
     for (const name of folders) {
       if (hidden.has(key(name)) && !shown.has(key(name))) ignored.add(name);
     }

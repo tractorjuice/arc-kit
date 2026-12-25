@@ -10,8 +10,10 @@ metadata, and JSON output formatting.
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 import unicodedata
 
@@ -672,8 +674,10 @@ def project_rel_path(root, file_path):
 def git_ignores(root, path):
     """Whether Git ignores a document, as gitIgnoredPaths() in hook-utils.mjs
     decides: also when a link leads to it and it is ignored where it really is,
-    and when Git gives no answer in a repository, within two seconds for all the
-    calls. The index can be public, and nobody knows then what must stay out of
+    also by the rules of a repository that Git in root doesn't read and of every
+    such repository around it (#1269), and
+    when Git gives no answer in a repository, within two seconds for the calls
+    in root and two more for those elsewhere. The index can be public, and nobody knows then what must stay out of
     it. Outside a repository nothing is ignored."""
     here = os.path.realpath(root)
     repository = _repository_around(here)
@@ -683,20 +687,87 @@ def git_ignores(root, path):
         names.add(os.path.relpath(place, here).replace(os.sep, "/"))
     end = time.monotonic() + 2
     try:
-        return any(_git_ignores_name(root, name, end) for name in names)
+        if any(_git_ignores_name(root, name, end) for name in names):
+            return True
     except (OSError, subprocess.SubprocessError):
-        return repository is not None
+        if repository is not None:
+            return True
+    # Every repository around it that Git in root doesn't read, from the
+    # innermost out: one can ignore the checkout that another one is. Not root's
+    # own or one in it, which Git in root reads. Past the innermost, not one
+    # around root's own either: Git in root doesn't apply its rules to root's
+    # files. And never one in the home folder, kept for settings files, whose
+    # rules often ignore everything. They have a time of their own.
+    end = time.monotonic() + 2
+    other = _repository_around(place)
+    innermost = True
+    while other is not None:
+        if repository is not None and (_contains(repository, other) or (not innermost and _contains(other, repository))):
+            break
+        if not _is_home(other):
+            try:
+                if _elsewhere_ignores(other, os.path.relpath(place, other).replace(os.sep, "/"), end):
+                    return True
+            except (OSError, subprocess.SubprocessError):
+                return True
+        innermost = False
+        other = None if os.path.dirname(other) == other else _repository_around(os.path.dirname(other))
+    return False
 
 
-def _git_ignores_name(root, name, end):
+def _elsewhere_ignores(repository, name, end):
+    """Whether a repository's own rules ignore a name, for one that Git in the
+    ArcKit repository doesn't read. Git doesn't run in it: it would obey its
+    settings, and core.fsmonitor names a command that Git runs. So Git runs in an
+    empty Git folder that ArcKit makes, pointed at that repository's files, and
+    reads nothing but the rules in their .gitignore files and, copied, the rules
+    in its info/exclude. With no index, Git can't tell a file that is in Git in
+    spite of a rule, so that one counts as ignored too."""
+    git_dir = tempfile.mkdtemp(prefix="arckit-git-dir-")
+    try:
+        for folder in ("objects", "refs", "info"):
+            os.mkdir(os.path.join(git_dir, folder))
+        with open(os.path.join(git_dir, "HEAD"), "w", encoding="utf-8") as head:
+            head.write("ref: refs/heads/main\n")
+        exclude = os.path.join(_own_git_dir(repository) or repository, "info", "exclude")
+        if is_file(exclude):
+            with open(exclude, "rb") as source, open(os.path.join(git_dir, "info", "exclude"), "wb") as copy:
+                copy.write(source.read())
+        # The two settings `git init` gives a repository from its disk.
+        settings = ("core.ignorecase=" + str(os.path.exists(os.path.join(repository, ".GIT"))).lower(),
+                    "core.precomposeunicode=" + str(sys.platform == "darwin").lower())
+        return _git_ignores_name(repository, name, end, (git_dir, settings))
+    finally:
+        shutil.rmtree(git_dir, ignore_errors=True)
+
+
+def _own_git_dir(repository):
+    """The Git folder that holds a repository's info/: its .git folder, or for a
+    linked worktree or submodule the one its .git file names, or theirs in common."""
+    dot_git = os.path.join(repository, ".git")
+    if is_dir(dot_git):
+        return dot_git
+    named = re.match(r"gitdir: (.+)", read_text(dot_git) or "")
+    if not named:
+        return None
+    git_dir = os.path.join(repository, named.group(1).strip())
+    common = (read_text(os.path.join(git_dir, "commondir")) or "").strip() if is_file(os.path.join(git_dir, "commondir")) else ""
+    return os.path.normpath(os.path.join(git_dir, common) if common else git_dir)
+
+
+def _git_ignores_name(root, name, end, empty=None):
     """The same for one name, asked in one repository and its submodules.
 
     Git refuses a path past a link or in a submodule. So the link is asked about
     in its place, and the submodule about its own file. Raises an error when Git
-    gives no answer."""
+    gives no answer. With empty, a Git folder and settings, Git runs in that
+    empty folder instead and reads only the rules in root's files."""
+    where = [] if empty is None else [f"--git-dir={empty[0]}", f"--work-tree={root}",
+                                      *(arg for setting in empty[1] for arg in ("-c", setting))]
+
     def git(*args, given=""):
-        asked = subprocess.run(["git", "-c", "core.fsmonitor=", *args], cwd=root, capture_output=True,
-                               input=os.fsencode(given), timeout=max(0.01, end - time.monotonic()))
+        asked = subprocess.run(["git", *where, "-c", "core.fsmonitor=", *args], cwd=root if empty is None else empty[0],
+                               capture_output=True, input=os.fsencode(given), timeout=max(0.01, end - time.monotonic()))
         # With 1, check-ignore and config say that there is nothing.
         if asked.returncode != 1 or args[0] == "ls-files":
             asked.check_returncode()

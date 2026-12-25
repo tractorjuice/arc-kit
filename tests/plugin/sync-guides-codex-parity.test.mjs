@@ -501,6 +501,270 @@ test('every document counts as ignored when Git takes too long, and the reason s
   });
 });
 
+// Git in the ArcKit repository doesn't read the rules of a repository a link
+// leads to, nor of one in a folder that isn't in Git, and running Git there would
+// obey its settings (#1269). These tests leave out this computer's own settings.
+const NO_GIT_SETTINGS = { GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null' };
+
+function cleanGit(cwd, ...args) {
+  const r = spawnSync('git', ['-c', 'user.email=t@t', '-c', 'user.name=t', ...args], { cwd, encoding: 'utf8', env: { ...process.env, ...NO_GIT_SETTINGS } });
+  if (r.status !== 0) throw new Error(`git ${args.join(' ')}: ${r.stderr}`);
+}
+
+function withoutGitSettings(fn, more = {}) {
+  const saved = Object.fromEntries(Object.keys({ ...NO_GIT_SETTINGS, ...more }).map((name) => [name, process.env[name]]));
+  Object.assign(process.env, NO_GIT_SETTINGS, more);
+  try {
+    return fn();
+  } finally {
+    for (const [name, value] of Object.entries(saved)) {
+      if (value === undefined) delete process.env[name];
+      else process.env[name] = value;
+    }
+  }
+}
+
+// A repository of its own, with rules in .gitignore and in .git/info/exclude,
+// one document in Git in spite of a rule, and a command in its settings. Its
+// rules ignore inner/, a checkout of its own whose rules ignore nothing.
+function nestedRepository(folder, tools) {
+  mkdirSync(join(folder, 'vendors'), { recursive: true });
+  mkdirSync(join(folder, 'inner'));
+  for (const file of ['ARC-009-REQ-v1.0.md', 'ARC-009-RISK-v1.0.md', 'ARC-009-STKE-v1.0.md', 'ARC-009-SOBC-v1.0.md', 'vendors/ARC-009-RSCH-v1.0.md', 'inner/ARC-009-DATA-v1.0.md']) {
+    writeFileSync(join(folder, file), '# Plan\n');
+  }
+  for (const repository of [join(folder, 'inner'), folder]) cleanGit(repository, 'init', '-q');
+  writeFileSync(join(folder, '.git/info/exclude'), '*-STKE-*\n');
+  writeFileSync(join(folder, '.gitignore'), '*-RISK-*\nvendors/\n*-SOBC-*\ninner/\n');
+  cleanGit(folder, 'add', '-f', 'ARC-009-SOBC-v1.0.md', '.gitignore');
+  cleanGit(folder, 'commit', '-qm', 'init');
+  if (tools) {
+    writeFileSync(join(tools, 'monitor'), `#!/bin/sh\ntouch '${tools}/ran'\nprintf '/\\0'\n`, { mode: 0o755 });
+    for (const repository of [folder, join(folder, 'inner')]) {
+      cleanGit(repository, 'config', 'core.fsmonitor', join(tools, 'monitor'));
+      cleanGit(repository, 'update-index', '--fsmonitor');
+      cleanGit(repository, 'status');
+    }
+  }
+}
+
+for (const [where, inGit] of [['a folder linked in from a repository elsewhere', true], ['a project kept as its own repository when the ArcKit folder is not in Git', false]]) {
+  test(`the rules of ${where} are read, and no command from its settings runs`, { skip: process.platform === 'win32' }, () => {
+    const dir = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+    const tools = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-tools-')));
+    try {
+      mkdirSync(join(dir, 'projects/001-tender'), { recursive: true });
+      writeFileSync(join(dir, 'projects/001-tender/ARC-001-REQ-v1.0.md'), '# Plan\n');
+      if (inGit) cleanGit(dir, 'init', '-q');
+      const folder = inGit ? join(tools, 'elsewhere') : join(dir, 'projects/009-own');
+      nestedRepository(folder, tools);
+      if (inGit) symlinkSync(folder, join(dir, 'projects/009-own'), 'dir');
+      assert.ok(existsSync(join(tools, 'ran')), 'precondition: Git runs the command in that repository');
+      rmSync(join(tools, 'ran'));
+
+      const at = (file) => `projects/009-own/${file}`;
+      const asked = ['projects/001-tender/ARC-001-REQ-v1.0.md', ...['ARC-009-REQ-v1.0.md', 'ARC-009-RISK-v1.0.md', 'ARC-009-STKE-v1.0.md',
+        'ARC-009-SOBC-v1.0.md', 'vendors', 'vendors/ARC-009-RSCH-v1.0.md', '.gitignore', 'inner', 'inner/ARC-009-DATA-v1.0.md'].map(at)];
+      const { ignored, problem } = withoutGitSettings(() => gitIgnoredPaths(dir, asked));
+      assert.equal(problem, null);
+      // Git can't tell from these rules alone that SOBC is in Git, so it counts as ignored: the private side.
+      // inner/ is ignored by the rules of the repository around it, not by its own.
+      assert.deepEqual([...ignored].sort(), ['ARC-009-RISK-v1.0.md', 'ARC-009-SOBC-v1.0.md', 'ARC-009-STKE-v1.0.md',
+        'inner', 'inner/ARC-009-DATA-v1.0.md', 'vendors', 'vendors/ARC-009-RSCH-v1.0.md'].map(at));
+      assert.equal(existsSync(join(tools, 'ran')), false, 'a command from the settings of the nested repository ran');
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+      rmSync(tools, { recursive: true, force: true });
+    }
+  });
+}
+
+// Git never ignores its own work tree's top, though a rule such as * matches it.
+const ALLOWLIST = '*\n!*/\n!*.md\n';
+
+// The ArcKit repository, and a project linked in from another repository or kept
+// as a repository of its own when the ArcKit folder isn't in Git.
+function nestedLayout(base, inGit, ignore) {
+  const dir = join(base, 'arckit');
+  mkdirSync(join(dir, 'projects/001-tender'), { recursive: true });
+  writeFileSync(join(dir, 'projects/001-tender/ARC-001-REQ-v1.0.md'), doc('ARC-001-REQ-v1.0', 'OFFICIAL'));
+  if (inGit) cleanGit(dir, 'init', '-q');
+  const own = inGit ? join(base, 'shared/elsewhere') : join(dir, 'projects/009-own');
+  mkdirSync(own, { recursive: true });
+  writeFileSync(join(own, 'ARC-009-REQ-v1.0.md'), doc('ARC-009-REQ-v1.0', 'OFFICIAL'));
+  writeFileSync(join(own, 'notes.txt'), 'x');
+  if (ignore !== null) writeFileSync(join(own, '.gitignore'), ignore);
+  cleanGit(own, 'init', '-q');
+  if (inGit) symlinkSync(own, join(dir, 'projects/009-own'), 'dir');
+  return dir;
+}
+
+for (const [where, inGit] of [['linked in from a repository elsewhere', true], ['kept as its own repository when the ArcKit folder is not in Git', false]]) {
+  test(`a project ${where} with an allowlist of rules is not ignored as a whole`, { skip: process.platform === 'win32' }, () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+    try {
+      const dir = nestedLayout(base, inGit, ALLOWLIST);
+      const { ignored } = withoutGitSettings(() => gitIgnoredPaths(dir, ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md', 'projects/009-own/notes.txt']));
+      assert.deepEqual([...ignored], ['projects/009-own/notes.txt']);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+}
+
+// A dotfiles repository in the home folder can ignore everything with *, and
+// Git in the ArcKit repository below it doesn't read it, nor should ArcKit.
+// A link straight into a folder that a repository around the ArcKit repository
+// ignores: that repository is the one the document is in, so its rules count.
+test('a repository around the ArcKit repository is asked about a folder of its own that a link leads to', { skip: process.platform === 'win32' }, () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  try {
+    writeFileSync(join(base, '.gitignore'), 'private/\n');
+    cleanGit(base, 'init', '-q');
+    const dir = join(base, 'arckit');
+    mkdirSync(join(dir, 'projects/001-tender'), { recursive: true });
+    cleanGit(dir, 'init', '-q');
+    mkdirSync(join(base, 'private'));
+    writeFileSync(join(base, 'private/ARC-009-REQ-v1.0.md'), '# Plan\n');
+    symlinkSync(join(base, 'private'), join(dir, 'projects/009-own'), 'dir');
+    const { ignored } = withoutGitSettings(() => gitIgnoredPaths(dir, ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md']));
+    assert.deepEqual([...ignored].sort(), ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md']);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+// A home folder kept in Git for its settings files often ignores everything.
+// Git in an ArcKit repository elsewhere never reads its rules, nor does ArcKit.
+function homeLayout(base) {
+  const home = join(base, 'home');
+  mkdirSync(join(home, 'shared/elsewhere'), { recursive: true });
+  mkdirSync(join(home, 'notes'));
+  writeFileSync(join(home, '.gitignore'), '*\n');
+  cleanGit(home, 'init', '-q');
+  writeFileSync(join(home, 'shared/elsewhere/ARC-009-REQ-v1.0.md'), doc('ARC-009-REQ-v1.0', 'OFFICIAL'));
+  cleanGit(join(home, 'shared/elsewhere'), 'init', '-q');
+  writeFileSync(join(home, 'notes/ARC-010-REQ-v1.0.md'), doc('ARC-010-REQ-v1.0', 'OFFICIAL'));
+  const dir = join(base, 'volume/arckit');
+  mkdirSync(join(dir, 'projects/001-tender'), { recursive: true });
+  writeFileSync(join(dir, 'projects/001-tender/ARC-001-REQ-v1.0.md'), doc('ARC-001-REQ-v1.0', 'OFFICIAL'));
+  cleanGit(dir, 'init', '-q');
+  symlinkSync(join(home, 'shared/elsewhere'), join(dir, 'projects/009-own'), 'dir');
+  symlinkSync(join(home, 'notes'), join(dir, 'projects/010-notes'), 'dir');
+  return { dir, home };
+}
+
+test('a repository in the home folder is never asked', { skip: process.platform === 'win32' }, () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  try {
+    const { dir, home } = homeLayout(base);
+    const { ignored, problem } = withoutGitSettings(() => gitIgnoredPaths(dir, ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md',
+      'projects/010-notes', 'projects/010-notes/ARC-010-REQ-v1.0.md']), { HOME: home });
+    assert.deepEqual([...ignored], []);
+    assert.equal(problem, null);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+// A repository linked in can hold a large ignored folder, and Git in the
+// ArcKit repository can be slow: neither may leave the other without an answer.
+test('a linked repository is asked in a time of its own, without listing every ignored file', { skip: process.platform === 'win32' }, () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  const { PATH } = process.env;
+  try {
+    const dir = nestedLayout(base, true, 'node_modules/\n*-RISK-*\n');
+    const own = join(base, 'shared/elsewhere');
+    writeFileSync(join(own, 'ARC-009-RISK-v1.0.md'), '# Plan\n');
+    mkdirSync(join(own, 'node_modules/pkg'), { recursive: true });
+    writeFileSync(join(own, 'node_modules/pkg/index.js'), '');
+    const realGit = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
+    mkdirSync(join(base, 'bin'));
+    // Git in the ArcKit repository takes most of the time to check its rules; elsewhere each call is slow too.
+    writeFileSync(join(base, 'bin/git'), `#!/bin/sh
+case "$1" in
+  --git-dir=*) printf '%s\\n' "$*" >> '${base}/calls'; sleep 0.2 ;;
+  *) case " $* " in *" check-ignore "*) sleep 1.7 ;; esac ;;
+esac
+exec '${realGit}' "$@"
+`, { mode: 0o755 });
+    process.env.PATH = `${join(base, 'bin')}:${PATH}`;
+    const asked = ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md', 'projects/009-own/ARC-009-RISK-v1.0.md'];
+    const { ignored, problem } = withoutGitSettings(() => gitIgnoredPaths(dir, asked, 2000));
+    assert.equal(problem, null);
+    assert.deepEqual([...ignored], ['projects/009-own/ARC-009-RISK-v1.0.md']);
+    const listings = readFileSync(join(base, 'calls'), 'utf8').split('\n').filter((call) => call.includes('--ignored'));
+    assert.ok(listings.length > 0 && listings.every((call) => call.includes('--directory')), listings.join('\n'));
+  } finally {
+    process.env.PATH = PATH;
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('a repository around the ArcKit repository is not asked about a project linked in from beside it', { skip: process.platform === 'win32' }, () => {
+  const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  try {
+    writeFileSync(join(base, '.gitignore'), '*\n');
+    cleanGit(base, 'init', '-q');
+    const dir = nestedLayout(base, true, null);
+    const { ignored, problem } = withoutGitSettings(() => gitIgnoredPaths(dir, ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md', 'projects/001-tender/ARC-001-REQ-v1.0.md']));
+    assert.deepEqual([...ignored], []);
+    assert.equal(problem, null);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('a repository of its own in which Git ignores every file counts as ignored', { skip: process.platform === 'win32' }, () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  try {
+    const project = join(dir, 'projects/009-own');
+    mkdirSync(project, { recursive: true });
+    writeFileSync(join(project, 'ARC-009-REQ-v1.0.md'), '# Plan\n');
+    writeFileSync(join(project, '.gitignore'), '*\n');
+    cleanGit(project, 'init', '-q');
+    const { ignored } = withoutGitSettings(() => gitIgnoredPaths(dir, ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md']));
+    assert.deepEqual([...ignored].sort(), ['projects/009-own', 'projects/009-own/ARC-009-REQ-v1.0.md']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a rule in a repository of its own matches a name in any letter case where the disk ignores case', { skip: process.platform === 'win32' }, () => {
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  try {
+    if (!existsSync(join(dir.toUpperCase()))) return; // letter case counts on this disk
+    const project = join(dir, 'projects/009-own');
+    mkdirSync(join(project, 'vendors'), { recursive: true });
+    writeFileSync(join(project, 'vendors/ARC-009-RSCH-v1.0.md'), '# Plan\n');
+    writeFileSync(join(project, '.gitignore'), 'Vendors/\n');
+    cleanGit(project, 'init', '-q');
+    const { ignored } = withoutGitSettings(() => gitIgnoredPaths(dir, ['projects/009-own/vendors/ARC-009-RSCH-v1.0.md']));
+    assert.deepEqual([...ignored], ['projects/009-own/vendors/ARC-009-RSCH-v1.0.md']);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('documents in a repository of its own count as ignored when Git takes too long there', { skip: process.platform === 'win32' }, () => {
+  const { PATH } = process.env;
+  const dir = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+  try {
+    const project = join(dir, 'projects/009-own');
+    mkdirSync(project, { recursive: true });
+    writeFileSync(join(project, 'ARC-009-REQ-v1.0.md'), '# Plan\n');
+    cleanGit(project, 'init', '-q');
+    mkdirSync(join(dir, 'bin'));
+    writeFileSync(join(dir, 'bin/git'), '#!/bin/sh\nexec sleep 30\n', { mode: 0o755 });
+    process.env.PATH = `${join(dir, 'bin')}:${PATH}`;
+    assert.deepEqual(gitIgnoredPaths(dir, ['projects/009-own/ARC-009-REQ-v1.0.md'], 200),
+      { ignored: new Set(['projects/009-own/ARC-009-REQ-v1.0.md']), problem: 'Git took too long to answer' });
+  } finally {
+    process.env.PATH = PATH;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('the Gemini extension reads titles with the same file', () => {
   const [claude, gemini] = [CLAUDE_ROOT, join(REPO, 'extensions/arckit-gemini')].map((root) => readFileSync(join(root, 'hooks/okf-frontmatter.mjs'), 'utf8'));
   assert.equal(gemini, claude);
@@ -747,7 +1011,7 @@ for (const [name, hook] of Object.entries(HOOKS)) {
     try {
       const script = (file, lines) => writeFileSync(join(tools, file), `#!/bin/sh\n${lines}\n`, { mode: 0o755 });
       const realGit = spawnSync('sh', ['-c', 'command -v git'], { encoding: 'utf8' }).stdout.trim();
-      script('git', `pwd -P >> '${tools}/folders'\nexec '${realGit}' "$@"`);
+      script('git', `printf '%s\\t%s\\n' "$(pwd -P)" "$1" >> '${tools}/folders'\nexec '${realGit}' "$@"`);
       script('monitor', `touch '${tools}/ran'\nprintf '/\\0'`);
       const repository = (folder) => {
         git(folder, 'init', '-q');
@@ -769,6 +1033,8 @@ for (const [name, hook] of Object.entries(HOOKS)) {
         const linked = join(tools, 'linked');
         mkdirSync(linked);
         writeFileSync(join(linked, 'ARC-003-REQ-v1.0.md'), doc('ARC-003-REQ-v1.0', 'OFFICIAL'));
+        writeFileSync(join(linked, 'ARC-003-RISK-v1.0.md'), doc('ARC-003-RISK-v1.0', 'OFFICIAL-SENSITIVE'));
+        writeFileSync(join(linked, '.gitignore'), '*-RISK-*\n');
         repository(linked);
         symlinkSync(linked, join(dir, 'projects/003-linked'), 'dir');
         assert.ok(existsSync(join(tools, 'ran')), 'precondition: Git runs the command in these repositories');
@@ -777,9 +1043,18 @@ for (const [name, hook] of Object.entries(HOOKS)) {
         runHook(hook, dir, '', { PATH: `${tools}:${process.env.PATH}` });
         assert.equal(existsSync(join(tools, 'ran')), false, 'a command from the settings of a nested repository ran');
         const root = realpathSync(dir);
-        const folders = new Set(readFileSync(join(tools, 'folders'), 'utf8').trim().split('\n'));
-        assert.deepEqual([...folders].sort(), [root, join(root, 'projects/000-global')]);
+        const runs = readFileSync(join(tools, 'folders'), 'utf8').trim().split('\n').map((line) => line.split('\t'));
+        assert.deepEqual([...new Set(runs.map(([folder]) => folder).filter((folder) => !folder.startsWith(realpathSync(tmpdir()) + '/arckit-git-dir-')))].sort(),
+          [root, join(root, 'projects/000-global')]);
+        // The linked repository's rules are read through an empty Git folder of ArcKit's own, never its own.
+        const elsewhere = runs.filter(([folder]) => folder !== root && folder !== join(root, 'projects/000-global'));
+        assert.ok(elsewhere.length > 0, 'the linked repository was not asked');
+        for (const [folder, first] of elsewhere) {
+          assert.ok(first.startsWith('--git-dir=') && basename(first) === basename(folder), `${first} in ${folder}`);
+        }
         assert.deepEqual(manifestOf(dir).global.map((d) => d.documentId), ['ARC-000-PRIN-v1.0']);
+        assert.match(JSON.stringify(manifestOf(dir)), /ARC-003-REQ-v1\.0/);
+        assert.doesNotMatch(JSON.stringify(manifestOf(dir)), /ARC-003-RISK/);
       });
     } finally {
       rmSync(tools, { recursive: true, force: true });
@@ -820,6 +1095,94 @@ for (const [name, hook] of Object.entries(HOOKS)) {
       rmSync(shared, { recursive: true, force: true });
     }
   });
+
+  test(`${name}: a repository in the home folder doesn't take linked projects off the site`, { skip: process.platform === 'win32' }, () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+    try {
+      const { dir, home } = homeLayout(base);
+      const env = { ...NO_GIT_SETTINGS, HOME: home };
+      mkdirSync(join(dir, 'docs'));
+      writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+      saveDocument(hook, dir, join(dir, 'projects/009-own/ARC-009-REQ-v1.0.md'), doc('ARC-009-REQ-v1.0', 'OFFICIAL'), env);
+      assert.deepEqual(manifestOf(dir).projects.map((p) => p.id), ['009-own']);
+      runHook(hook, dir, '', env);
+      assert.deepEqual(manifestOf(dir).projects.map((p) => p.id).sort(), ['001-tender', '009-own', '010-notes']);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  test(`${name}: a linked repository with a large ignored folder is still listed`, { skip: process.platform === 'win32' }, () => {
+    const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+    try {
+      const dir = nestedLayout(base, true, 'node_modules/\n');
+      for (let i = 0; i < 60; i++) {
+        const folder = join(base, 'shared/elsewhere/node_modules', `pkg${i}`);
+        mkdirSync(folder, { recursive: true });
+        for (let j = 0; j < 50; j++) writeFileSync(join(folder, `f${j}.js`), '');
+      }
+      runHook(hook, dir, '', NO_GIT_SETTINGS);
+      assert.deepEqual(manifestOf(dir).projects.map((p) => p.id).sort(), ['001-tender', '009-own']);
+    } finally {
+      rmSync(base, { recursive: true, force: true });
+    }
+  });
+
+  for (const [what, dotfiles, ignore] of [['an allowlist of rules in a project linked in from elsewhere', false, ALLOWLIST],
+    ['a repository around the ArcKit repository that ignores everything', true, null]]) {
+    test(`${name}: ${what} doesn't take the project off the site`, { skip: process.platform === 'win32' }, () => {
+      const base = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+      try {
+        if (dotfiles) {
+          writeFileSync(join(base, '.gitignore'), '*\n');
+          cleanGit(base, 'init', '-q');
+        }
+        const dir = nestedLayout(base, true, ignore);
+        mkdirSync(join(dir, 'docs'));
+        writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+        saveDocument(hook, dir, join(dir, 'projects/009-own/ARC-009-REQ-v1.0.md'), doc('ARC-009-REQ-v1.0', 'OFFICIAL'), NO_GIT_SETTINGS);
+        assert.deepEqual(manifestOf(dir).projects.map((p) => p.id), ['009-own']);
+        runHook(hook, dir, '', NO_GIT_SETTINGS);
+        assert.deepEqual(manifestOf(dir).projects.map((p) => p.id).sort(), ['001-tender', '009-own']);
+      } finally {
+        rmSync(base, { recursive: true, force: true });
+      }
+    });
+  }
+
+  // Those repositories' own rules apply too (#1269).
+  for (const [where, inGit] of [['linked in from a repository elsewhere', true], ['kept as its own repository when the ArcKit folder is not in Git', false]]) {
+    test(`${name}: what a project ${where} ignores is not indexed, saved or rebuilt`, { skip: process.platform === 'win32' }, () => {
+      const dir = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-')));
+      const tools = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-nested-tools-')));
+      try {
+        mkdirSync(join(dir, 'projects/001-tender'), { recursive: true });
+        writeFileSync(join(dir, 'projects/001-tender/ARC-001-REQ-v1.0.md'), doc('ARC-001-REQ-v1.0', 'OFFICIAL'));
+        if (inGit) cleanGit(dir, 'init', '-q');
+        const folder = inGit ? join(tools, 'elsewhere') : join(dir, 'projects/009-own');
+        nestedRepository(folder, tools);
+        if (inGit) symlinkSync(folder, join(dir, 'projects/009-own'), 'dir');
+        rmSync(join(tools, 'ran'));
+        mkdirSync(join(dir, 'docs'));
+        writeFileSync(join(dir, 'docs/manifest.json'), JSON.stringify({ global: [], projects: [] }));
+
+        for (const file of ['ARC-009-REQ-v1.0.md', 'ARC-009-RISK-v1.0.md', 'vendors/ARC-009-RSCH-v1.0.md', 'inner/ARC-009-DATA-v1.0.md']) {
+          saveDocument(hook, dir, join(dir, 'projects/009-own', file), doc(file.replace(/^.*\/|\.md$/g, ''), 'OFFICIAL-SENSITIVE'), NO_GIT_SETTINGS);
+        }
+        const documents = (m) => m.projects.flatMap((project) => project.documents.map((d) => d.documentId)).sort();
+        assert.deepEqual(documents(manifestOf(dir)), ['ARC-009-REQ-v1.0']);
+
+        runHook(hook, dir, '', NO_GIT_SETTINGS);
+        const m = manifestOf(dir);
+        assert.deepEqual(documents(m), ['ARC-001-REQ-v1.0', 'ARC-009-REQ-v1.0']);
+        assert.doesNotMatch(JSON.stringify(m), /ARC-009-(RISK|STKE|SOBC|RSCH|DATA)|vendors\/|inner\//);
+        assert.equal(existsSync(join(tools, 'ran')), false, 'a command from the settings of the nested repository ran');
+      } finally {
+        rmSync(dir, { recursive: true, force: true });
+        rmSync(tools, { recursive: true, force: true });
+      }
+    });
+  }
 
   test(`${name}: documents past an ignored link are not indexed`, () => {
     const shared = mkdtempSync(join(tmpdir(), 'arckit-shared-'));
