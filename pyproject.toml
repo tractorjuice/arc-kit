@@ -86,22 +86,23 @@ packages = ["src/arckit_cli"]
 # despite the blanket data/ ignore, without command-specific file mappings.
 artifacts = ["share/arckit/**/data/**"]
 # The session hooks write .arckit/memory/ (session history with commit subjects,
-# telemetry) into whichever checkout Claude Code runs in. The ".arckit" mapping
-# below would ship it, and .gitignore's root-anchored rules don't match the
-# share/arckit/ target paths Hatch tests, so exclude it here by target path (#1243).
-exclude = ["/share/arckit/.arckit/memory/"]
+# telemetry) into the folder Claude Code starts in, which can be any subfolder,
+# so every shared-data mapping below could ship one. Hatch tests the target path
+# (share/arckit/...), so exclude the folder at any depth (#1243).
+exclude = ["**/.arckit/memory/"]
 
 # The extensions/ trees below are converter output and gitignored, so a build
 # straight from a git checkout would package them empty. The hook regenerates
-# them on every build, so an edited command can't ship a stale conversion
-# (#1246), and fails the build if any are still missing (#730).
+# them on every wheel and sdist build, so an edited command can't ship a stale
+# conversion (#1246), and fails the build if any are still missing (#730).
 [tool.hatch.build.targets.wheel.hooks.custom]
 path = "hatch_build.py"
 
 [tool.hatch.build.targets.sdist]
-# Explicit as well as gitignored, so a local session log stays out of the sdist
-# even in a build that doesn't read .gitignore (#1243).
-exclude = ["/.arckit/memory/"]
+# Explicit as well as gitignored, so a local session log, at the root or in a
+# subfolder a session started in, stays out of the sdist even in a build that
+# doesn't read .gitignore (#1243).
+exclude = ["**/.arckit/memory/"]
 
 [tool.hatch.build.targets.sdist.hooks.custom]
 path = "hatch_build.py"

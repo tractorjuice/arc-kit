@@ -20,6 +20,12 @@ found the earlier conversion complete and packaged it unchanged (#1246). A full
 conversion takes seconds, and any cheaper staleness test would have to track
 every input the converter reads (commands, agents, templates, references,
 overlays, the converter itself), which is the drift it would exist to catch.
+
+An editable install is the exception. It reads the working tree itself, and
+`uv run --extra test` reinstalls the project whenever it changes, so
+regenerating there would rewrite extensions/ under any process reading it. An
+editable build converts only a tree that is still hollow, as every build used
+to; run the converter yourself after editing a command.
 """
 
 import os
@@ -113,7 +119,9 @@ class ArcKitBuildHook(BuildHookInterface):
     def initialize(self, version, build_data):
         root = Path(self.root)
 
-        if not os.environ.get("ARCKIT_SKIP_CONVERTER"):
+        # Hatch passes "editable" for `pip install -e`, "standard" otherwise.
+        regenerate = version != "editable" or bool(missing_assets(root))
+        if regenerate and not os.environ.get("ARCKIT_SKIP_CONVERTER"):
             self.app.display_info("Regenerating extension formats (converter.py)...")
             if not run_converter(root):
                 raise RuntimeError(

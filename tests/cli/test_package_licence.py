@@ -12,6 +12,7 @@ template fails here rather than on PyPI.
 """
 
 import email.parser
+import os
 import subprocess
 import sys
 import tarfile
@@ -118,21 +119,39 @@ def dists(tmp_path_factory) -> dict:
     """Build the sdist and wheel once from the source tree.
 
     `--no-isolation` uses the hatchling installed alongside pytest, so the
-    build needs no network. The build hook regenerates the extension formats
-    first (#1246), so a fresh checkout builds complete.
+    build needs no network. It builds the checkout itself, so it sets
+    ARCKIT_SKIP_CONVERTER: the hook would otherwise rerun the converter, which
+    deletes and rewrites extensions/ while other tests read it under
+    `pytest -n auto`. The hook still refuses a hollow tree, and
+    test_package_contents.py builds a copy to test the conversion step.
     """
     pytest.importorskip("build")
     pytest.importorskip("hatchling")
     out = tmp_path_factory.mktemp("dist")
+    before = generated_stamp()
     subprocess.run(
         [sys.executable, "-m", "build", "--sdist", "--wheel", "--no-isolation",
          "--outdir", str(out), str(REPO_ROOT)],
         check=True,
         capture_output=True,
+        env={**os.environ, "ARCKIT_SKIP_CONVERTER": "1"},
     )
     (wheel,) = out.glob("*.whl")
     (sdist,) = out.glob("*.tar.gz")
-    return {"wheel": wheel, "sdist": sdist}
+    return {"wheel": wheel, "sdist": sdist, "before": before, "after": generated_stamp()}
+
+
+def generated_stamp():
+    """When the checkout's converter output was last written."""
+    path = REPO_ROOT / "extensions/arckit-codex/config.toml"
+    return path.stat().st_mtime_ns if path.exists() else None
+
+
+def test_building_leaves_the_checkouts_generated_output_alone(dists) -> None:
+    """Other tests read extensions/ while this builds; under `pytest -n auto` a
+    converter run here would delete and rewrite it beneath them."""
+    assert dists["before"] is not None, "run scripts/converter.py first"
+    assert dists["after"] == dists["before"]
 
 
 def test_wheel_metadata_declares_expression_and_licence_files(dists) -> None:

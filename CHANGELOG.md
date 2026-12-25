@@ -9,8 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **The CLI package no longer carries a session log** (#1243). The wheel and source archive took everything in `.arckit/`, so a package built from a working checkout included `.arckit/memory/sessions.md`, the history ArcKit's session hook writes, with the commit subjects of recent sessions. Both now leave `.arckit/memory/` out, and still carry the templates, their shared parts and the licence notices. The ArcKit repository no longer keeps its own session log in Git.
-- **A package built after a command changes carries the change** (#1246). Building the CLI package converted the commands for Codex, OpenCode and Copilot only when their files were missing, so a second build after editing a command packaged the earlier version. Every build now converts them again. `ARCKIT_SKIP_CONVERTER=1` still skips that step when you are iterating locally.
+- **The CLI package no longer carries a session log** (#1243). The wheel and source archive took everything in `.arckit/`, so a package built from a working checkout included `.arckit/memory/sessions.md`, the history ArcKit's session hook writes, with the commit subjects of recent sessions. A session started in a subfolder such as `scripts/` leaves the same folder there. Both now leave out `.arckit/memory/` wherever it is, and still carry the templates, their shared parts and the licence notices. The ArcKit repository no longer keeps its own session log in Git.
+- **A package built after a command changes carries the change** (#1246). Building the CLI package converted the commands for Codex, OpenCode and Copilot only when their files were missing, so a second build after editing a command packaged the earlier version. Every wheel and source build now converts them again. An editable install (`pip install -e .`) reads your working copy directly, so it converts only when the files are missing, as before. `ARCKIT_SKIP_CONVERTER=1` still skips that step when you are iterating locally.
 
 ## [6.29.0] — 2026-12-22
 

@@ -33,6 +33,10 @@ SESSION_FILES = [
     ".arckit/memory/sessions.md",
     ".arckit/memory/.telemetry.jsonl",
     ".arckit/memory/.last-session",
+    # The hooks write to <cwd>/.arckit/memory, so a session started in a
+    # subfolder leaves one there. These two folders are mapped into the wheel.
+    "scripts/.arckit/memory/sessions.md",
+    "docs/guides/.arckit/memory/sessions.md",
 ]
 # Shipped from .arckit/ beside the session files, so excluding memory must not
 # take them with it.
@@ -123,7 +127,7 @@ def built(tmp_path_factory) -> dict:
 
 @pytest.mark.parametrize("fmt", ["wheel", "sdist"])
 def test_no_session_memory_in_either_distribution(built, fmt) -> None:
-    leaked = sorted(p for p in built[fmt] if p.startswith(".arckit/memory/"))
+    leaked = sorted(p for p in built[fmt] if "/.arckit/memory/" in "/" + p)
 
     assert leaked == []
 
@@ -154,11 +158,11 @@ def test_session_history_is_not_tracked_and_is_ignored() -> None:
         capture_output=True, text=True, check=True, env=env,
     ).stdout.split()
     assert tracked == []
-    ignored = subprocess.run(
-        ["git", "check-ignore", "--no-index", "-q", ".arckit/memory/sessions.md"],
-        cwd=REPO_ROOT, env=env,
-    )
-    assert ignored.returncode == 0
+    for path in [".arckit/memory/sessions.md", "scripts/.arckit/memory/sessions.md"]:
+        ignored = subprocess.run(
+            ["git", "check-ignore", "--no-index", "-q", path], cwd=REPO_ROOT, env=env,
+        )
+        assert ignored.returncode == 0, path
 
 
 # --- #1246 -------------------------------------------------------------------
@@ -186,21 +190,33 @@ class FakeApp:
     display_warning = display_info
 
 
-def run_hook(tmp_path, monkeypatch, *, skip: bool) -> list:
-    """Run initialize() on a complete fake tree; return the converter calls."""
-    pytest.importorskip("hatchling")
-    hook = load_build_hook()
+def populate(hook, root: Path) -> None:
     for extension, entries in hook.REQUIRED_ASSETS.items():
         for entry in entries:
-            target = tmp_path / extension / entry
+            target = root / extension / entry
             if target.suffix:
                 target.parent.mkdir(parents=True, exist_ok=True)
                 target.write_text("x")
             else:
                 target.mkdir(parents=True, exist_ok=True)
                 (target / "generated.md").write_text("x")
+
+
+def run_hook(tmp_path, monkeypatch, *, skip: bool, version: str = "standard",
+             complete: bool = True) -> list:
+    """Run initialize() on a fake tree; return the converter calls."""
+    pytest.importorskip("hatchling")
+    hook = load_build_hook()
+    if complete:
+        populate(hook, tmp_path)
     calls = []
-    monkeypatch.setattr(hook, "run_converter", lambda root: calls.append(root) or True)
+
+    def fake_converter(root):
+        calls.append(root)
+        populate(hook, Path(root))
+        return True
+
+    monkeypatch.setattr(hook, "run_converter", fake_converter)
     monkeypatch.setattr(hook.subprocess, "run",
                         lambda *a, **k: subprocess.CompletedProcess(a, 0, "", ""))
     if skip:
@@ -209,7 +225,7 @@ def run_hook(tmp_path, monkeypatch, *, skip: bool) -> list:
         monkeypatch.delenv("ARCKIT_SKIP_CONVERTER", raising=False)
     instance = hook.ArcKitBuildHook(str(tmp_path), {}, None, None, str(tmp_path),
                                     "wheel", app=FakeApp())
-    instance.initialize("standard", {})
+    instance.initialize(version, {})
     return calls
 
 
@@ -220,3 +236,20 @@ def test_hook_regenerates_even_when_output_is_complete(tmp_path, monkeypatch) ->
 
 def test_skip_flag_still_skips_regeneration(tmp_path, monkeypatch) -> None:
     assert run_hook(tmp_path, monkeypatch, skip=True) == []
+
+
+def test_editable_install_leaves_complete_output_alone(tmp_path, monkeypatch) -> None:
+    """An editable install reads the working tree, so rebuilding it is a surprise.
+
+    `uv run --extra test` reinstalls the project whenever it changes; a
+    regeneration there would rewrite extensions/ under any other process
+    reading it.
+    """
+    assert run_hook(tmp_path, monkeypatch, skip=False, version="editable") == []
+
+
+def test_editable_install_still_fills_a_hollow_tree(tmp_path, monkeypatch) -> None:
+    """A fresh clone's `pip install -e .` must still get converted output (#730)."""
+    calls = run_hook(tmp_path, monkeypatch, skip=False, version="editable", complete=False)
+
+    assert calls == [tmp_path]

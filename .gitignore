@@ -72,8 +72,9 @@ data/
 # (see #494 close: these belong in .gitignore, not ${CLAUDE_PLUGIN_DATA})
 # All of .arckit/memory/ is written by the hooks, including the session log
 # (sessions.md), which carries commit subjects: local history, kept out of Git
-# and, through pyproject's excludes, out of the wheel and sdist (#1243).
-.arckit/memory/
+# and, through pyproject's excludes, out of the wheel and sdist (#1243). The
+# hooks write it into the folder a session starts in, so match any depth.
+**/.arckit/memory/
 docs/telemetry.json
 
 # Projects (created by arckit init, not part of the toolkit itself)
