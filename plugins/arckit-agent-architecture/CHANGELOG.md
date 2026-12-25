@@ -13,6 +13,8 @@
 - agent-design and agent-security share one set of security test IDs: ST-005 to ST-008 for the four policy enforcement tests, ST-009 to ST-099 for agent-security's own tests, and ST-101 onwards for further design tests
 - agent-inventory routes each discovery finding by type, so none reaches only a document with nothing to do about it; agent-governance records the findings raised to it in a Discovery Findings table, and agent-security records each finding in exactly one AASE (the one that scopes the agent, or the lowest-numbered for a shadow agent)
 - agent-governance matches reassessment trigger 9 to the deployment each incident in agent-security's feed names: that deployment goes to Reassessment due or Suspended and the incident gets a change record. A feed written before governance exists names the deployment and says "AAOV not yet produced"
+- agent-inventory asks for its scope with the question tool, takes it from the arguments when they give one, and defaults to this project's agents; with no project named it uses the only project or asks which, and never creates an unnamed one
+- agent-security's description lists the threat model, tool permissions, policy enforcement, identity and credentials, and agentic incident response
 
 ## 1.0.0 (2026-07-01)
 

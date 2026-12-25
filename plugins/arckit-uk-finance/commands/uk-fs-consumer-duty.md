@@ -222,8 +222,7 @@ Print the summary per `## Output Summary` below. Do not echo the full artefact.
 - **Price-personalisation (e.g. dynamic FX rates, tiered fee structures) is a high-scrutiny area.**
   Where the firm's pricing algorithm produces different prices for different consumers, it must
   demonstrate that the variation reflects genuine cost or risk differentials, not discriminatory
-  profiling. DPIA and Article 22 UK GDPR alignment is required where automated decision-making
-  affects individual consumers materially.
+  profiling. Record a DPIA for price-personalisation, which involves profiling, and apply UK GDPR Articles 22A–22D where a price is a significant decision for a consumer based solely on automated processing.
 - **The governing body approves the report; name the individuals who sign for it.** PRIN 2A.8.4R
   requires the firm's governing body, at least annually, to review and approve the report, confirm
   whether it is satisfied the firm is complying with the Consumer Duty, and assess whether the

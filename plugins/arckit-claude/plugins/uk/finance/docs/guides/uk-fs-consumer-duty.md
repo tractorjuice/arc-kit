@@ -170,8 +170,7 @@ as amended since.
   report, so record that challenge.
 - **Price-personalisation is a high-scrutiny area.** Where the firm's pricing algorithm produces
   different prices for different consumers, it must demonstrate that variation reflects genuine cost
-  or risk differentials, not discriminatory profiling. DPIA and Article 22 UK GDPR alignment is
-  required where automated decision-making affects individual consumers materially.
+  or risk differentials, not discriminatory profiling. Record a DPIA for price-personalisation, which involves profiling, and apply UK GDPR Articles 22A–22D where a price is a significant decision for a consumer based solely on automated processing.
 - **The Board Report is a regulatory artefact.** The FCA expects the report to be presented to
   the Board — not merely filed internally. The attestation block must reflect actual Board
   engagement, not a sign-off-by-email trail.

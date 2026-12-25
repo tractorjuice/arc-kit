@@ -887,11 +887,13 @@ UK GDPR Article 35(11) requires a review at least when the risk represented by t
 - [ ] Basis: Applicable for public task and legitimate interests processing
 - [ ] Marketing opt-out: [Describe opt-out mechanism]
 
-**Rights Related to Automated Decision-Making (Article 22)**:
+**Rights Related to Automated Decision-Making (Articles 22A–22D)**:
 
-- [ ] Applicable: [YES/NO - is there solely automated decision-making?]
-- [ ] Safeguards: Human oversight, explanation, ability to challenge decision
-- [ ] Process: [Describe how individuals can request human review]
+- [ ] Applicable: [YES/NO - is any significant decision (legal or similarly significant effect) based solely on automated processing, meaning with no meaningful human involvement?]
+- [ ] Special category data: [If the decision uses it, explicit consent, or contract or law with Article 9(2)(g) substantial public interest (Article 22B)]
+- [ ] Recognised legitimate interests: [Confirm no such decision relies on Article 6(1)(ea) (Article 22B(4))]
+- [ ] Safeguards (Article 22C): information about the decision, a way to make representations, human intervention, and a way to contest it
+- [ ] Process: [Describe how individuals make representations, request human intervention and contest a decision]
 
 ### 12.2 Rights Fulfillment Procedures
 
@@ -1108,7 +1110,7 @@ If YES, also complete `/arckit:ai-playbook` and `/arckit:atrs` assessments.
 |----------|----------|--------------|-------------------|---------------------|--------------------------|-------------------------|
 | [AGT-xxx] | [Decision] | [A0–A5] | [Yes/No: who reviews] | [Yes/No] | [Role and step, or Not applicable] | [Route, or Not applicable] |
 
-> A significant decision based solely on automated processing names its human intervention point and contest route. UK GDPR Article 22C requires safeguards that let the person obtain human intervention and contest the decision (Enacted; Articles 22A–22D replaced Article 22 in full from 5 February 2026).
+> A significant decision based solely on automated processing names its human intervention point and contest route. UK GDPR Article 22C requires safeguards that give the person information about the decision and let them make representations, obtain human intervention and contest it (Enacted; Articles 22A–22D replaced Article 22 in full from 5 February 2026).
 
 #### 15.4.5 Regulatory and Guidance Mapping
 
