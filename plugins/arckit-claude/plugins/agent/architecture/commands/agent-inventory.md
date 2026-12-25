@@ -58,9 +58,10 @@ $ARGUMENTS
 
 3. **Identify the target project**:
 
+   - A scope phrase settled in step 1 ("all agents", "production agents", an environment name) names no project: leave it out before matching, and if nothing else is left, `$ARGUMENTS` names no project.
    - If `$ARGUMENTS` names a project by number or name, use the match in the **ArcKit Project Context** (above). If it matches more than one, list them, then use the AskUserQuestion tool to ask which, offering them as the choices with none marked as recommended (`${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`, section 5). With no answer, stop: do not pick one.
    - If `$ARGUMENTS` names no project, use the only project other than `000-global`. If there are several, list them and ask which in the same way; with no answer, stop: do not pick the most recent. If there are none, stop and ask the user to run the command again with a project name.
-   - If `$ARGUMENTS` names a project that doesn't exist, create it:
+   - If `$ARGUMENTS` gives a project number that doesn't exist, such as `007`, stop and list the projects that do. Create a project only when `$ARGUMENTS` gives a new project name, one that is neither a scope phrase nor a number:
      1. Use Glob to list `projects/*/` directories and find the highest `NNN-*` number (or start at `001` if none exist)
      2. Calculate the next number (zero-padded to 3 digits, e.g., `002`)
      3. Slugify the project name (lowercase, replace non-alphanumeric with hyphens, trim)
@@ -275,6 +276,8 @@ After writing the file, show ONLY a concise summary:
 
 **Project**: [Project Name]
 **File Created**: `projects/[PROJECT]/ARC-{PROJECT_ID}-AAGI-v{VERSION}.md`
+**Scope**: [This project's agents / All agents across the organisation / named environment]
+**Assumptions**: [Each default taken, e.g. "Scope: this project's agents (default; not asked)", or "None"]
 
 ### Inventory Summary
 
