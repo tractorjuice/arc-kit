@@ -245,8 +245,8 @@ Before generating the document ID, check if a previous version exists:
    - Tool contract matrix with: Tool ID, Name, Type, Permissions, Input Schema, Output Schema
    - Action Authority table: one row per tool action, with every action-authority field
    - Enforced Controls table: model instruction kept apart from the four enforced controls
-   - Enforcement Decisions table: a row for every action at A3 or above
-   - Tool details, MCP server configurations and tool dependency graph (Mermaid)
+   - Enforcement Decisions table: a row for every action at A3 or above. Copy the Tool ID and Action from section 3.1 exactly, so a reader can match each decision to its action; where the outcome depends on a condition, add a row per condition under the same Action and put the condition in the Condition column ("Always" if there is none)
+   - Tool details, MCP server configurations (3.6) and tool dependency graph (Mermaid)
 
    **Section 4: Memory Architecture**
    - Memory layer table: Session / Durable / Vector
@@ -255,7 +255,7 @@ Before generating the document ID, check if a previous version exists:
 
    **Section 5: Personal Data and Purpose**
    - Processing by Agent: one row per agent
-   - Tool and Sub-Agent Disclosures: one row per recipient of personal data
+   - Tool and Sub-Agent Disclosures: one row per agent for each recipient of personal data. For a tool or sub-agent the Recipient is the bare Tool ID or Agent ID (`T-002`, not `T-002 CaseHub Reader`); for a provider, its name. A store only the PEP writes to, such as the audit log, belongs in Section 4, not here
 
    **Section 6: Orchestration Design**
    - Orchestration table: Component, Framework, Role, Handoff
@@ -267,13 +267,13 @@ Before generating the document ID, check if a previous version exists:
    - Guardrail table: Name, Type, Threshold, Action
    - Prompt injection prevention strategy
    - Output validation pipeline
-   - Rate limiting and quota management
+   - Rate limiting and quota management (7.4)
 
    **Section 8: Testing Strategy**
    - Test matrix: Unit / Integration / Security / Performance
    - Security tests ST-005 to ST-008 for the PEP, filled for this design. `/arckit-agent-architecture:agent-security` uses the same IDs for the same four tests, so keep them. ST-009 to ST-099 are reserved for `/arckit-agent-architecture:agent-security`'s own tests: number any further design test from ST-101 (ST-1xx)
    - Coverage targets and tooling
-   - Evaluation framework (benchmarks, golden datasets)
+   - Evaluation framework (8.5: benchmarks, golden datasets)
 
    **Section 9: Traceability**
    - AAGI → AAGR → REQ traceability links

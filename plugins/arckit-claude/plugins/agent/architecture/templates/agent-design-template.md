@@ -1,7 +1,7 @@
 ---
 title: "Agent Architecture Specification"
 docType: AAGR
-templateVersion: "2.0"
+templateVersion: "2.1"
 ---
 
 # Agent Architecture Specification
@@ -127,11 +127,11 @@ Model instructions are advisory. The four enforced controls are what stop an act
 
 ### 3.3 Enforcement Decisions (A3 and Above)
 
-Every action at A3 or above in 3.1 has a row. A5 names a human approver.
+Every action at A3 or above in 3.1 has a row, with its Tool ID and Action copied from 3.1 exactly. Where the outcome depends on a condition (an amount, a warning sign), give each condition its own row under the same Action; otherwise write "Always". A5 names a human approver.
 
-| Tool ID | Action | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
-|---------|--------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|
-| T-[xxx] | [Action] | [A3–A5] | [Allow/Deny/Require approval/Escalate] | [Named role] | Deny (fail closed) | [vX.Y] | [Why] |
+| Tool ID | Action | Condition | Level | PEP Outcome | Approver or Escalation Role | If Policy Service Unavailable | Policy Version | Rationale |
+|---------|--------|-----------|-------|-------------|-----------------------------|-------------------------------|----------------|-----------|
+| T-[xxx] | [Action, as in 3.1] | [Always, or the condition] | [A3–A5] | [Allow/Deny/Require approval/Escalate] | [Named role] | Deny (fail closed) | [vX.Y] | [Why] |
 
 ### 3.4 Tool Details
 
@@ -186,6 +186,14 @@ flowchart LR
     T001 --> T002
     T002 --> T003
 ```
+
+### 3.6 MCP Server Configuration
+
+One row per MCP server the agents reach through the PEP. Write "None" if the design uses no MCP server.
+
+| Server | Tools Exposed | Transport | Host and Network | Credential | Owner |
+|--------|---------------|-----------|------------------|------------|-------|
+| [Server name] | [T-xxx, T-xxx] | [stdio/HTTP] | [Who runs it, where, and what can reach it] | [Credential type and lifetime] | [Named role] |
 
 ---
 
@@ -284,7 +292,7 @@ The reference's Personal Data and Purpose part lists what to record. One row per
 
 ### 5.2 Tool and Sub-Agent Disclosures
 
-One row for each tool, provider or sub-agent that receives personal data.
+One row per agent for each tool, provider or sub-agent that receives personal data: repeat the row for each agent rather than listing several agents in one. For a tool or sub-agent, Recipient is the bare Tool ID from 3.1 or the Agent ID; for a provider, its name. A store only the PEP writes to, such as the audit log, is not a disclosure by the agent: record it in Section 4.
 
 | Agent ID | Recipient | Recipient Type | Data Categories Disclosed | Purpose | Processor or Provider | Location | Retention at Recipient |
 |----------|-----------|----------------|---------------------------|---------|-----------------------|----------|------------------------|
@@ -406,6 +414,12 @@ flowchart LR
     G4 -->|Blocked| LOG3[Log & Alert]
 ```
 
+### 7.4 Rate Limiting and Quotas
+
+| Agent or Tool | Limit | Window | On Breach |
+|---------------|-------|--------|-----------|
+| [AGT-xxx or T-xxx] | [Requests, tokens, value or actions] | [Per minute, hour or day] | [Deny, queue or alert, and who is told] |
+
 ---
 
 ## 8. Testing Strategy
@@ -455,6 +469,12 @@ flowchart LR
 | PT-001 | Response latency | < [X]s p95 | [Tool] |
 | PT-002 | Throughput | > [Y] req/min | [Tool] |
 | PT-003 | Context utilization | < [Z]% window | [Monitoring] |
+
+### 8.5 Evaluation Framework
+
+| Evaluation | Dataset | Metric | Pass Threshold | Run When |
+|------------|---------|--------|----------------|----------|
+| [What is evaluated, e.g. classification accuracy] | [Benchmark or golden dataset, and how it was built] | [Metric] | [Threshold] | [Before release, on model change, on a schedule] |
 
 ---
 

@@ -56,7 +56,7 @@ CONTROL_COLUMNS = [
     "Agent Policy (PEP rule)", "Human Approval Threshold", "Runtime Checks",
 ]
 DECISION_COLUMNS = [
-    "Tool ID", "Action", "Level", "PEP Outcome", "Approver or Escalation Role",
+    "Tool ID", "Action", "Condition", "Level", "PEP Outcome", "Approver or Escalation Role",
     "If Policy Service Unavailable", "Policy Version", "Rationale",
 ]
 PROCESSING_COLUMNS = [
@@ -203,7 +203,13 @@ def design_violations(text: str) -> set[str]:
     # Action authority.
     _, actions = table(text, "Action Authority")
     _, decisions = table(text, "Enforcement Decisions (A3 and Above)")
-    decided = {(d["Tool ID"], d["Action"]): d for d in decisions}
+    decided: dict[tuple[str, str], list[dict[str, str]]] = {}
+    for d in decisions:
+        decided.setdefault((d["Tool ID"], d["Action"]), []).append(d)
+    known_actions = {(a["Tool ID"], a["Action"]) for a in actions}
+    for tool, action in decided:
+        if (tool, action) not in known_actions:
+            found.add(f"decision-unknown-action:{tool}:{action}")
     for a in actions:
         key = f"{a['Tool ID']}:{a['Action']}"
         lv = level(a["Level"])
@@ -215,16 +221,18 @@ def design_violations(text: str) -> set[str]:
         if a["Reversible"].strip().lower() == "no" and lv < 5:
             found.add(f"irreversible-below-A5:{key}")
         if lv >= 3:
-            d = decided.get((a["Tool ID"], a["Action"]))
-            if d is None:
+            rows = decided.get((a["Tool ID"], a["Action"]))
+            if not rows:
                 found.add(f"no-enforcement-decision:{key}")
-            else:
+            for d in rows or []:
                 if not d["If Policy Service Unavailable"].startswith("Deny"):
                     found.add(f"fails-open:{key}")
                 if d["PEP Outcome"] not in {"Allow", "Deny", "Require approval", "Escalate"}:
                     found.add(f"bad-outcome:{key}")
                 if lv == 5 and not filled(d["Approver or Escalation Role"]):
                     found.add(f"no-approver:{key}")
+                if not filled(d["Condition"]):
+                    found.add(f"no-condition:{key}")
         if lv >= 4:
             if not filled(a["Evidence Before Commit"]):
                 found.add(f"no-evidence:{key}")
@@ -354,6 +362,26 @@ def test_aagr_template_sections_are_numbered_in_order():
         assert sub in {n for n, _ in found}
 
 
+def test_aagr_template_has_a_place_for_everything_the_command_asks_for():
+    text = _read(AAGR_TEMPLATE)
+    assert 'templateVersion: "2.1"' in text
+    for heading, columns in (
+        ("MCP Server Configuration", ["Server", "Tools Exposed", "Transport", "Host and Network", "Credential", "Owner"]),
+        ("Rate Limiting and Quotas", ["Agent or Tool", "Limit", "Window", "On Breach"]),
+        ("Evaluation Framework", ["Evaluation", "Dataset", "Metric", "Pass Threshold", "Run When"]),
+    ):
+        header, _ = table(text, heading)
+        assert header == columns, heading
+    numbered = re.findall(r"^### (\d+\.\d+) (.+)$", text, flags=re.M)
+    assert ("3.6", "MCP Server Configuration") in numbered
+    assert ("7.4", "Rate Limiting and Quotas") in numbered
+    assert ("8.5", "Evaluation Framework") in numbered
+    # Existing numbers stay put: other documents cite AAGR 8.3.
+    assert ("3.5", "Tool Dependency Graph") in numbered
+    assert ("7.3", "Safety Pipeline") in numbered
+    assert ("8.3", "Security Tests") in numbered
+
+
 def test_aagr_template_keeps_document_control_and_revision_history():
     text = _read(AAGR_TEMPLATE)
     assert "<!-- DOC-CONTROL-HEADER -->" in text
@@ -430,6 +458,9 @@ def test_aagr_command_instructions():
     assert "every sub-agent gets its own agent identity" in text
     assert "An action's level can never exceed the Max Level of the delegation" in text
     assert "Every action at A3 or above needs an enforcement decision" in text
+    assert "Copy the Tool ID and Action from section 3.1 exactly" in text
+    assert "Recipient is the bare Tool ID or Agent ID" in text
+    assert "one row per agent" in text
     assert "no relation runs from the LLM Core straight to the Tool Layer" in text
     for test in ("policy service unavailable", "detectors disagree",
                  "direct tool call bypassing the PEP",
@@ -562,6 +593,24 @@ PAYMENT_MUTATIONS = [
     ("disclosure to an unknown tool",
      "| AGT-012 | T-012 | Tool |", "| AGT-012 | T-099 | Tool |",
      "disclosure-unknown-tool:T-099"),
+    ("decision renamed away from its action",
+     "| T-013 | Raise payment request | Always | A3 |",
+     "| T-013 | Raise payment request, under £1,000 | Always | A3 |",
+     "decision-unknown-action:T-013:Raise payment request, under £1,000"),
+    ("decision with no condition",
+     "| T-013 | Raise payment request | Always | A3 |",
+     "| T-013 | Raise payment request | — | A3 |",
+     "no-condition:T-013:Raise payment request"),
+    ("fails open on one condition",
+     "| T-014 | Release payment run | Always | A5 | Require approval | Accounts Payable Manager and Head of Finance Operations (dual control) | Deny (fail closed) | v3.2 | Funds can't be recalled reliably |",
+     "| T-014 | Release payment run | Always | A5 | Require approval | Accounts Payable Manager and Head of Finance Operations (dual control) | Deny (fail closed) | v3.2 | Funds can't be recalled reliably |\n| T-014 | Release payment run | Run under £500 | A5 | Require approval | Head of Finance Operations | Allow (fail open) | v3.2 | Small runs |",
+     "fails-open:T-014:Release payment run"),
+    ("disclosure names the tool instead of its ID",
+     "| AGT-012 | T-012 | Tool |", "| AGT-012 | T-012 Bank Detail Check | Tool |",
+     "disclosure-unknown-tool:T-012 Bank Detail Check"),
+    ("one disclosure row for two agents",
+     "| AGT-012 | T-012 | Tool |", "| AGT-011, AGT-012 | T-012 | Tool |",
+     "disclosure-unknown-agent:T-012"),
     ("tool reached without the PEP",
      'Rel(pep, tools, "Permitted calls only")', 'Rel(llm, tools, "Calls tools")',
      "pep-bypass-in-diagram"),
