@@ -40,7 +40,7 @@ An AASE written before they were numbered stays in the project root as `ARC-<id>
 
 | Section | Contents |
 |---------|----------|
-| Threat Model | Input, execution, output, and infrastructure attack surfaces, plus threats from shadow agents, unknown owners and stale credentials found by the inventory |
+| Threat Model | Input, execution, output, and infrastructure attack surfaces, plus a threat and control for every finding the inventory raises to security, under its `DISC-xxx` ID |
 | Sandboxing Architecture | Agent, tool, memory, network, and data isolation |
 | Tool Permission Matrix | Permission, authority level, the four kinds of control, risk, and mitigation by tool |
 | Policy Enforcement Point | Where enforcement runs, policy owner, failure behaviour by level, the four outcomes, decision record |
@@ -50,7 +50,7 @@ An AASE written before they were numbered stays in the project root as `ARC-<id>
 | Identity, Credentials and Attestation | Controls for each link of the identity chain, credential rules, secret and credential lifecycle |
 | Incident Response | Severity tiers, owners, actions, and timing |
 | Agentic Incident Response | Containment, evidence preservation, recovery, external impact, and the feed to governance reassessment |
-| Security Testing | PEP, termination and revocation tests, and a loss-of-control tabletop scenario |
+| Security Testing | PEP tests (ST-005 to ST-008, the same IDs as in the agent design), termination and revocation tests, and a loss-of-control tabletop scenario |
 | Traceability | Links to inventory, design, governance, and Secure by Design artefacts |
 
 ---
@@ -77,7 +77,7 @@ Each agent and sub-agent has its own identity. Its running workload proves what 
 
 ## Agentic Incident Response
 
-Generic incident response assumes a person stops acting when the session ends. An agent may not. The agentic section plans five containment steps (terminate the agent and its child agents, revoke delegated credentials, isolate the workload, disable tools, stop queued actions), the evidence to keep, how downstream transactions are reversed or reconciled, and who must be told. Each containment step names the test that proves it works. Incidents and near misses feed governance reassessment trigger 9, so `/arckit:agent-governance` reopens the approval on its next run.
+Generic incident response assumes a person stops acting when the session ends. An agent may not. The agentic section plans five containment steps (terminate the agent and its child agents, revoke delegated credentials, isolate the workload, disable tools, stop queued actions), the evidence to keep, how downstream transactions are reversed or reconciled, and who must be told. Each containment step names the test that proves it works. Incidents and near misses feed governance reassessment trigger 9. Each names its deployment (`DEP-xxx`), because one agent can serve several, so `/arckit:agent-governance` reopens that deployment's baseline on its next run.
 
 For UK deployments the command maps to published material with a provenance label: the government's plan to consult on agentic AI resilience measures is a **Proposal**, not law, and NCSC's interim advice on agentic AI is **Official guidance**.
 

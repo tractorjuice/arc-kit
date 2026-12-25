@@ -1066,7 +1066,7 @@ All artifacts must pass these 10 checks:
 - Indirect injection via tool output and retrieved content specifically addressed, not only user input
 - Egress controls defined for network access
 - Output validation names the schema or filter applied, not merely that validation occurs
-- Every AAGI shadow-agent, unknown-owner or stale-credential finding appears in Discovery and Reconciliation Threats with a control
+- Every AAGI `DISC-xxx` finding whose Raised To names AASE appears in Discovery and Reconciliation Threats under its own ID, with a control
 - Tool permission matrix gives each tool an authority level (A0–A5) and fills the four kinds of control separately; no prompt instruction counted as a control
 - Policy Enforcement Point runs outside the reasoning runtime, fails closed at A3–A5, enforces the effective authority limit and shows all four outcomes
 - The agent can't change its own policy, permissions or monitoring, and sub-agent and tool-to-tool calls pass through the PEP
@@ -1074,7 +1074,7 @@ All artifacts must pass these 10 checks:
 - Agentic Incident Response is separate from generic incident response: five containment steps covering child agents, each with a test; an unbroken correlation chain from principal to resource; downstream transactions reversed or reconciled
 - External impact obligations each carry a provenance label (Enacted / Official guidance / Proposal / Commentary); no proposal presented as law
 - Security testing covers policy service down, detector disagreement, PEP bypass, self-modification of controls, emergency termination and revocation, and a loss-of-control tabletop
-- Incidents and near misses recorded for AAOV reassessment trigger 9
+- Incidents and near misses recorded for AAOV reassessment trigger 9, each with its deployment (`DEP-xxx`) and the AAOV baseline rows it reopens
 
 ### AAIN -- AI Agent Integration
 
@@ -1104,7 +1104,7 @@ All artifacts must pass these 10 checks:
 - Escalation procedures define the trigger condition, not only the route
 - Compliance mapping present where a regulatory regime applies (EU AI Act, sector rules)
 - Every agent has an accountable owner (a role and a person) in Delegation Authority, and no delegation grant exceeds the agent's approved maximum level
-- Action Authority Approval gives each agent and use case a maximum level A0–A5, an escalation threshold, prohibited action classes, and an accountable role for every A4 or A5 row; no AAGR tool contract or AASE tool permission level exceeds that maximum
+- Action Authority Approval gives each agent and use case a maximum level A0–A5, an escalation threshold, prohibited action classes, and an accountable role for every A4 or A5 row; none of the agent's AAGR Action Authority levels, delegation Max Level or AASE decision-record effective limits exceeds that maximum (a tool's contract maximum may)
 - Lifecycle Assurance versions all seven baseline elements per deployment, ties each status to a deployed configuration ID, and marks a deployment Assured only when that ID matches the approved one
 - All nine reassessment triggers say what is detected, by whom and what happens, and each names a gate; a change that raises risk or the action level passes a documented gate with a named approver
 - Rollback criteria and a last known good configuration stated per deployment

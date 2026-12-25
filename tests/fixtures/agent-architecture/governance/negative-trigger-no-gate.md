@@ -1,6 +1,6 @@
 # Negative fixture: a reassessment trigger with no gate
 
-## 9. Lifecycle Assurance (excerpt)
+## 9. Lifecycle Assurance
 
 ### 9.4 Reassessment Triggers
 

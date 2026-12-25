@@ -53,11 +53,11 @@
   },
   "guide/agent-design.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "e1ee79854f6ac4db5c7a0aa60f8297562aad4b0b0f0fb5ab4f21a0e776841e3b"
+    "text_sha256": "8bc245207d1372fc874050aaa014d606828f9d83a5914dc7ec904a9d68646698"
   },
   "guide/agent-governance.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "35cc28aa20c48b1da19528f89682eee8b073a52e46ed9fa4ab02c5cd3e809da6"
+    "text_sha256": "d1e6c6352ea117377278bb0bd3969f545557bce3fa736d4807feac5ef3c29a3f"
   },
   "guide/agent-integration.html": {
     "lastmod": "2026-12-25",
@@ -73,7 +73,7 @@
   },
   "guide/agent-security.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "3be13b8b2c8c18e8df27fcdd0c421d90d0e18217264f572eaa3fd5bb3c43d19a"
+    "text_sha256": "9f312938e2c5c7d0d3a5648073c1705e7650c6079302d6c5892abea9d619a614"
   },
   "guide/agile-governance.html": {
     "lastmod": "2026-10-27",
@@ -89,7 +89,7 @@
   },
   "guide/ai-playbook.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "dc80c0f773a1a34ee1b492aa90e72c275270aa6422804280f88d5359b299403c"
+    "text_sha256": "bbb6bff1bbda75f99f82bf2a18e471bc64b170aa46a33b65658b357f10b765f4"
   },
   "guide/analyze.html": {
     "lastmod": "2026-11-25",
@@ -377,7 +377,7 @@
   },
   "guide/dpia.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "76dcd01c9ec1917ef569c3a5bcb870ed06fb391089c01da81e5bafacfe31c025"
+    "text_sha256": "3363356cae1d722b0470d7e4c63e9f7fe705ea5461bcea0cf5d990c1658e8f52"
   },
   "guide/enterprise-scale.html": {
     "lastmod": "2026-12-12",
@@ -385,7 +385,7 @@
   },
   "guide/eu-ai-act.html": {
     "lastmod": "2026-12-25",
-    "text_sha256": "77ed146d473f5be9fb851afc1f384a9b09a205be91fd4a06309ff34b9b8bb471"
+    "text_sha256": "ff81875d9c9a829497fbf6b68eb3ecc79a546ec1101a9b2eb758e19065b530fa"
   },
   "guide/eu-cloud-sovereignty.html": {
     "lastmod": "2026-10-27",

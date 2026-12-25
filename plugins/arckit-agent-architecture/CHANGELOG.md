@@ -8,7 +8,9 @@
 - agent-security: Policy Enforcement Point; Identity, Credentials and Attestation; Agentic Incident Response; security testing with a tabletop (#1175, #1176, #1177, #1182)
 - agent-inventory: Discovery and Reconciliation, with provisional `AGT-PROV-NNN` IDs and governance gaps (#1178)
 - agent-governance: Delegation Authority, Action Authority Approval, Lifecycle Assurance, Deployment Regulatory Profile and Regulatory Crosswalk (#1175, #1179, #1180, #1181, #1182)
-- Recipe: agent governance now runs before the AI Playbook assessment
+- Recipe: the AI Playbook assessment runs before agent governance, so the governance crosswalk can link it; agent security still runs after governance
+- Templates renumbered, so their templateVersion is now 2.0: agent-design, agent-inventory, agent-governance and agent-security
+- agent-design and agent-security share one set of security test IDs (ST-005 to ST-008 for the four policy enforcement tests)
 
 ## 1.0.0 (2026-07-01)
 

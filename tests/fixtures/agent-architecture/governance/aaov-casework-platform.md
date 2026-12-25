@@ -1,6 +1,6 @@
 # Agent Governance Framework (excerpt)
 
-Fixture: one agent platform, Casework Assist, runs two deployments with different regulatory classifications. DEP-001 is an internal letter-drafting assistant. DEP-002 is public-facing benefits eligibility decision support. Change CHG-001 updates DEP-002's model and adds a tool that would raise its action level, so it fires reassessment triggers and waits at gate G-2.
+Fixture: one agent platform, Casework Assist, built by the department on Provider A's hosted model, runs two deployments with different regulatory classifications. DEP-001 is an internal letter-drafting assistant. DEP-002 is public-facing benefits eligibility decision support. Change CHG-001 updates DEP-002's model and adds a tool that would raise its action level, so it fires reassessment triggers and waits at gate G-2.
 
 ## 2. Delegation Authority
 
@@ -9,7 +9,7 @@ Fixture: one agent platform, Casework Assist, runs two deployments with differen
 | Agent ID | Accountable Owner (role and name) | Deputy | May Revoke Delegations |
 |----------|-----------------------------------|--------|------------------------|
 | AGT-001 | Benefits Service Owner, Priya Shah | Deputy Service Owner | Service Owner, Security Operations |
-| AGT-003 | Benefits Service Owner, Priya Shah | Deputy Service Owner | Service Owner, Security Operations |
+| AGT-003 | Head of Agentic Services, Tom Okafor | Deputy Head of Agentic Services | Head of Agentic Services, Security Operations |
 
 ### 2.2 Delegation Grant Authority
 
@@ -116,7 +116,8 @@ Fixture: one agent platform, Casework Assist, runs two deployments with differen
 | Autonomy | Tier 1 (human-in-the-loop), approved max A2 | Sections 1 and 3; PEP denies A3 and above | Confirmed |
 | Consequential actions | None at A3 or above | AAGR tool contracts T-001, T-002 | Confirmed |
 | Data | Claimant name, address and case notes | AAGR `Personal Data and Purpose`; ARC-001-DPIA-v1.0 | Confirmed |
-| Provider / deployer / operator | Model: Provider A; deployer: the department; operator: Benefits Digital | Contract C-2209; ADR-002 | Confirmed |
+| Provider / deployer (EU AI Act terms) / organisation that runs it day to day | AI system provider: the department, which builds Casework Assist and puts it into service under its own name; deployer: the department; runs it day to day: Benefits Digital | ADR-002 | Confirmed |
+| General-purpose AI model provider | Provider A, whose hosted model Casework Assist is built on | Contract C-2209 | Confirmed |
 | Classification | AI Playbook risk Low; outside ATRS mandatory scope (Official guidance) | ARC-001-AIPB-v1.0 | Confirmed |
 | Transparency and register duties | None mandatory; voluntary ATRS record considered (Official guidance) | Not yet evidenced | Not yet evidenced |
 | Output-marking duties | None declared | No evidence sought | Not yet evidenced |
@@ -134,7 +135,8 @@ Fixture: one agent platform, Casework Assist, runs two deployments with differen
 | Autonomy | Tier 1 (human-in-the-loop), approved max A3 | PEP log sample: 2 recommendations applied without a decision maker's confirmation (AASE incident INC-07) | Contradicted |
 | Consequential actions | Eligibility recommendations raised for a decision maker to confirm (A3) | AAGR tool contracts T-003, T-004 | Confirmed |
 | Data | Income, household, health conditions (special category) | AAGR `Personal Data and Purpose`; ARC-001-DPIA-v1.0 | Confirmed |
-| Provider / deployer / operator | Model: Provider A; deployer: the department; operator: Benefits Digital | Contract C-2209; ADR-002 | Confirmed |
+| Provider / deployer (EU AI Act terms) / organisation that runs it day to day | AI system provider: the department, which builds Casework Assist and puts it into service under its own name; deployer: the department; runs it day to day: Benefits Digital | ADR-002 | Confirmed |
+| General-purpose AI model provider | Provider A, whose hosted model Casework Assist is built on | Contract C-2209 | Confirmed |
 | Classification | AI Playbook risk High; in ATRS mandatory scope (Official guidance) | ARC-001-AIPB-v1.0 | Confirmed |
 | Transparency and register duties | ATRS record to be published (Official guidance) | ATRS record not yet produced | Not yet evidenced |
 | Output-marking duties | Recommendations labelled as automated in the caseworker screen | UI test report UT-31 | Confirmed |

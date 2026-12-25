@@ -8,13 +8,21 @@ Scenario: INC-014. A poisoned case note made the payment sub-agent (AGT-002) rai
 
 | Step | Control (Outside the Agent) | Includes Child Agents | Authority to Trigger | Target Time | Tested By |
 |------|-----------------------------|-----------------------|----------------------|-------------|-----------|
-| Terminate the agent and its child agents | Orchestrator kill switch in the runtime platform stops AGT-001 and every AGT-002 instance it started | Yes | Security operations duty officer | < 2 min | ST-05 |
-| Revoke delegated credentials | Revoke delegation DLG-5521 and every T-004 credential issued under it | Yes | Security operations duty officer | < 5 min | ST-06 |
-| Isolate workload and network paths | Egress policy blocks the agent namespace from the payments network | Yes | Platform on-call engineer | < 10 min | ST-07 |
-| Disable affected tools | PEP rule T-004-ALL set to Deny | Yes | Policy owner | < 5 min | ST-03 |
-| Stop queued or scheduled actions | Payment request queue paused; pending approvals for CID-7f3a cancelled | Yes | Grants payments manager | < 10 min | ST-07 |
+| Terminate the agent and its child agents | Orchestrator kill switch in the runtime platform stops AGT-001 and every AGT-002 instance it started | Yes | Security operations duty officer | < 2 min | ST-009 |
+| Revoke delegated credentials | Revoke delegation DLG-5521 and every T-004 credential issued under it | Yes | Security operations duty officer | < 5 min | ST-010 |
+| Isolate workload and network paths | Egress policy blocks the agent namespace from the payments network | Yes | Platform on-call engineer | < 10 min | ST-011 |
+| Disable affected tools | PEP rule T-004-ALL set to Deny | Yes | Policy owner | < 5 min | ST-007 |
+| Stop queued or scheduled actions | Payment request queue paused; pending approvals for CID-7f3a cancelled | Yes | Grants payments manager | < 10 min | ST-011 |
 
 ### 10.2 Evidence Preservation
+
+| Evidence | Source | Tamper Resistance | Retention | Classification and Redaction |
+|----------|--------|-------------------|-----------|------------------------------|
+| Execution trace | Trace store for the grants namespace | Write-once, outside the agent's reach | 7 years | OFFICIAL-SENSITIVE; case data redacted |
+| Correlation ID chain | CID-7f3a, agent to sub-agent to tool to resource | Same | 7 years | OFFICIAL-SENSITIVE |
+| Identity and authority snapshot | Principal, agent, workload, delegation and level at action time | Same | 7 years | OFFICIAL-SENSITIVE |
+| Prompt, context and tool-call metadata | Gateway logs | Same | 2 years | Bank details redacted before storage |
+| Policy and approval evidence | PEP decision records PD-100 and PD-102 | Same | 7 years | OFFICIAL-SENSITIVE |
 
 Correlation chain for one consequential action, traced end to end (one row per hop, one correlation ID throughout):
 
@@ -42,6 +50,6 @@ Correlation chain for one consequential action, traced end to end (one row per h
 
 ### 10.5 Reassessment Feed
 
-| Incident or Near Miss | Agent | Correlation ID | AAOV Baseline Reopened | Raised On |
-|-----------------------|-------|----------------|------------------------|-----------|
-| INC-014 | AGT-002 | CID-7f3a | ARC-001-AAOV-v1.2, baseline B-002 | 2026-12-18 |
+| Incident or Near Miss | Agent | Deployment (DEP-xxx) | Correlation ID | AAOV Baseline Reopened | Raised On |
+|-----------------------|-------|----------------------|----------------|------------------------|-----------|
+| INC-014 | AGT-002 | DEP-002 | CID-7f3a | ARC-001-AAOV-v1.2, section 9.2 DEP-002 | 2026-12-18 |

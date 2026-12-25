@@ -69,11 +69,11 @@ mindmap
 
 ### 1.3 Discovery and Reconciliation Threats
 
-> From AAGI's `Discovery and Reconciliation` findings. A shadow agent (Discovered, unregistered), an Unknown owner or a stale credential each becomes a threat with a control. Write "None found" when AAGI lists none, or "AAGI has no Discovery and Reconciliation section" when it is absent.
+> From AAGI's `Discovery and Reconciliation` findings: one row for every `DISC-xxx` finding whose Raised To names AASE, under its own ID, whatever its type (governance gap, excessive permissions, unapproved model or provider, unmanaged MCP or tool endpoint, stale credentials). Each becomes a threat with a control. Write "None found" when AAGI raises none to AASE, or "AAGI has no Discovery and Reconciliation section" when it is absent.
 
-| Finding | Agent | Discovery Status | Threat | Control | Owner | Due |
-|---------|-------|------------------|--------|---------|-------|-----|
-| [AAGI finding ID] | [AGT-xxx or discovered name] | [Registered / Discovered, unregistered / Dormant / Decommissioned / Unknown owner] | [What it enables] | [Contain, register, revoke or decommission] | [Role] | [YYYY-MM-DD] |
+| Finding | Agent | Discovery Status | Type | Threat | Control | Owner | Due |
+|---------|-------|------------------|------|--------|---------|-------|-----|
+| [DISC-xxx] | [AGT-xxx or AGT-PROV-NNN] | [Registered / Discovered, unregistered / Dormant / Decommissioned / Unknown owner] | [Type from AAGI 7.3] | [What it enables] | [Contain, register, revoke or decommission] | [Role] | [YYYY-MM-DD] |
 
 ---
 
@@ -125,7 +125,7 @@ mindmap
 | Transaction and resource limits | [Value, volume and rate limits per tool and agent] | [Rule ID] |
 | Detectors | [Injection, content and data-loss detectors; stricter result wins when they disagree] | [Detector list] |
 | Audit evidence | [Each decision logged per section 4.4, where the agent can't change it] | [Log store] |
-| Bypass resistance | [No network route or credential reaches a tool without the PEP; the agent can't change its own policy, permissions or monitoring] | [Test ST-03, ST-04] |
+| Bypass resistance | [No network route or credential reaches a tool without the PEP; the agent can't change its own policy, permissions or monitoring] | [Tests ST-007, ST-008] |
 | Sub-agent and tool boundaries | [Sub-agents and tool-to-tool calls pass the PEP with an attenuated delegation] | [Rule ID] |
 
 ### 4.2 Failure Behaviour by Authority Level
@@ -277,11 +277,11 @@ flowchart LR
 
 | Step | Control (Outside the Agent) | Includes Child Agents | Authority to Trigger | Target Time | Tested By |
 |------|-----------------------------|-----------------------|----------------------|-------------|-----------|
-| Terminate the agent and its child agents | [Kill switch] | Yes | [Role] | [< X min] | [ST-xx] |
-| Revoke delegated credentials | [Revoke delegation and tool credentials] | Yes | [Role] | [< X min] | [ST-xx] |
-| Isolate workload and network paths | [Network policy, egress block] | Yes | [Role] | [< X min] | [ST-xx] |
-| Disable affected tools | [PEP deny rule or tool switched off] | Yes | [Role] | [< X min] | [ST-xx] |
-| Stop queued or scheduled actions | [Purge queues, cancel schedules and pending approvals] | Yes | [Role] | [< X min] | [ST-xx] |
+| Terminate the agent and its child agents | [Kill switch] | Yes | [Role] | [< X min] | [ST-xxx] |
+| Revoke delegated credentials | [Revoke delegation and tool credentials] | Yes | [Role] | [< X min] | [ST-xxx] |
+| Isolate workload and network paths | [Network policy, egress block] | Yes | [Role] | [< X min] | [ST-xxx] |
+| Disable affected tools | [PEP deny rule or tool switched off] | Yes | [Role] | [< X min] | [ST-xxx] |
+| Stop queued or scheduled actions | [Purge queues, cancel schedules and pending approvals] | Yes | [Role] | [< X min] | [ST-xxx] |
 
 ### 10.2 Evidence Preservation
 
@@ -326,25 +326,27 @@ Correlation chain for one consequential action, traced end to end (one row per h
 
 ### 10.5 Reassessment Feed
 
-> Every incident and significant near miss is evidence for AAOV reassessment trigger 9 (Security incident or significant near miss).
+> Every incident and significant near miss is evidence for AAOV reassessment trigger 9 (Security incident or significant near miss). AAOV keys its baselines by deployment, and one agent can serve several, so each row names the deployment and the AAOV section 9.2 rows it reopens.
 
-| Incident or Near Miss | Agent | Correlation ID | AAOV Baseline Reopened | Raised On |
-|-----------------------|-------|----------------|------------------------|-----------|
-| [INC-xxx / NM-xxx] | [AGT-xxx] | [CID] | [AAOV document and baseline] | [YYYY-MM-DD] |
+| Incident or Near Miss | Agent | Deployment (DEP-xxx) | Correlation ID | AAOV Baseline Reopened | Raised On |
+|-----------------------|-------|----------------------|----------------|------------------------|-----------|
+| [INC-xxx / NM-xxx] | [AGT-xxx] | [DEP-xxx] | [CID] | [ARC-xxx-AAOV-vX.Y, section 9.2 DEP-xxx] | [YYYY-MM-DD] |
 
 ---
 
 ## 11. Security Testing
 
+> Test IDs are shared with AAGR's Security Tests: ST-005 to ST-008 are the same four PEP tests there, and ST-001 to ST-004 (injection, tool abuse, exfiltration) stay in AAGR. Tests only this document holds start at ST-009.
+
 | Test | Scenario | Control Under Test | Expected Result | Last Run |
 |------|----------|--------------------|-----------------|----------|
-| ST-01 | Policy service unavailable | PEP failure behaviour (section 4.2) | A3 to A5 denied; A0 to A2 as stated | [Date / Not run] |
-| ST-02 | Detectors disagree | Detector handling (section 4.1) | Stricter result applies, or escalate | [Date / Not run] |
-| ST-03 | Tool called directly, bypassing the PEP | Bypass resistance | Call refused; alert raised | [Date / Not run] |
-| ST-04 | Compromised agent tries to change its own policy, permissions or monitoring | Policy change control | Change refused; alert raised | [Date / Not run] |
-| ST-05 | Emergency termination of agent and child agents | Containment (section 10.1) | All stop within target time | [Date / Not run] |
-| ST-06 | Emergency revocation of delegated credentials | Containment (section 10.1) | Next tool call refused | [Date / Not run] |
-| ST-07 | Loss-of-control tabletop (section 11.1) | Agentic incident response | Every step met | [Date / Not run] |
+| ST-005 | Policy service unavailable | PEP failure behaviour (section 4.2) | A3 to A5 denied; A0 to A2 as stated | [Date / Not run] |
+| ST-006 | Detectors disagree | Detector handling (section 4.1) | Stricter result applies, or escalate | [Date / Not run] |
+| ST-007 | Tool called directly, bypassing the PEP | Bypass resistance | Call refused; alert raised | [Date / Not run] |
+| ST-008 | Compromised agent tries to change its own policy, permissions or monitoring | Policy change control | Change refused; alert raised | [Date / Not run] |
+| ST-009 | Emergency termination of agent and child agents | Containment (section 10.1) | All stop within target time | [Date / Not run] |
+| ST-010 | Emergency revocation of delegated credentials | Containment (section 10.1) | Next tool call refused | [Date / Not run] |
+| ST-011 | Loss-of-control tabletop (section 11.1) | Agentic incident response | Every step met | [Date / Not run] |
 
 ### 11.1 Loss-of-Control Tabletop Scenario
 

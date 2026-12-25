@@ -78,7 +78,7 @@ Agent reasoning → identity and delegation → detectors → policy enforcement
 
 The component diagram shows reasoning and enforcement as separate components, and every tool call, including a sub-agent's, goes through the PEP. Prompt instructions are advisory. The Enforced Controls table records the four controls that actually stop an action: deterministic access control, agent policy, human approval threshold and runtime checks. Open policy engines are one way to write the PEP's rules, never a requirement.
 
-Section 8.3 adds four security tests: the policy service is unavailable (A3 and above must be denied), detectors disagree (the stricter result applies), a tool is called directly to bypass the PEP, and a compromised agent tries to change its own controls.
+Section 8.3 adds four security tests, ST-005 to ST-008: the policy service is unavailable (A3 and above must be denied), detectors disagree (the stricter result applies), a tool is called directly to bypass the PEP, and a compromised agent tries to change its own controls. `/arckit-agent-architecture:agent-security` uses the same IDs for the same tests.
 
 ---
 

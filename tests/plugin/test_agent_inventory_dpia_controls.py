@@ -11,7 +11,9 @@ Two kinds of check:
 
 from __future__ import annotations
 
+import hashlib
 import re
+import subprocess
 from datetime import date
 from pathlib import Path
 
@@ -115,10 +117,31 @@ def split_row(line: str) -> list[str]:
     return [cell.strip() for cell in line.strip().strip("|").split("|")]
 
 
-def table(text: str, heading: str) -> tuple[list[str], list[dict[str, str]]]:
-    """The first Markdown table under a heading: its columns and its rows."""
-    rows = [l for l in section(text, heading).splitlines() if l.strip().startswith("|")]
-    assert len(rows) >= 2, f"no table under {heading!r}"
+def tables(text: str) -> list[list[str]]:
+    """Every Markdown table in the text, as its lines."""
+    found, block = [], []
+    for line in text.splitlines() + [""]:
+        if line.strip().startswith("|"):
+            block.append(line)
+            continue
+        if len(block) >= 2:
+            found.append(block)
+        block = []
+    return found
+
+
+def table(text: str, heading: str, first: str | None = None) -> tuple[list[str], list[dict[str, str]]]:
+    """A table in a heading's own text, found by its header row, never by position.
+
+    With `first`, the table whose first column is `first`; without it, the only
+    table there. Subsections don't count.
+    """
+    own = re.split(r"^#+ ", section(text, heading), maxsplit=1, flags=re.M)[0]
+    found = tables(own)
+    if first is not None:
+        found = [b for b in found if split_row(b[0])[0] == first]
+    assert len(found) == 1, f"{len(found)} matching tables under {heading!r}"
+    rows = found[0]
     header = split_row(rows[0])
     body = []
     for line in rows[2:]:
@@ -205,7 +228,7 @@ def dpia_errors(text: str) -> list[str]:
     _, processors = table(text, "#### 15.4.3 Processors and Sub-processors")
     _, decisions = table(text, "#### 15.4.4 Automated Decisions by Agents")
     _, mapping = table(text, "#### 15.4.5 Regulatory and Guidance Mapping")
-    _, transfers = table(text, "### 13.1 Transfer Details (agent row)")
+    _, transfers = table(text, "### 13.1 Transfer Details", "Recipient")
 
     by_field = {f["DPIA Field"]: f for f in fields}
     for name in DPIA_FIELDS:
@@ -231,15 +254,27 @@ def dpia_errors(text: str) -> list[str]:
             errors.append(f"{flow['Flow ID']}: unknown recipient role {role!r}")
 
     recipients = {t["Recipient"] for t in transfers}
+    listed_processors = {p["Provider"] for p in processors if p["Role"] == "Processor"}
+    residual = by_field.get("Residual risk", {}).get("Value or Finding", "")
     for p in processors:
-        if p["Role"] == "Sub-processor" and p["Engaged By"] == "Controller":
-            errors.append(f"{p['Provider']}: sub-processor must name the processor that engaged it")
-        if p["Contract or DPA"] in ("", "MISSING"):
+        if p["Role"] == "Sub-processor" and p["Engaged By"] not in listed_processors:
+            errors.append(
+                f"{p['Provider']}: sub-processor must name the listed processor that engaged it, not {p['Engaged By']!r}"
+            )
+        contract = p["Contract or DPA"]
+        if not contract:
             errors.append(f"{p['Provider']}: no contract or DPA")
+        elif contract.startswith("MISSING"):
+            # The command writes MISSING and raises a DPIA risk for it: the risk must be named and carried.
+            risk = re.fullmatch(r"MISSING: (DPIA-\d{3})", contract)
+            if not risk:
+                errors.append(f"{p['Provider']}: MISSING contract with no DPIA risk linked")
+            elif risk.group(1) not in residual:
+                errors.append(f"{p['Provider']}: {risk.group(1)} is not in the residual risks")
         if p["Processing Location"] != "United Kingdom":
             if not p["Transfer Safeguard"].startswith("Section 13"):
                 errors.append(f"{p['Provider']}: processes outside the UK with no section 13 safeguard")
-            if p["Engaged By"] == "Controller" and p["Provider"] not in recipients:
+            if p["Provider"] not in recipients:
                 errors.append(f"{p['Provider']}: transfer not recorded in section 13")
 
     for d in decisions:
@@ -254,7 +289,7 @@ def dpia_errors(text: str) -> list[str]:
         if m["Provenance"] not in PROVENANCE:
             errors.append(f"{m['Source']}: provenance {m['Provenance']!r} is not one of the four labels")
 
-    _, retention = table(text, "#### How long are we keeping it?")
+    _, retention = table(text, "#### How long are we keeping it?", "Data Type")
     if not any("memory" in r["Data Type"] for r in retention):
         errors.append("2.2: agent memory is not in the retention table")
     if "- [x] Agent change" not in text:
@@ -355,16 +390,53 @@ def test_dpia_template_copies_are_identical():
     assert read(DPIA_TEMPLATE) == read(DPIA_TEMPLATE_ARCKIT)
 
 
-def test_dpia_agentic_section_is_one_removable_block_inside_section_15():
+AGENT_BLOCKS = ["AGENT-REVIEW-TRIGGER", "AGENT-SOURCE-ROW", "AGENTIC-PROCESSING"]
+# sha256 of plugins/arckit-claude/templates/dpia-template.md on main before the
+# agent work (`git show main:plugins/arckit-claude/templates/dpia-template.md`).
+# Kept as a hash so the check runs where main isn't fetched, as in CI.
+PRE_AGENT_DPIA_SHA256 = "58a5158e89dc113647c45b66d5109a13053bb7a3cca0a7ebdcf0f363ad291fb8"
+
+
+def without_agent_blocks(text: str) -> str:
+    """The template with each marked agent block removed, as the command removes them for a project with no agents."""
+    lines, out, i = text.split("\n"), [], 0
+    while i < len(lines):
+        m = re.match(r"<!-- ([A-Z-]+):", lines[i])
+        if m and m.group(1) in AGENT_BLOCKS:
+            j = lines.index(f"<!-- END {m.group(1)} -->", i)
+            if out and out[-1] == "" and j + 1 < len(lines) and lines[j + 1] == "":
+                j += 1  # leave no blank line behind
+            i = j + 1
+            continue
+        out.append(lines[i])
+        i += 1
+    return "\n".join(out)
+
+
+def test_dpia_template_has_the_three_marked_agent_blocks():
     text = read(DPIA_TEMPLATE)
+    for name in AGENT_BLOCKS:
+        assert text.count(f"<!-- {name}:") == 1 and text.count(f"<!-- END {name} -->") == 1, name
+    trigger = section(text, "### 10.1 Review Triggers")
+    assert trigger.index("<!-- AGENT-REVIEW-TRIGGER:") < trigger.index("- [ ] Agent change") < trigger.index("<!-- END AGENT-REVIEW-TRIGGER -->")
+    sources = section(text, "### 11.1 Source Artifacts")
+    assert sources.index("<!-- AGENT-SOURCE-ROW:") < sources.index("| **Agent artefacts**") < sources.index("<!-- END AGENT-SOURCE-ROW -->")
     start = text.index("<!-- AGENTIC-PROCESSING:")
     end = text.index("<!-- END AGENTIC-PROCESSING -->")
     assert text.index("### 15.3 Explainability and Transparency") < start < end < text.index("## 16. Summary and Conclusion")
-    outside = text[:start] + text[end:]
-    assert "### 15.4" not in outside and "#### 15.4." not in outside
-    # Outside the block, only the two rows the command deletes for a non-agent DPIA mention agents.
-    assert outside.count("only when section 15.4 is present") == 1
-    assert outside.count("**Agent artefacts** (only when present)") == 1
+    rest = without_agent_blocks(text)
+    assert "15.4" not in rest and "Agent change" not in rest and "Agent artefacts" not in rest
+
+
+def test_removing_the_agent_blocks_gives_the_template_from_before_the_agent_work():
+    rest = without_agent_blocks(read(DPIA_TEMPLATE))
+    assert hashlib.sha256(rest.encode("utf-8")).hexdigest() == PRE_AGENT_DPIA_SHA256
+    main = subprocess.run(
+        ["git", "-C", str(REPO), "show", "main:plugins/arckit-claude/templates/dpia-template.md"],
+        capture_output=True, text=True, check=False,
+    )
+    if main.returncode == 0 and "AGENTIC-PROCESSING" not in main.stdout:
+        assert rest == main.stdout
 
 
 @pytest.mark.parametrize("heading, columns", [
@@ -398,9 +470,11 @@ def test_dpia_template_review_trigger_and_source_row():
     assert "- [ ] Agent change (only when section 15.4 is present)" in triggers
     for change in ("purpose", "personal data", "tools", "sub-agents", "model or provider", "memory or retention"):
         assert change in triggers
-    _, sources = table(text, "### 11.1 Source Artifacts")
-    agent = [r for r in sources if r["Artifact"].startswith("**Agent artefacts**")]
-    assert agent and "`ARC-*-AAGI-*.md`" in agent[0]["Location"]
+    # The agent row sits between comment markers, so parse it on its own.
+    row = next(l for l in section(text, "### 11.1 Source Artifacts").splitlines() if l.startswith("| **Agent artefacts**"))
+    location = split_row(row)[1]
+    for code in ("AAGR", "AAOV", "AAGI"):
+        assert f"`projects/{{project_id}}/ARC-{{PROJECT_ID}}-{code}-v*.md`" in location
 
 
 def test_dpia_command_reads_agent_artefacts_only_when_present():
@@ -413,12 +487,29 @@ def test_dpia_command_reads_agent_artefacts_only_when_present():
     assert "AAGI `Discovery and Reconciliation`" in step0
     assert "**AAOV**" in step0
     assert "Read them only if at least one exists" in step0
-    assert "the DPIA is produced exactly as before" in step0
+    assert "The DPIA is then produced exactly as before" in step0
+    assert "from Step 5 item 16a do only one thing: delete the template's three marked blocks" in step0
+    for name in AGENT_BLOCKS:
+        assert f"`{name}`" in step0
+    # Scoped to this project, as the command scopes its other inputs.
+    for code in ("AAGR", "AAOV", "AAGI"):
+        assert f"`ARC-{{PROJECT_ID}}-{code}-*.md`" in step0
+    assert "ARC-*-AAG" not in text and "ARC-*-AAOV" not in text
     assert "Authority and Assurance Model" in step0
-    item = text[text.index("16a. **Section 15.4: Agentic Processing**"): text.index("17. **Section 15: Summary")]
-    assert "otherwise delete 15.4 with its comment markers" in item
-    for target in ("2.2's retention table", "2.1's description", "section 13", "12.1", "6.4"):
-        assert target in item
+    item = text[text.index("16a. **Section 15.4: Agentic Processing**"): text.index("17. **Section 16: Summary and Conclusion**")]
+    assert "otherwise delete the three marked blocks as Step 0 says" in item
+    for target in (
+        'section 2.2 (Scope of Processing), its "How long are we keeping it?" retention table',
+        "section 2.3 (Context of Processing)",
+        "section 2.1 (Nature of Processing)",
+        "section 1.1 (Screening Criteria)",
+        "section 13 (International Data Transfers), table 13.1 (Transfer Details)",
+        "section 12.1 (Rights Checklist)",
+        "section 6.4 (Residual Risk Assessment)",
+        "section 10.1 (Review Triggers)",
+    ):
+        assert target in item, target
+    assert "`MISSING: DPIA-012`" in item and "names a processor listed in this table" in item
     assert "**Flag** a field" in item and "never fill it with a guess" in item
     assert "`MISSING`" in item
     assert "every row of AAGR's `Tool and Sub-Agent Disclosures` appears here" in item
@@ -433,12 +524,31 @@ def test_dpia_command_labels_its_regulatory_facts():
         ("Article 28(2) says a processor must not engage another processor", "(Enacted)"),
         ("Article 22C requires safeguards", "(Enacted)"),
         ('"are not guidance or formal regulatory expectations"', "Commentary"),
-        ("statutory code on AI and automated decision-making in development", "Proposal"),
+        ("ICO guidance *Automated decision-making, including profiling*", "Official guidance"),
+        ("published as final guidance on 9 December 2026 after a consultation from 31 March to 29 May 2026", "Official guidance"),
+        ("statutory code of practice on AI and automated decision-making, which the ICO says it will develop", "Proposal"),
     ]:
         at = item.index(fact)
         window = item[max(0, at - 300): at + 400]
         assert label in window, fact
     assert "remains the authoritative privacy artefact" in item or "stays the authoritative privacy artefact" in item
+
+
+def template_sections(text: str) -> dict[str, str]:
+    """Numbered headings in the DPIA template: '13.1' -> 'Transfer Details'."""
+    return {m.group(1): m.group(2) for m in re.finditer(r"^#{2,4} (\d+(?:\.\d+)*)\.? (.+)$", text, re.M)}
+
+
+def test_dpia_command_names_template_sections_by_their_number_and_heading():
+    sections = template_sections(read(DPIA_TEMPLATE))
+    step5 = read(DPIA_COMMAND).split("### Step 5", 1)[1].split("### Step 6", 1)[0]
+    items = re.findall(r"^\d+a?\. \*\*Section (\d+(?:\.\d+)*): (.+?)\*\*", step5, re.M)
+    assert len(items) >= 16
+    for number, name in items:
+        assert sections.get(number) == name, f"Section {number}: {name!r}, template says {sections.get(number)!r}"
+    # Every reference written as 'section N.N (Heading)' matches the template too.
+    for number, name in re.findall(r"sections? (\d+(?:\.\d+)*) \(([^)]+)\)", step5):
+        assert sections.get(number, "").startswith(name), f"section {number} ({name})"
 
 
 def test_dpia_guide_covers_agent_projects():
@@ -516,12 +626,34 @@ def test_dpia_fixture_combines_systems_and_uses_a_third_party_tool():
 def test_dpia_negative_copy_missing_processor_fails():
     errors = dpia_errors(read(FIXTURES / "dpia-agentic-negative-missing-processor.md"))
     assert any("APF-006" in e and "not in the processor table" in e for e in errors)
+    assert "Host H: sub-processor must name the listed processor that engaged it, not 'Provider T'" in errors
+
+
+def test_dpia_fixture_records_a_missing_contract_with_its_risk():
+    _, processors = table(read(FIXTURES / "dpia-agentic.md"), "#### 15.4.3 Processors and Sub-processors")
+    assert any(p["Contract or DPA"] == "MISSING: DPIA-012" for p in processors)
+
+
+def test_fixture_headings_appear_in_their_template():
+    templates = {"aagi": AAGI_TEMPLATE, "dpia": DPIA_TEMPLATE}
+    for fixture in sorted(FIXTURES.glob("*.md")):
+        template = read(templates[fixture.name.split("-")[0]])
+        patterns = [
+            "".join(".+" if part.startswith("[") else re.escape(part) for part in re.split(r"(\[[^\]]+\])", h))
+            for h in re.findall(r"^#{2,6} .+$", template, re.M)
+        ]
+        for heading in re.findall(r"^#{2,6} .+$", read(fixture), re.M):
+            assert any(re.fullmatch(p, heading) for p in patterns), f"{fixture.name}: {heading!r} is not a template heading"
 
 
 @pytest.mark.parametrize("old, new, expected", [
     ("| Caseworker review within 2 working days |", "| Not applicable |", "no human intervention point"),
     ("| UK GDPR Article 28(2) | Enacted |", "| UK GDPR Article 28(2) | Law |", "not one of the four labels"),
-    ("| Hosting for Provider T | Sub-processor | Provider T |", "| Hosting for Provider T | Sub-processor | Controller |", "must name the processor"),
+    ("| Hosting for Provider T | Sub-processor | Provider T |", "| Hosting for Provider T | Sub-processor | Controller |", "must name the listed processor"),
+    ("| Hosting for Provider T | Sub-processor | Provider T |", "| Hosting for Provider T | Sub-processor | Provider Q |", "must name the listed processor"),
+    ("| MISSING: DPIA-012 |", "| MISSING |", "MISSING contract with no DPIA risk linked"),
+    ("DPIA-012 (Host H engaged with no written authorisation)", "DPIA-013 (Host H engaged with no written authorisation)", "DPIA-012 is not in the residual risks"),
+    ("| Host H | United States | Case notes excerpts, as Provider T's hosting |", "| Host Z | United States | Case notes excerpts, as Provider T's hosting |", "Host H: transfer not recorded in section 13"),
     ("| Data minimisation | 4.4 |", "| Data reduction | 4.4 |", "'Data minimisation' missing"),
     ("| Ledger tool returns full bank details though only payment status is needed | Flagged: narrow the ledger tool scope |",
      "| Ledger tool returns full bank details though only payment status is needed | Flagged |", "Flagged: reason"),

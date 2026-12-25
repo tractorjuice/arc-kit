@@ -546,7 +546,7 @@
 </tr>
 <tr>
 <td>Deployment Regulatory Profile</td>
-<td>Per deployment: purpose, users, jurisdictions, autonomy, data, provider, deployer and operator, classification and duties, with declared values kept apart from evidence</td>
+<td>Per deployment: purpose, users, jurisdictions, autonomy, data, the provider and deployer (EU AI Act terms) and the organisation that runs it day to day, any general-purpose AI model provider, classification and duties, with declared values kept apart from evidence</td>
 </tr>
 <tr>
 <td>Regulatory Crosswalk</td>
@@ -570,7 +570,7 @@
 <li>Monitoring and the nine reassessment triggers say what is watched in operation, who notices a change, and what happens next.</li>
 <li>A change that raises risk or the action level waits at a documented gate until its approver signs it off. If it goes wrong, the rollback plan returns to the last known good configuration.</li>
 </ul>
-<p>Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. Material changes in residual risk go to the risk register (<code>/arckit:risk</code>), and significant changes get an ADR (<code>/arckit:adr</code>). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.</p>
+<p>Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. On a first build AASE doesn't exist yet, because <code>/arckit-agent-architecture:agent-security</code> reads this framework, so trigger 9 starts with no incident evidence; re-run this command after agent security to fill it. Material changes in residual risk go to the risk register (<code>/arckit:risk</code>), and significant changes get an ADR (<code>/arckit:adr</code>). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.</p>
 <p>The mechanism is implementation-neutral: any pipeline, evaluation tool or registry can produce the versions and dates the artefact records.</p>
 <hr />
 <h2 id="regulatory-profile-and-crosswalk">Regulatory Profile and Crosswalk</h2>
@@ -586,6 +586,7 @@
 <li>Monitoring KPIs are actionable and assigned to owners.</li>
 <li>Compliance mapping distinguishes required controls from advisory practices.</li>
 <li>Every agent has an accountable owner, and every A4 or A5 approval names an accountable role.</li>
+<li>No agent's design-time action levels or delegation exceed its approved maximum. A tool's own contract maximum may be higher: the lowest of the three limits applies.</li>
 <li>Every deployment's status traces to its deployed configuration ID, and each of the nine triggers names a gate.</li>
 <li>Each deployment has its own regulatory profile, and every crosswalk row has a provenance label.</li>
 </ul>

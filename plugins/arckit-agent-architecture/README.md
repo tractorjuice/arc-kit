@@ -11,7 +11,7 @@
 | `/arckit-agent-architecture:agent-security` | `AASE` | Agent security hardening, sandboxing, permission models, policy enforcement and agentic incident response, one document per agent, toolset or AI coding tool in `agent-security/` |
 | `/arckit-agent-architecture:agent-maturity` | `AAMT` | Agent maturity model and continuous improvement |
 
-Recipe: `agent-architecture` (foundation artefacts → inventory → design → governance → security → integration → optional maturity assessment). Security reads the governance framework and integration reads both, so the three run in that order. The AI Playbook assessment runs after governance, so it can read each deployment's regulatory profile.
+Recipe: `agent-architecture` (foundation artefacts → inventory → design → governance → security → integration → optional maturity assessment). Security reads the governance framework and integration reads both, so the three run in that order. The AI Playbook assessment runs before governance, so the governance crosswalk can link it; re-run the AI Playbook assessment after governance to read each deployment's regulatory profile.
 
 ## Requires arckit core plugin
 

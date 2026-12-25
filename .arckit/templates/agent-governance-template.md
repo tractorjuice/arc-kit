@@ -1,7 +1,7 @@
 ---
 title: "Agent Governance Framework"
 docType: AAOV
-templateVersion: "1.1"
+templateVersion: "2.0"
 ---
 
 # Agent Governance Framework
@@ -53,7 +53,7 @@ Per-agent purposes, data and retention are in AAGR's `Personal Data and Purpose`
 
 ## 3. Action Authority Approval
 
-Levels are the action authority ladder A0–A5. The approved maximum is the ceiling for AAGR's tool contract `Action Authority` levels and AASE's tool permission matrix. The effective limit of an action is the lowest of this maximum, the delegation held and the tool contract's level.
+Levels are the action authority ladder A0–A5. The approved maximum is the ceiling for the agent's own rows in AAGR's `Action Authority` table and for its delegation's Max Level in the `Identity and Delegation Matrix`. A tool's contract maximum, in AASE's tool permission matrix, may sit above it: the effective limit of an action is the lowest of this maximum, the delegation held and the tool contract's maximum.
 
 | Agent ID | Use Case | Deployment | Approved Max Level | Escalation Threshold | Accountable Role (A4–A5) | Prohibited Action Classes | Approved By | Date |
 |----------|----------|------------|--------------------|----------------------|--------------------------|---------------------------|-------------|------|
@@ -150,7 +150,7 @@ A deployment is Assured only when its deployed configuration ID equals its appro
 | 6 | Memory or retention change | | | | |
 | 7 | New jurisdiction or user population | | | [Refresh section 10] | |
 | 8 | Changed risk classification | | | [Refresh sections 10–11] | |
-| 9 | Security incident or significant near miss | [From AASE `Agentic Incident Response`] | | | |
+| 9 | Security incident or significant near miss | [AASE `Agentic Incident Response` rows for this DEP-xxx, or "No AASE yet" on a first build] | | | |
 
 ### 9.5 Approval and Deployment Gates
 
@@ -176,7 +176,7 @@ A deployment is Assured only when its deployed configuration ID equals its appro
 | Artefact | Direction | What Passes |
 |----------|-----------|-------------|
 | AAGR | In | Configuration elements for the baseline |
-| AASE | In | Security control and incident evidence (trigger 9) |
+| AASE | In | Security control and incident evidence (trigger 9); none on a first build, which runs before AASE exists |
 | RISK | Out | Material changes in residual risk |
 | ADR | Out | Significant architecture or control changes |
 | AIPB, ATRS, regulatory overlays | Out | Assurance status from 9.1 |
@@ -196,7 +196,8 @@ One profile per deployment, not per model or platform. Declared values come from
 | Autonomy | [Oversight tier, approved max level] | [Sections 1 and 3, AASE] | [Status] |
 | Consequential actions | [Actions at A3 and above] | [AAGR tool contracts] | [Status] |
 | Data | [Categories] | [AAGR `Personal Data and Purpose`, DPIA] | [Status] |
-| Provider / deployer / operator | [Organisation for each role] | [Contract or ADR] | [Status] |
+| Provider / deployer (EU AI Act terms) / organisation that runs it day to day | [AI system provider; deployer; organisation that runs it] | [Contract or ADR] | [Status] |
+| General-purpose AI model provider | [Provider of the model the system is built on, or None] | [Contract or model card] | [Status] |
 | Classification | [Per regime that defines one, with label] | [Assessment artefact] | [Status] |
 | Transparency and register duties | [Duties, with label] | [ATRS or register entry] | [Status] |
 | Output-marking duties | [Duties, with label / None] | [Source] | [Status] |

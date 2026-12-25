@@ -31,6 +31,10 @@ CHECKLIST = REPO / "plugins/arckit-claude/references/quality-checklist.md"
 DOC_TYPES = REPO / "plugins/arckit-claude/config/doc-types.mjs"
 FIXTURES = REPO / "tests/fixtures/agent-architecture/governance"
 SCENARIO = FIXTURES / "aaov-casework-platform.md"
+AAGR_INPUTS = FIXTURES / "aagr-casework-inputs.md"
+AASE_INPUTS = FIXTURES / "aase-casework-inputs.md"
+AAGI_REGISTER = FIXTURES / "aagi-casework-register.md"
+TEMPLATES = OVERLAY / "templates"
 
 BASELINE_ELEMENTS = [
     "Model and provider",
@@ -49,7 +53,8 @@ PROFILE_FIELDS = [
     "Autonomy",
     "Consequential actions",
     "Data",
-    "Provider / deployer / operator",
+    "Provider / deployer (EU AI Act terms) / organisation that runs it day to day",
+    "General-purpose AI model provider",
     "Classification",
     "Transparency and register duties",
     "Output-marking duties",
@@ -137,13 +142,44 @@ def reference_triggers() -> list[str]:
 # Each returns a list of violations, so a negative copy can show that it fails.
 
 
-def check_owners(owners, approvals):
+def check_owners(owners, approvals, register):
+    """Every approved agent has an owner who is a person in a role, not an agent's ID or register name."""
     named = {r["Agent ID"]: r["Accountable Owner (role and name)"] for r in owners}
+    agent_names = {r["Name"].lower() for r in register}
     errors = []
     for agent in {r["Agent ID"] for r in approvals}:
         owner = named.get(agent)
-        if empty(owner) or "AGT-" in owner or "agent" in owner.lower():
+        parts = {p.strip().lower() for p in re.split(r"[,;]", owner or "")}
+        if empty(owner) or re.search(r"\bAGT-(PROV-)?\d{3}\b", owner) or parts & agent_names:
             errors.append(f"{agent} has no accountable human owner")
+    return errors
+
+
+def ceilings(approvals):
+    """Each agent's highest approved maximum level across its use cases."""
+    ceiling = {}
+    for r in approvals:
+        ceiling[r["Agent ID"]] = max(ceiling.get(r["Agent ID"], 0), level(r["Approved Max Level"]))
+    return ceiling
+
+
+def check_agent_levels(approvals, actions, matrix, decisions):
+    """An agent's own levels (AAGR actions, its delegation, AASE decisions) never exceed its approved maximum.
+
+    The tool permission matrix isn't an input: it holds one contract maximum per
+    tool, with no agent, and that maximum may sit above an agent's approval.
+    """
+    ceiling = ceilings(approvals)
+    errors = []
+    for a in actions:
+        if level(a["Level"]) > ceiling.get(a["Agent ID"], -1):
+            errors.append(f"{a['Agent ID']} {a['Tool ID']} {a['Action']}: AAGR level above the approved maximum")
+    for m in matrix:
+        if level(m["Max Level"]) > ceiling.get(m["Agent ID"], -1):
+            errors.append(f"{m['Agent ID']}: delegation Max Level above the approved maximum")
+    for d in decisions:
+        if level(d["Effective Limit"]) > ceiling.get(d["Agent"], -1):
+            errors.append(f"{d['Decision ID']}: AASE effective limit above {d['Agent']}'s approved maximum")
     return errors
 
 
@@ -165,9 +201,7 @@ def check_action_authority(approvals):
 
 def check_grants(grants, approvals):
     """No grantor may grant an agent more than its approved maximum level."""
-    ceiling = {}
-    for r in approvals:
-        ceiling[r["Agent ID"]] = max(ceiling.get(r["Agent ID"], 0), level(r["Approved Max Level"]))
+    ceiling = ceilings(approvals)
     errors = []
     for g in grants:
         if level(g["Levels It May Grant"]) > ceiling.get(g["Agent ID"], -1):
@@ -346,6 +380,11 @@ def scenario():
         "rollback": table_after(text, "### 9.7 Rollback"),
         "profiles": profiles(text),
         "crosswalk": table_after(text, "## 11. Regulatory Crosswalk"),
+        "register": table_after(read(AAGI_REGISTER), "## 1. Agent Register"),
+        "actions": table_after(read(AAGR_INPUTS), "### 3.1 Action Authority"),
+        "matrix": table_after(read(AAGR_INPUTS), "### 2.1 Identity and Delegation Matrix"),
+        "tools": table_after(read(AASE_INPUTS), "## 3. Tool Permission Matrix"),
+        "decisions": table_after(read(AASE_INPUTS), "### 4.4 Decision Record"),
     }
 
 
@@ -479,8 +518,14 @@ def test_command_reads_the_shared_reference_section():
         "Never state that a standard delivers compliance with a whole regime",
         "`Discovery and Reconciliation`",
         "`Identity and Delegation Matrix`",
-        "The approved maximum is the ceiling for both AAGR's tool contracts (`Action Authority`) and AASE's tool permission matrix",
-        "Trigger 9 reads the evidence AASE's `Agentic Incident Response` section hands to governance",
+        "The approved maximum is the ceiling for the agent's own levels",
+        "A tool's contract maximum (AASE's tool permission matrix gives one level per tool, with no agent) may legitimately sit above it",
+        "A tool's contract maximum above the approved maximum is not a gap",
+        "Trigger 9 reads the evidence AASE's `Agentic Incident Response` section hands to governance, matched to this deployment by its `DEP-xxx` ID",
+        "On a first build there is no AASE yet",
+        "read the findings by their `DISC-xxx` IDs and take each one whose Raised To names AAOV",
+        "A discovery status on its own isn't a gap",
+        "the provider of any general-purpose AI model it is built on (recorded apart from the AI system's provider)",
     ],
 )
 def test_command_carries_instruction(needle):
@@ -531,13 +576,49 @@ def test_core_readers_take_evidence_from_the_regulatory_profile(path):
     assert "never cite a declaration as evidence" in text
 
 
-def test_recipe_runs_ai_playbook_after_governance():
+def test_recipe_builds_ai_playbook_before_governance_and_security_after():
     targets = {t["id"]: t for t in yaml.safe_load(read(RECIPE))["targets"]}
-    assert "AAOV" in targets["AIPB"]["deps"]
-    assert "RISK" in targets["AAOV"]["deps"]
+    # The crosswalk links AIPB by document ID, so AIPB is built first.
+    assert targets["AIPB"]["deps"] == ["REQ", "STKE", "PRIN"]
+    assert "AIPB" in targets["AAOV"]["deps"] and "RISK" in targets["AAOV"]["deps"]
+    # Security reads governance, so trigger 9 has no AASE evidence on a first build.
+    assert "AAOV" in targets["AASE"]["deps"] and "AASE" not in targets["AAOV"]["deps"]
+    assert "AI\n  Playbook assessment runs before governance" in read(RECIPE)
+    assert "re-run this command after agent security" in read(GUIDE)
+    ai_playbook = read(REPO / "plugins/arckit-claude/commands/ai-playbook.md")
+    assert "only when the system is an AI agent and an AAOV exists" in ai_playbook
 
 
 # ---------------------------------------------------------------- 2. the fixture obeys the rules
+
+
+def test_scenario_records_the_model_provider_apart_from_the_system_provider(scenario):
+    for dep, rows in scenario["profiles"].items():
+        fields = {r["Field"]: r["Declared"] for r in rows}
+        roles = fields["Provider / deployer (EU AI Act terms) / organisation that runs it day to day"]
+        assert roles.startswith("AI system provider: the department")
+        assert "operator" not in roles.lower()
+        assert fields["General-purpose AI model provider"].startswith("Provider A")
+
+
+def _heading_pattern(heading: str) -> str:
+    """A template heading as a regex: a [placeholder] matches any text; the DEP profile heading repeats per deployment."""
+    pattern = "".join(".+" if part.startswith("[") else re.escape(part) for part in re.split(r"(\[[^\]]+\])", heading))
+    return pattern.replace(re.escape("10.1 DEP-001"), r"10\.\d+ DEP-\d{3}")
+
+
+def _template_for(fixture: Path) -> Path:
+    prefix = fixture.name.split("-")[0]
+    name = {"aagr": "agent-design", "aase": "agent-security", "aagi": "agent-inventory"}.get(prefix, "agent-governance")
+    return TEMPLATES / f"{name}-template.md"
+
+
+@pytest.mark.parametrize("fixture", sorted(FIXTURES.glob("*.md")), ids=lambda p: p.name)
+def test_fixture_headings_appear_in_the_template(fixture):
+    template = read(_template_for(fixture))
+    patterns = [_heading_pattern(h) for h in re.findall(r"^#{2,6} .+$", template, re.M)]
+    for heading in re.findall(r"^#{2,6} .+$", read(fixture), re.M):
+        assert any(re.fullmatch(p, heading) for p in patterns), f"{heading!r} is not in {_template_for(fixture).name}"
 
 
 def test_scenario_has_two_deployments_of_one_platform_classified_differently(scenario):
@@ -552,10 +633,36 @@ def test_scenario_has_two_deployments_of_one_platform_classified_differently(sce
 
 
 def test_scenario_owners_and_action_authority(scenario):
-    assert check_owners(scenario["owners"], scenario["approvals"]) == []
+    assert check_owners(scenario["owners"], scenario["approvals"], scenario["register"]) == []
+    # "Head of Agentic Services" is a person's role, not an agent.
+    assert any("Agentic" in r["Accountable Owner (role and name)"] for r in scenario["owners"])
     assert check_action_authority(scenario["approvals"]) == []
     assert check_grants(scenario["grants"], scenario["approvals"]) == []
     assert check_purpose_governance(scenario["purpose"]) == []
+
+
+def test_scenario_agent_levels_stay_within_approval(scenario):
+    s = scenario
+    assert check_agent_levels(s["approvals"], s["actions"], s["matrix"], s["decisions"]) == []
+    # A tool's contract maximum above the agent's approval is legitimate, not a gap.
+    ceiling = ceilings(s["approvals"])
+    t003 = next(r for r in s["tools"] if r["Tool"] == "T-003")
+    assert level(t003["Authority Level"]) > ceiling["AGT-001"]
+
+
+def test_agent_levels_above_approval_fail(scenario):
+    s = scenario
+    i = next(i for i, a in enumerate(s["actions"]) if a["Tool ID"] == "T-003")
+    assert check_agent_levels(s["approvals"], _mutate(s["actions"], i, Level="A4"), s["matrix"], s["decisions"]) == [
+        "AGT-001 T-003 Raise eligibility recommendation: AAGR level above the approved maximum"
+    ]
+    j = next(j for j, m in enumerate(s["matrix"]) if m["Agent ID"] == "AGT-003")
+    assert check_agent_levels(s["approvals"], s["actions"], _mutate(s["matrix"], j, **{"Max Level": "A2"}), s["decisions"]) == [
+        "AGT-003: delegation Max Level above the approved maximum"
+    ]
+    assert check_agent_levels(s["approvals"], s["actions"], s["matrix"], _mutate(s["decisions"], 0, **{"Effective Limit": "A4"})) == [
+        "PD-301: AASE effective limit above AGT-001's approved maximum"
+    ]
 
 
 def test_scenario_lifecycle_assurance(scenario):
@@ -627,8 +734,11 @@ def test_bad_copies_of_scenario_rows_fail(scenario):
     assert check_changes(_mutate(s["changes"], 0, Triggers="1, 2"), s["triggers"], s["gates"], s["status"], s["approvals"])
     # The change is still pending but the deployment claims Assured.
     assert check_changes(s["changes"], s["triggers"], s["gates"], _mutate(s["status"], 1, **{"Assurance Status": "Assured"}), s["approvals"])
-    # An agent named as its own owner.
-    assert check_owners(_mutate(s["owners"], 0, **{"Accountable Owner (role and name)": "AGT-001"}), s["approvals"])
+    # An agent named as its own owner, by ID or by its register name.
+    assert check_owners(_mutate(s["owners"], 0, **{"Accountable Owner (role and name)": "AGT-001"}), s["approvals"], s["register"])
+    assert check_owners(_mutate(s["owners"], 1, **{"Accountable Owner (role and name)": "Evidence Retriever"}), s["approvals"], s["register"]) == [
+        "AGT-003 has no accountable human owner"
+    ]
     # Evidence that only repeats the declaration.
     rows = s["profiles"]["DEP-002"]
     bad = _mutate(rows, 1, Evidence=rows[1]["Declared"])

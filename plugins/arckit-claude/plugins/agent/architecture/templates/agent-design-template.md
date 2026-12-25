@@ -1,7 +1,7 @@
 ---
 title: "Agent Architecture Specification"
 docType: AAGR
-templateVersion: "1.0"
+templateVersion: "2.0"
 ---
 
 # Agent Architecture Specification

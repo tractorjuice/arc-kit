@@ -47,7 +47,7 @@ Output: `projects/<id>/ARC-<id>-AAOV-v1.0.md`
 | Escalation Procedures | Operational and governance escalation paths |
 | Incident Response Plan | Severity, response times, owners, communications |
 | Lifecycle Assurance | Per deployment: the assurance baseline, evaluation and monitoring, the nine reassessment triggers, gates, a change record and rollback |
-| Deployment Regulatory Profile | Per deployment: purpose, users, jurisdictions, autonomy, data, provider, deployer and operator, classification and duties, with declared values kept apart from evidence |
+| Deployment Regulatory Profile | Per deployment: purpose, users, jurisdictions, autonomy, data, the provider and deployer (EU AI Act terms) and the organisation that runs it day to day, any general-purpose AI model provider, classification and duties, with declared values kept apart from evidence |
 | Regulatory Crosswalk | Each deployment against the AI Playbook, ATRS, DPIA, TCoP, Secure by Design and the EU AI Act overlay, with a provenance label on every row |
 | Compliance Mapping | Applicable AI, security, data, and sector controls |
 | Traceability | Links to inventory, design, principles, and board artefacts |
@@ -62,7 +62,7 @@ The first run is a design-time assessment: it approves one configuration of each
 - Monitoring and the nine reassessment triggers say what is watched in operation, who notices a change, and what happens next.
 - A change that raises risk or the action level waits at a documented gate until its approver signs it off. If it goes wrong, the rollback plan returns to the last known good configuration.
 
-Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. Material changes in residual risk go to the risk register (`/arckit:risk`), and significant changes get an ADR (`/arckit:adr`). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.
+Re-run the command when a trigger fires. It reads AAGR for the new configuration and AASE for security and incident evidence. On a first build AASE doesn't exist yet, because `/arckit-agent-architecture:agent-security` reads this framework, so trigger 9 starts with no incident evidence; re-run this command after agent security to fill it. Material changes in residual risk go to the risk register (`/arckit:risk`), and significant changes get an ADR (`/arckit:adr`). The AI Playbook, ATRS and EU AI Act commands read the assurance status and the regulatory profile when this framework exists.
 
 The mechanism is implementation-neutral: any pipeline, evaluation tool or registry can produce the versions and dates the artefact records.
 
@@ -86,6 +86,7 @@ Per-agent purposes, data and retention are recorded once, in the agent design's 
 - Monitoring KPIs are actionable and assigned to owners.
 - Compliance mapping distinguishes required controls from advisory practices.
 - Every agent has an accountable owner, and every A4 or A5 approval names an accountable role.
+- No agent's design-time action levels or delegation exceed its approved maximum. A tool's own contract maximum may be higher: the lowest of the three limits applies.
 - Every deployment's status traces to its deployed configuration ID, and each of the nine triggers names a gate.
 - Each deployment has its own regulatory profile, and every crosswalk row has a provenance label.
 

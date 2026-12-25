@@ -1,7 +1,7 @@
 ---
 title: "AI Agent Inventory"
 docType: AAGI
-templateVersion: "1.0"
+templateVersion: "2.0"
 ---
 
 # AI Agent Inventory

@@ -5,8 +5,9 @@ description: >
   architecture specification, then governance, security and integration in
   that order (security reads the governance framework; integration reads
   both), and an optional maturity assessment that reads all three. The AI
-  Playbook assessment runs after governance, so it can read each
-  deployment's regulatory profile and assurance status.
+  Playbook assessment runs before governance, so governance's regulatory
+  crosswalk can link it by document ID; a later AI Playbook re-run reads
+  each deployment's regulatory profile and assurance status.
 
 defaults:
   version: "1.0"
@@ -51,7 +52,7 @@ targets:
     skill: arckit:ai-playbook
     args: "{P} AI agent programme"
     output: { project: "{P}-{NAME}", type: AIPB }
-    deps: [REQ, STKE, PRIN, AAOV]
+    deps: [REQ, STKE, PRIN]
 
   - id: AAGI
     skill: arckit:agent-inventory
@@ -75,7 +76,7 @@ targets:
     skill: arckit:agent-governance
     args: "{P}"
     output: { project: "{P}-{NAME}", type: AAOV }
-    deps: [AAGI, AAGR, PRIN, RISK]
+    deps: [AAGI, AAGR, PRIN, RISK, AIPB]
 
   - id: AASE
     skill: arckit:agent-security

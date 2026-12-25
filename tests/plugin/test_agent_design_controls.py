@@ -104,16 +104,23 @@ def section(text: str, heading: str) -> str:
     raise AssertionError(f"heading {heading!r} not found")
 
 
-def table(text: str, heading: str) -> tuple[list[str], list[dict[str, str]]]:
-    """The first Markdown table under `heading`: its columns and its rows."""
-    rows: list[str] = []
-    for ln in section(text, heading).splitlines():
+def table(text: str, heading: str, first: str | None = None) -> tuple[list[str], list[dict[str, str]]]:
+    """A Markdown table in `heading`'s own text (not its subsections), found by its
+    header row: the one whose first column is `first`, or the only one there."""
+    own = re.split(r"^#{1,6}\s", section(text, heading), maxsplit=1, flags=re.M)[0]
+    blocks: list[list[str]] = []
+    current: list[str] = []
+    for ln in own.splitlines() + [""]:
         if ln.strip().startswith("|"):
-            rows.append(ln)
-        elif rows:
-            break  # the first table only
-    if not rows:
-        raise AssertionError(f"no table under {heading!r}")
+            current.append(ln)
+        elif current:
+            blocks.append(current)
+            current = []
+    if first is not None:
+        blocks = [b for b in blocks if b[0].strip().strip("|").split("|")[0].strip() == first]
+    if len(blocks) != 1:
+        raise AssertionError(f"{len(blocks)} matching tables under {heading!r}")
+    rows = blocks[0]
     cells = [[c.strip() for c in r.strip().strip("|").split("|")] for r in rows]
     header = cells[0]
     data = [c for c in cells[2:] if not all(set(x) <= set("-: ") for x in c)]
@@ -587,3 +594,16 @@ def test_widened_integration_fixture_fails():
     assert "level-raised:CNT-010" in found
     assert "pep-skipped:CNT-010" in found
     assert "expiry-extended:CNT-011" in found
+
+
+def _heading_pattern(heading: str) -> str:
+    """A template heading as a regex: a [placeholder] matches any text."""
+    return "".join(".+" if part.startswith("[") else re.escape(part) for part in re.split(r"(\[[^\]]+\])", heading))
+
+
+@pytest.mark.parametrize("fixture", sorted(FIXTURES.glob("*.md")), ids=lambda p: p.name)
+def test_fixture_headings_appear_in_their_template(fixture):
+    template = _read(AAIN_TEMPLATE if fixture.name.startswith("aain-") else AAGR_TEMPLATE)
+    patterns = [_heading_pattern(h) for h in re.findall(r"^#{2,6} .+$", template, re.M)]
+    for heading in re.findall(r"^#{2,6} .+$", _read(fixture), re.M):
+        assert any(re.fullmatch(p, heading) for p in patterns), f"{fixture.name}: {heading!r} is not a template heading"

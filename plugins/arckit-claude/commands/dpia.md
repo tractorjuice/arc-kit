@@ -39,7 +39,7 @@ $ARGUMENTS
 
 - **RISK** (Risk Register) — Extract: data protection risks, privacy risks already identified
 - **SECD** (Secure by Design) — Extract: security controls relevant to data protection
-- **Agent artefacts** from the AI Agent Architecture overlay — **AAGR** (`ARC-*-AAGR-*.md`), **AAOV** (`ARC-*-AAOV-*.md`), **AAGI** (`ARC-*-AAGI-*.md`). Read them only if at least one exists; if none does, skip this item and Step 5 item 16a entirely, and the DPIA is produced exactly as before. Extract:
+- **Agent artefacts** from the AI Agent Architecture overlay, for this project only — **AAGR** (`ARC-{PROJECT_ID}-AAGR-*.md`), **AAOV** (`ARC-{PROJECT_ID}-AAOV-*.md`), **AAGI** (`ARC-{PROJECT_ID}-AAGI-*.md`). Read them only if at least one exists. If none does, skip this item; from Step 5 item 16a do only one thing: delete the template's three marked blocks (`AGENT-REVIEW-TRIGGER` in section 10.1 Review Triggers, `AGENT-SOURCE-ROW` in section 11.1 Source Artifacts, and `AGENTIC-PROCESSING`, which holds section 15.4 Agentic Processing), each from its opening comment to its END comment, leaving no blank line or heading behind. The DPIA is then produced exactly as before. Extract:
   - AAGR `Personal Data and Purpose` (its `Processing by Agent` table, one row per agent, and its `Tool and Sub-Agent Disclosures` table, one row per tool, provider or sub-agent): permitted purposes, lawful basis or authority, personal and special category data, sources, memory and retention, disclosures to tools and providers, sub-agent processing, automated decision role, human intervention and appeal points, transparency, deletion and revocation, reuse limits
   - AAGR `Identity and Delegation Matrix` and tool actions: action levels (A0–A5) and who approves them
   - AAOV: approved action levels, human oversight, reassessment triggers, regulatory profile
@@ -192,7 +192,7 @@ Generate the DPIA by:
    - Next Review Date: {current_date + 12 months}
    - Classification: OFFICIAL-SENSITIVE
 
-3. **Section 1: Need for DPIA**:
+3. **Section 1: DPIA Screening Assessment**:
    - Copy screening results from Step 4
    - List all criteria that were met with evidence from data model
 
@@ -211,14 +211,14 @@ Generate the DPIA by:
    - External Stakeholders: Data subjects consultation plans (surveys, focus groups)
    - Data Processors: List any third-party processors from integration requirements
 
-6. **Section 4: Necessity and Proportionality**:
+6. **Section 4: Necessity and Proportionality Assessment**:
    - Lawful Basis: Extract GDPR Article 6 basis from each entity in data model
    - Special Category Conditions: Extract GDPR Article 9 conditions from data model
    - Necessity Test: For each processing purpose, justify why it's necessary
    - Proportionality Test: Assess if data collection is proportionate to purpose
    - Data Minimization: Review against architecture principles for minimization
 
-7. **Section 5: Risk Assessment**:
+7. **Section 5: Risk Assessment to Data Subjects**:
    - For EACH entity with PII/special category data, identify risks to individuals:
      - Confidentiality risks (data breach, unauthorized access)
      - Integrity risks (data corruption, inaccurate profiling)
@@ -229,7 +229,7 @@ Generate the DPIA by:
      - **Overall Risk**: Low (green), Medium (amber), High (red)
    - Link to existing risks in ARC-*-RISK-*.md if they exist
 
-8. **Section 6: Mitigations**:
+8. **Section 6: Mitigation Measures**:
    - For each high/medium risk, propose mitigations:
      - Technical: Encryption, pseudonymization, access controls (link to secure-by-design controls)
      - Organizational: Policies, training, DPIAs for suppliers
@@ -237,7 +237,7 @@ Generate the DPIA by:
    - Show residual risk after mitigations
    - Extract existing security controls from ARC-*-SECD-*.md as mitigations
 
-9. **Section 7: ICO Consultation**:
+9. **Section 7: ICO Prior Consultation**:
    - If any residual risks remain HIGH after mitigations, flag for ICO prior consultation:
 
      ```text
@@ -248,56 +248,60 @@ Generate the DPIA by:
 
    - The ICO gives written advice; it does not approve a DPIA. It aims to respond within eight weeks, extendable to 14 weeks in complex cases. Its response may say the processing can go ahead, advise further mitigation, issue an official warning, or limit or ban the processing. Record the outcome in Section 7 in those terms, never as an ICO approval
 
-10. **Section 8: Sign-off and Approval**:
+10. **Section 8: Sign-Off and Approval**:
 
 - Leave signature fields blank (to be signed by Data Controller, DPO, Senior Responsible Owner)
 
-11. **Section 9: Review and Monitoring**:
+10a. **Section 9: Integration with Information Security Management**:
+    - Map each DPIA mitigation to its security control (9.1) and each DPIA risk to the risk register (9.2)
+
+11. **Section 10: Review and Monitoring**:
     - Set review triggers: any change in the risk the processing represents (UK GDPR Article 35(11) requires a review at least then), major system changes, data breaches, ICO guidance updates, and ArcKit's default 12-month periodic review
 
-12. **Section 10: Traceability**:
+12. **Section 11: Traceability to ArcKit Artifacts**:
     - Link to all source artifacts (ARC-*-DATA-*.md, ARC-*-REQ-*.md, ARC-*-STKE-*.md, ARC-000-PRIN-*.md, ARC-*-RISK-*.md)
     - List all DPIA risks with unique IDs (DPIA-001, DPIA-002, etc.)
 
-13. **Section 11: Data Subject Rights**:
+13. **Section 12: Data Subject Rights Implementation**:
     - For each GDPR right (SAR, rectification, erasure, portability, objection, restriction, automated decision-making):
       - Check if data model has implementation mechanism
       - If YES, describe how it's implemented
       - If NO, flag as a risk and recommend implementation
 
-14. **Section 12: International Transfers**:
+14. **Section 13: International Data Transfers**:
     - Check if data model shows any international destinations
     - If YES, identify safeguards (SCCs, BCRs, adequacy decisions)
     - If NO safeguards, flag as HIGH risk
 
-15. **Section 13: Children's Data**:
+15. **Section 14: Children's Data (if applicable)**:
     - If children identified in stakeholders, generate detailed assessment:
       - Age verification mechanisms
       - Parental consent
       - Child-friendly privacy notices
       - Best interests assessment
 
-16. **Section 14: AI/Algorithmic Processing**:
+16. **Section 15: Algorithmic/AI Processing (if applicable)**:
     - If AI/ML detected in requirements, integrate with ai-playbook assessment:
       - Algorithmic bias risks
       - Explainability/transparency
       - Human oversight
       - Link to ATRS record if it exists
 
-16a. **Section 15.4: Agentic Processing** (only when Step 0 found agent artefacts; otherwise delete 15.4 with its comment markers, the "Agent change" review trigger in 10.1 and the agent row in 11.1, and change nothing else):
-    - **15.4.1**: fill or flag each of the nine fields from the agent artefacts, cited by document ID and section (follow `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md` for any external source). Carry each value into the DPIA section named in the row: memory and retention into 2.2's retention table, purposes and reuse limits into 2.3, sources combined into 2.1 and screening criterion 6. **Flag** a field the agent artefacts leave empty or contradict; never fill it with a guess.
-    - **15.4.2**: one flow row per source read, tool call, sub-agent hand-off and model call that carries personal data; every row of AAGR's `Tool and Sub-Agent Disclosures` appears here. Add these flows to 2.1's description too.
-    - **15.4.3**: every recipient in 15.4.2 outside the controller is a row. A sub-processor names the processor that engaged it; UK GDPR Article 28(2) says a processor must not engage another processor without the controller's prior specific or general written authorisation (Enacted). Write `MISSING` for an absent contract and raise a DPIA risk. Any location outside the UK also goes in section 13 (UK GDPR Chapter V, as amended by the Data (Use and Access) Act 2025; Enacted).
-    - **15.4.4**: for each decision an agent takes or initiates, give its action level and whether it is a significant decision based solely on automated processing. If it is, name the human intervention point and the contest route, and reflect them in 12.1. UK GDPR Articles 22A–22D replaced Article 22 in full from 5 February 2026; Article 22C requires safeguards that give the person information about the decision and let them make representations, obtain human intervention and contest it (Enacted).
-    - **Residual risk**: raise a DPIA-xxx risk in sections 5 and 6 for each agent finding that affects individuals (an unknown-owner agent with personal data, a flagged field, a `MISSING` contract, a transfer with no safeguard, an unreviewed significant decision) and carry it into 6.4.
-    - **15.4.5**: one row per regulatory or guidance source relied on in 15.4, each with a provenance label: Enacted, Official guidance, Proposal or Commentary. Checked starting points (re-check the page and record the date):
+16a. **Section 15.4: Agentic Processing** (only when Step 0 found agent artefacts; otherwise delete the three marked blocks as Step 0 says, and change nothing else). With agent artefacts, keep all three blocks and delete only their comment lines, which would otherwise break the list in section 10.1 (Review Triggers) and the table in section 11.1 (Source Artifacts):
+    - **15.4.1 Agent-Sourced DPIA Fields**: fill or flag each of the nine fields from the agent artefacts, cited by document ID and section (follow `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md` for any external source). Carry each value into the DPIA section named in the row: memory and retention into section 2.2 (Scope of Processing), its "How long are we keeping it?" retention table; purposes and reuse limits into section 2.3 (Context of Processing); sources combined into section 2.1 (Nature of Processing) and criterion 6 (matching or combining datasets) of section 1.1 (Screening Criteria). **Flag** a field the agent artefacts leave empty or contradict; never fill it with a guess.
+    - **15.4.2 Agent Processing Flows**: one flow row per source read, tool call, sub-agent hand-off and model call that carries personal data; every row of AAGR's `Tool and Sub-Agent Disclosures` appears here. Add these flows to the description in section 2.1 (Nature of Processing) too.
+    - **15.4.3 Processors and Sub-processors**: every recipient in 15.4.2 outside the controller is a row. A sub-processor's Engaged By names a processor listed in this table; UK GDPR Article 28(2) says a processor must not engage another processor without the controller's prior specific or general written authorisation (Enacted). For an absent contract write `MISSING` with the DPIA risk it raises (for example `MISSING: DPIA-012`), and list that risk under Residual risk in 15.4.1. Any processing location outside the UK, a sub-processor's included, also goes in section 13 (International Data Transfers), table 13.1 (Transfer Details) (UK GDPR Chapter V, as amended by the Data (Use and Access) Act 2025; Enacted).
+    - **15.4.4 Automated Decisions by Agents**: for each decision an agent takes or initiates, give its action level and whether it is a significant decision based solely on automated processing. If it is, name the human intervention point and the contest route, and reflect them in section 12.1 (Rights Checklist). UK GDPR Articles 22A–22D replaced Article 22 in full from 5 February 2026; Article 22C requires safeguards that give the person information about the decision and let them make representations, obtain human intervention and contest it (Enacted).
+    - **Residual risk**: raise a DPIA-xxx risk in section 5 (Risk Assessment to Data Subjects) and section 6 (Mitigation Measures) for each agent finding that affects individuals (an unknown-owner agent with personal data, a flagged field, a `MISSING` contract, a transfer with no safeguard, an unreviewed significant decision) and carry it into section 6.4 (Residual Risk Assessment).
+    - **15.4.5 Regulatory and Guidance Mapping**: one row per regulatory or guidance source relied on in 15.4, each with a provenance label: Enacted, Official guidance, Proposal or Commentary. Checked starting points (re-check the page and record the date):
       - UK GDPR Article 5(1)(b) purpose limitation, (c) data minimisation, (e) storage limitation, Article 28(2), Articles 22A–22D, Chapter V — Enacted (legislation.gov.uk)
       - ICO tech futures: Agentic AI (ico.org.uk) — Commentary: the ICO says its tech futures reports "are not guidance or formal regulatory expectations"
-      - The ICO's planned update to its automated decision-making and profiling guidance, with public consultations in 2026, and its statutory code on AI and automated decision-making in development — Proposal
+      - ICO guidance *Automated decision-making, including profiling* (ico.org.uk), published as final guidance on 9 December 2026 after a consultation from 31 March to 29 May 2026 — Official guidance
+      - The ICO's statutory code of practice on AI and automated decision-making, which the ICO says it will develop, informed by that guidance — Proposal
       When the ICO publishes guidance on agentic AI, add it as a new row with its own provenance and map it to existing sections; don't restructure the DPIA. Never present a proposal or commentary as an obligation.
-    - **Review trigger**: tick the "Agent change" trigger in 10.1. A change of an agent's purpose, personal data, tools, sub-agents, model or provider, or memory and retention reopens this DPIA.
+    - **Review trigger**: tick the "Agent change" trigger in section 10.1 (Review Triggers). A change of an agent's purpose, personal data, tools, sub-agents, model or provider, or memory and retention reopens this DPIA.
 
-17. **Section 15: Summary and Action Plan**:
+17. **Section 16: Summary and Conclusion**:
     - Summary table: Total risks, high/medium/low breakdown, key mitigations, ICO consultation needed?
     - Action plan: List all recommendations with owners and deadlines
 
@@ -438,7 +442,7 @@ If YES:
 
 11. **AI/ML Systems**: If the system uses AI/ML for profiling, automated decision-making, or algorithmic processing, integrate with `/arckit:ai-playbook` assessment and link to ATRS record.
 
-11a. **AI agents**: When the project has AAGR, AAOV or AAGI documents, section 15.4 reads them. The DPIA stays the authoritative privacy artefact: agent artefacts feed it, and a disagreement is flagged here, not settled there. With no agent artefacts, section 15.4 is left out.
+11a. **AI agents**: When the project has AAGR, AAOV or AAGI documents, section 15.4 reads them. The DPIA stays the authoritative privacy artefact: agent artefacts feed it, and a disagreement is flagged here, not settled there. With no agent artefacts, section 15.4 and the two agent lines in sections 10.1 and 11.1 are left out, so the DPIA is the same as before.
 
 12. **Classification**: DPIAs contain sensitive information about data protection risks and vulnerabilities. Always classify as **OFFICIAL-SENSITIVE** at minimum.
 

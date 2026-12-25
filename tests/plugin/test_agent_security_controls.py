@@ -26,6 +26,8 @@ GUIDE = REPO / "docs" / "guides" / "agent-security.md"
 CHECKLIST = REPO / "plugins" / "arckit-claude" / "references" / "quality-checklist.md"
 REFERENCE = OVERLAY / "references" / "agent-architecture-reference.md"
 FIXTURES = REPO / "tests" / "fixtures" / "agent-architecture" / "security"
+AAGI_FIXTURE = REPO / "tests" / "fixtures" / "agent-architecture" / "inventory-dpia" / "aagi-discovery.md"
+DESIGN_TEMPLATE = OVERLAY / "templates" / "agent-design-template.md"
 
 LEVELS = ["A0", "A1", "A2", "A3", "A4", "A5"]
 OUTCOMES = {"Allow", "Deny", "Require approval", "Escalate"}
@@ -35,6 +37,14 @@ DISCOVERY_STATUSES = {
     "Dormant",
     "Decommissioned",
     "Unknown owner",
+}
+# The four PEP tests carry AAGR's IDs (agent-design template, section 8.3).
+# AASE's own tests are numbered from ST-009.
+SHARED_TESTS = {
+    "ST-005": "policy service unavailable",
+    "ST-006": "detectors disagree",
+    "ST-007": "bypassing the pep",
+    "ST-008": "change its own policy",
 }
 CONTAINMENT_STEPS = [
     "Terminate the agent and its child agents",
@@ -79,16 +89,25 @@ def tables(text: str) -> list[list[dict[str, str]]]:
     return found
 
 
-def table_under(text: str, heading: str, index: int = 0) -> list[dict[str, str]]:
-    found = tables(section(text, heading))
-    assert len(found) > index, f"no table {index} under {heading}"
-    return found[index]
+def table_under(text: str, heading: str, first: str | None = None) -> list[dict[str, str]]:
+    """The table under a heading whose header row starts with `first`, or the only table there.
+
+    Tables are found by their header, never by position, so a fixture that leaves
+    out one of a section's tables can't be read as the wrong one. Only the
+    heading's own text counts, not its subsections.
+    """
+    own = re.split(r"^#+ ", section(text, heading), maxsplit=1, flags=re.MULTILINE)[0]
+    found = tables(own)
+    if first is None:
+        assert len(found) == 1, f"{len(found)} tables under {heading}: name the first column"
+        return found[0]
+    match = [rows for rows in found if rows and next(iter(rows[0])) == first]
+    assert len(match) == 1, f"no single table starting with column {first!r} under {heading}"
+    return match[0]
 
 
-def header_of(text: str, heading: str, index: int = 0) -> list[str]:
-    lines = [l for l in section(text, heading).splitlines() if l.startswith("|")]
-    headers = [i for i, l in enumerate(lines) if i + 1 < len(lines) and re.match(r"^\|[\s:|-]+\|$", lines[i + 1])]
-    return [c.strip() for c in lines[headers[index]].strip().strip("|").split("|")]
+def header_of(text: str, heading: str, first: str | None = None) -> list[str]:
+    return list(table_under(text, heading, first)[0].keys())
 
 
 def level(value: str) -> int:
@@ -213,15 +232,54 @@ def transaction_violations(rows):
 
 
 def discovery_violations(rows):
-    """A shadow agent, an unknown owner or a stale credential is a threat with a control and an owner."""
+    """Every finding AAGI raises to AASE keeps its DISC-xxx ID and becomes a threat with a control and an owner."""
     problems = []
     for row in rows:
+        if not re.fullmatch(r"DISC-\d{3}", row["Finding"]):
+            problems.append(f"{row['Finding']}: finding ID is not AAGI's DISC-xxx form")
         status = row["Discovery Status"]
         if status not in DISCOVERY_STATUSES:
             problems.append(f"{row['Finding']}: unknown discovery status {status!r}")
-        raised = status in {"Discovered, unregistered", "Unknown owner"} or "stale credential" in row["Threat"].lower()
-        if raised and (blank(row["Threat"]) or blank(row["Control"]) or blank(row["Owner"])):
-            problems.append(f"{row['Finding']}: gap without a threat, control and owner")
+        if blank(row["Threat"]) or blank(row["Control"]) or blank(row["Owner"]):
+            problems.append(f"{row['Finding']}: finding without a threat, control and owner")
+    return problems
+
+
+def discovery_coverage_violations(rows, aagi_text):
+    """Each AAGI finding whose Raised To names AASE is a row, with AAGI's agent, type and discovery status."""
+    findings = tables(section(aagi_text, "7.3 Discovery Findings and Governance Gaps"))[0]
+    register = {r["Agent ID"]: r["Discovery Status"] for r in tables(section(aagi_text, "7.1 Operational Register"))[0]}
+    mine = {r["Finding"]: r for r in rows}
+    problems = []
+    for f in findings:
+        if "AASE" not in f["Raised To"]:
+            continue
+        row = mine.get(f["Finding ID"])
+        if row is None:
+            problems.append(f"{f['Finding ID']}: raised to AASE but not in section 1.3")
+            continue
+        if row["Agent"] != f["Agent ID"] or row["Type"] != f["Type"]:
+            problems.append(f"{f['Finding ID']}: agent or type differs from AAGI")
+        if row["Discovery Status"] != register.get(f["Agent ID"]):
+            problems.append(f"{f['Finding ID']}: discovery status differs from AAGI")
+    return problems
+
+
+FEED_BASELINE = re.compile(r"ARC-\d{3}-AAOV-v\d+\.\d+, section 9\.2 (DEP-\d{3})")
+
+
+def feed_violations(rows):
+    """Each incident names its deployment and points at that deployment's AAOV baseline rows."""
+    problems = []
+    for row in rows:
+        dep = row["Deployment (DEP-xxx)"]
+        if not re.fullmatch(r"DEP-\d{3}", dep):
+            problems.append(f"{row['Incident or Near Miss']}: deployment {dep!r} is not DEP-xxx")
+        match = FEED_BASELINE.fullmatch(row["AAOV Baseline Reopened"])
+        if not match:
+            problems.append(f"{row['Incident or Near Miss']}: baseline {row['AAOV Baseline Reopened']!r} is not an AAOV section 9.2 deployment")
+        elif match.group(1) != dep:
+            problems.append(f"{row['Incident or Near Miss']}: reopens another deployment's baseline")
     return problems
 
 
@@ -239,6 +297,12 @@ def security_test_violations(rows, tabletop):
     ]:
         if phrase not in scenarios:
             problems.append(f"no test for: {phrase}")
+    for row in rows:
+        expected = SHARED_TESTS.get(row["Test"])
+        if expected and expected not in row["Scenario"].lower():
+            problems.append(f"{row['Test']}: AAGR uses this ID for another test")
+        if not re.fullmatch(r"ST-\d{3}", row["Test"]) or (row["Test"] not in SHARED_TESTS and int(row["Test"][3:]) < 9):
+            problems.append(f"{row['Test']}: not in the shared ST-xxx scheme")
     if len(tabletop) < 4:
         problems.append("tabletop has fewer than four steps")
     for row in tabletop:
@@ -361,7 +425,7 @@ def test_agentic_incident_response_is_distinct_and_complete(template):
     assert [r["Step"] for r in table_under(template, "10.1 Containment")] == CONTAINMENT_STEPS
     assert "Tested By" in header_of(template, "10.1 Containment")
     assert "Includes Child Agents" in header_of(template, "10.1 Containment")
-    evidence = [r["Evidence"] for r in table_under(template, "10.2 Evidence Preservation")]
+    evidence = [r["Evidence"] for r in table_under(template, "10.2 Evidence Preservation", "Evidence")]
     assert evidence == [
         "Execution trace",
         "Correlation ID chain",
@@ -369,10 +433,10 @@ def test_agentic_incident_response_is_distinct_and_complete(template):
         "Prompt, context and tool-call metadata",
         "Policy and approval evidence",
     ]
-    assert header_of(template, "10.2 Evidence Preservation", 1) == [
+    assert header_of(template, "10.2 Evidence Preservation", "Hop") == [
         "Hop", "Correlation ID", "From", "To", "Identity", "Delegation", "Level", "PEP Decision",
     ]
-    steps = [r["Step"] for r in table_under(template, "10.3 Recovery")]
+    steps = [r["Step"] for r in table_under(template, "10.3 Recovery", "Step")]
     assert steps == [
         "Find downstream transactions",
         "Reverse or reconcile each transaction",
@@ -380,7 +444,7 @@ def test_agentic_incident_response_is_distinct_and_complete(template):
         "Restore policy and monitoring",
         "Post-incident review",
     ]
-    assert "Reversal or Compensating Action" in header_of(template, "10.3 Recovery", 1)
+    assert "Reversal or Compensating Action" in header_of(template, "10.3 Recovery", "Downstream Transaction")
     impact = table_under(template, "10.4 External Impact")
     assert [r["Item"] for r in impact] == [
         "Affected parties and dependencies",
@@ -388,23 +452,43 @@ def test_agentic_incident_response_is_distinct_and_complete(template):
         "Evidence for regulatory or contractual reporting",
     ]
     assert "Enacted / Official guidance / Proposal / Commentary" in impact[1]["Provenance"]
-    assert "AAOV reassessment trigger 9" in section(template, "10.5 Reassessment Feed")
+    feed = section(template, "10.5 Reassessment Feed")
+    assert "AAOV reassessment trigger 9" in feed
+    assert header_of(template, "10.5 Reassessment Feed") == [
+        "Incident or Near Miss", "Agent", "Deployment (DEP-xxx)", "Correlation ID", "AAOV Baseline Reopened", "Raised On",
+    ]
+    assert "[ARC-xxx-AAOV-vX.Y, section 9.2 DEP-xxx]" in feed
 
 
 def test_security_testing_lists_the_seven_tests_and_a_tabletop(template):
     rows = table_under(template, "11. Security Testing")
-    assert [r["Test"] for r in rows] == [f"ST-0{i}" for i in range(1, 8)]
+    assert [r["Test"] for r in rows] == [f"ST-{i:03d}" for i in range(5, 12)]
     tabletop = table_under(template, "11.1 Loss-of-Control Tabletop Scenario")
     # The template's owners and pass criteria are placeholders, so only the scenarios and step count are checked.
     assert [p for p in security_test_violations(rows, tabletop) if not p.startswith("tabletop step")] == []
+    assert "ST-005 to ST-008 are the same four PEP tests" in section(template, "11. Security Testing")
+
+
+def test_pep_test_ids_are_the_same_tests_in_aagr_and_aase(template):
+    aagr = table_under(read(DESIGN_TEMPLATE), "8.3 Security Tests")
+    aagr_ids = {r["Test ID"]: r["Attack Vector"].lower() for r in aagr}
+    aase_ids = {r["Test"]: r["Scenario"].lower() for r in table_under(template, "11. Security Testing")}
+    words = {"ST-005": "policy service unavailable", "ST-006": "detectors disagree", "ST-007": "bypass", "ST-008": "own"}
+    for test, word in words.items():
+        assert word in aagr_ids[test] and word in aase_ids[test], test
+    # AASE's own tests never reuse an ID AAGR gives to a different test.
+    assert not (set(aase_ids) - set(words)) & set(aagr_ids)
+    assert "[Tests ST-007, ST-008]" in section(template, "4.1 Enforcement Design")
 
 
 def test_discovery_threats_read_aagi_findings(template):
     text = section(template, "1.3 Discovery and Reconciliation Threats")
     assert "AAGI's `Discovery and Reconciliation`" in text
     assert header_of(template, "1.3 Discovery and Reconciliation Threats") == [
-        "Finding", "Agent", "Discovery Status", "Threat", "Control", "Owner", "Due",
+        "Finding", "Agent", "Discovery Status", "Type", "Threat", "Control", "Owner", "Due",
     ]
+    assert "every `DISC-xxx` finding whose Raised To names AASE" in text
+    assert table_under(template, "1.3 Discovery and Reconciliation Threats")[0]["Finding"] == "[DISC-xxx]"
     for status in DISCOVERY_STATUSES:
         assert status in text
 
@@ -423,6 +507,8 @@ def test_command_reads_the_fixed_names_from_other_artefacts(command):
     assert "`Identity and Delegation Matrix`" in command
     assert "`Discovery and Reconciliation`" in command
     assert "AAOV reassessment trigger 9" in command
+    assert "every `DISC-xxx` finding whose Raised To names AASE" in command
+    assert "`ARC-001-AAOV-v1.2, section 9.2 DEP-002`" in command
     assert "`Deployment Regulatory Profile`" in command
 
 
@@ -447,6 +533,9 @@ def test_command_requires_identity_and_incident_controls(command):
     testing = section(command, "J. Security Testing")
     for phrase in ["policy service unavailable", "detectors disagree", "bypass the PEP", "change its own controls", "loss-of-control tabletop"]:
         assert phrase in testing
+    for test_id in ["ST-005", "ST-006", "ST-007", "ST-008", "ST-009", "ST-010", "ST-011"]:
+        assert test_id in testing
+    assert "(ST-009, ST-010)" in command and "ST-05" not in command
 
 
 def test_command_labels_uk_sources_and_never_calls_a_proposal_law(command):
@@ -514,8 +603,9 @@ def incident_tables(name):
     text = read(FIXTURES / name)
     return {
         "containment": table_under(text, "10.1 Containment"),
-        "chain": table_under(text, "10.2 Evidence Preservation"),
-        "transactions": table_under(text, "10.3 Recovery", 1),
+        "evidence": table_under(text, "10.2 Evidence Preservation", "Evidence"),
+        "chain": table_under(text, "10.2 Evidence Preservation", "Hop"),
+        "transactions": table_under(text, "10.3 Recovery", "Downstream Transaction"),
         "feed": table_under(text, "10.5 Reassessment Feed"),
     }
 
@@ -561,6 +651,16 @@ def test_incident_correlation_chain_and_recovery_pass():
     cid = t["chain"][0]["Correlation ID"]
     assert all(r["Correlation ID"] == cid for r in t["transactions"])
     assert [r["Correlation ID"] for r in t["feed"]] == [cid]
+    assert feed_violations(t["feed"]) == []
+    assert [r["Evidence"] for r in t["evidence"]][1] == "Correlation ID chain"
+
+
+def test_feed_with_a_baseline_aaov_never_produces_fails():
+    feed = [dict(r) for r in incident_tables("incident-correlation.md")["feed"]]
+    feed[0]["AAOV Baseline Reopened"] = "ARC-001-AAOV-v1.2, baseline B-002"
+    assert any("is not an AAOV section 9.2 deployment" in p for p in feed_violations(feed))
+    feed[0]["AAOV Baseline Reopened"] = "ARC-001-AAOV-v1.2, section 9.2 DEP-001"
+    assert "INC-014: reopens another deployment's baseline" in feed_violations(feed)
 
 
 def test_missing_correlation_link_fails():
@@ -580,7 +680,7 @@ def test_sub_agent_raising_its_level_fails():
 
 def test_untested_containment_step_fails():
     rows = [dict(r) for r in incident_tables("incident-correlation.md")["containment"]]
-    rows[0]["Tested By"] = "ST-99"
+    rows[0]["Tested By"] = "ST-099"
     assert "Terminate the agent and its child agents: no test proves it" in containment_violations(rows, security_test_ids())
 
 
@@ -601,25 +701,64 @@ def test_tabletop_and_security_tests_pass():
 
 def test_missing_bypass_test_and_short_tabletop_fail():
     text = read(FIXTURES / "tabletop.md")
-    rows = [r for r in table_under(text, "11. Security Testing") if r["Test"] != "ST-03"]
+    rows = [r for r in table_under(text, "11. Security Testing") if r["Test"] != "ST-007"]
     tabletop = table_under(text, "11.1 Loss-of-Control Tabletop Scenario")[:3]
     problems = security_test_violations(rows, tabletop)
     assert "no test for: bypassing the pep" in problems
     assert "tabletop has fewer than four steps" in problems
 
 
+def test_old_or_colliding_test_ids_fail():
+    rows = [dict(r) for r in table_under(read(FIXTURES / "tabletop.md"), "11. Security Testing")]
+    rows[0]["Test"] = "ST-01"  # the old two-digit scheme
+    rows[4]["Test"] = "ST-007"  # termination given the ID AAGR uses for PEP bypass
+    problems = security_test_violations(rows, table_under(read(FIXTURES / "tabletop.md"), "11.1 Loss-of-Control Tabletop Scenario"))
+    assert "ST-01: not in the shared ST-xxx scheme" in problems
+    assert "ST-007: AAGR uses this ID for another test" in problems
+
+
+def discovery_rows():
+    return table_under(read(FIXTURES / "discovery-threats.md"), "1.3 Discovery and Reconciliation Threats")
+
+
 def test_discovery_findings_become_threats_with_controls():
-    rows = table_under(read(FIXTURES / "discovery-threats.md"), "1.3 Discovery and Reconciliation Threats")
+    rows = discovery_rows()
     assert discovery_violations(rows) == []
-    statuses = {r["Discovery Status"] for r in rows}
-    assert {"Discovered, unregistered", "Unknown owner"} <= statuses
-    assert any("stale credential" in r["Threat"].lower() for r in rows)
+    assert discovery_coverage_violations(rows, read(AAGI_FIXTURE)) == []
+    assert any(r["Agent"].startswith("AGT-PROV-") for r in rows), "no shadow agent"
+    assert any(r["Type"] == "Stale credentials" for r in rows)
+    # Finding types other than the shadow-agent ones reach AASE too.
+    assert {"Excessive permissions", "Unmanaged MCP or tool endpoint", "Governance gap: no assurance record"} <= {r["Type"] for r in rows}
+
+
+def test_every_aase_discovery_finding_uses_aagis_disc_id():
+    for row in discovery_rows():
+        assert re.fullmatch(r"DISC-\d{3}", row["Finding"]), row["Finding"]
 
 
 def test_shadow_agent_with_no_control_fails():
-    rows = [dict(r) for r in table_under(read(FIXTURES / "discovery-threats.md"), "1.3 Discovery and Reconciliation Threats")]
+    rows = [dict(r) for r in discovery_rows()]
     rows[0]["Control"] = ""
     rows[1]["Discovery Status"] = "Orphaned"
+    rows[2]["Finding"] = "DR-03"
     problems = discovery_violations(rows)
-    assert "DR-01: gap without a threat, control and owner" in problems
-    assert "DR-02: unknown discovery status 'Orphaned'" in problems
+    assert "DISC-001: finding without a threat, control and owner" in problems
+    assert "DISC-002: unknown discovery status 'Orphaned'" in problems
+    assert "DR-03: finding ID is not AAGI's DISC-xxx form" in problems
+
+
+def test_finding_raised_to_aase_but_left_out_fails():
+    rows = [r for r in discovery_rows() if r["Finding"] != "DISC-005"]
+    assert discovery_coverage_violations(rows, read(AAGI_FIXTURE)) == ["DISC-005: raised to AASE but not in section 1.3"]
+
+
+def heading_pattern(heading: str) -> str:
+    """A template heading as a regex: a [placeholder] matches any text."""
+    return "".join(".+" if part.startswith("[") else re.escape(part) for part in re.split(r"(\[[^\]]+\])", heading))
+
+
+def test_fixture_headings_appear_in_the_template(template):
+    patterns = [heading_pattern(h) for h in re.findall(r"^#{2,6} .+$", template, re.MULTILINE)]
+    for fixture in sorted(FIXTURES.glob("*.md")):
+        for heading in re.findall(r"^#{2,6} .+$", read(fixture), re.MULTILINE):
+            assert any(re.fullmatch(p, heading) for p in patterns), f"{fixture.name}: {heading!r} is not a template heading"

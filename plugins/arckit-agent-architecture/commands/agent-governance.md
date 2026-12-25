@@ -45,7 +45,7 @@ $ARGUMENTS
    - **RISK** (Risk Register) — Extract: residual risk and risk appetite for each agent, so Lifecycle Assurance can say which changes are material
 
    **OPTIONAL** (read if available, skip silently if missing) — the Regulatory Crosswalk links to these, and names any that don't exist as "Not yet produced":
-   - **AASE** (Agent Security) — Extract: `Policy Enforcement Point` version; the authority level (A0–A5) per tool in its tool permission matrix; and, from `Agentic Incident Response`, the evidence it hands to governance (its last subsection): open incidents and near misses, which fire reassessment trigger 9
+   - **AASE** (Agent Security) — Extract: `Policy Enforcement Point` version and the effective limit in each decision record for an agent; and, from `Agentic Incident Response`, the evidence it hands to governance (its last subsection): open incidents and near misses by deployment (`DEP-xxx`), which fire reassessment trigger 9. On a first build AASE doesn't exist yet, because security reads governance: trigger 9 then records that no AASE evidence exists, and is filled when this command is re-run after `/arckit:agent-security`
    - **AIPB**, **ATRS**, **DPIA**, **TCOP**, **SECD** — Extract: document ID, status, risk level or scope finding
    - **AIACT** (EU AI Act overlay) and any other installed jurisdiction overlay's assessment — Extract: document ID, classification, roles
    - **ADR** files in `decisions/` — Extract: decisions on models, tools, PEP policy or roles
@@ -64,7 +64,7 @@ $ARGUMENTS
    - If no governance context found, ask: "Please provide governance requirements or confirm this is a new governance framework. I can work with minimal context to generate a baseline framework."
 
 4. **Read agent inventory and design**:
-   - From AAGI: Extract all agents, their risk classifications, capabilities, and operational domains. From its `Discovery and Reconciliation` section, take every agent whose discovery status is not Registered, or that has no accountable owner or assurance record: each is a governance gap that sections 2 and 9 must close or record as open
+   - From AAGI: Extract all agents, their risk classifications, capabilities, and operational domains. From its `Discovery and Reconciliation` section, read the findings by their `DISC-xxx` IDs and take each one whose Raised To names AAOV. Each `Governance gap` finding (no owner, or no assurance record) is a gap that sections 2 and 9 must close or record as open, citing its `DISC-xxx` ID. A discovery status on its own isn't a gap: a Dormant or Decommissioned agent counts only when AAGI raises a finding for it
    - From AAGR: Extract decision-making patterns, autonomy levels, and integration architectures. Also take the `Identity and Delegation Matrix`, each tool contract's `Action Authority` level, and the `Personal Data and Purpose` section
    - If AAGI/AAGR not available: ask user for agent details and risk assessments
 
@@ -148,14 +148,14 @@ $ARGUMENTS
    One row per agent and use case: the approved maximum level (A0–A5), the escalation threshold, the accountable role for consequential actions, and the prohibited action classes.
    - A4 and A5 rows name an accountable role. For A5 that role is the human who approves each action, with dual control (four eyes) where the organisation's rules call for it.
    - A3 and above state an escalation threshold as a condition (a value, a level or a case type), not "as needed".
-   - The approved maximum is the ceiling for both AAGR's tool contracts (`Action Authority`) and AASE's tool permission matrix. Where either gives a tool a higher level than the agent's approved maximum, the approval wins: record the mismatch as a gap for `/arckit:agent-design` or `/arckit:agent-security` to fix. A sub-agent never gets a higher maximum than its parent.
+   - The approved maximum is the ceiling for the agent's own levels: its rows in AAGR's `Action Authority` table, its delegation's Max Level in AAGR's `Identity and Delegation Matrix`, and, when AASE exists, the effective limit in AASE's decision records for that agent. Where any of these is above the approved maximum, the approval wins: record the mismatch as a gap for `/arckit:agent-design` or `/arckit:agent-security` to fix. A tool's contract maximum (AASE's tool permission matrix gives one level per tool, with no agent) may legitimately sit above it, because the effective limit is the lowest of the approved maximum, the delegation held and the tool maximum. A sub-agent never gets a higher maximum than its parent.
 
    ### J. Lifecycle Assurance (template section 9)
 
    - **9.1**: for each deployment (DEP-xxx), the approved and the deployed configuration ID (a release tag, digest or other immutable reference). Status is Assured only when the two match and the evaluation suite last passed on that configuration; otherwise Reassessment due or Suspended.
    - **9.2**: every element of the reference's assurance baseline, each as a version or a link to a versioned source. "Latest" or "current" is not a version.
    - **9.3**: the evaluation suite, its pass criteria and the date it last passed; operational monitoring signals with thresholds and who watches them.
-   - **9.4**: all nine reassessment triggers, each testable: what is detected, by whom, what happens, and the gate it goes through. Triggers 2 and 4, and any change of purpose, include a DPIA review. Trigger 9 reads the evidence AASE's `Agentic Incident Response` section hands to governance.
+   - **9.4**: all nine reassessment triggers, each testable: what is detected, by whom, what happens, and the gate it goes through. Triggers 2 and 4, and any change of purpose, include a DPIA review. Trigger 9 reads the evidence AASE's `Agentic Incident Response` section hands to governance, matched to this deployment by its `DEP-xxx` ID. On a first build there is no AASE yet: say so in the row, and fill it when the command is re-run after `/arckit:agent-security`.
    - **9.5**: the approval and deployment gates. A change that raises risk or the action level goes through a documented gate with a named approver before deployment.
    - **9.6**: record each known change, the triggers it fires and its gate outcome. Material changes in residual risk go to RISK; significant architecture or control changes get an ADR.
    - **9.7**: rollback criteria, method, last known good configuration and recovery target for each deployment.
@@ -163,7 +163,7 @@ $ARGUMENTS
 
    ### K. Deployment Regulatory Profile (template section 10)
 
-   One profile per deployment, never per model or platform: the same platform can be low risk in one deployment and high risk in another. Fill every field: intended purpose, user population, jurisdictions, autonomy, consequential actions, data, the provider, deployer and operator, classification where a regime defines one, transparency and register duties, output-marking duties, accountable owner and linked artefacts. Keep the **Declared** column (what the deployer states) apart from the **Evidence** column (what an artefact or test shows), and set Status to Confirmed, Contradicted or Not yet evidenced. Never copy a declaration into the Evidence column.
+   One profile per deployment, never per model or platform: the same platform can be low risk in one deployment and high risk in another. Fill every field: intended purpose, user population, jurisdictions, autonomy, consequential actions, data, the provider and deployer (as the EU AI Act names them) and the organisation that runs it day to day, the provider of any general-purpose AI model it is built on (recorded apart from the AI system's provider), classification where a regime defines one, transparency and register duties, output-marking duties, accountable owner and linked artefacts. Keep the **Declared** column (what the deployer states) apart from the **Evidence** column (what an artefact or test shows), and set Status to Confirmed, Contradicted or Not yet evidenced. Never copy a declaration into the Evidence column.
 
    ### L. Regulatory Crosswalk (template section 11)
 
@@ -264,7 +264,7 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
    - Incident response plan includes all phases (detection through post-mortem)
    - Compliance mapping covers ≥2 regulatory frameworks
    - Every agent has an accountable owner (2.1); no delegation grant exceeds the approved maximum (2.2 vs 3)
-   - No AAGR tool contract `Action Authority` level and no AASE tool permission matrix level exceeds the agent's approved maximum in section 3; any that does is listed as a gap
+   - No AAGR `Action Authority` row for an agent, no delegation Max Level for it, and no AASE decision record's effective limit for it exceeds the agent's approved maximum in section 3; any that does is listed as a gap. A tool's contract maximum above the approved maximum is not a gap
    - Every A4 and A5 approval names an accountable role, which for A5 is the human approver of each action
    - Every deployment has an assurance baseline with all seven elements versioned, a status traceable to its deployed configuration ID, all nine triggers each with a gate, and rollback criteria
    - Every deployment has its own regulatory profile with declared and evidenced values kept apart
@@ -310,5 +310,5 @@ You should:
 - Audit trails must be immutable and cryptographically verifiable
 - Compliance evidence must be traceable to specific governance controls
 - Escalation procedures must be tested regularly (drill schedule recommended)
-- Governance comes first of the three: `/arckit:agent-security` reads AAOV, and `/arckit:agent-integration` reads both AAOV and AASE, while this command reads neither — handoff to `/arckit:agent-security` after completion
+- Governance comes first of the three: `/arckit:agent-security` reads AAOV, and `/arckit:agent-integration` reads both AAOV and AASE. This command reads AASE only when it exists, so on a first build trigger 9 has no AASE evidence; re-run it after `/arckit:agent-security` to fill it — handoff to `/arckit:agent-security` after completion
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 5% escalation rate`, `> 95% approval`) to prevent markdown renderers from interpreting them as HTML tags or emoji

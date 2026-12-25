@@ -746,7 +746,9 @@ UK GDPR Article 35(11) requires a review at least when the risk represented by t
 - [ ] ICO guidance changes
 - [ ] Data subjects raise concerns
 - [ ] Periodic review date reached
+<!-- AGENT-REVIEW-TRIGGER: keep this line only when section 15.4 is present; delete from this comment to its END marker otherwise. -->
 - [ ] Agent change (only when section 15.4 is present): a change of an agent's purpose, personal data, tools, sub-agents, model or provider, memory or retention, jurisdiction or users
+<!-- END AGENT-REVIEW-TRIGGER -->
 
 **Periodic Review Frequency**: Every [6/12/24] months (ArcKit default: 12 months)
 
@@ -809,7 +811,9 @@ UK GDPR Article 35(11) requires a review at least when the risk represented by t
 | **Stakeholder Analysis** | `projects/{project_id}/ARC-{PROJECT_ID}-STKE-v*.md` | Data subject categories, vulnerable groups, RACI for data governance roles |
 | **Risk Register** | `projects/{project_id}/ARC-{PROJECT_ID}-RISK-v*.md` | Existing data protection risks |
 | **Secure by Design Assessment** | `projects/{project_id}/ARC-*-SECD-*.md` | Security controls used as DPIA mitigations |
-| **Agent artefacts** (only when present) | `ARC-*-AAGR-*.md`, `ARC-*-AAOV-*.md`, `ARC-*-AAGI-*.md` | Purposes, memory and retention, tool and model disclosures, decision roles, discovery findings (section 15.4) |
+<!-- AGENT-SOURCE-ROW: keep this row only when section 15.4 is present; delete from this comment to its END marker otherwise. -->
+| **Agent artefacts** (only when present) | `projects/{project_id}/ARC-{PROJECT_ID}-AAGR-v*.md`, `projects/{project_id}/ARC-{PROJECT_ID}-AAOV-v*.md`, `projects/{project_id}/ARC-{PROJECT_ID}-AAGI-v*.md` | Purposes, memory and retention, tool and model disclosures, decision roles, discovery findings (section 15.4) |
+<!-- END AGENT-SOURCE-ROW -->
 
 ### 11.2 Traceability Matrix: Data → Requirements → DPIA
 
@@ -1064,7 +1068,7 @@ If YES, also complete `/arckit:ai-playbook` and `/arckit:atrs` assessments.
 
 **ATRS Compliance**: [Link to ATRS record at `projects/{project_id}/ARC-{PROJECT_ID}-ATRS-v*.md`]
 
-<!-- AGENTIC-PROCESSING: include 15.4 only when the project has AAGR, AAOV or AAGI documents. Otherwise delete from this comment to the end of 15.4, leaving no heading behind. -->
+<!-- AGENTIC-PROCESSING: include 15.4 only when the project has AAGR, AAOV or AAGI documents. Otherwise delete from this comment to its END marker, leaving no heading behind. -->
 
 ### 15.4 Agentic Processing
 
@@ -1090,13 +1094,13 @@ If YES, also complete `/arckit:ai-playbook` and `/arckit:atrs` assessments.
 |---------|----------|------|----|----------------|-----------------|----------------|----------|
 | APF-001 | [AGT-xxx] | [Source system] | [Tool, sub-agent or model provider] | [Source/Tool/Sub-agent/Model provider] | [Categories] | [Controller/Processor/Sub-processor/Internal] | [Country] |
 
-> Every tool call, sub-agent hand-off and model call that carries personal data is a row. Every recipient outside the controller appears in 15.4.3; every location outside the UK appears in section 13.
+> Every tool call, sub-agent hand-off and model call that carries personal data is a row. Every recipient outside the controller appears in 15.4.3; every location outside the UK, a sub-processor's included, appears in section 13.
 
 #### 15.4.3 Processors and Sub-processors
 
 | Provider | Service | Role | Engaged By | Contract or DPA | Data Categories | Processing Location | Transfer Safeguard |
 |----------|---------|------|------------|-----------------|-----------------|---------------------|--------------------|
-| [Provider] | [Tool or model] | [Processor/Sub-processor] | [Controller or the processor that engaged it] | [Reference, or MISSING] | [Categories] | [Country] | [Section 13 ref, or Not applicable] |
+| [Provider] | [Tool or model] | [Processor/Sub-processor] | [Controller, or the listed processor that engaged it] | [Reference, or MISSING: DPIA-xxx] | [Categories] | [Country] | [Section 13 ref, or Not applicable] |
 
 #### 15.4.4 Automated Decisions by Agents
 
