@@ -497,7 +497,7 @@
 </table>
 <h2 id="sessionstart-hooks">SessionStart Hooks</h2>
 <h3 id="arckit-session">arckit-session</h3>
-<p>Fires once at session start (and on resume/clear/compact). Injects ArcKit plugin version into context and exports environment variables (<code>ARCKIT_VERSION</code>, <code>CLAUDE_CODE_NO_FLICKER=1</code>) for the session.</p>
+<p>Fires once at session start (and on resume/clear/compact). Injects ArcKit plugin version into context, and writes <code>ARCKIT_SESSION_DIR</code> (the folder the session started in) to the file Claude Code names in <code>CLAUDE_ENV_FILE</code>, so ArcKit's scripts still find the repository after Claude runs <code>cd</code> into a nested checkout.</p>
 <p>Also detects:</p>
 <ul>
 <li>Whether a <code>projects/</code> directory exists</li>
@@ -636,7 +636,7 @@ and how much tool activity they performed.</p>
 </tr>
 <tr>
 <td><strong>graph-rollups.mjs</strong></td>
-<td>Shared health, coverage, and compliance computations: <code>tagNodeHealth()</code>, <code>computeAllProjectRollups()</code>, plus the canonical <code>ESSENTIAL_TYPES</code> / <code>HIGH_SEVERITY_TYPES</code> / <code>CONTEXTUAL_TYPES</code> / <code>STALE_THRESHOLD_DAYS</code> constants used by both <code>graph-inject</code> and <code>sync-guides</code></td>
+<td>Shared health, coverage, and compliance computations: <code>tagNodeHealth()</code>, <code>computeAllProjectRollups()</code>, <code>computeComplianceReadiness()</code> (per-scheme readiness from the doc-type registry), plus the canonical <code>ESSENTIAL_TYPES</code> / <code>CONTEXTUAL_TYPES</code> / <code>STALE_THRESHOLD_DAYS</code> constants used by both <code>graph-inject</code> and <code>sync-guides</code></td>
 </tr>
 <tr>
 <td><strong>hooks.json</strong></td>

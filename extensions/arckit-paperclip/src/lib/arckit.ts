@@ -1,4 +1,5 @@
 import * as fs from "node:fs";
+import * as os from "node:os";
 import * as path from "node:path";
 
 export const MULTI_INSTANCE_TYPES = new Set([
@@ -6,13 +7,163 @@ export const MULTI_INSTANCE_TYPES = new Set([
   "GCRS", "DSCT", "WGAM", "WCLM", "WVCH", "GOVR", "GCSR", "GLND",
 ]);
 
+/**
+ * The ArcKit repository a tool run in `startDir` works in: the nearest folder
+ * from there up holding projects/, no higher than the Git checkout it is in. So
+ * a checkout nested in an ArcKit repository leaves that repository alone
+ * (#1248, #1269).
+ *
+ * The same search as the plugin's scripts/python/common.py, function by
+ * function, which goes by the projects/ folder alone, so a repository with no
+ * project in it yet is found and create-project can make the first.
+ * tests/plugin/test_repo_discovery.py runs it over the layouts the other
+ * copies are held to. Paperclip tells the worker no folder a session started
+ * in, so there is no start folder to widen the search.
+ */
 export function findRepoRoot(startDir: string = process.cwd()): string {
-  let dir = path.resolve(startDir);
-  while (dir !== path.dirname(dir)) {
-    if (fs.existsSync(path.join(dir, "projects"))) return dir;
-    dir = path.dirname(dir);
+  const here = searchPath(path.resolve(startDir));
+  const limit = checkoutOf(here);
+  const root = searchUp(here, limit);
+  if (root !== null) return root;
+  throw new Error(limit === null
+    ? "Not in an ArcKit project (no projects/ directory found)"
+    : `Not in an ArcKit project (no projects/ directory found). The search stopped at ${limit}: ArcKit doesn't look above a Git checkout's root.`);
+}
+
+const MARKER = "projects";
+const PROJECT_DIR_RE = /^\d{3}(?:-|$)/;
+
+// The path that a search from `dir` goes by: `dir` as given, unless a link on
+// it leads into another repository. The folders above the link show nothing of
+// that repository, so the path is then where `dir` really is (#1275). Links in
+// an ArcKit repository's projects/ are how it shares a project, so there the
+// path stays as given.
+function searchPath(given: string): string {
+  const real = realPath(given);
+  let shown = arcKitAround(given);
+  let actual = arcKitAround(real);
+  if (shown !== null && hasProject(shown) && isInside(given, path.join(shown, MARKER))) return given;
+  // With no ArcKit repository there, the Git checkouts decide.
+  if (actual === null) [shown, actual] = [gitRoot(given), gitRoot(real)];
+  return actual === null || (shown !== null && sameDir(shown, actual)) ? given : real;
+}
+
+// The ArcKit repository that the folders named in `dir` show, or null. Not the
+// home folder, which holds most folders.
+function arcKitAround(dir: string): string | null {
+  const root = searchUp(dir, checkoutOf(dir));
+  return root === null || isHome(root) ? null : root;
+}
+
+function hasProject(root: string): boolean {
+  return listDir(path.join(root, MARKER)).some((name) => PROJECT_DIR_RE.test(name));
+}
+
+// The nearest folder holding projects/ from `start` up to `limit`, or all the
+// way up when there is no limit; never the root of the disk itself. People keep
+// clones in ~/projects, so the home folder is never the answer for a folder in
+// a Git checkout.
+function searchUp(start: string, limit: string | null): string | null {
+  for (let dir = start; path.dirname(dir) !== dir; dir = path.dirname(dir)) {
+    if (isDir(path.join(dir, MARKER))) return isHome(dir) && gitRoot(start) !== null ? null : dir;
+    if (limit !== null && sameDir(dir, limit)) return null;
   }
-  throw new Error("Not in an ArcKit project (no projects/ directory found)");
+  return null;
+}
+
+// The Git checkout `dir` is in, or null outside Git. One that belongs to an
+// ArcKit repository above it counts as part of that repository.
+function checkoutOf(dir: string): string | null {
+  const checkout = gitRoot(dir);
+  const owner = checkout === null ? null : checkoutOwner(checkout);
+  return owner === null ? checkout : checkoutOf(owner);
+}
+
+// The nearest folder from `dir` up that is a checkout: it has a .git folder, or
+// the .git file of a linked worktree or submodule. A .git in the home folder,
+// kept for settings files, doesn't make everything below it one.
+function gitRoot(dir: string): string | null {
+  for (let current = dir; ; current = path.dirname(current)) {
+    if (fs.existsSync(path.join(current, ".git")) && !isHome(current)) return current;
+    if (path.dirname(current) === current) return null;
+  }
+}
+
+// A checkout made by `git worktree add`: the Git folder that its .git file
+// names holds a commondir file, which a submodule's doesn't.
+function isLinkedWorktree(checkout: string): boolean {
+  let text = "";
+  try { text = fs.readFileSync(path.join(checkout, ".git"), "utf8"); } catch { return false; }
+  const gitDir = /^gitdir: (.+)/.exec(text)?.[1].trim();
+  return Boolean(gitDir) && fs.existsSync(path.resolve(checkout, gitDir as string, "commondir"));
+}
+
+// The ArcKit repository above a checkout that the checkout is part of, or null.
+// It is part of one when it is the repository's projects/ folder, a numbered
+// project folder in it, or at or below a project's external/ folder. A linked
+// worktree below external/ isn't, nor is a checkout inside it (#1274). Names
+// alone can't tell a project kept as a submodule from a client's clone in
+// ~/projects/001-acme, so the repository must pass canOwnCheckouts (#1259).
+function checkoutOwner(checkout: string): string | null {
+  const inside: string[] = []; // the folders between projects/ and the checkout, highest first
+  for (let current = checkout; path.dirname(current) !== current; current = path.dirname(current)) {
+    const root = path.dirname(current);
+    if (sameDir(current, path.join(root, MARKER))) {
+      const [project, folder, ...below] = inside;
+      const isPart = !project || (PROJECT_DIR_RE.test(path.basename(project))
+        && (!folder || sameDir(folder, path.join(project, "external")))
+        && !below.some(isLinkedWorktree));
+      return isPart && canOwnCheckouts(root) ? root : null;
+    }
+    // An ArcKit repository comes first, and the checkout isn't in its projects/.
+    if (isDir(path.join(current, MARKER))) return null;
+    inside.unshift(current);
+  }
+  return null;
+}
+
+// Whether a folder with projects/ is an ArcKit repository rather than a folder
+// of clones: it is in Git, or it has projects/000-global, which /arckit:init
+// creates, or ArcKit settings. ArcKit's session hooks create .arckit/memory in
+// any folder, so that is no sign, and the home folder never counts.
+function canOwnCheckouts(dir: string): boolean {
+  if (isHome(dir)) return false;
+  return gitRoot(dir) !== null || isDir(path.join(dir, MARKER, "000-global"))
+    || listDir(path.join(dir, ".arckit")).some((name) => name !== "memory" && !name.startsWith("."));
+}
+
+function isDir(p: string): boolean {
+  try { return fs.statSync(p).isDirectory(); } catch { return false; }
+}
+
+function listDir(p: string): string[] {
+  try { return fs.readdirSync(p); } catch { return []; }
+}
+
+function realPath(p: string): string {
+  try { return fs.realpathSync.native(p); } catch { return path.resolve(p); }
+}
+
+// Whether two paths name one folder, links and letter case aside.
+function sameDir(a: string, b: string): boolean {
+  try {
+    const [x, y] = [fs.statSync(a), fs.statSync(b)];
+    return x.dev === y.dev && x.ino === y.ino;
+  } catch {
+    return false;
+  }
+}
+
+function isHome(dir: string): boolean {
+  try { return sameDir(dir, os.homedir() || path.sep); } catch { return false; }
+}
+
+// Whether `p` is `folder` or inside it, going by the folders named in `p`.
+function isInside(p: string, folder: string): boolean {
+  for (let current = p; ; current = path.dirname(current)) {
+    if (sameDir(current, folder)) return true;
+    if (path.dirname(current) === current) return false;
+  }
 }
 
 export function slugify(input: string): string {
@@ -180,7 +331,7 @@ export function createProject(name: string, opts?: { repoRoot?: string; force?: 
       fs.existsSync(globalDir) &&
       fs
         .readdirSync(globalDir)
-        .some((f) => /^ARC-000-PRIN-.*\.md$/.test(f));
+        .some((f) => /^ARC-000-PRIN-v\d+(\.\d+)?\.md$/.test(f));
     if (!hasPrinciples) {
       throw new Error(
         "Prerequisites not met: Architecture principles not found. Expected projects/000-global/ARC-000-PRIN-v*.md. Run /arckit:principles first, or pass force=true to skip.",
@@ -438,7 +589,7 @@ export function checkPrerequisites(repoRoot?: string): PrerequisiteCheck {
 
   const principlesPresent =
     fs.existsSync(memoryDir) &&
-    fs.readdirSync(memoryDir).some((f) => /^ARC-000-PRIN-.*\.md$/.test(f));
+    fs.readdirSync(memoryDir).some((f) => /^ARC-000-PRIN-v\d+(\.\d+)?\.md$/.test(f));
 
   const templatesPresent = fs.existsSync(templatesDir);
 

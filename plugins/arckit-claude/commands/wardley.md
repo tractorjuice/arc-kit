@@ -297,7 +297,7 @@ After generating the OWM code block, generate the Mermaid `wardley-beta` equival
 
 3. Place the converter output verbatim inside a `<details>` block fenced with ` ```mermaid `:
 
-   ```markdown
+   ````markdown
    <details>
    <summary>Mermaid Wardley Map</summary>
 
@@ -306,7 +306,7 @@ After generating the OWM code block, generate the Mermaid `wardley-beta` equival
    ```
 
    </details>
-   ```
+   ````
 
 **Do not re-author the wardley-beta block by hand.** If the converter output is missing something the source OWM expressed, fix the OWM input and re-run — do not edit the Mermaid output directly. The Stop hook (`validate-wardley-math.mjs`) checks both blocks for consistency.
 

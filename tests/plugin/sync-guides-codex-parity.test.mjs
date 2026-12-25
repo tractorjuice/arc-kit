@@ -423,6 +423,7 @@ const GUARD_RE = /\/\/ ── Guard: never publish an index entry[\s\S]*?\/\/ �
 const WRITER_RE = /\/\/ ── The site's data files ──[\s\S]*?\/\/ ── END of the site's data files ──/;
 const PLACE_RE = /\/\/ ── A document's place ──[\s\S]*?\/\/ ── END of a document's place ──/;
 const IGNORED_RE = /\/\/ ── Ignored files ──[\s\S]*?\/\/ ── END of ignored files ──/;
+const DEFAULT_RE = /\/\/ ── The default document ──[\s\S]*?\/\/ ── END of the default document ──/;
 // pages-remote-url.test.mjs tests the Claude copy.
 const ADDRESS_RE = /function parseRepoInfo\([\s\S]*?\n}\n/;
 // pages-confidentiality.test.mjs tests the Claude copy.
@@ -433,6 +434,7 @@ for (const [what, file, block] of [
   ['publish guard', 'sync-guides.mjs', GUARD_RE],
   ['publish guard', 'hook-utils.mjs', IGNORED_RE],
   ['place of a document in the index', 'hook-utils.mjs', PLACE_RE],
+  ['choice of the default document', 'hook-utils.mjs', DEFAULT_RE],
   ["writing of the site's data files", 'hook-utils.mjs', WRITER_RE],
   ['reading of the repository address', 'sync-guides.mjs', ADDRESS_RE],
   ['classification scan', 'sync-guides.mjs', SCAN_RE],

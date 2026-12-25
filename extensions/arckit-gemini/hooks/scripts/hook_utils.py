@@ -631,11 +631,15 @@ def _is_arckit_projects_dir(path):
 
 def _is_held_inside(project, file_path):
     """Whether a file in a project folder belongs to something kept there that
-    has documents of its own: an ArcKit repository, or a checkout in external/,
-    such as a supplier's."""
+    has documents of its own: an ArcKit repository, which can be the folder
+    itself for a file in its own projects/, or a checkout in external/, such as
+    a supplier's."""
     folders = _folders_below(project, file_path)
     in_external = bool(folders) and _same_path(folders[0], os.path.join(project, "external"))
-    return any(_is_arckit_projects_dir(os.path.join(folder, "projects")) or (in_external and _is_checkout(folder))
+    # The project folder itself is one when the file is in its own projects/.
+    in_own_projects = (bool(folders) and _same_path(folders[0], os.path.join(project, "projects"))
+                       and _is_arckit_projects_dir(folders[0]))
+    return in_own_projects or any(_is_arckit_projects_dir(os.path.join(folder, "projects")) or (in_external and _is_checkout(folder))
                for folder in folders)
 
 

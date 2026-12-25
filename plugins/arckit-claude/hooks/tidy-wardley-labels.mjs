@@ -19,14 +19,19 @@
  * failure leaves the file exactly as written.
  *
  * Hook Type: PostToolUse
- * Matcher:   Write|Edit  (registered in hooks.json with an `if:` glob that
- *            scopes it to artefacts under projects/.../wardley-maps/)
+ * Matcher:   Write|Edit  (registered in hooks.json on any path with a
+ *            wardley-maps folder in it, so it runs for a map written from a
+ *            subfolder or a nested checkout
+ *            too; the hook then leaves alone a file that isn't in one of an
+ *            ArcKit repository's project folders, found as the other write
+ *            hooks find it, with findWriteRoot and projectRelPath (#1269))
  * Input:     JSON { tool_name, tool_input: { file_path }, cwd }
  */
 import { readFileSync, writeFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { realpathSync } from 'node:fs';
-import { parseHookInput } from './hook-utils.mjs';
+import { findWriteRoot, parseHookInput, projectRelPath } from './hook-utils.mjs';
 import { tidyToFixpoint } from './wardley-tidy.mjs';
 
 /**
@@ -82,8 +87,17 @@ function main() {
   if (tool !== 'Write' && tool !== 'Edit') {
     process.exit(0);
   }
-  const filePath = (data.tool_input || {}).file_path || '';
-  if (!filePath || !/\.(mmd|md)$/i.test(filePath)) {
+  const rawPath = (data.tool_input || {}).file_path || '';
+  if (typeof rawPath !== 'string' || !/\.(mmd|md)$/i.test(rawPath)) {
+    process.exit(0);
+  }
+  // Only a map in one of an ArcKit repository's project folders: a wardley-maps
+  // folder elsewhere, such as in another kind of repository or a supplier's
+  // checkout in a project's external/ folder, isn't ArcKit's to rewrite.
+  const cwd = resolve(typeof data.cwd === 'string' && data.cwd ? data.cwd : process.cwd());
+  const filePath = resolve(cwd, rawPath);
+  const root = findWriteRoot(filePath, cwd);
+  if (!root || !projectRelPath(root, filePath)) {
     process.exit(0);
   }
   let content;

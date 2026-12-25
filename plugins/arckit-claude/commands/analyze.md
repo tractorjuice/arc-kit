@@ -162,6 +162,8 @@ Load only minimal necessary context from each artifact:
 - Data requirements (DR-xxx)
 - Success criteria
 
+**Project prefixes**: a requirement ID with a project number before it, `001:FR-029`, is project 001's FR-029, whichever project's document cites it. An ID with no prefix belongs to the project the citing document is in, so `001:FR-029` and `FR-029` are different requirements. A requirement cited from another project, such as `**Derived From**: 001:FR-029` in project 002, is not one of this project's requirements, and a design document in this project that cites `002:FR-002` covers project 002's requirement, not this project's FR-002.
+
 **From any `ARC-*-DATA-*.md` file in `projects/{project-dir}/`** (if exists):
 
 - Entity-Relationship Diagram (ERD)
@@ -695,7 +697,7 @@ Use this heuristic to prioritise findings:
 
 Generate a comprehensive Markdown report and save it to `projects/{project-dir}/ARC-{PROJECT_ID}-ANAL-v{VERSION}.md` with the following structure:
 
-```markdown
+````markdown
 # Architecture Governance Analysis Report
 
 **Project**: {project-name}
@@ -1251,7 +1253,7 @@ Based on findings, consider running:
 After making changes, re-run analysis:
 ```bash
 /arckit:analyze
-```text
+```
 
 Expected improvement in scores after addressing findings.
 
@@ -1334,9 +1336,7 @@ FR-025: System SHALL deploy to on-premise servers in corporate datacenter
 ---
 
 **END OF ANALYSIS REPORT**
-
-<!-- markdownlint-disable-next-line MD040 -->
-```
+````
 
 ---
 

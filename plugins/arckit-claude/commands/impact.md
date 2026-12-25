@@ -37,6 +37,7 @@ $ARGUMENTS
 1. **Parse the query** to identify the change source:
    - **ARC document ID** (e.g., `ARC-001-REQ`, `ARC-001-ADR-003`) → find all documents that reference it
    - **Requirement ID** (e.g., `BR-003`, `NFR-SEC-001`) → find all documents containing that requirement ID
+     - **Project prefixes**: a requirement ID with a project number before it, `001:FR-029`, is project 001's FR-029, whichever project's document cites it. An ID with no prefix belongs to the project the citing document is in, so `001:FR-029` and `FR-029` are different requirements. In the hook's `reqIndex`, a bare key lists documents that cite the ID as their own project's, and an `NNN:ID` key lists documents in other projects that cite project NNN's. For `001:FR-029`, take the `001:FR-029` key and the documents in project 001 under `FR-029`; for a bare `FR-029`, take every key with that ID
    - **Document type + project** (e.g., `ADR --project=001`) → show all dependencies of ADRs in that project
    - **Plain text** → search node titles and suggest the most likely target
 

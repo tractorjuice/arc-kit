@@ -111,6 +111,16 @@ export function findRepoRoot(cwd) {
   return search(here, searchLimit(here));
 }
 
+/**
+ * The highest folder findRepoRoot(cwd) looks in, or null when its search has
+ * no limit. A checkout of the repository's projects/ folder, of a project or of
+ * a project's external/ folder belongs to the repository, so this is then the
+ * repository's checkout, not the one cwd is in (#1269).
+ */
+export function findSearchLimit(cwd) {
+  return searchLimit(searchPath(cwd));
+}
+
 // The highest folder to search, or null for no limit: the checkout the session
 // started in while `here` is inside it, otherwise here's own. A session started
 // outside Git has no limit while `here` is inside the ArcKit folder it started
@@ -302,12 +312,14 @@ function findArtefactRoot(file, start) {
 // marker; tests/plugin/sync-guides-codex-parity.test.mjs compares them.
 
 // Whether a file in a project folder belongs to something kept there that has
-// documents of its own: an ArcKit repository, or a checkout in external/, such
-// as a supplier's.
+// documents of its own: an ArcKit repository, which can be the folder itself
+// for a file in its own projects/, or a checkout in external/, such as a supplier's.
 function isHeldInside(project, file) {
   const folders = foldersBelow(project, file);
   const inExternal = folders.length > 0 && samePath(folders[0], join(project, 'external'));
-  return folders.some((dir) => isArcKitProjectsDir(join(dir, 'projects')) || (inExternal && isCheckout(dir)));
+  // The project folder itself is one when the file is in its own projects/.
+  const inOwnProjects = folders.length > 0 && samePath(folders[0], join(project, 'projects')) && isArcKitProjectsDir(folders[0]);
+  return inOwnProjects || folders.some((dir) => isArcKitProjectsDir(join(dir, 'projects')) || (inExternal && isCheckout(dir)));
 }
 
 // The folders below `top` on the way down to `file`, highest first.
@@ -335,6 +347,47 @@ export function projectRelPath(root, filePath) {
 }
 
 // ── END of a document's place ──
+
+// ── The default document ──
+
+// The site opens the global architecture principles first (#1255). Only a PRIN
+// document counts: PRIN-COMP assesses a project against the principles and is
+// not them. Of several versions the newest by number wins, so v1.10 is newer
+// than v1.9. An entry with no documentId, from an older index, goes by its path.
+const PRINCIPLES_ID_RE = /^ARC-000-PRIN-v(\d+)(?:\.(\d+))?$/;
+
+function principlesVersion(entry) {
+  if (!entry || typeof entry !== 'object') return null;
+  const id = typeof entry.documentId === 'string' && entry.documentId
+    ? entry.documentId
+    : basename(String(entry.path || '')).replace(/\.md$/, '');
+  const m = id.match(PRINCIPLES_ID_RE);
+  return m ? [Number(m[1]), Number(m[2] || 0)] : null;
+}
+
+/**
+ * Marks the newest global principles entry in `entries` with isDefault, takes
+ * the mark off every other entry, and returns that entry, or null when there
+ * is none. sync-guides.mjs (the full scan) and the incremental update on a
+ * write both call it, so they can't choose differently.
+ */
+export function markDefaultPrinciples(entries) {
+  let best = null;
+  let bestVersion = null;
+  for (const entry of Array.isArray(entries) ? entries : []) {
+    if (entry && typeof entry === 'object') delete entry.isDefault;
+    const version = principlesVersion(entry);
+    if (!version) continue;
+    if (!bestVersion || version[0] > bestVersion[0] || (version[0] === bestVersion[0] && version[1] > bestVersion[1])) {
+      best = entry;
+      bestVersion = version;
+    }
+  }
+  if (best) best.isDefault = true;
+  return best;
+}
+
+// ── END of the default document ──
 
 // ── Ignored files ──
 //
@@ -878,7 +931,12 @@ const DOC_CONTROL_RE = /^\|\s*\*\*([^*]+)\*\*\s*\|\s*(\S[^|]*|)\|/;
 // (e.g. Azure Security Benchmark "Backup & Recovery" historically used BR-1)
 // are handled by renaming the colliding IDs in the colliding templates rather
 // than constraining the scanner — see arckit-claude/templates/azure-research-template.md.
-const REQ_ID_PATTERN = /\b(BR-\d{1,3}|FR-\d{1,3}|NFR-[A-Z]+-\d{1,3}|NFR-\d{1,3}|INT-\d{1,3}|DR-\d{1,3})\b/g;
+//
+// An ID can carry the number of the project it belongs to, `001:FR-029`, when a
+// document cites another project's requirement. The prefix is captured, so
+// `001:FR-029` and FR-029 are two requirements (#1279).
+const REQ_ID_BODY = '(BR-\\d{1,3}|FR-\\d{1,3}|NFR-[A-Z]+-\\d{1,3}|NFR-\\d{1,3}|INT-\\d{1,3}|DR-\\d{1,3})';
+const REQ_ID_PATTERN = new RegExp(`(?:\\b(\\d{3}):)?\\b${REQ_ID_BODY}\\b`, 'g');
 
 export function extractDocControlFields(content) {
   const fields = {};
@@ -891,12 +949,77 @@ export function extractDocControlFields(content) {
   return fields;
 }
 
-export function extractRequirementIds(content) {
+/** The three-digit number of a project, from `001` or `001-portal`. */
+function projectNumber(project) {
+  return String(project || '').match(/^\d{3}/)?.[0] || null;
+}
+
+/**
+ * The requirement IDs a document mentions that belong to its own project: every
+ * unprefixed ID, and an ID prefixed with `ownProject`'s number (`001` or
+ * `001-portal`). An ID prefixed with another project's number, `002:FR-002`, is
+ * that project's and is left out; see extractRequirementRefs (#1279).
+ */
+export function extractRequirementIds(content, ownProject) {
+  const own = projectNumber(ownProject);
   const ids = new Set();
-  let m;
-  const re = new RegExp(REQ_ID_PATTERN.source, 'g');
-  while ((m = re.exec(content)) !== null) {
-    ids.add(m[1]);
+  for (const m of String(content).matchAll(REQ_ID_PATTERN)) {
+    if (!m[1] || m[1] === own) ids.add(m[2]);
+  }
+  return ids;
+}
+
+/**
+ * Every requirement ID a document mentions, as `NNN:ID`: a prefixed ID keeps its
+ * prefix, and an unprefixed one takes the number of `ownProject`, the project
+ * the document is in. With no `ownProject`, an unprefixed ID is returned bare.
+ */
+export function extractRequirementRefs(content, ownProject) {
+  const own = projectNumber(ownProject);
+  const refs = new Set();
+  for (const m of String(content).matchAll(REQ_ID_PATTERN)) {
+    const project = m[1] || own;
+    refs.add(project ? `${project}:${m[2]}` : m[2]);
+  }
+  return refs;
+}
+
+// The heading extractRequirementDetails reads: `### BR-001: Book` (the template
+// puts BR at h3 and FR, NFR, INT and DR at h4).
+const REQ_HEADING_RE = /^#{3,4}\s+((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\d{1,3}):\s*(.+)/;
+
+// The labels that introduce a requirement cited, not stated: `**Relates To**:
+// BR-001`, `Derived From: 001:FR-029`, `| Depends On | FR-010 |`.
+const CITATION_LABEL = String.raw`(?:relates?|related)(?:\s+to)?|related\s+requirements?|derived\s+from|depends\s+on|dependenc(?:y|ies)|trace[sd]?\s+(?:to|from)|parent(?:\s+requirements?)?|supersedes|superseded\s+by|replaces|replaced\s+by|see\s+also|links?\s+to|linked\s+requirements?|conflicts?\s+with|refines|source\s+requirements?`;
+const CITATION_RE = new RegExp(String.raw`\*{0,2}\b(?:${CITATION_LABEL})\b\s*\*{0,2}\s*:`, 'i');
+const CITATION_CELL_RE = new RegExp(String.raw`^(?:${CITATION_LABEL})\s*:?$`, 'i');
+
+// The part of a line, or of a table cell, before any citation label.
+function statedText(text) {
+  const m = text.match(CITATION_RE);
+  return m ? text.slice(0, m.index) : text;
+}
+
+/**
+ * The requirement IDs a REQ document states as its own: those of its own
+ * project (see extractRequirementIds) that it mentions at least once other than
+ * as a citation. A mention after a citation label, such as a Relates To or
+ * Derived From value, or in a table row whose first cell is one, is a citation
+ * (#1279). Any other mention counts, whatever the format: a heading, a bullet,
+ * a plain `FR-001: The system shall` line, or any table cell.
+ */
+export function extractDefinedRequirementIds(content, ownProject) {
+  const ids = new Set();
+  for (const line of String(content).split('\n')) {
+    let stated;
+    if (/^\s*\|/.test(line)) {
+      const cells = line.trim().replace(/^\||\|$/g, '').split('|');
+      if (CITATION_CELL_RE.test(cells[0].replace(/\*/g, '').trim())) continue;
+      stated = cells.map(statedText).join(' | ');
+    } else {
+      stated = statedText(line);
+    }
+    for (const id of extractRequirementIds(stated, ownProject)) ids.add(id);
   }
   return ids;
 }
@@ -927,7 +1050,7 @@ function parsePriorityValue(value) {
  * Returns array of { id, category, description, priority }, where priority
  * is one of REQUIREMENT_PRIORITIES.
  */
-export function extractRequirementDetails(content) {
+export function extractRequirementDetails(content, ownProject) {
   const requirements = [];
   const lines = content.split('\n');
 
@@ -942,7 +1065,7 @@ export function extractRequirementDetails(content) {
 
   // Pattern for requirement headings: ### or #### BR-001: Description text
   // Template uses ### for BR, #### for FR/NFR/INT/DR — match both levels
-  const headingRe = /^#{3,4}\s+((?:BR|FR|NFR(?:-[A-Z]+)?|INT|DR)-\d{1,3}):\s*(.+)/;
+  const headingRe = REQ_HEADING_RE;
   // A Priority field: "**Priority**: MUST_HAVE", "**Priority:** Must Have"
   // or a "| Priority | MUST |" table row
   const priorityFieldRe = /^\s*(?:[-*]\s+)?\|?\s*\*{0,2}Priority\*{0,2}\s*(?::\*{0,2}|\|)\s*\*{0,2}\s*(.+)$/i;
@@ -989,7 +1112,8 @@ export function extractRequirementDetails(content) {
   // Merge: also extract IDs via regex to catch requirements not under headings
   // (e.g. table rows, inline references, or unexpected heading levels)
   const headingIds = new Set(requirements.map(r => r.id));
-  const allIds = extractRequirementIds(content);
+  // `ownProject` keeps an ID the document names with its own prefix, `002:FR-003`.
+  const allIds = extractRequirementIds(content, ownProject);
   for (const id of allIds) {
     if (headingIds.has(id)) continue; // already captured via heading
     let category = 'Unknown';

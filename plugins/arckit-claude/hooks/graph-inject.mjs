@@ -35,13 +35,14 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   isDir, readText, listDir, findRepoRoot, parseHookInput,
-  extractRequirementIds, REQUIREMENT_PRIORITIES,
+  extractRequirementRefs, extractDefinedRequirementIds, REQUIREMENT_PRIORITIES,
   isMainModule, lstatOrNull, gitIgnoredPaths, healthReport, writeNoFollow, writeSiteHealth,
   fitHookContext, fitHookBlocks, HOOK_CONTEXT_BUDGET,
 } from './hook-utils.mjs';
 import { scanAllArtifacts, extractReviewVerdict } from './graph-utils.mjs';
 import { readReviewRecord, normaliseConditionId } from './review-record.mjs';
 import { legacyBlockingConditions } from './legacy-review.mjs';
+import { findConfigRoot, resolvedGovernanceFramework } from './repo-config.mjs';
 import {
   DOC_TYPES,
   HIGH_SEVERITY_TYPES,
@@ -53,6 +54,7 @@ import {
   ESSENTIAL_TYPES,
   CONTEXTUAL_TYPES,
   STALE_THRESHOLD_DAYS,
+  computeComplianceReadiness,
 } from './graph-rollups.mjs';
 
 // ── Recipe table ───────────────────────────────────────────────────────────
@@ -344,6 +346,29 @@ function retiredDocuments(nodes) {
   return new Set([...newestVersions(nodes)].filter(([, n]) => isRetired(n)).map(([key]) => key));
 }
 
+// Documents in other projects that cite `projectName`'s requirements with its
+// number, `002:FR-002` (#1279), as [{ node, ids }]. A REQ credits nothing, nor
+// does a retired document, judged as health judges it.
+function crossProjectCiters(nodes, projectName) {
+  const number = String(projectName).slice(0, 3);
+  const byProject = new Map();
+  for (const n of nodes) {
+    if (n.project === projectName) continue;
+    if (!byProject.has(n.project)) byProject.set(n.project, []);
+    byProject.get(n.project).push(n);
+  }
+  const citers = [];
+  for (const group of byProject.values()) {
+    const retiredDocs = retiredDocuments(group);
+    for (const n of group) {
+      if (!n.reqRefs || n.type === 'REQ' || isRetired(n) || retiredDocs.has(documentKey(n))) continue;
+      const ids = n.reqRefs.filter(ref => ref.startsWith(`${number}:`)).map(ref => ref.slice(number.length + 1));
+      if (ids.length) citers.push({ node: n, ids });
+    }
+  }
+  return citers;
+}
+
 const EXT_RECOMMEND = [
   { patterns: [/api/i, /swagger/i, /openapi/i], commands: '/arckit:requirements, /arckit:data-model, /arckit:diagram' },
   { patterns: [/schema/i, /erd/i, /\.sql$/i], commands: '/arckit:data-model, /arckit:data-mesh-contract' },
@@ -381,6 +406,7 @@ function formatSearch(graph, prompt) {
     status: n.status,
     owner: n.owner,
     reqIds: n.reqIds,
+    ...(n.reqRefs ? { reqRefs: n.reqRefs } : {}),
     preview: typeof n.preview === 'string' ? truncate(n.preview, PREVIEW_MAX) : n.preview,
     controlFields: Object.entries(n.controlFields)
       .map(([k, v]) => `${k}: ${v}`)
@@ -399,6 +425,7 @@ function formatSearch(graph, prompt) {
     '',
     '### Instructions',
     '- Parse the query for keywords, --type=XXX, --project=NNN, --id=XX-NNN filters',
+    '- `reqIds` are the document\'s own project\'s IDs, bare; `reqRefs` are other projects\' IDs as `NNN:ID`. `--id=NNN:ID` matches that `reqRefs` entry, or the bare ID in `reqIds` of a project NNN document; a bare `--id` matches either form',
     '- Score results: title match=10, control fields=5, preview=3, filename=2',
     '- Output ranked table with top result preview',
     '- If no results, suggest broadening the search',
@@ -423,6 +450,7 @@ function formatSearch(graph, prompt) {
     status: r.status,
     owner: r.owner,
     reqIds: r.reqIds,
+    ...(r.reqRefs ? { reqRefs: r.reqRefs } : {}),
     preview: typeof r.preview === 'string' ? truncate(r.preview, SEARCH_PREVIEW_SHORT) : r.preview,
   }));
   return fitFenced({
@@ -436,6 +464,7 @@ function formatSearch(graph, prompt) {
       '',
       '### Instructions',
       '- Parse the query for keywords, --type=XXX, --project=NNN, --id=XX-NNN filters',
+      '- `reqIds` are the document\'s own project\'s IDs, bare; `reqRefs` are other projects\' IDs as `NNN:ID`. `--id=NNN:ID` matches that `reqRefs` entry, or the bare ID in `reqIds` of a project NNN document; a bare `--id` matches either form',
       `- The records are already ranked by the command's scoring (title match=10, control fields=5, preview=3, filename=2), worked out from the full records. The lines above leave out control fields and the filename (it is the end of relPath) and trim previews to ${SEARCH_PREVIEW_SHORT} characters, so keep this order rather than scoring again`,
       '- Output ranked table with top result preview',
       '- If no results, suggest broadening the search',
@@ -477,9 +506,17 @@ export function rankSearchRecords(records, text) {
       if (filename.includes(w)) score += 2;
     }
     const ids = (r.reqIds || []).map(x => String(x).toLowerCase());
+    // Another project's requirement, `001:fr-029`, matches its prefixed ID and
+    // its bare one, as it did before prefixes were read (#1279).
+    const refs = (r.reqRefs || []).map(x => String(x).toLowerCase());
+    // `001:fr-001` also matches project 001's own documents citing FR-001,
+    // whose IDs are stored bare.
+    const [idProject, bareId] = id && id.includes(':') ? id.split(':') : [null, id];
+    const cites = id && (ids.includes(id) || refs.some(x => x === id || x.endsWith(`:${id}`))
+      || (idProject && String(r.project || '').startsWith(idProject) && ids.includes(bareId)));
     const passes = (!type || String(r.docType || '').toLowerCase() === type)
       && (!project || String(r.project || '').toLowerCase().startsWith(project))
-      && (!id || ids.includes(id) || preview.includes(id) || fields.includes(id));
+      && (!id || cites || preview.includes(id) || fields.includes(id));
     return { r, i, score: passes ? score : -1 };
   });
   scored.sort((a, b) => b.score - a.score || a.i - b.i);
@@ -519,6 +556,7 @@ function formatImpact(graph, prompt) {
     '',
     '### Instructions',
     '- Parse query: ARC document ID, requirement ID (e.g. BR-003), or type+project',
+    '- Requirement keys: a bare ID such as `FR-029` is the citing document\'s own project\'s; `NNN:ID` such as `001:FR-029` is project NNN\'s, cited from another project. For a prefixed query, take the `NNN:ID` key and the bare key\'s documents in project NNN; for a bare query, every key with that ID',
     '- Perform reverse traversal through edges (max depth 5)',
     '- Classify impact severity using node severity field',
     '- Output impact chain table, summary counts, and recommended actions',
@@ -593,14 +631,24 @@ export function impactReach(graph, text) {
   };
   // Greedy, so "ARC-001-ADR-003-v1.0" yields "ARC-001-ADR-003-V1"; drop the version.
   const docId = query.match(/\bARC-\d{3}-[A-Z0-9-]+/)?.[0].replace(/-V\d+$/, '').replace(/-$/, '');
-  const reqIds = [...extractRequirementIds(query)];
+  // `001:FR-029` is project 001's FR-029: the documents in 001 that cite FR-029
+  // and those elsewhere that cite it with the prefix. A bare ID reaches every
+  // document citing it, prefixed or not (#1279).
+  const reqIds = [...extractRequirementRefs(query)];
+  const citing = ref => {
+    const [project, id] = ref.includes(':') ? ref.split(':') : [null, ref];
+    if (project) {
+      return [...(reqIndex[ref] || []), ...(reqIndex[id] || []).filter(k => String(nodes[k]?.project).startsWith(project))];
+    }
+    return Object.keys(reqIndex).filter(k => k === id || k.endsWith(`:${id}`)).flatMap(k => reqIndex[k]);
+  };
   if (docId) {
     for (const id of Object.keys(nodes)) {
       const short = shortDocId(id).toUpperCase();
       if (short === docId || short.startsWith(`${docId}-`)) add(id, 0, docId);
     }
   } else if (reqIds.length > 0) {
-    for (const req of reqIds) for (const id of reqIndex[req] || []) add(id, 0, req);
+    for (const req of reqIds) for (const id of citing(req)) add(id, 0, req);
   } else {
     const type = query.split(/[^A-Z0-9-]+/).find(t => DOC_TYPES[t]);
     const project = query.match(/\b(\d{3})\b/)?.[1];
@@ -630,9 +678,10 @@ export function impactReach(graph, text) {
   return reached;
 }
 
-function formatGraphReport(graph) {
+function formatGraphReport(graph, _prompt, repoRoot) {
   const workingProjects = graph.projects.filter(p => p !== '000-global');
   if (workingProjects.length === 0) return null;
+  const governanceFramework = resolvedGovernanceFramework(repoRoot ? findConfigRoot(repoRoot, repoRoot) : null);
 
   // Build per-project metrics
   const rows = [];
@@ -665,32 +714,13 @@ function formatGraphReport(graph) {
       }
     }
 
-    // Compliance readiness — scored per-regime so projects targeting non-UK
-    // jurisdictions are not penalised for missing UK Gov / MOD artifacts.
-    // A project is considered "engaged" with a regime when any of its artifacts
-    // (HIGH-severity or otherwise) carry that regime tag in DOC_TYPES.
-    const engagedRegimes = new Set();
-    for (const t of presentTypes) {
-      const r = DOC_TYPES[t]?.regime;
-      if (r) engagedRegimes.add(r);
-    }
-
-    const readiness = {};
-    // UNIVERSAL is always scored — these types apply regardless of jurisdiction.
-    for (const bucket of ['UNIVERSAL', ...REGIMES]) {
-      if (bucket !== 'UNIVERSAL' && !engagedRegimes.has(bucket)) continue;
-      const types = HIGH_SEVERITY_BY_REGIME[bucket] || [];
-      if (types.length === 0) continue;
-      const present = types.filter(t => presentTypes.has(t));
-      const missing = types.filter(t => !presentTypes.has(t));
-      const pct = Math.round((present.length / types.length) * 100);
-      readiness[bucket] = { present, missing, pct, total: types.length };
-    }
-
-    // Headline: UNIVERSAL pct (regime-agnostic governance hygiene).
-    const headlinePct = readiness.UNIVERSAL?.pct ?? 0;
-    const headlinePresent = readiness.UNIVERSAL?.present.length ?? 0;
-    const headlineTotal = readiness.UNIVERSAL?.total ?? 0;
+    // Compliance readiness, per scheme, from the calculation /arckit:pages
+    // uses too (graph-rollups.mjs, #1251).
+    const { engagedRegimes, schemes } = computeComplianceReadiness(presentTypes, { governanceFramework });
+    const universal = schemes.find(sc => sc.scheme === 'UNIVERSAL');
+    const headlinePct = universal?.pct ?? 0;
+    const headlinePresent = universal?.present.length ?? 0;
+    const headlineTotal = universal?.total ?? 0;
 
     rows.push({
       project: projectName,
@@ -698,8 +728,8 @@ function formatGraphReport(graph) {
       edgeCount: projectEdges.length,
       density,
       presentByCategory,
-      readiness,
-      engagedRegimes: [...engagedRegimes],
+      schemes,
+      engagedRegimes,
       headlinePct,
       headlinePresent,
       headlineTotal,
@@ -751,11 +781,8 @@ function formatGraphReport(graph) {
       '| Regime | Score | Present | Missing |',
       '|--------|-------|---------|---------|',
     ];
-    const buckets = ['UNIVERSAL', ...REGIMES.filter(reg => r.readiness[reg])];
-    for (const b of buckets) {
-      const data = r.readiness[b];
-      if (!data) continue;
-      const label = b === 'UNIVERSAL' ? 'Universal' : (REGIME_LABELS[b] || b);
+    for (const data of r.schemes) {
+      const label = data.label;
       const score = `${data.present.length}/${data.total} (${data.pct}%)`;
       const present = data.present.length > 0 ? data.present.join(', ') : '_none_';
       const missing = data.missing.length > 0 ? data.missing.join(', ') : '_all present_';
@@ -1067,6 +1094,9 @@ function formatAnalyzeProject(projectName, graph, arckitVersion) {
       if (!refMap[id]) refMap[id] = [];
       refMap[id].push({ file: rel(n), type: label, vendor: n.vendor });
     }
+  }
+  for (const { node, ids } of crossProjectCiters(Object.values(graph.nodes), projectName)) {
+    for (const id of ids) (refMap[id] || (refMap[id] = [])).push({ file: node.path, type: node.type, vendor: node.vendor });
   }
 
   const coverage = { total: allRequirements.length, covered: 0, orphan: [], byCategory: {}, byPriority: {} };
@@ -1386,6 +1416,50 @@ function formatHealth(graph, prompt, repoRoot) {
     ...Object.values(graph.nodes).map(n => n.path),
   ], 5000);
 
+  // Rule 4's coverage, built once across every project, because a document can
+  // cite another project's requirement as `002:FR-002` (#1279). With PROJECT=
+  // only that project was scanned, so the others are read for this alone. A
+  // live ADR, HLDR, DLDR or TRAC covers `<project>/<ID>` for an ID of its own
+  // project and `NNN:<ID>` for one it cites with another project's number. A
+  // rejected ADR or a superseded review or matrix covers nothing.
+  // `all` is for the full report; `site`, for docs/health.json, leaves out the
+  // documents and projects Git ignores, as that file does.
+  let coverage = null;
+  const requirementCoverage = () => {
+    if (coverage) return coverage;
+    coverage = { all: new Set(), site: new Set() };
+    const others = projectArg && repoRoot;
+    const nodes = others
+      ? Object.values(scanAllArtifacts(join(repoRoot, 'projects'), {
+        excludeGlobal: true, withNodeMetadata: true, withContent: true,
+      }).nodes)
+      : Object.values(graph.nodes);
+    const siteIgnored = others
+      ? gitIgnoredPaths(repoRoot, [...new Set(nodes.flatMap(n => [`projects/${n.project}`, n.path]))], 5000).ignored
+      : ignored;
+    const offSite = n => siteIgnored.has(n.path) || siteIgnored.has(`projects/${n.project}`);
+    const byProject = new Map();
+    for (const n of nodes) {
+      if (!byProject.has(n.project)) byProject.set(n.project, []);
+      byProject.get(n.project).push(n);
+    }
+    for (const [project, group] of byProject) {
+      const retiredDocs = retiredDocuments(group);
+      const number = String(project).slice(0, 3);
+      for (const n of group) {
+        if (!['ADR', 'HLDR', 'DLDR', 'TRAC'].includes(n.type)) continue;
+        if (isRetired(n) || retiredDocs.has(documentKey(n))) continue;
+        for (const ref of extractRequirementRefs(n.content || '', project)) {
+          const [prefix, id] = ref.split(':');
+          const key = prefix === number ? `${project}/${id}` : ref;
+          coverage.all.add(key);
+          if (!offSite(n)) coverage.site.add(key);
+        }
+      }
+    }
+    return coverage;
+  };
+
   const projectResults = [];
   const siteProjects = [];
 
@@ -1634,43 +1708,49 @@ function formatHealth(graph, prompt, repoRoot) {
       });
     }
 
-    // Rule 4: ORPHAN-REQ
+    // Rule 4: ORPHAN-REQ — the requirements a live REQ document defines that no
+    // live ADR, design review or traceability matrix in any project cites.
+    // docs/health.json gets its own findings, from the coverage Git doesn't
+    // ignore, so a private project can't change a public project's count.
     const reqMetas = byType['REQ'] || [];
+    const orphanAt = findings.length;
+    const siteOrphans = [];
     if (reqMetas.length > 0) {
-      // A rejected ADR or a superseded review or matrix covers nothing.
-      const adrReferenced = new Set();
-      for (const n of (byType['ADR'] || [])) {
-        if (retired(n)) continue;
-        for (const id of n.reqIds) adrReferenced.add(id);
-      }
-      for (const type of ['HLDR', 'DLDR', 'TRAC']) {
-        for (const n of (byType[type] || [])) {
-          if (retired(n)) continue;
-          for (const id of extractRequirementIds(n.content)) adrReferenced.add(id);
-        }
-      }
-      for (const reqNode of reqMetas) {
-        // A retired REQ's IDs belong to the live version's mapping, not to its own.
-        if (retired(reqNode)) continue;
-        if (!reqNode.reqIds || reqNode.reqIds.length === 0) continue;
-        const orphaned = reqNode.reqIds.filter(id => !adrReferenced.has(id));
-        if (orphaned.length === 0) continue;
+      const covered = requirementCoverage();
+      const number = projectName.slice(0, 3);
+      const orphanFinding = (reqNode, ids, set) => {
+        const orphaned = ids.filter(id => !set.has(`${projectName}/${id}`) && !set.has(`${number}:${id}`));
+        if (orphaned.length === 0) return null;
         const examples = orphaned.slice(0, 5).join(', ');
         const more = orphaned.length > 5 ? ` (+${orphaned.length - 5} more)` : '';
-        findings.push({
+        return {
           severity: 'MEDIUM',
           rule: 'ORPHAN-REQ',
           file: rel(reqNode),
-          message: `Total requirements: ${reqNode.reqIds.length}\n  Requirements not referenced by any ADR: ${orphaned.length}\n  Examples: ${examples}${more}`,
+          message: `Total requirements: ${ids.length}\n  Requirements not referenced by any ADR, design review or traceability matrix: ${orphaned.length}\n  Examples: ${examples}${more}`,
           action: 'Review whether these requirements need architectural decisions documented as ADRs',
-        });
+        };
+      };
+      for (const reqNode of reqMetas) {
+        // A retired REQ's IDs belong to the live version's mapping, not to its own.
+        if (retired(reqNode)) continue;
+        // Its own IDs, less those it only cites (#1279).
+        const ids = [...extractDefinedRequirementIds(reqNode.content || '', projectName)];
+        if (ids.length === 0) continue;
+        const local = orphanFinding(reqNode, ids, covered.all);
+        if (local) findings.push(local);
+        const site = orphanFinding(reqNode, ids, covered.site);
+        if (site) siteOrphans.push(site);
       }
     }
+    const orphanCount = findings.length - orphanAt;
 
     // Rule 5: MISSING-TRACE
     for (const n of (byType['ADR'] || [])) {
       if (retired(n)) continue;
       if (n.reqIds && n.reqIds.length > 0) continue;
+      // A requirement of another project, `002:FR-002`, is a trace too (#1279).
+      if (extractRequirementRefs(n.content || '').size > 0) continue;
       if (/ARC-\d{3}-REQ/i.test(n.content)) continue;
       const titleMatch = n.content.match(/^#\s+(.+)/m);
       const title = titleMatch ? titleMatch[1].trim() : n.path.split('/').pop();
@@ -1836,7 +1916,8 @@ function formatHealth(graph, prompt, repoRoot) {
     siteProjects.push({
       id: projectName,
       artifacts: projectNodes.filter(n => !ignored.has(n.path)).length,
-      findings: filtered.filter(f => !offSite.has(f.file)),
+      findings: [...findings.slice(0, orphanAt), ...siteOrphans, ...findings.slice(orphanAt + orphanCount)]
+        .filter(f => (SEVERITY_ORDER[f.severity] || 0) >= minLevel && !offSite.has(f.file)),
     });
   }
 
@@ -1945,12 +2026,36 @@ function withoutSpecsArg(prompt) {
   return prompt.replace(/\bSPECS\s*=\s*\S+/i, '');
 }
 
+// Every requirement a tag names: a bare ID, or `NNN:ID` for one with a project
+// prefix, `[ArcKit 001:FR-012]` (#1279). Which project a prefix is resolved
+// against is known only once the feature's ownership tags are read.
 function taggedRequirementIds(text) {
   const ids = new Set();
   for (const tag of String(text).matchAll(ARCKIT_TAG_RE)) {
-    for (const id of extractRequirementIds(tag[1])) ids.add(id);
+    for (const id of extractRequirementRefs(tag[1])) ids.add(id);
   }
   return ids;
+}
+
+// A feature owned by one project: its own prefix is dropped, so `001:FR-012`
+// is FR-012 of project 001, and another project's requirement is left out. A
+// feature with no single owner isn't credited, so its tags stay as written.
+// Each task line counts once per requirement, whichever form names it.
+function resolveTaggedIds(feature, taskLines) {
+  const owner = feature.owners.size === 1 ? [...feature.owners][0] : null;
+  const resolve = refs => new Set([...refs].map(ref => {
+    if (!owner) return ref;
+    const [prefix, id] = ref.includes(':') ? ref.split(':') : [owner, ref];
+    return prefix === owner ? id : null;
+  }).filter(Boolean));
+  feature.ids = resolve(feature.ids);
+  for (const { refs, done } of taskLines) {
+    for (const id of resolve(refs)) {
+      const counts = feature.taskIds[id] || (feature.taskIds[id] = { total: 0, done: 0 });
+      counts.total++;
+      if (done) counts.done++;
+    }
+  }
 }
 
 /**
@@ -1972,6 +2077,7 @@ export function scanSpecKitFeatures(specsDir) {
     const feature = {
       name, files: [], owners: new Set(), ids: new Set(), tasks: { total: 0, done: 0 }, taskIds: {},
     };
+    const taskLines = [];
     for (const file of SPEC_KIT_FILES) {
       const fp = join(dir, file);
       const fst = lstatOrNull(fp);
@@ -1988,13 +2094,10 @@ export function scanSpecKitFeatures(specsDir) {
         const done = box[1] !== ' ';
         feature.tasks.total++;
         if (done) feature.tasks.done++;
-        for (const id of taggedRequirementIds(line)) {
-          const counts = feature.taskIds[id] || (feature.taskIds[id] = { total: 0, done: 0 });
-          counts.total++;
-          if (done) counts.done++;
-        }
+        taskLines.push({ refs: taggedRequirementIds(line), done });
       }
     }
+    resolveTaggedIds(feature, taskLines);
     if (feature.files.length > 0) features.push(feature);
   }
   return features;
@@ -2128,6 +2231,10 @@ function formatTraceability(graph, prompt, repoRoot) {
       if (!refMap[id]) refMap[id] = [];
       refMap[id].push({ file: rel, type: label, vendor: n.vendor });
     }
+  }
+  // With a project named, only it was scanned, so the others are read for this.
+  for (const { node, ids } of crossProjectCiters((arg && repoRoot ? Object.values(scanAllArtifacts(join(repoRoot, 'projects'), { excludeGlobal: true, withNodeMetadata: true }).nodes) : Object.values(graph.nodes)), projectName)) {
+    for (const id of ids) (refMap[id] || (refMap[id] = [])).push({ file: node.path, type: node.type, vendor: node.vendor });
   }
 
   // Coverage

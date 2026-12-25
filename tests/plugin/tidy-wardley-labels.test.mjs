@@ -113,3 +113,72 @@ test('tidyMarkdown with the real engine leaves prose and OWM block intact', () =
   assert.match(out, /^## Map$/m);
   assert.match(out, /component A \[0\.5, 0\.5\] label \[-?\d+, -?\d+\]/);
 });
+
+// ── Where the hook runs (#1269) ──
+//
+// Registered on **/wardley-maps/**, so it runs for a map written from a
+// subfolder or a nested checkout too; the hook itself then leaves alone any
+// file that isn't in one of an ArcKit repository's project folders.
+
+const { spawnSync } = await import('node:child_process');
+const { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } = await import('node:fs');
+const { tmpdir } = await import('node:os');
+const { dirname, join } = await import('node:path');
+
+const HOOK = resolve('plugins/arckit-claude/hooks/tidy-wardley-labels.mjs');
+const UNTIDY = ['# Map', '', '```mermaid', 'wardley-beta', 'size [900, 600]',
+  'component A [0.5, 0.5]', 'component B [0.5, 0.5]', '```', ''].join('\n');
+
+/** Write an untidy map at `file`, run the hook from `cwd`, and say whether it was tidied. */
+function tidiedFrom(cwd, file, tool = 'Write') {
+  mkdirSync(dirname(file), { recursive: true });
+  writeFileSync(file, UNTIDY);
+  const env = { ...process.env };
+  delete env.CLAUDE_PROJECT_DIR;
+  const r = spawnSync(process.execPath, [HOOK], {
+    input: JSON.stringify({ tool_name: tool, cwd, tool_input: { file_path: file } }), encoding: 'utf8', env,
+  });
+  assert.equal(r.status, 0, r.stderr);
+  return readFileSync(file, 'utf8') !== UNTIDY;
+}
+
+test('hooks.json runs the tidy for a map anywhere, not only under the start folder', () => {
+  const hooks = JSON.parse(readFileSync('plugins/arckit-claude/hooks/hooks.json', 'utf8')).hooks.PostToolUse;
+  const rules = hooks.flatMap((entry) => entry.hooks)
+    .filter((hook) => hook.args?.some((arg) => arg.endsWith('/tidy-wardley-labels.mjs')))
+    .map((hook) => hook.if).sort();
+  assert.deepEqual(rules, ['Edit(**/wardley-maps/**)', 'Write(**/wardley-maps/**)']);
+});
+
+test('a map in a project is tidied from a subfolder or a nested checkout', () => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-tidy-')));
+  try {
+    mkdirSync(join(root, '.git'));
+    mkdirSync(join(root, 'docs'));
+    mkdirSync(join(root, 'app', '.git'), { recursive: true });
+    const map = join(root, 'projects', '001-demo', 'wardley-maps', 'ARC-001-WARD-001-v1.0.md');
+    assert.ok(tidiedFrom(join(root, 'docs'), map));
+    assert.ok(tidiedFrom(join(root, 'app'), map, 'Edit'));
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('a wardley-maps folder outside an ArcKit project is left alone', () => {
+  const box = realpathSync(mkdtempSync(join(tmpdir(), 'arckit-tidy-')));
+  try {
+    // A repository kept under a folder named projects, with no ArcKit projects of its own.
+    const repo = join(box, 'projects', 'acme');
+    mkdirSync(join(repo, '.git'), { recursive: true });
+    assert.equal(tidiedFrom(repo, join(repo, 'docs', 'wardley-maps', 'map.md')), false);
+    // A supplier's checkout in a project's external/ folder has its own documents.
+    const root = join(box, 'arch');
+    mkdirSync(join(root, '.git'), { recursive: true });
+    mkdirSync(join(root, 'projects', '001-demo'), { recursive: true });
+    const supplier = join(root, 'projects', '001-demo', 'external', 'supplier');
+    mkdirSync(join(supplier, '.git'), { recursive: true });
+    assert.equal(tidiedFrom(root, join(supplier, 'wardley-maps', 'map.md')), false);
+  } finally {
+    rmSync(box, { recursive: true, force: true });
+  }
+});

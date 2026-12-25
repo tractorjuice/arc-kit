@@ -14,7 +14,13 @@ Corrections applied:
   - Corrects project ID to match directory number (ARC-999 in 001-foo/ -> ARC-001)
   - Moves multi-instance types to correct subdirectory (ADR -> decisions/)
   - Assigns next sequence number for multi-instance types missing one
-  - Creates subdirectories as needed (mkdir -p equivalent)
+
+It acts only on a file inside <repo>/projects/<project>/, where <repo> is the
+repository the file is in when the session is in it too, and otherwise the
+session's (find_write_root in hook_utils.py), so a repository kept in a folder
+named projects, a supplier's checkout in a project's external/ folder or a test
+fixture is left alone. It never creates folders: it runs before the write is
+approved, and write_file creates missing parents itself (#1269).
 
 Hook Type: BeforeTool
 Input (stdin): JSON with tool_name, tool_input, cwd, etc.
@@ -30,7 +36,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 from hook_utils import (
     parse_hook_input, output_json, output_block,
     KNOWN_TYPES, MULTI_INSTANCE_TYPES, SUBDIR_MAP,
-    REPO_DOC_TYPES_PATH, load_repo_doc_types,
+    REPO_DOC_TYPES_PATH, load_repo_doc_types, find_write_root, project_rel_path,
 )
 
 data = parse_hook_input()
@@ -43,28 +49,28 @@ if not file_path:
     sys.exit(0)
 
 # Resolve relative paths using cwd
-if not file_path.startswith("/"):
-    cwd = data.get("cwd", "")
-    if cwd:
-        file_path = os.path.join(cwd, file_path)
+cwd = os.path.abspath(data.get("cwd") or os.getcwd())
+file_path = os.path.abspath(os.path.join(cwd, file_path))
 
 filename = os.path.basename(file_path)
-dirpath = os.path.dirname(file_path)
 
-# Early exit: only process ARC-*.md files under a projects/ directory
-if "/projects/" not in file_path:
-    sys.exit(0)
+# Early exit: only process ARC-*.md files
 if not filename.startswith("ARC-"):
     sys.exit(0)
 if not filename.endswith(".md"):
     sys.exit(0)
 
-# --- Extract project directory info ---
-# Path format: .../projects/{NNN-name}/[subdir/]ARC-*.md
-after_projects = file_path.split("projects/", 1)[1]
-project_dir_name = after_projects.split("/")[0]
-projects_base = file_path.split("projects/", 1)[0] + "projects"
-project_dir = os.path.join(projects_base, project_dir_name)
+# --- Confine to <repo>/projects/<project>/ ---
+# Path format: <repo>/projects/{NNN-name}/[subdir/]ARC-*.md
+repo_root = find_write_root(file_path, cwd) or cwd
+project_path = project_rel_path(repo_root, file_path)
+if not project_path:
+    sys.exit(0)
+project_dir_name = project_path.split("/")[0]
+project_dir = os.path.join(repo_root, "projects", project_dir_name)
+# The file as the repository names it, which can differ from file_path in letter case.
+current_path = os.path.join(repo_root, "projects", *project_path.split("/"))
+dirpath = os.path.dirname(current_path)
 
 # Extract project number from directory name
 dir_project_num = ""
@@ -111,7 +117,6 @@ else:
 # --- Validate doc type code ---
 # A code the repository registers for a /arckit:template-builder template is
 # valid too (#1198); it is single-instance, so it takes the project-root branch.
-repo_root = os.path.dirname(projects_base) or data.get("cwd") or os.getcwd()
 repo_types = load_repo_doc_types(repo_root)
 if doc_type not in KNOWN_TYPES and doc_type not in repo_types:
     valid_list = " ".join(sorted(KNOWN_TYPES))
@@ -148,7 +153,6 @@ if doc_type in MULTI_INSTANCE_TYPES:
 
     if not seq_num:
         # Scan directory and assign next available sequence number
-        os.makedirs(target_dir, exist_ok=True)
         last_num = 0
 
         try:
@@ -165,12 +169,9 @@ if doc_type in MULTI_INSTANCE_TYPES:
                     if num > last_num:
                         last_num = num
         except OSError:
-            pass
+            pass  # the folder may not exist yet
 
         seq_num = str(last_num + 1).zfill(3)
-    else:
-        # Keep provided sequence number, ensure directory exists
-        os.makedirs(target_dir, exist_ok=True)
 
     corrected_filename = f"ARC-{padded_pid}-{doc_type}-{seq_num}-v{norm_version}.md"
     corrected_path = os.path.join(target_dir, corrected_filename)
@@ -178,7 +179,6 @@ elif doc_type in SUBDIR_MAP:
     # Single-instance type with required subdirectory (e.g. RSCH -> research/)
     required_subdir = SUBDIR_MAP[doc_type]
     target_dir = os.path.join(project_dir, required_subdir)
-    os.makedirs(target_dir, exist_ok=True)
     corrected_filename = f"ARC-{padded_pid}-{doc_type}-v{norm_version}.md"
     corrected_path = os.path.join(target_dir, corrected_filename)
 else:
@@ -187,7 +187,7 @@ else:
     corrected_path = os.path.join(dirpath, corrected_filename)
 
 # --- Compare and output ---
-if corrected_path == file_path:
+if corrected_path == current_path:
     sys.exit(0)
 
 # Return updatedInput with corrected file_path (preserves original content)

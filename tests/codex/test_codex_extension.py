@@ -650,6 +650,133 @@ def test_codex_health_asks_nothing_of_a_retired_artefact(tmp_path):
     assert flagged("FORGOTTEN-ADR") == []
 
 
+def test_codex_health_keeps_project_prefixes_apart(tmp_path):
+    """The Codex copy of ORPHAN-REQ reads `001:FR-029` as project 001's requirement, as the plugin's
+    does (#1279): a REQ counts only the IDs it defines, and coverage is checked across projects."""
+
+    def doc(doc_id: str, body: str) -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | APPROVED |\n| **Created Date** | 2099-01-01 |\n"
+                f"| **Last Modified** | 2099-01-01 |\n\n{body}\n")
+
+    files = {
+        "001-portal/ARC-001-REQ-v1.0.md": doc("ARC-001-REQ-v1.0", "#### FR-001: Sign in\n\n#### FR-002: Sign out"),
+        "001-portal/decisions/ARC-001-ADR-001-v1.0.md": doc("ARC-001-ADR-001-v1.0", "Addresses FR-001 and 002:FR-002."),
+        "002-gateway/ARC-002-REQ-v1.0.md": doc(
+            "ARC-002-REQ-v1.0",
+            "#### FR-001: Route\n\n**Derived From**: 001:FR-029\n\n#### FR-002: Limit\n\n**Derived From**: 001:FR-030"),
+    }
+    for name, text in files.items():
+        path = tmp_path / "projects" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                        "prompt": "$arckit-health"})
+    report = json.loads((tmp_path / ".arckit" / "memory" / "health" / "report.json").read_text(encoding="utf-8"))
+    messages = {p["id"]: [f["message"] for f in p["findings"] if f["rule"] == "ORPHAN-REQ"] for p in report["projects"]}
+    assert messages["001-portal"] == [
+        "Total requirements: 2\n  Requirements not referenced by any ADR, design review or traceability matrix: 1\n"
+        "  Examples: FR-002"]
+    assert messages["002-gateway"] == [
+        "Total requirements: 2\n  Requirements not referenced by any ADR, design review or traceability matrix: 1\n"
+        "  Examples: FR-001"]
+
+
+def test_codex_health_reads_bullet_and_no_colon_requirement_definitions(tmp_path):
+    """A data requirement written as a bullet, or a heading with no colon, is still a requirement the
+    REQ document defines, so ORPHAN-REQ reports it when nothing covers it (PR #1300)."""
+    project = tmp_path / "projects" / "004-records"
+    (project / "decisions").mkdir(parents=True)
+
+    def doc(doc_id: str, body: str) -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | APPROVED |\n| **Last Modified** | 2099-01-01 |\n\n{body}\n")
+
+    (project / "ARC-004-REQ-v1.0.md").write_text(doc(
+        "ARC-004-REQ-v1.0",
+        "#### FR-001: Sign in\n\n#### FR-002 — Sign out\n\n- **DR-001**: Retain customer data 7 years"), encoding="utf-8")
+    (project / "decisions" / "ARC-004-ADR-001-v1.0.md").write_text(
+        doc("ARC-004-ADR-001-v1.0", "Addresses FR-001."), encoding="utf-8")
+
+    run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                        "prompt": "$arckit-health"})
+    report = json.loads((tmp_path / ".arckit" / "memory" / "health" / "report.json").read_text(encoding="utf-8"))
+    messages = [f["message"] for f in report["projects"][0]["findings"] if f["rule"] == "ORPHAN-REQ"]
+    assert messages == [
+        "Total requirements: 3\n  Requirements not referenced by any ADR, design review or traceability matrix: 2\n"
+        "  Examples: FR-002, DR-001"]
+
+
+def test_codex_health_counts_mixed_format_requirements_and_skips_ignored_coverage(tmp_path):
+    """The Codex ORPHAN-REQ counts every requirement a REQ document states, in any format, less those
+    it only cites; and docs/health.json takes no coverage from a project Git ignores (PR #1300)."""
+
+    def doc(doc_id: str, body: str) -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | APPROVED |\n| **Last Modified** | 2099-01-01 |\n\n{body}\n")
+
+    files = {
+        "001-mixed/ARC-001-REQ-v1.0.md": doc("ARC-001-REQ-v1.0", "\n\n".join([
+            "### BR-001: Goal", "FR-001: The system shall sign in.", "**FR-002** The system shall sign out.",
+            "| 1 | FR-003 | Export |", "**Relates To**: BR-007", "**Derived From**: FR-009"])),
+        "001-mixed/decisions/ARC-001-ADR-001-v1.0.md": doc("ARC-001-ADR-001-v1.0", "Addresses BR-001, FR-001 and FR-002."),
+        "009-private/decisions/ARC-009-ADR-001-v1.0.md": doc("ARC-009-ADR-001-v1.0", "Addresses 001:FR-003."),
+    }
+    for name, text in files.items():
+        path = tmp_path / "projects" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    (tmp_path / ".gitignore").write_text("projects/009-private/\n", encoding="utf-8")
+
+    def health() -> tuple[dict, dict]:
+        run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                            "prompt": "$arckit-health"})
+        report = json.loads((tmp_path / ".arckit" / "memory" / "health" / "report.json").read_text(encoding="utf-8"))
+        site = json.loads((tmp_path / "docs" / "health.json").read_text(encoding="utf-8"))
+        return report, site
+
+    def orphans(data: dict) -> list[dict]:
+        project = next(p for p in data["projects"] if p["id"] == "001-mixed")
+        return [f for f in project["findings"] if f["rule"] == "ORPHAN-REQ"]
+
+    report, site = health()
+    assert orphans(report) == [], "the ignored project's ADR covers FR-003 in the full report"
+    assert len(orphans(site)) == 1, "but not on the site"
+
+    (tmp_path / "projects" / "009-private" / "decisions" / "ARC-009-ADR-001-v1.0.md").unlink()
+    report, _ = health()
+    assert [f["message"] for f in orphans(report)] == [
+        "Total requirements: 4\n  Requirements not referenced by any ADR, design review or traceability matrix: 1\n"
+        "  Examples: FR-003"]
+
+
+def test_codex_traceability_reads_project_prefixes(tmp_path):
+    """The Codex traceability keeps an ID the REQ names with its own prefix, and credits another
+    project's ADR that cites the requirement with this project's prefix (PR #1300)."""
+
+    def doc(doc_id: str, body: str) -> str:
+        return (f"# {doc_id}\n\n| Field | Value |\n|---|---|\n| **Document ID** | {doc_id} |\n"
+                f"| **Status** | APPROVED |\n| **Last Modified** | 2099-01-01 |\n\n{body}\n")
+
+    files = {
+        "001-portal/decisions/ARC-001-ADR-001-v1.0.md": doc("ARC-001-ADR-001-v1.0", "Addresses 002:FR-002."),
+        "002-gateway/ARC-002-REQ-v1.0.md": doc(
+            "ARC-002-REQ-v1.0", "#### FR-001: Route\n\n#### FR-002: Limit\n\nAlso 002:FR-003 must log every request."),
+    }
+    for name, text in files.items():
+        path = tmp_path / "projects" / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(text, encoding="utf-8")
+
+    output = run_codex_hook("UserPromptSubmit", {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path),
+                                                 "prompt": "$arckit-traceability 002"})
+    context = json.dumps(output)
+    assert "| FR-003 |" in context
+    assert re.search(r"\| FR-002 \|[^\\]*\| Yes \|[^\\]*ARC-001-ADR-001-v1\.0\.md", context)
+
+
 def test_codex_hook_blocks_secret_prompt():
     output = run_codex_hook(
         "UserPromptSubmit",
@@ -1313,6 +1440,53 @@ def test_codex_hook_updates_manifest_and_stamps_provenance(tmp_path):
     project = updated_manifest["projects"][0]
     assert project["id"] == "001-demo"
     assert project["documents"][0]["documentId"] == "ARC-001-REQ-v1.0"
+    assert project["documents"][0]["path"] == "projects/001-demo/ARC-001-REQ-v1.0.md"
+
+
+def _codex_write(cwd, artifact):
+    """Run the Codex PostToolUse hook for a Write of `artifact` from `cwd`."""
+    artifact.parent.mkdir(parents=True, exist_ok=True)
+    artifact.write_text("# Requirements\n", encoding="utf-8")
+    return run_codex_hook("PostToolUse", {
+        "hook_event_name": "PostToolUse", "cwd": str(cwd), "tool_name": "Write", "model": "gpt-5.5",
+        "tool_input": {"file_path": str(artifact), "content": "# Requirements\n"},
+    })
+
+
+def _codex_repo(root):
+    (root / "projects" / "001-demo").mkdir(parents=True)
+    (root / ".git").mkdir()
+    (root / "docs").mkdir()
+    manifest = root / "docs" / "manifest.json"
+    manifest.write_text('{"projects": []}\n', encoding="utf-8")
+    return manifest
+
+
+def test_codex_hook_leaves_documents_that_are_not_the_repositorys_alone(tmp_path):
+    """A repository kept under a folder named projects (~/projects/acme): an
+    ARC-* file in its docs/ or in an ArcKit-shaped test fixture is neither
+    stamped nor indexed (#1269 item 4)."""
+    repo = tmp_path / "projects" / "acme"
+    manifest = _codex_repo(repo)
+    for artifact in (repo / "docs" / "ARC-001-REQ-v1.0.md",
+                     repo / "tests" / "fixtures" / "f" / "projects" / "001-x" / "ARC-001-REQ-v1.0.md"):
+        assert _codex_write(repo, artifact) == {}, artifact
+        assert "arckit-provenance:start" not in artifact.read_text(encoding="utf-8"), artifact
+    assert json.loads(manifest.read_text(encoding="utf-8")) == {"projects": []}
+
+
+def test_codex_hook_records_a_write_into_the_repository_around_a_nested_checkout(tmp_path):
+    """From a checkout nested in an ArcKit repository, a document written into
+    the repository's project is stamped and indexed in that repository, as the
+    Claude hooks do (findWriteRoot, #1259, #1269 item 4)."""
+    manifest = _codex_repo(tmp_path)
+    app = tmp_path / "app"
+    (app / ".git").mkdir(parents=True)
+    artifact = tmp_path / "projects" / "001-demo" / "ARC-001-REQ-v1.0.md"
+    context = _codex_write(app, artifact)["hookSpecificOutput"]["additionalContext"]
+    assert "Manifest updated" in context
+    assert "arckit-provenance:start" in artifact.read_text(encoding="utf-8")
+    project = json.loads(manifest.read_text(encoding="utf-8"))["projects"][0]
     assert project["documents"][0]["path"] == "projects/001-demo/ARC-001-REQ-v1.0.md"
 
 

@@ -54,6 +54,33 @@ def base_id(document_id):
     return re.sub(r"-v\d+(\.\d+)?$", "", document_id)
 
 
+PRINCIPLES_ID_RE = re.compile(r"ARC-000-PRIN-v(\d+)(?:\.(\d+))?")
+
+
+def mark_default_principles(entries):
+    """Mark the newest global principles entry isDefault and return it, or None.
+
+    Only a PRIN document counts, never a PRIN-COMP assessment, and versions
+    compare by number, so v1.10 is newer than v1.9 (#1255). The same choice as
+    markDefaultPrinciples() in arckit-claude/hooks/hook-utils.mjs.
+    """
+    best, best_version = None, None
+    for entry in entries:
+        if not isinstance(entry, dict):
+            continue
+        entry.pop("isDefault", None)
+        doc_id = entry.get("documentId") or re.sub(r"\.md$", "", os.path.basename(entry.get("path") or ""))
+        m = PRINCIPLES_ID_RE.fullmatch(doc_id) if isinstance(doc_id, str) else None
+        if not m:
+            continue
+        version = (int(m.group(1)), int(m.group(2) or 0))
+        if best_version is None or version > best_version:
+            best, best_version = entry, version
+    if best is not None:
+        best["isDefault"] = True
+    return best
+
+
 # --- Main ---
 data = parse_hook_input()
 if not data:
@@ -154,13 +181,12 @@ if project_dir_name == "000-global":
     ]
     manifest["global"].append(new_entry)
 
-    # Update defaultDocument if this is a PRIN doc
+    # Update defaultDocument if this is a PRIN doc: the newest global
+    # principles, never a PRIN-COMP assessment (#1255)
     if doc_type == "PRIN":
-        for d in manifest["global"]:
-            if d.get("documentId") and "PRIN" in d["documentId"]:
-                d["isDefault"] = True
-                manifest["defaultDocument"] = d["path"]
-                break
+        principles = mark_default_principles(manifest["global"])
+        if principles is not None:
+            manifest["defaultDocument"] = principles["path"]
 
     # Update timestamp and write
     from datetime import datetime, timezone

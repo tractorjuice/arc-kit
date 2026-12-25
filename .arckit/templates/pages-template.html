@@ -870,7 +870,9 @@
             margin-right: 0.5rem;
         }
 
+        /* A span: inline, it would ignore its width and height */
         .app-dashboard-coverage-fill {
+            display: block;
             height: 100%;
             border-radius: 2px;
         }
@@ -1098,8 +1100,16 @@
         .app-markdown img,
         .app-markdown svg:not(.mermaid svg):not(.mermaid-controls svg) {
             background: var(--image-backing);
-            color: var(--image-text);
             color-scheme: light;
+        }
+
+        /* A missing picture's description, and a drawing's currentColor. Not a
+           drawing with a color attribute, or one inside it: a rule beats that
+           attribute, and its shapes would be drawn black. tidyDrawingColours()
+           removes an attribute that names no colour first. */
+        .app-markdown img,
+        .app-markdown svg:not([color]):not(svg[color] svg):not(.mermaid svg):not(.mermaid-controls svg) {
+            color: var(--image-text);
         }
 
         .app-markdown hr {
@@ -1235,6 +1245,11 @@
            colour, so a chart whose author chose others is left alone. */
         [aria-roledescription="gantt"] .grid .tick line { stroke: #767676; }
         [aria-roledescription="quadrantChart"] .border line[style*="rgb(199, 199, 241)"] { stroke: #8458d6 !important; }
+        /* A radar chart's rings are #DEDEDE, nearly white in the light theme and nearly
+           the panel's colour flipped. Mermaid's rule names the diagram's id, so this one
+           needs !important, and it takes the place of a ring colour an author chose. A
+           chart drawn for a dark page keeps its pale rings, which show there. */
+        .app-markdown .mermaid:not(.app-diagram-dark) [aria-roledescription="radar"] .radarGraticule { stroke: #767676 !important; }
         [aria-roledescription="xychart"] [stroke="#ECECFF"] { stroke: #8458d6; stroke-width: 2px; }
         [aria-roledescription="xychart"] [stroke="#FFC3A0"] { stroke: #c5521c; stroke-width: 2px; }
         [aria-roledescription="xychart"] [stroke="#DCDDE1"] { stroke: #383838; stroke-width: 2px; }
@@ -2073,6 +2088,26 @@
             return DOMPurify.sanitize(marked.parse(markdown));
         }
 
+        // A drawing written into a document keeps a color attribute only if it names a
+        // colour, trimmed. The page gives other drawings its dark ink, so they show on
+        // the white behind them in dark mode. A browser ignores an attribute that names
+        // no colour, such as "none" or "", and currentColor or inherit take the colour
+        // around the drawing: either way, dark mode's pale text, on white.
+        function tidyDrawingColours(root) {
+            const keywords = ['currentcolor', 'inherit', 'initial', 'unset', 'revert', 'revert-layer'];
+            root.querySelectorAll('svg[color]').forEach(svg => {
+                const colour = svg.getAttribute('color').trim();
+                // An attribute can't use var(), and a colour made from currentColor is made
+                // from the pale text around the drawing.
+                if (colour && !keywords.includes(colour.toLowerCase()) && !/var\(|currentcolor/i.test(colour)
+                    && CSS.supports('color', colour)) {
+                    svg.setAttribute('color', colour);
+                } else {
+                    svg.removeAttribute('color');
+                }
+            });
+        }
+
         function headingId(text) {
             return String(text).toLowerCase().replace(/[^\w]+/g, '-');
         }
@@ -2337,7 +2372,12 @@
             };
         }
 
-        mermaid.initialize(mermaidSettings());
+        // Mermaid comes from a CDN. If it didn't load, the rest of the viewer still
+        // works, and each diagram shows its source, which its block already holds.
+        // drawDiagrams() makes the same check.
+        if (typeof mermaid !== 'undefined' && typeof mermaid.initialize === 'function') {
+            mermaid.initialize(mermaidSettings());
+        }
 
         // Whether a diagram was drawn for a dark page: its author chose a dark theme, so
         // its text and its lines are both pale. Flipping it would hide the lines.
@@ -2359,6 +2399,7 @@
 
         // One at a time, so each is marked before it's shown, even one that fails to draw.
         async function drawDiagrams(diagrams) {
+            if (typeof mermaid === 'undefined' || typeof mermaid.run !== 'function') return;
             for (const diagram of diagrams) {
                 try { await mermaid.run({ nodes: [diagram] }); } catch (e) { console.warn('Mermaid render error:', e); }
                 const svg = diagram.querySelector('svg');
@@ -3066,8 +3107,19 @@
             }
 
             const cards = ph.projects.map(p => {
-                const compPct = p.compliance.pct;
                 const covPct = p.coverage.essentialPct;
+                // One bar per scheme: Universal, then each regime the project
+                // has documents for (#1251). A manifest written before that
+                // has one score against a fixed list of types.
+                const schemes = Array.isArray(p.compliance.schemes)
+                    ? p.compliance.schemes.map(s => ({ label: `${s.label} readiness`, pct: s.pct, got: s.present.length, total: s.total }))
+                    : [{ label: 'Compliance readiness', pct: p.compliance.pct, got: p.compliance.presentHigh.length, total: p.compliance.total }];
+                const compHtml = schemes.map(s => `
+                        <div class="app-dashboard-bar-row" style="margin:0.25rem 0">
+                            <div class="app-dashboard-bar-label" style="font-size:12px">${escapeHtml(s.label)}</div>
+                            <div class="app-dashboard-bar-track"><div class="app-dashboard-bar-fill" style="width:${Number(s.pct) || 0}%;background:${pctColor(s.pct)}"></div></div>
+                            <div class="app-dashboard-bar-value">${Number(s.got) || 0}/${Number(s.total) || 0}</div>
+                        </div>`).join('');
                 const recHtml = (p.recommendations || []).slice(0, 3).map(r =>
                     `<li><code>${escapeHtml(r.command)}</code> <span style="color:var(--text-secondary);font-size:12px">— Tier ${r.tier} ${escapeHtml(r.label)}</span></li>`
                 ).join('');
@@ -3093,11 +3145,7 @@
                             <div class="app-dashboard-bar-track"><div class="app-dashboard-bar-fill" style="width:${covPct}%;background:${pctColor(covPct)}"></div></div>
                             <div class="app-dashboard-bar-value">${covPct}%</div>
                         </div>
-                        <div class="app-dashboard-bar-row" style="margin:0.25rem 0">
-                            <div class="app-dashboard-bar-label" style="font-size:12px">Compliance readiness</div>
-                            <div class="app-dashboard-bar-track"><div class="app-dashboard-bar-fill" style="width:${compPct}%;background:${pctColor(compPct)}"></div></div>
-                            <div class="app-dashboard-bar-value">${p.compliance.presentHigh.length}/${p.compliance.total}</div>
-                        </div>
+                        ${compHtml}
                         <div style="margin-top:0.5rem">${flagHtml}</div>
                         <div style="margin-top:0.75rem">
                             <div style="font-size:12px;font-weight:700;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.5px;margin-bottom:0.25rem">Next steps</div>
@@ -3111,7 +3159,7 @@
                 <div class="app-dashboard-panel" style="margin-bottom:1.5rem">
                     <h3>Project Health & Next Steps</h3>
                     <p style="font-size:12px;color:var(--text-secondary);margin:0 0 0.75rem 0">
-                        Coverage = essential doc types present (Tiers 1–4). Compliance = HIGH-severity governance types present.
+                        Coverage = essential doc types present (Tiers 1–4). Readiness = HIGH-severity types present, scored for universal types and for each regime the project has documents for.
                         Stale = lastModified ${ph.staleThresholdDays}+ days ago. Generated ${new Date(ph.baseline).toLocaleString()}.
                     </p>
                     <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:1rem">
@@ -4818,6 +4866,8 @@
                     <div class="app-markdown">${html}</div>
                 `;
 
+                tidyDrawingColours(content.querySelector('.app-markdown'));
+
                 content.querySelectorAll('.app-markdown img[src]').forEach(img => {
                     const imagePath = documentImagePath(path, img.getAttribute('src'));
                     if (!imagePath) return;
@@ -5191,6 +5241,19 @@
             });
         }
 
+        // A diagram's size. getBBox() counts everything drawn, and that includes a Gantt
+        // chart's line for today, however far outside the chart: a plan from years ago
+        // was shown a few pixels tall. So a Gantt chart is sized from its viewBox, which
+        // Mermaid sets to the chart itself. Others keep getBBox(): some draw past their
+        // viewBox, as a radar chart's legend does with a long label.
+        function diagramSize(svg) {
+            const box = svg.viewBox && svg.viewBox.baseVal;
+            const gantt = svg.getAttribute('aria-roledescription') === 'gantt';
+            if (gantt && box && box.width && box.height) return { width: box.width, height: box.height };
+            const drawn = svg.getBBox();
+            return { width: drawn.width, height: drawn.height };
+        }
+
         function initDiagramPanZoom() {
             // Clean up previous instances
             destroyPanZoomInstances();
@@ -5210,10 +5273,10 @@
 
                 // Ensure SVG has explicit dimensions
                 if (!svg.getAttribute('width') || !svg.getAttribute('height')) {
-                    const bbox = svg.getBBox();
-                    if (bbox.width && bbox.height) {
-                        svg.setAttribute('width', bbox.width);
-                        svg.setAttribute('height', bbox.height);
+                    const size = diagramSize(svg);
+                    if (size.width && size.height) {
+                        svg.setAttribute('width', size.width);
+                        svg.setAttribute('height', size.height);
                     }
                 }
 
