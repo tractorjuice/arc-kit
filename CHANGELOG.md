@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Documents that a nested repository's own Git rules ignore stay off the project site** (#1269). When a project folder was linked in from another repository, or a project was kept as a repository of its own in an ArcKit folder that isn't in Git, that repository's `.gitignore` wasn't read, so `docs/manifest.json` could list the documents it ignores, with their owner and classification after `/arckit:pages`. ArcKit now reads those rules, on Claude Code, Codex and Gemini CLI alike, without running any command from that repository's settings. A file such a rule names stays out even if it is in Git.
+
 ## [6.29.0] — 2026-12-22
 
 ### Changed

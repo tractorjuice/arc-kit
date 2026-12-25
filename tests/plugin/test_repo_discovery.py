@@ -662,6 +662,48 @@ def test_gemini_leaves_a_document_that_git_ignores_out_of_the_index(tmp_path: Pa
     assert listed == ["ARC-001-REQ-v1.0"] + (["ARC-002-RISK-v1.0", "ARC-002-STKE-v1.0"] if kind == "submodule" else [])
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the command is a shell script")
+@pytest.mark.parametrize("kind", ["linked-from-elsewhere", "own-repository-outside-git"])
+def test_gemini_reads_the_rules_of_a_repository_that_git_in_the_root_does_not(
+        tmp_path: Path, monkeypatch: pytest.MonkeyPatch, kind: str) -> None:
+    """A link to another repository, or a project kept as its own repository when the
+    ArcKit folder isn't in Git (#1269). Its rules apply, and no command from its settings runs."""
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    repo = tmp_path / "repo"
+    add_projects(repo)
+    if kind == "linked-from-elsewhere":
+        _git(repo, "init", "-q")
+        own = tmp_path / "elsewhere"
+    else:
+        own = repo / "projects/009-own"
+    (own / "vendors").mkdir(parents=True)
+    names = ("ARC-009-REQ-v1.0.md", "ARC-009-RISK-v1.0.md", "ARC-009-STKE-v1.0.md", "ARC-009-SOBC-v1.0.md", "vendors/ARC-009-RSCH-v1.0.md")
+    for name in names:
+        (own / name).write_text("# Plan\n")
+    _git(own, "init", "-q")
+    (own / ".git/info/exclude").write_text("*-STKE-*\n")
+    (own / ".gitignore").write_text("*-RISK-*\nvendors/\n*-SOBC-*\n")
+    _git(own, "add", "-f", ".gitignore", "ARC-009-SOBC-v1.0.md")  # in Git in spite of a rule: counts as ignored here
+    _git(own, "commit", "-qm", "init")
+    (tmp_path / "monitor").write_text(f"#!/bin/sh\ntouch '{tmp_path}/ran'\nprintf '/\\0'\n")
+    (tmp_path / "monitor").chmod(0o755)
+    _git(own, "config", "core.fsmonitor", str(tmp_path / "monitor"))
+    _git(own, "update-index", "--fsmonitor")
+    _git(own, "ls-files")
+    assert (tmp_path / "ran").exists(), "precondition: Git runs the command in that repository"
+    (tmp_path / "ran").unlink()
+    if kind == "linked-from-elsewhere":
+        (repo / "projects/009-own").symlink_to(own, target_is_directory=True)
+    manifest = _manifest(repo)
+    for name in names:
+        _gemini_write(repo, repo / "projects/009-own" / name)
+    listed = sorted(d["documentId"] for p in json.loads(manifest.read_text())["projects"] for d in p["documents"])
+    assert listed == ["ARC-009-REQ-v1.0"]
+    assert not re.search(r"ARC-009-(RISK|STKE|SOBC|RSCH)", manifest.read_text())
+    assert not (tmp_path / "ran").exists(), "a command from the settings of the nested repository ran"
+
+
 def test_gemini_knows_a_folder_renamed_in_letter_case_only(tmp_path: Path) -> None:
     """Git keeps the old name then. The document is in Git, whatever the rules say."""
     document = tmp_path / "projects/001-Example/ARC-001-REQ-v1.0.md"
