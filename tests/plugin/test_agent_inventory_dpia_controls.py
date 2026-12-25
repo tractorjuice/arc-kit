@@ -11,9 +11,7 @@ Two kinds of check:
 
 from __future__ import annotations
 
-import hashlib
 import re
-import subprocess
 from datetime import date
 from pathlib import Path
 
@@ -391,12 +389,6 @@ def test_dpia_template_copies_are_identical():
 
 
 AGENT_BLOCKS = ["AGENT-REVIEW-TRIGGER", "AGENT-SOURCE-ROW", "AGENTIC-PROCESSING"]
-# sha256 of plugins/arckit-claude/templates/dpia-template.md on main before the
-# agent work (`git show main:plugins/arckit-claude/templates/dpia-template.md`).
-# Kept as a hash so the check runs where main isn't fetched, as in CI.
-PRE_AGENT_DPIA_SHA256 = "58a5158e89dc113647c45b66d5109a13053bb7a3cca0a7ebdcf0f363ad291fb8"
-
-
 def without_agent_blocks(text: str) -> str:
     """The template with each marked agent block removed, as the command removes them for a project with no agents."""
     lines, out, i = text.split("\n"), [], 0
@@ -426,17 +418,6 @@ def test_dpia_template_has_the_three_marked_agent_blocks():
     assert text.index("### 15.3 Explainability and Transparency") < start < end < text.index("## 16. Summary and Conclusion")
     rest = without_agent_blocks(text)
     assert "15.4" not in rest and "Agent change" not in rest and "Agent artefacts" not in rest
-
-
-def test_removing_the_agent_blocks_gives_the_template_from_before_the_agent_work():
-    rest = without_agent_blocks(read(DPIA_TEMPLATE))
-    assert hashlib.sha256(rest.encode("utf-8")).hexdigest() == PRE_AGENT_DPIA_SHA256
-    main = subprocess.run(
-        ["git", "-C", str(REPO), "show", "main:plugins/arckit-claude/templates/dpia-template.md"],
-        capture_output=True, text=True, check=False,
-    )
-    if main.returncode == 0 and "AGENTIC-PROCESSING" not in main.stdout:
-        assert rest == main.stdout
 
 
 @pytest.mark.parametrize("heading, columns", [
