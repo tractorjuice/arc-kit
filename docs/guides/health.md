@@ -13,7 +13,7 @@ Architecture governance produces dozens of artifacts over weeks and months. With
 - **Stale research** -- vendor pricing and market analysis older than 6 months leads to unreliable procurement decisions
 - **Forgotten ADRs** -- decisions stuck in "Proposed" status create architectural ambiguity
 - **Unresolved conditions** -- design reviews approved with conditions that are never formally resolved
-- **Orphaned requirements** -- requirements not referenced by any ADR, lacking governance coverage
+- **Orphaned requirements** -- requirements not referenced by any ADR, design review or traceability matrix, lacking governance coverage
 - **Missing traceability** -- ADRs without requirement references reduce audit confidence
 - **Version drift** -- multiple artifact versions where the latest has gone stale
 - **Unincorporated external files** -- new external documents not yet reflected in architecture artifacts
@@ -86,7 +86,7 @@ ArcKit 6.28.0 and earlier put every finding in full in `docs/health.json`. If yo
 | FORGOTTEN-ADR | Forgotten ADR | HIGH | ADR with "Proposed" status for > 30 days with no review activity |
 | UNRESOLVED-COND | Unresolved Conditions | HIGH | Open blocking rows in a versioned review record, or a review that needs a manual check: an older one that approved with conditions or has no readable verdict, or an incomplete or conflicting record |
 | STALE-EXT | Unincorporated External Files | HIGH | External file in `external/` newer than all ARC-* artifacts in the same project |
-| ORPHAN-REQ | Orphaned Requirements | MEDIUM | Requirements not referenced by any ADR in the same project, unless their REQ document is retired |
+| ORPHAN-REQ | Orphaned Requirements | MEDIUM | Requirements a REQ document defines that no ADR, design review or traceability matrix in any project references (`001:FR-029` is project 001's FR-029), unless their REQ document is retired |
 | MISSING-TRACE | Missing Traceability | MEDIUM | ADR documents that do not reference any requirement ID |
 | REVIEW-OVERDUE | Overdue Review | HIGH | Document Control Next Review Date is in the past, on an artifact that is neither DRAFT nor retired |
 | STALE-DRAFT | Long-running Draft | MEDIUM | DRAFT artifact unchanged for > 30 days (override with `STALE_DRAFT_DAYS=N`). Not reported for a document whose status only its own command sets, such as the food safety overlay's documents, which only its sign-off command changes |
@@ -246,7 +246,7 @@ PROJECT: 001-payment-gateway
 
   [MEDIUM] ORPHAN-REQ: ARC-001-REQ-v2.0.md
     Total requirements: 45
-    Requirements not referenced by any ADR: 12
+    Requirements not referenced by any ADR, design review or traceability matrix: 12
     Examples: FR-015, FR-016, NFR-P-003, NFR-SEC-008, INT-005
     Action: Review whether these requirements need architectural decisions
 

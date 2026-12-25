@@ -35,7 +35,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   isDir, readText, findRepoRoot, parseHookInput,
-  extractRequirementIds, REQUIREMENT_PRIORITIES,
+  extractRequirementRefs, extractDefinedRequirementIds, REQUIREMENT_PRIORITIES,
   gitIgnoredPaths, healthReport, writeNoFollow, writeSiteHealth,
 } from './hook-utils.mjs';
 import { scanAllArtifacts, extractReviewVerdict } from './graph-utils.mjs';
@@ -315,6 +315,29 @@ function compareVersions(a, b) {
   return 0;
 }
 
+// Documents in other projects that cite `projectName`'s requirements with its
+// number, `002:FR-002` (#1279), as [{ node, ids }]. A REQ credits nothing, nor
+// does a retired document, judged as health judges it.
+function crossProjectCiters(nodes, projectName) {
+  const number = String(projectName).slice(0, 3);
+  const byProject = new Map();
+  for (const n of nodes) {
+    if (n.project === projectName) continue;
+    if (!byProject.has(n.project)) byProject.set(n.project, []);
+    byProject.get(n.project).push(n);
+  }
+  const citers = [];
+  for (const group of byProject.values()) {
+    const retiredDocs = retiredDocuments(group);
+    for (const n of group) {
+      if (!n.reqRefs || n.type === 'REQ' || isRetired(n) || retiredDocs.has(documentKey(n))) continue;
+      const ids = n.reqRefs.filter(ref => ref.startsWith(`${number}:`)).map(ref => ref.slice(number.length + 1));
+      if (ids.length) citers.push({ node: n, ids });
+    }
+  }
+  return citers;
+}
+
 const EXT_RECOMMEND = [
   { patterns: [/api/i, /swagger/i, /openapi/i], commands: '$arckit-requirements, $arckit-data-model, $arckit-diagram' },
   { patterns: [/schema/i, /erd/i, /\.sql$/i], commands: '$arckit-data-model, $arckit-data-mesh-contract' },
@@ -352,6 +375,7 @@ function formatSearch(graph, prompt) {
     status: n.status,
     owner: n.owner,
     reqIds: n.reqIds,
+    ...(n.reqRefs ? { reqRefs: n.reqRefs } : {}),
     preview: typeof n.preview === 'string' ? truncate(n.preview, PREVIEW_MAX) : n.preview,
     controlFields: Object.entries(n.controlFields)
       .map(([k, v]) => `${k}: ${v}`)
@@ -371,6 +395,7 @@ function formatSearch(graph, prompt) {
   lines.push('');
   lines.push('### Instructions');
   lines.push('- Parse the query for keywords, --type=XXX, --project=NNN, --id=XX-NNN filters');
+  lines.push('- `reqIds` are the document\'s own project\'s IDs, bare; `reqRefs` are other projects\' IDs as `NNN:ID`. `--id=NNN:ID` matches that `reqRefs` entry, or the bare ID in `reqIds` of a project NNN document; a bare `--id` matches either form');
   lines.push('- Score results: title match=10, control fields=5, preview=3, filename=2');
   lines.push('- Output ranked table with top result preview');
   lines.push('- If no results, suggest broadening the search');
@@ -405,6 +430,7 @@ function formatImpact(graph, prompt) {
   lines.push('');
   lines.push('### Instructions');
   lines.push('- Parse query: ARC document ID, requirement ID (e.g. BR-003), or type+project');
+  lines.push('- Requirement keys: a bare ID such as `FR-029` is the citing document\'s own project\'s; `NNN:ID` such as `001:FR-029` is project NNN\'s, cited from another project. For a prefixed query, take the `NNN:ID` key and the bare key\'s documents in project NNN; for a bare query, every key with that ID');
   lines.push('- Perform reverse traversal through edges (max depth 5)');
   lines.push('- Classify impact severity using node severity field');
   lines.push('- Output impact chain table, summary counts, and recommended actions');
@@ -827,6 +853,9 @@ function formatAnalyzeProject(projectName, graph, arckitVersion) {
       refMap[id].push({ file: rel(n), type: label, vendor: n.vendor });
     }
   }
+  for (const { node, ids } of crossProjectCiters(Object.values(graph.nodes), projectName)) {
+    for (const id of ids) (refMap[id] || (refMap[id] = [])).push({ file: node.path, type: node.type, vendor: node.vendor });
+  }
 
   const coverage = { total: allRequirements.length, covered: 0, orphan: [], byCategory: {}, byPriority: {} };
   for (const req of allRequirements) {
@@ -1093,6 +1122,50 @@ function formatHealth(graph, prompt, repoRoot) {
     ...Object.values(graph.nodes).map(n => n.path),
   ], 5000);
 
+  // Rule 4's coverage, built once across every project, because a document can
+  // cite another project's requirement as `002:FR-002` (#1279). With PROJECT=
+  // only that project was scanned, so the others are read for this alone. A
+  // live ADR, HLDR, DLDR or TRAC covers `<project>/<ID>` for an ID of its own
+  // project and `NNN:<ID>` for one it cites with another project's number. A
+  // rejected ADR or a superseded review or matrix covers nothing.
+  // `all` is for the full report; `site`, for docs/health.json, leaves out the
+  // documents and projects Git ignores, as that file does.
+  let coverage = null;
+  const requirementCoverage = () => {
+    if (coverage) return coverage;
+    coverage = { all: new Set(), site: new Set() };
+    const others = projectArg && repoRoot;
+    const nodes = others
+      ? Object.values(scanAllArtifacts(join(repoRoot, 'projects'), {
+        excludeGlobal: true, withNodeMetadata: true, withContent: true,
+      }).nodes)
+      : Object.values(graph.nodes);
+    const siteIgnored = others
+      ? gitIgnoredPaths(repoRoot, [...new Set(nodes.flatMap(n => [`projects/${n.project}`, n.path]))], 5000).ignored
+      : ignored;
+    const offSite = n => siteIgnored.has(n.path) || siteIgnored.has(`projects/${n.project}`);
+    const byProject = new Map();
+    for (const n of nodes) {
+      if (!byProject.has(n.project)) byProject.set(n.project, []);
+      byProject.get(n.project).push(n);
+    }
+    for (const [project, group] of byProject) {
+      const retiredDocs = retiredDocuments(group);
+      const number = String(project).slice(0, 3);
+      for (const n of group) {
+        if (!['ADR', 'HLDR', 'DLDR', 'TRAC'].includes(n.type)) continue;
+        if (isRetired(n) || retiredDocs.has(documentKey(n))) continue;
+        for (const ref of extractRequirementRefs(n.content || '', project)) {
+          const [prefix, id] = ref.split(':');
+          const key = prefix === number ? `${project}/${id}` : ref;
+          coverage.all.add(key);
+          if (!offSite(n)) coverage.site.add(key);
+        }
+      }
+    }
+    return coverage;
+  };
+
   const projectResults = [];
   const siteProjects = [];
 
@@ -1341,43 +1414,49 @@ function formatHealth(graph, prompt, repoRoot) {
       });
     }
 
-    // Rule 4: ORPHAN-REQ
+    // Rule 4: ORPHAN-REQ — the requirements a live REQ document defines that no
+    // live ADR, design review or traceability matrix in any project cites.
+    // docs/health.json gets its own findings, from the coverage Git doesn't
+    // ignore, so a private project can't change a public project's count.
     const reqMetas = byType['REQ'] || [];
+    const orphanAt = findings.length;
+    const siteOrphans = [];
     if (reqMetas.length > 0) {
-      // A rejected ADR or a superseded review or matrix covers nothing.
-      const adrReferenced = new Set();
-      for (const n of (byType['ADR'] || [])) {
-        if (retired(n)) continue;
-        for (const id of n.reqIds) adrReferenced.add(id);
-      }
-      for (const type of ['HLDR', 'DLDR', 'TRAC']) {
-        for (const n of (byType[type] || [])) {
-          if (retired(n)) continue;
-          for (const id of extractRequirementIds(n.content)) adrReferenced.add(id);
-        }
-      }
-      for (const reqNode of reqMetas) {
-        // A retired REQ's IDs belong to the live version's mapping, not to its own.
-        if (retired(reqNode)) continue;
-        if (!reqNode.reqIds || reqNode.reqIds.length === 0) continue;
-        const orphaned = reqNode.reqIds.filter(id => !adrReferenced.has(id));
-        if (orphaned.length === 0) continue;
+      const covered = requirementCoverage();
+      const number = projectName.slice(0, 3);
+      const orphanFinding = (reqNode, ids, set) => {
+        const orphaned = ids.filter(id => !set.has(`${projectName}/${id}`) && !set.has(`${number}:${id}`));
+        if (orphaned.length === 0) return null;
         const examples = orphaned.slice(0, 5).join(', ');
         const more = orphaned.length > 5 ? ` (+${orphaned.length - 5} more)` : '';
-        findings.push({
+        return {
           severity: 'MEDIUM',
           rule: 'ORPHAN-REQ',
           file: rel(reqNode),
-          message: `Total requirements: ${reqNode.reqIds.length}\n  Requirements not referenced by any ADR: ${orphaned.length}\n  Examples: ${examples}${more}`,
+          message: `Total requirements: ${ids.length}\n  Requirements not referenced by any ADR, design review or traceability matrix: ${orphaned.length}\n  Examples: ${examples}${more}`,
           action: 'Review whether these requirements need architectural decisions documented as ADRs',
-        });
+        };
+      };
+      for (const reqNode of reqMetas) {
+        // A retired REQ's IDs belong to the live version's mapping, not to its own.
+        if (retired(reqNode)) continue;
+        // Its own IDs, less those it only cites (#1279).
+        const ids = [...extractDefinedRequirementIds(reqNode.content || '', projectName)];
+        if (ids.length === 0) continue;
+        const local = orphanFinding(reqNode, ids, covered.all);
+        if (local) findings.push(local);
+        const site = orphanFinding(reqNode, ids, covered.site);
+        if (site) siteOrphans.push(site);
       }
     }
+    const orphanCount = findings.length - orphanAt;
 
     // Rule 5: MISSING-TRACE
     for (const n of (byType['ADR'] || [])) {
       if (retired(n)) continue;
       if (n.reqIds && n.reqIds.length > 0) continue;
+      // A requirement of another project, `002:FR-002`, is a trace too (#1279).
+      if (extractRequirementRefs(n.content || '').size > 0) continue;
       if (/ARC-\d{3}-REQ/i.test(n.content)) continue;
       const titleMatch = n.content.match(/^#\s+(.+)/m);
       const title = titleMatch ? titleMatch[1].trim() : n.path.split('/').pop();
@@ -1452,7 +1531,8 @@ function formatHealth(graph, prompt, repoRoot) {
     siteProjects.push({
       id: projectName,
       artifacts: projectNodes.filter(n => !ignored.has(n.path)).length,
-      findings: filtered.filter(f => !offSite.has(f.file)),
+      findings: [...findings.slice(0, orphanAt), ...siteOrphans, ...findings.slice(orphanAt + orphanCount)]
+        .filter(f => (SEVERITY_ORDER[f.severity] || 0) >= minLevel && !offSite.has(f.file)),
     });
   }
 
@@ -1526,7 +1606,7 @@ function formatHealth(graph, prompt, repoRoot) {
   return lines.join('\n');
 }
 
-function formatTraceability(graph, prompt) {
+function formatTraceability(graph, prompt, repoRoot) {
   const arg = parseProjectArg(prompt, 'traceability');
 
   if (graph.projects.length === 0) return null;
@@ -1578,6 +1658,10 @@ function formatTraceability(graph, prompt) {
       if (!refMap[id]) refMap[id] = [];
       refMap[id].push({ file: rel, type: label, vendor: n.vendor });
     }
+  }
+  // With a project named, only it was scanned, so the others are read for this.
+  for (const { node, ids } of crossProjectCiters((arg && repoRoot ? Object.values(scanAllArtifacts(join(repoRoot, 'projects'), { excludeGlobal: true, withNodeMetadata: true }).nodes) : Object.values(graph.nodes)), projectName)) {
+    for (const id of ids) (refMap[id] || (refMap[id] = [])).push({ file: node.path, type: node.type, vendor: node.vendor });
   }
 
   // Coverage
