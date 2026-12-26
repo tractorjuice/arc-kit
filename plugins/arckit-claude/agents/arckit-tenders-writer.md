@@ -212,16 +212,21 @@ Process below.
    entry (already ranked by the orchestrator); `Rank` is the 1-based row
    index. Per row: `[SUPPLIER_n]` ← `name`; `[SUP_VALUE_n]` ←
    `awarded_value_total_gbp`; `[SUP_AWARDS_n]` ← `award_count`;
-   `[SHARE_n]` ← `share_pct`; `[BUYERS_n]` ← `buyers[]` comma-joined.
+   `[SHARE_n]` ← `share_pct` (`not measured` when absent); `[BUYERS_n]` ←
+   `buyers[]` comma-joined.
    Drop unused template rows.
 
    **Incumbency**
    - `[INCUMBENCY_NARRATIVE]` ← `incumbency_narrative`
 
    **Concentration**
-   - `[TOP1_SHARE]` ← `aggregates.top1_share_pct`
-   - `[TOP3_SHARE]` ← `aggregates.top3_share_pct`
+   - `[TOP1_SHARE]` ← `aggregates.top1_share_pct` (`not measured` when absent)
+   - `[TOP3_SHARE]` ← `aggregates.top3_share_pct` (`not measured` when absent)
    - `[CONCENTRATION_FLAG]` ← `concentration_flag`
+
+   A share or concentration figure the calculator left out is unknown:
+   render it as `not measured`, and never make up a share or a figure from
+   the other numbers.
 
    **Award Trend** — emit one row per `time_series[]` entry: `[PERIOD_n]`
    ← `period`; `[AWARDED_VALUE_n]` ← `awarded_value_gbp`;

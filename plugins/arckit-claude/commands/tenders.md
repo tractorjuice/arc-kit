@@ -223,19 +223,25 @@ The rules, which the script's header states in full:
 
 - **`suppliers`** ranked by awarded value, highest first, then name. Each
   `share_pct` is worked out from awarded value, never taken from the reader:
-  over `aggregates.total_awarded_value_gbp`, or over the listed suppliers'
-  sum when there is no total or it is smaller, to one decimal place, adding
-  to 100.0 with any unlisted rest. A supplier with no awarded value has no
+  over `aggregates.total_awarded_value_gbp`, or, when there is no total or
+  it is smaller, over the listed suppliers' sum (a share of them only, never
+  of the market), to one decimal place, adding to 100.0 with any unlisted
+  rest. A supplier with no awarded value has no
   share and ranks last.
 - **`aggregates`**: median and total as the reader gave them;
   `top1_share_pct`, `top3_share_pct` and `hhi` from those shares.
   `award_count_total` is the sum of `time_series[].award_count`, or `null`
   if a period has none.
-- **`concentration_flag`**: `HIGH` if top-1 > 50 or top-3 > 80, else
-  `MEDIUM` if top-3 > 60, else `LOW`. `NOT MEASURED` when no supplier has an
-  awarded value, or when the top-3 share isn't known (fewer than three
-  listed with a value and some value unlisted) and top-1 is not over 50. An
-  unknown is never `LOW`.
+- **The leader** is named only when the shares are of the total and nothing
+  is unlisted, three or more are listed with a value, or the top supplier
+  holds more than all the unlisted value. Otherwise the sentences call it
+  the top supplier listed and say the leader isn't known.
+- **`concentration_flag`**, only where the leader is named: `HIGH` if top-1
+  > 50 or top-3 > 80, else `MEDIUM` if top-3 > 60, else `LOW`; with fewer
+  than three listed and some value unlisted, `HIGH` if top-1 > 50, else
+  `NOT MEASURED`. Wherever the leader isn't named, or the shares are of the
+  listed suppliers only, it is `NOT MEASURED` and top-1, top-3 and HHI are
+  left out. An unknown is never `LOW`.
 - **`source_health`** (`"fts (green), pcs (amber)"`, or `"unavailable"`),
   **`incumbency_narrative`** (the largest holder, or why none can be named),
   **`key_findings`** (3 to 5: benchmarks, the largest holder, concentration,

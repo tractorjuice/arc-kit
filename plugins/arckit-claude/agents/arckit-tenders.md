@@ -136,8 +136,9 @@ If the file can't be written or the script can't run, work the fields out by han
 
 The rules:
 
-- **Suppliers** ranked by awarded value, highest first, then name. Each share is worked out from awarded value: over the total awarded value in scope, or over the listed suppliers' sum when there is no total or it is smaller, to one decimal place, adding to 100.0 with any unlisted rest. A supplier with no awarded value has no share and ranks last; a missing value is never 0.
-- **Concentration** — top-1 and top-3 share from those shares, and HHI. `HIGH` if top-1 > 50 or top-3 > 80, else `MEDIUM` if top-3 > 60, else `LOW`. `NOT MEASURED` when no supplier has an awarded value, or when the top-3 share isn't known (fewer than three listed with a value and some value unlisted) and top-1 is not over 50. An unknown is never `LOW`.
+- **Suppliers** ranked by awarded value, highest first, then name. Each share is worked out from awarded value: over the total awarded value in scope, or, when there is no total or it is smaller, over the listed suppliers' sum (a share of them only, never of the market), to one decimal place, adding to 100.0 with any unlisted rest. A supplier with no awarded value has no share and ranks last; a missing value is never 0.
+- **Leader** — named only when the shares are of the total and nothing is unlisted, three or more are listed with a value, or the top supplier holds more than all the unlisted value. Otherwise call it the top supplier listed and say the leader isn't known.
+- **Concentration**, only where the leader is named — top-1 and top-3 share from those shares, and HHI. `HIGH` if top-1 > 50 or top-3 > 80, else `MEDIUM` if top-3 > 60, else `LOW`; with fewer than three listed and some value unlisted, `HIGH` if top-1 > 50, else `NOT MEASURED`, with no top-3 or HHI. Wherever the leader isn't named, or the shares are of the listed suppliers only, it is `NOT MEASURED` with no top-1, top-3 or HHI. An unknown is never `LOW`.
 - **Award count** — the sum of the award trend's counts, or unknown if a period has none.
 - **Source health** — `"{source} ({health})"`, comma-separated, or `"unavailable"`.
 - **Incumbency narrative** — the largest holder with its share and award count, or why none can be named (no awards, no values, a tie at the top); it adds that no supplier holds more than half when top-1 is 50.0 or less.
@@ -199,11 +200,11 @@ Walk the template top to bottom and substitute every placeholder using this map.
 - `[AWARD_COUNT]` ← the award count from Step 5, else `—`
 - `[DATE_RANGE]` ← the query date range (else `—`)
 
-**Top Suppliers by Awarded Value** — emit one row per ranked supplier; `Rank` is the 1-based row index. Per row: `[SUPPLIER_n]` ← name; `[SUP_VALUE_n]` ← total awarded value; `[SUP_AWARDS_n]` ← award count; `[SHARE_n]` ← share %; `[BUYERS_n]` ← that supplier's buyers, comma-joined. Drop unused template rows.
+**Top Suppliers by Awarded Value** — emit one row per ranked supplier; `Rank` is the 1-based row index. Per row: `[SUPPLIER_n]` ← name; `[SUP_VALUE_n]` ← total awarded value; `[SUP_AWARDS_n]` ← award count; `[SHARE_n]` ← share % (`not measured` when unknown); `[BUYERS_n]` ← that supplier's buyers, comma-joined. Drop unused template rows.
 
 **Incumbency** — `[INCUMBENCY_NARRATIVE]` ← the narrative from Step 5.
 
-**Concentration** — `[TOP1_SHARE]` ← top-1 share; `[TOP3_SHARE]` ← top-3 share; `[CONCENTRATION_FLAG]` ← the flag from Step 5.
+**Concentration** — `[TOP1_SHARE]` ← top-1 share; `[TOP3_SHARE]` ← top-3 share (each `not measured` when unknown; never make one up); `[CONCENTRATION_FLAG]` ← the flag from Step 5.
 
 **Award Trend** — emit one row per period: `[PERIOD_n]` ← period; `[AWARDED_VALUE_n]` ← awarded value; `[TREND_AWARDS_n]` ← award count. Drop unused template rows.
 

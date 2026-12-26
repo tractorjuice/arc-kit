@@ -247,7 +247,7 @@ Notes on optional groups:
    - `[RIVAL_NAME_n]` ← `name`
    - `[RIVAL_VALUE_n]` ← `awarded_value_total_gbp`
    - `[RIVAL_AWARDS_n]` ← `award_count`
-   - `[RIVAL_SHARE_n]` ← `share_pct`
+   - `[RIVAL_SHARE_n]` ← `share_pct` (`not measured` when absent)
    - `[RIVAL_BUYERS_n]` ← `buyers[]` comma-joined
 
    Drop unused template rows.
@@ -267,9 +267,13 @@ Notes on optional groups:
    - `[RIVAL_DETAIL_NARRATIVE]` ← `rival_detail_narrative`
 
    **Concentration**
-   - `[TOP1_SHARE]` ← `aggregates.top1_share_pct`
-   - `[TOP3_SHARE]` ← `aggregates.top3_share_pct`
+   - `[TOP1_SHARE]` ← `aggregates.top1_share_pct` (`not measured` when absent)
+   - `[TOP3_SHARE]` ← `aggregates.top3_share_pct` (`not measured` when absent)
    - `[CONCENTRATION_FLAG]` ← `concentration_flag`
+
+   A share or concentration figure the calculator left out is unknown:
+   render it as `not measured`, and never make up a share or a figure from
+   the other numbers.
 
    **Representative Notices** — flatten `suppliers[].sample_notices[]` into
    bullets, one per notice: `[NOTICE_TITLE_n]` ← `title`; `[NOTICE_BUYER_n]`
@@ -323,7 +327,7 @@ Notes on optional groups:
       - **Top buyers** ← `buyers[]` comma-joined (else `unknown`)
       - **Incumbency** ← a short note when this rival is the focal / top-share
         supplier for a buyer (`share_pct` ≥ 50 against a buyer in scope), else
-        a neutral line; never re-derive shares — restate the payload's
+        a neutral line, which it also is when `share_pct` is absent; never re-derive shares — restate the payload's
         `share_pct`
       - **Sample awards** ← one bullet per `sample_notices[]` entry: `{title}
         — {buyer}, £{value_gbp}, {award_date} ({notice_url})`; `{none on

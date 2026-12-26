@@ -28,22 +28,29 @@
  * Rules. Values are GBP: the schema has no other currency, so nothing is ever
  * converted or added across currencies.
  * - Share: a supplier's awarded_value_total_gbp over the payload's
- *   total_awarded_value_gbp, or over the sum for the suppliers listed with a
- *   value when there is no total or it is smaller than that sum. In tenths of
- *   a percent, rounded by largest remainder so the shares (and any unlisted
- *   rest) add to exactly 100.0; an equal remainder goes to the higher-ranked
- *   supplier. A share_pct in the payload is ignored. A supplier with no value
- *   has no share and ranks after every supplier with one. With a base of 0,
- *   no share is given. A caveat says what the shares are of.
+ *   total_awarded_value_gbp, or, when there is no total or it is smaller than
+ *   the listed suppliers' sum, over that sum (a share of the listed suppliers
+ *   only, never of the market). In tenths of a percent, rounded by largest
+ *   remainder so the shares (and any unlisted rest) add to exactly 100.0; an
+ *   equal remainder goes to the higher-ranked supplier. A share_pct in the
+ *   payload is ignored. A supplier with no value has no share and ranks after
+ *   every supplier with one. With a base of 0, no share is given. A caveat
+ *   says what the shares are of.
  * - Rank: awarded value, highest first, then name (case-folded, code-point
  *   order), then payload order.
- * - Concentration: top-1 and top-3 share are the first one and three shares
- *   as shown; HIGH if top-1 > 50 or top-3 > 80, else MEDIUM if top-3 > 60,
- *   else LOW. NOT MEASURED when no share can be given, or when the top-3
- *   share isn't known (fewer than three listed with a value and some value
- *   unlisted) and top-1 is not over 50. With three or more listed, the
+ * - Leader: named only when shares are of the total and nothing is unlisted,
+ *   three or more are listed with a value, or the top one holds more than all
+ *   the unlisted value together. Otherwise the sentences say the top supplier
+ *   listed, and that the leader isn't known. With three or more listed, the
  *   listed suppliers are taken to be the MCP's top suppliers by value, as
- *   top_suppliers returns them. HHI is the sum of the listed suppliers'
+ *   top_suppliers returns them.
+ * - Concentration, only where the leader is named: top-1 and top-3 share are
+ *   the first one and three shares as shown; HIGH if top-1 > 50 or top-3 > 80,
+ *   else MEDIUM if top-3 > 60, else LOW. The top-3 share and HHI need three
+ *   listed with a value or nothing unlisted; without them the flag is HIGH if
+ *   top-1 > 50, else NOT MEASURED. Wherever the leader isn't named, or shares
+ *   are of the listed suppliers only, the flag is NOT MEASURED and top-1,
+ *   top-3 and HHI are left out. HHI is the sum of the listed suppliers'
  *   squared exact shares, to a whole number.
  * - median_award_value_gbp and total_awarded_value_gbp come from the MCP and
  *   pass through unchanged. award_count_total is the sum of time_series
@@ -139,17 +146,35 @@ export function rankAndShare(suppliers, marketTotal) {
   return { ...share, valued, unlisted: ofMarket ? rest.tenths : null };
 }
 
-function concentration(shares) {
+/**
+ * How far the listed suppliers speak for the market:
+ * - "market": shares are of the total awarded value and the leader is known
+ *   (nothing unlisted, three or more listed, or the top supplier holds more
+ *   than all the unlisted value together);
+ * - "unsure": shares are of the total, but a supplier not listed could lead;
+ * - "listed": there is no usable total, so shares are of the listed
+ *   suppliers only and say nothing about the market;
+ * - "none": no supplier has a value.
+ */
+export function standing(shares) {
+  if (shares.valued.length === 0) return 'none';
+  if (!shares.ofMarket) return 'listed';
+  const rest = shares.base - shares.listed;
+  if (rest === 0 || shares.valued.length >= 3 || shares.valued[0].value > rest) return 'market';
+  return 'unsure';
+}
+
+function concentration(shares, stand) {
+  const unknown = { flag: 'NOT MEASURED', top1: null, top3: null, hhi: null };
+  if (stand !== 'market') return unknown;
   const { valued, base } = shares;
-  if (valued.length === 0) return { flag: 'NOT MEASURED', top1: null, top3: null, hhi: null };
   const top1 = valued[0].tenths;
   // With fewer than three listed and some value unlisted, an unlisted
-  // supplier could be second or third, so the top-3 share isn't known.
+  // supplier could be second or third, so the top-3 share and HHI aren't known.
   const top3Known = valued.length >= 3 || !shares.unlisted;
-  const top3 = top3Known ? valued.slice(0, 3).reduce((sum, r) => sum + r.tenths, 0) : null;
-  let flag = 'NOT MEASURED';
-  if (top1 > 500 || (top3Known && top3 > 800)) flag = 'HIGH';
-  else if (top3Known) flag = top3 > 600 ? 'MEDIUM' : 'LOW';
+  if (!top3Known) return { ...unknown, flag: top1 > 500 ? 'HIGH' : 'NOT MEASURED', top1 };
+  const top3 = valued.slice(0, 3).reduce((sum, r) => sum + r.tenths, 0);
+  const flag = top1 > 500 || top3 > 800 ? 'HIGH' : top3 > 600 ? 'MEDIUM' : 'LOW';
   // HHI = 10000 x sum(v^2) / base^2 over the listed suppliers, rounded half
   // up, in BigInt so v^2 stays exact.
   const squares = valued.reduce((sum, r) => sum + BigInt(r.value) * BigInt(r.value), 0n);
@@ -205,15 +230,28 @@ function partialData(payload) {
   return parts.length ? `Partial data: ${parts.join(' and ')}; figures may be incomplete.` : null;
 }
 
-function concentrationLine(c, withShare) {
-  if (c.top1 === null) return 'Concentration not measured: no supplier has a recorded awarded value.';
+function concentrationLine(c, shares, stand, marketTotal) {
+  const n = shares.valued.length;
+  if (stand === 'none') return 'Concentration not measured: no supplier has a recorded awarded value.';
+  if (stand === 'listed') {
+    const why = marketTotal === undefined ? 'no total awarded value was given' : "the total awarded value given is less than the listed suppliers' sum";
+    return `Concentration not measured: ${why}, so shares are of the listed suppliers only.`;
+  }
+  if (stand === 'unsure') {
+    return `Concentration not measured: only ${plural(n, 'supplier')} ${n === 1 ? 'is' : 'are'} listed with a value and ${pct(shares.unlisted)}% went to suppliers not listed, so the leader and the top-3 share aren't known.`;
+  }
   if (c.top3 === null) {
-    const lead = `top-1 share ${pct(c.top1)}%; top-3 share not known, as only ${plural(withShare, 'supplier')} ${withShare === 1 ? 'is' : 'are'} listed with a value`;
+    const lead = `top-1 share ${pct(c.top1)}%; top-3 share not known, as only ${plural(n, 'supplier')} ${n === 1 ? 'is' : 'are'} listed with a value`;
     return c.flag === 'HIGH' ? `Concentration HIGH: ${lead}.` : `Concentration not measured: ${lead}.`;
   }
-  const few = withShare < 3 ? ` (${plural(withShare, 'supplier')} with a recorded value)` : '';
+  const few = n < 3 ? ` (${plural(n, 'supplier')} with a recorded value)` : '';
   return `Concentration ${c.flag}: top-1 share ${pct(c.top1)}%, top-3 share ${pct(c.top3)}%${few}.`;
 }
+
+/** A share as written in a sentence: of the market, or of the listed total. */
+const shareText = (tenths, stand) => `${pct(tenths)}%${stand === 'listed' ? ' of the listed total' : ''}`;
+const atTop = (stand) => (stand === 'market' ? 'at the top' : 'at the top of the suppliers listed');
+const unlistedNote = (shares) => `${pct(shares.unlisted)}% went to suppliers not listed`;
 
 /** The suppliers level at the top, when two or more hold the same value. */
 function tiedLeaders(valued) {
@@ -221,14 +259,17 @@ function tiedLeaders(valued) {
   return top.length > 1 ? top : [];
 }
 
-function leaderLine(rows, valued, verb) {
+function leaderLine(rows, shares, stand, verb) {
+  const { valued } = shares;
   if (rows.length === 0) return null;
   if (valued.length === 0) return `No awarded value was recorded for the ${plural(rows.length, 'supplier')} listed, so no shares can be given.`;
   const tied = tiedLeaders(valued);
-  if (tied.length) return `${list(tied.map((r) => r.s.name))} are level at the top, with ${money(tied[0].value)} of awarded value each.`;
+  const unsure = stand === 'unsure' ? `, but ${unlistedNote(shares)}, so the leader isn't known` : '';
+  if (tied.length) return `${list(tied.map((r) => r.s.name))} are level ${atTop(stand)}, with ${money(tied[0].value)} of awarded value each${unsure}.`;
   const top = valued[0];
   const count = has(top.s, 'award_count') ? ` across ${plural(top.s.award_count, 'award')}` : '';
-  return `${top.s.name} ${verb} ${pct(top.tenths)}% of awarded value${count}.`;
+  if (stand === 'market') return `${top.s.name} ${verb} ${pct(top.tenths)}% of awarded value${count}.`;
+  return `${top.s.name} has the most awarded value of the ${plural(valued.length, 'supplier')} listed: ${shareText(top.tenths, stand)}${count}${unsure}.`;
 }
 
 function missingValues(rows, valued) {
@@ -249,14 +290,21 @@ function marketLine(payload, awardCount) {
   ].join('; ')}.`;
 }
 
-function incumbency(rows, valued, payload) {
+function incumbency(rows, shares, stand, payload) {
+  const { valued } = shares;
   if (rows.length === 0) return 'No awards matched the scope, so no incumbent can be named.';
   if (valued.length === 0) return 'No incumbent can be named: no supplier in scope has a recorded awarded value.';
   const tied = tiedLeaders(valued);
   if (tied.length) return `No single incumbent: ${list(tied.map((r) => r.s.name))} hold the same awarded value (${money(tied[0].value)} each).`;
   const top = valued[0];
-  const of = payload.query.focus === 'buyer' && has(payload.query, 'buyer') ? `the value ${payload.query.buyer} awarded` : 'awarded value';
   const count = has(top.s, 'award_count') ? ` across ${plural(top.s.award_count, 'award')}` : '';
+  if (stand === 'unsure') {
+    return `No incumbent can be named: ${top.s.name} has the most awarded value of the suppliers listed (${pct(top.tenths)}%${count}), but ${unlistedNote(shares)}, and one of them could hold more.`;
+  }
+  if (stand === 'listed') {
+    return `${top.s.name} has the most awarded value of the ${plural(valued.length, 'supplier')} listed: ${shareText(top.tenths, stand)}${count}. Its share of the market isn't known, as no usable total awarded value was given.`;
+  }
+  const of = payload.query.focus === 'buyer' && has(payload.query, 'buyer') ? `the value ${payload.query.buyer} awarded` : 'awarded value';
   const majority = top.tenths > 500 ? '' : ' No supplier holds more than half of awarded value.';
   return `${top.s.name} holds the largest share of ${of}: ${pct(top.tenths)}%${count}.${majority}`;
 }
@@ -274,23 +322,30 @@ function findFocal(rows, wanted) {
   return { row: null, match: 'ambiguous', matches: hits.length };
 }
 
-function focalLine(focal, wanted, valued) {
+function focalLine(focal, wanted, shares, stand) {
+  const { valued } = shares;
   if (!focal.row) {
     if (focal.match === 'not found') return `${wanted} (the focal supplier) has no awards in scope.`;
     if (focal.match === 'ambiguous') return `${wanted} (the focal supplier) matches ${focal.matches} suppliers in the awards, so none was taken as the focal supplier.`;
     return null;
   }
   const f = focal.row;
-  if (f.tenths === undefined) return `${f.s.name} (the focal supplier) has no recorded awarded value in scope.`;
+  const name = `${f.s.name} (the focal supplier)`;
+  if (f.tenths === undefined) return `${name} has no recorded awarded value in scope.`;
   const leader = valued[0];
+  const unsure = stand === 'unsure' ? ` ${unlistedNote(shares)}, so it may not lead.` : '';
   if (f.value === leader.value) {
     const others = valued.filter((r) => r !== f && r.value === f.value);
-    if (others.length) return `${f.s.name} (the focal supplier) is level at the top with ${list(others.map((r) => r.s.name))}.`;
+    if (others.length) return `${name} is level ${atTop(stand)} with ${list(others.map((r) => r.s.name))}.${unsure}`;
     const next = valued.find((r) => r !== f);
-    if (!next) return `${f.s.name} (the focal supplier) is the only supplier with a recorded awarded value.`;
-    return `${f.s.name} (the focal supplier) leads; the nearest rival, ${next.s.name}, holds ${pct(next.tenths)}%, ${pct(f.tenths - next.tenths)} points behind.`;
+    if (!next) return `${name} is the only supplier with a recorded awarded value.${unsure}`;
+    const gap = `${next.s.name}, holds ${shareText(next.tenths, stand)}, ${pct(f.tenths - next.tenths)} points behind`;
+    if (stand === 'market') return `${name} leads; the nearest rival, ${gap}.`;
+    return `${name} has the most awarded value of the suppliers listed; the next, ${gap}.${unsure}`;
   }
-  return `${f.s.name} (the focal supplier) holds ${pct(f.tenths)}%, ${pct(leader.tenths - f.tenths)} points behind the leader, ${leader.s.name}.`;
+  const behind = `${pct(leader.tenths - f.tenths)} points behind`;
+  if (stand === 'market') return `${name} holds ${pct(f.tenths)}%, ${behind} the leader, ${leader.s.name}.`;
+  return `${name} holds ${shareText(f.tenths, stand)}, ${behind} ${leader.s.name}, the top supplier listed.`;
 }
 
 function headToHead(rows, focalRow) {
@@ -328,21 +383,24 @@ function supplierOut(row) {
 }
 
 /** The caveat that says what the shares are of. */
-function shareBasis(shares, marketTotal, missing) {
-  if (shares.valued.length === 0) return null;
+function shareBasis(shares, stand, conc, marketTotal, missing) {
+  if (stand === 'none') return null;
   const n = shares.valued.length;
   const who = `the ${plural(n, 'supplier')} listed with a value`;
   const left = missing ? ` ${plural(missing, 'listed supplier')} with no recorded value ${missing === 1 ? 'is' : 'are'} left out.` : '';
-  if (shares.ofMarket) {
-    const held = shares.unlisted
-      ? `${who} ${n === 1 ? 'holds' : 'hold'} ${money(shares.listed)}; the other ${pct(shares.unlisted)}% went to suppliers not listed, so HHI, which counts listed suppliers only, is a lower bound.`
-      : `${who} ${n === 1 ? 'holds' : 'hold'} all of it.`;
-    return `Shares are of the ${money(shares.base)} total awarded value in scope: ${held}${left}`;
+  if (stand === 'listed') {
+    const why = marketTotal === undefined
+      ? 'no total awarded value was given'
+      : `their sum is more than the ${money(marketTotal)} total awarded value given, as one award can name several suppliers`;
+    return `Shares are of the ${money(shares.base)} awarded to ${who}, not of the market, as ${why}; the top-1 and top-3 share, HHI and concentration aren't known.${left}`;
   }
-  const why = marketTotal === undefined
-    ? 'no total awarded value was given'
-    : `that is more than the ${money(marketTotal)} total awarded value given, as one award can name several suppliers`;
-  return `Shares, top-1 and top-3 share and HHI are of the ${money(shares.base)} awarded to ${who}; ${why}.${left}`;
+  const hold = `${who} ${n === 1 ? 'holds' : 'hold'}`;
+  let held = `${hold} all of it.`;
+  if (shares.unlisted) {
+    held = `${hold} ${money(shares.listed)}; the other ${unlistedNote(shares)}`;
+    held += conc.hhi === null ? ', so HHI isn\'t given.' : ', so HHI, which counts listed suppliers only, is a lower bound.';
+  }
+  return `Shares are of the ${money(shares.base)} total awarded value in scope: ${held}${left}`;
 }
 
 export function measure(input) {
@@ -357,7 +415,9 @@ export function measure(input) {
   const payload = checked.payload;
   const shares = rankAndShare(payload.suppliers, payload.aggregates?.total_awarded_value_gbp);
   const { rows, valued } = shares;
-  const conc = concentration(shares);
+  const marketTotal = payload.aggregates?.total_awarded_value_gbp;
+  const stand = standing(shares);
+  const conc = concentration(shares, stand);
   const series = payload.time_series ?? [];
   const awardCount = series.length && series.every((p) => has(p, 'award_count')) ? series.reduce((sum, p) => sum + p.award_count, 0) : null;
 
@@ -368,8 +428,7 @@ export function measure(input) {
   if (conc.hhi !== null) aggregates.hhi = conc.hhi;
 
   const ranked = rows.map(supplierOut);
-  const missing = rows.length - valued.length;
-  const basis = shareBasis(shares, payload.aggregates?.total_awarded_value_gbp, rows.filter((r) => r.value === undefined).length);
+  const basis = shareBasis(shares, stand, conc, marketTotal, rows.filter((r) => r.value === undefined).length);
 
   const fields = { query: payload.query };
   if (has(payload, 'data_current_as_of')) fields.data_current_as_of = payload.data_current_as_of;
@@ -390,15 +449,16 @@ export function measure(input) {
     share_base: valued.length ? (shares.ofMarket ? 'total awarded value' : 'listed suppliers') : null,
     share_base_gbp: valued.length ? shares.base : null,
     unlisted_share_pct: shares.unlisted === null ? null : shares.unlisted / 10,
+    standing: stand,
   };
   const partial = partialData(payload);
 
   if (input.command === 'tenders') {
-    fields.incumbency_narrative = incumbency(rows, valued, payload);
+    fields.incumbency_narrative = incumbency(rows, shares, stand, payload);
     fields.key_findings = [
       marketLine(payload, awardCount),
-      leaderLine(rows, valued, 'holds') ?? 'No awards were found for the scope.',
-      concentrationLine(conc, valued.length),
+      leaderLine(rows, shares, stand, 'holds') ?? 'No awards were found for the scope.',
+      concentrationLine(conc, shares, stand, marketTotal),
       partial,
       missingValues(rows, valued),
     ].filter(Boolean);
@@ -414,13 +474,16 @@ export function measure(input) {
     }
     fields.head_to_head = focal.row ? headToHead(rows, focal.row) : [];
     fields.rival_detail_narrative = rivalNarrative(rows, focal.row);
-    const nearest = !supplierFocus && valued.length > 1 && tiedLeaders(valued).length === 0
-      ? `The nearest rival, ${valued[1].s.name}, holds ${pct(valued[1].tenths)}%.`
-      : null;
+    let nearest = null;
+    if (!supplierFocus && valued.length > 1 && tiedLeaders(valued).length === 0 && stand !== 'unsure') {
+      nearest = stand === 'market'
+        ? `The nearest rival, ${valued[1].s.name}, holds ${pct(valued[1].tenths)}%.`
+        : `The next supplier listed, ${valued[1].s.name}, holds ${shareText(valued[1].tenths, stand)}.`;
+    }
     fields.key_findings = [
-      leaderLine(rows, valued, 'leads with') ?? 'No rivals were found for the scope.',
-      supplierFocus ? focalLine(focal, payload.query.supplier, valued) : null,
-      concentrationLine(conc, valued.length),
+      leaderLine(rows, shares, stand, 'leads with') ?? 'No rivals were found for the scope.',
+      supplierFocus ? focalLine(focal, payload.query.supplier, shares, stand) : null,
+      concentrationLine(conc, shares, stand, marketTotal),
       partial,
       missingValues(rows, valued),
       nearest,

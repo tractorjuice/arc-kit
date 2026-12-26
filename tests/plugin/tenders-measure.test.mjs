@@ -122,8 +122,11 @@ test('concentration thresholds are strict and read the shares as shown', () => {
 test('ties at the top name no single leader', () => {
   const w = fields('tenders', payload([supplier('Beta Ltd', 500, { award_count: 2 }), supplier('Alpha Ltd', 500, { award_count: 9 })]));
   assert.match(w.incumbency_narrative, /^No single incumbent: Alpha Ltd and Beta Ltd hold the same awarded value \(£500 each\)\.$/);
-  assert.equal(w.key_findings[1], 'Alpha Ltd and Beta Ltd are level at the top, with £500 of awarded value each.');
-  const c = fields('competitors', { ...payload([supplier('Beta Ltd', 500), supplier('Alpha Ltd', 500)]), query: { focus: 'supplier', supplier: 'Beta Ltd' } });
+  assert.equal(w.key_findings[1], 'Alpha Ltd and Beta Ltd are level at the top of the suppliers listed, with £500 of awarded value each.');
+  const market = { aggregates: { total_awarded_value_gbp: 1000 } };
+  const m = fields('tenders', payload([supplier('Beta Ltd', 500), supplier('Alpha Ltd', 500)], market));
+  assert.equal(m.key_findings[1], 'Alpha Ltd and Beta Ltd are level at the top, with £500 of awarded value each.');
+  const c = fields('competitors', { ...payload([supplier('Beta Ltd', 500), supplier('Alpha Ltd', 500)], market), query: { focus: 'supplier', supplier: 'Beta Ltd' } });
   assert.equal(c.key_findings[1], 'Beta Ltd (the focal supplier) is level at the top with Alpha Ltd.');
 });
 
@@ -174,7 +177,8 @@ test('values are GBP only: another currency is refused, never added in', () => {
 
 test('the focal supplier: exact match first, one containing match, else none', () => {
   const list = [supplier('Acme Cloud Ltd', 300), supplier('Acme Cloud Ltd (Consulting)', 200), supplier('Other', 100)];
-  const at = (name) => measure({ command: 'competitors', payload: { ...payload(list), query: { focus: 'supplier', supplier: name } } });
+  const market = { aggregates: { total_awarded_value_gbp: 600 } };
+  const at = (name) => measure({ command: 'competitors', payload: { ...payload(list, market), query: { focus: 'supplier', supplier: name } } });
   assert.equal(at('acme cloud ltd').measurement.focal_match, 'exact');
   assert.equal(at('acme cloud ltd').writer_fields.focal.name, 'Acme Cloud Ltd');
   assert.equal(at('Consulting').writer_fields.focal.name, 'Acme Cloud Ltd (Consulting)');
@@ -185,7 +189,7 @@ test('the focal supplier: exact match first, one containing match, else none', (
   assert.ok(ambiguous.writer_fields.key_findings.includes('Acme (the focal supplier) matches 2 suppliers in the awards, so none was taken as the focal supplier.'));
   const behind = at('Other').writer_fields.key_findings[1];
   assert.equal(behind, 'Other (the focal supplier) holds 16.7%, 33.3 points behind the leader, Acme Cloud Ltd.');
-  const capability = fields('competitors', payload(list));
+  const capability = fields('competitors', payload(list, market));
   assert.ok(!('focal' in capability), 'no focal on a capability run');
   assert.deepEqual(capability.head_to_head, []);
   assert.equal(capability.key_findings.at(-1), 'The nearest rival, Acme Cloud Ltd (Consulting), holds 33.3%.');
@@ -331,4 +335,78 @@ test('both commands and their monoliths run the bundled calculator, not hand ari
     assert.ok(monolith.includes('scripts/tenders-measure.mjs'), `arckit-${name}.md runs the calculator`);
     assert.doesNotMatch(monolith, /directly, no scripts|happens directly in this conversation/);
   }
+});
+
+// ── Review fixes: claims only where the figures support them ──────────
+
+test('both writers render an absent share or concentration figure as not measured', () => {
+  const writers = {
+    'arckit-tenders-writer.md': ['[SHARE_n]', '[TOP1_SHARE]', '[TOP3_SHARE]'],
+    'arckit-competitors-writer.md': ['[RIVAL_SHARE_n]', '[TOP1_SHARE]', '[TOP3_SHARE]'],
+  };
+  for (const [file, tokens] of Object.entries(writers)) {
+    const text = readFileSync(resolve(root, 'plugins/arckit-claude/agents', file), 'utf8');
+    for (const token of tokens) {
+      const line = text.split('\n').find((l) => l.includes(`\`${token}\` ←`));
+      assert.ok(line, `${file} maps ${token}`);
+      assert.match(line, /`not measured` when (it is )?absent/, `${file}: ${token} has no unknown rendering`);
+    }
+    assert.match(text, /never (make up|invent) a (share|figure)/i, `${file} forbids making up a figure`);
+  }
+});
+
+test('when a supplier not listed could lead, no leader, incumbent or HHI is claimed', () => {
+  // 30% and 20% listed, 50% unlisted: an unlisted supplier could hold more than 30%.
+  const p = payload([supplier('Big Ltd', 300, { award_count: 4 }), supplier('Small Ltd', 200)], { aggregates: { total_awarded_value_gbp: 1000 } });
+  const out = measure({ command: 'tenders', payload: p });
+  const w = out.writer_fields;
+  assert.equal(out.measurement.standing, 'unsure');
+  assert.equal(w.concentration_flag, 'NOT MEASURED');
+  assert.deepEqual(w.aggregates, { total_awarded_value_gbp: 1000 }, 'no top-1, top-3 or HHI');
+  assert.deepEqual(w.suppliers.map((s) => s.share_pct), [30, 20], 'shares of the market stay');
+  assert.match(w.incumbency_narrative, /^No incumbent can be named: Big Ltd has the most awarded value of the suppliers listed \(30\.0% across 4 awards\), but 50\.0% went to suppliers not listed/);
+  assert.equal(w.key_findings[1], "Big Ltd has the most awarded value of the 2 suppliers listed: 30.0% across 4 awards, but 50.0% went to suppliers not listed, so the leader isn't known.");
+  assert.match(w.caveats.at(-1), /HHI isn't given/);
+  for (const text of [w.incumbency_narrative, ...w.key_findings]) assert.doesNotMatch(text, /holds the largest share|\bleads\b/);
+
+  const c = fields('competitors', { ...p, query: { focus: 'supplier', supplier: 'Big Ltd' } });
+  assert.equal(c.key_findings[1], 'Big Ltd (the focal supplier) has the most awarded value of the suppliers listed; the next, Small Ltd, holds 20.0%, 10.0 points behind. 50.0% went to suppliers not listed, so it may not lead.');
+  const cap = fields('competitors', p);
+  assert.ok(!cap.key_findings.some((k) => /nearest rival/.test(k)), 'no nearest rival when the leader is unknown');
+
+  // The top supplier holds more than all the unlisted value: it is the leader,
+  // but with two listed the top-3 share and HHI are still unknown.
+  const known = measure({ command: 'tenders', payload: payload([supplier('Big Ltd', 450), supplier('Small Ltd', 400)], { aggregates: { total_awarded_value_gbp: 1000 } }) });
+  assert.equal(known.measurement.standing, 'market');
+  assert.match(known.writer_fields.incumbency_narrative, /^Big Ltd holds the largest share of awarded value: 45\.0%/);
+  assert.deepEqual(known.writer_fields.aggregates, { total_awarded_value_gbp: 1000, top1_share_pct: 45 });
+  assert.equal(known.writer_fields.concentration_flag, 'NOT MEASURED');
+  const majority = fields('tenders', payload([supplier('Big Ltd', 600)], { aggregates: { total_awarded_value_gbp: 1000 } }));
+  assert.equal(majority.concentration_flag, 'HIGH', 'over half is HIGH whatever is unlisted');
+});
+
+test('with no market total, shares are of the listed suppliers and concentration is not measured', () => {
+  const p = payload([supplier('A Ltd', 500), supplier('B Ltd', 300), supplier('C Ltd', 200)]);
+  const out = measure({ command: 'tenders', payload: p });
+  const w = out.writer_fields;
+  assert.equal(out.measurement.standing, 'listed');
+  assert.equal(w.concentration_flag, 'NOT MEASURED', 'a truncated list adding to 100% is not HIGH');
+  assert.deepEqual(w.aggregates, {}, 'no top-1, top-3 or HHI');
+  assert.deepEqual(w.suppliers.map((s) => s.share_pct), [50, 30, 20]);
+  assert.match(w.caveats.at(-1), /^Shares are of the £1 k awarded to the 3 suppliers listed with a value, not of the market, as no total awarded value was given/);
+  assert.equal(w.key_findings[1], 'A Ltd has the most awarded value of the 3 suppliers listed: 50.0% of the listed total.');
+  assert.equal(w.key_findings[2], 'Concentration not measured: no total awarded value was given, so shares are of the listed suppliers only.');
+  assert.match(w.incumbency_narrative, /Its share of the market isn't known/);
+
+  const c = fields('competitors', { ...p, query: { focus: 'supplier', supplier: 'B Ltd' } });
+  assert.equal(c.key_findings[1], 'B Ltd (the focal supplier) holds 30.0% of the listed total, 20.0 points behind A Ltd, the top supplier listed.');
+  for (const text of [...c.key_findings, c.rival_detail_narrative, JSON.stringify(c.head_to_head)]) {
+    assert.doesNotMatch(text, /\bleads\b|the leader|of awarded value|market share/, 'no market claim from a listed-only share');
+  }
+  const cap = fields('competitors', p);
+  assert.equal(cap.key_findings.at(-1), 'The next supplier listed, B Ltd, holds 30.0% of the listed total.');
+
+  const smaller = fields('tenders', payload([supplier('A Ltd', 600), supplier('B Ltd', 600), supplier('C Ltd', 1)], { aggregates: { total_awarded_value_gbp: 1000 } }));
+  assert.equal(smaller.concentration_flag, 'NOT MEASURED', 'a total smaller than the listed sum is not a market base either');
+  assert.ok(smaller.key_findings.includes("Concentration not measured: the total awarded value given is less than the listed suppliers' sum, so shares are of the listed suppliers only."));
 });
