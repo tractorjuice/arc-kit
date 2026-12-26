@@ -279,6 +279,37 @@ test('each provider or repository makes one file, and is counted once', () => {
   assert.equal(candidate(out, 'appointment-checker').spawn_tech_note, true);
 });
 
+test('names that read alike never share a file', () => {
+  const gr = base('gov-reuse');
+  const notify = gr.buckets[1].candidates[0];
+  const twin = (org, repo) => ({ ...structuredClone(notify), org, repo, repo_url: `https://github.com/${org}/${repo}` });
+  gr.buckets[2].candidates = [
+    twin('dfe-digital', 'x'), twin('dfe', 'digital-x'), twin('alphagov', 'govuk.js'), twin('alphagov', 'govukjs'),
+  ];
+  gr.buckets[1].candidates.push(twin('dfe-digital', 'x'));
+  const out = score(gr);
+  const notes = out.scored_candidates.filter((c) => c.spawn_tech_note).map((c) => c.tech_note_slug);
+  assert.equal(new Set(notes).size, notes.length, `one tech-note per repository: ${notes}`);
+  const slugOf = (org, repo) => [...new Set(out.scored_candidates
+    .filter((c) => c.candidate_record.org === org && c.candidate_record.repo === repo).map((c) => c.tech_note_slug))];
+  assert.deepEqual(slugOf('dfe-digital', 'x'), ['dfe-digital-x'], 'the same repository keeps one slug in every capability');
+  assert.deepEqual(slugOf('dfe', 'digital-x'), ['dfe-digital-x-2']);
+  assert.deepEqual([slugOf('alphagov', 'govuk.js'), slugOf('alphagov', 'govukjs')].flat().sort(), ['alphagov-govukjs', 'alphagov-govukjs-2']);
+  assert.deepEqual(score(gr), out, 'the same suffixes every run');
+
+  const ds = base('datascout');
+  const ch = ds.buckets[0].sources[0];
+  ds.buckets[0].sources.push({ ...structuredClone(ch), provider: 'Companies-House', name: 'Another API', citation_id: 'CH-OTHER-1' });
+  ds.buckets[1].sources.push({ ...structuredClone(ch), provider: 'the companies house', name: 'Third API', citation_id: 'CH-THIRD-1' });
+  const sources = score(ds).scored_sources;
+  const slug = (provider) => sources.find((s) => s.source_record.provider === provider);
+  assert.deepEqual([slug('Companies House').profile_slug, slug('Companies-House').profile_slug], ['companies-house', 'companies-house-2'],
+    'two different providers get two profiles');
+  assert.equal(slug('Companies-House').spawn_profile, true);
+  assert.equal(slug('the companies house').profile_slug, 'companies-house', 'the same provider, written differently, shares its profile');
+  assert.equal(slug('the companies house').spawn_profile, false);
+});
+
 test('unknown evidence is scored at the rubric default and listed, never treated as evidence', () => {
   const ds = base('datascout');
   ds.buckets[0].sources[0].evidence = { licence_type: 'OGL-v3' };

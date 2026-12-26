@@ -76,8 +76,10 @@
  * `spawn_profile` on the first entry with that slug; gov-reuse gives each
  * candidate `tech_note_slug` and sets `spawn_tech_note` on one listing of
  * each repository whose best strategy, across its capabilities, is Fork or
- * Library (the first listing with that strategy). `strategy_summary` counts
- * each repository once, at that best strategy.
+ * Library (the first listing with that strategy). Two providers or
+ * repositories whose names give the same slug get distinct ones ("-2" on the
+ * second). `strategy_summary` counts each repository once, at that best
+ * strategy.
  *
  * Exit 0: the scores as JSON on stdout.
  * Exit 1: {ok:false, errors:[{path, msg, kind}]} for input that fails a check.
@@ -696,6 +698,25 @@ function repoSlug(org, repo) {
   return `${org}-${repo}`.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-+|-+$/g, '') || 'repository';
 }
 
+/**
+ * One file name per thing: the same key always gets the same slug, and a
+ * different key whose slug is taken gets the next free "-2", "-3", in the
+ * order the output lists them, so two providers or repositories that read
+ * alike never share or overwrite a file.
+ */
+function slugger() {
+  const byKey = new Map();
+  const taken = new Set();
+  return (key, base) => {
+    if (byKey.has(key)) return byKey.get(key);
+    let slug = base;
+    for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+    byKey.set(key, slug);
+    taken.add(slug);
+    return slug;
+  };
+}
+
 function finishDatascout({ spec, rubric, buckets, unmapped }) {
   const ranked = buckets.map((b) => scoreBucket(spec, rubric, b, { profile: {}, asOf: null }, () => 0));
   const seen = new Map();
@@ -706,13 +727,14 @@ function finishDatascout({ spec, rubric, buckets, unmapped }) {
   }));
   const scoredSources = [];
   const profiles = new Set();
+  const slugFor = slugger();
   const gaps = [];
   const trace = new Map();
   buckets.forEach((b, i) => {
     if (ranked[i].length === 0) gaps.push({ kind: 'bucket', category: b.category, source_type: b.source_type, reason: 'no sources found' });
     ranked[i].forEach((s, k) => {
       const here = { category: b.category, source_type: b.source_type };
-      const slug = providerSlug(s.record.provider);
+      const slug = slugFor(fold(s.record.provider).replace(/^the\s+/, ''), providerSlug(s.record.provider));
       scoredSources.push({
         ...here,
         rank: k + 1,
@@ -820,6 +842,7 @@ const NEAR_DUPLICATE_PCT = 60;
 
 function finishGovReuse({ spec, rubric, buckets, profile, asOf, unmapped }) {
   const ranked = buckets.map((b) => scoreBucket(spec, rubric, b, { profile, asOf }, () => 0));
+  const slugFor = slugger();
   const where = new Map();
   buckets.forEach((b, i) => ranked[i].forEach((s) => {
     const id = spec.identity(s.record);
@@ -856,7 +879,7 @@ function finishGovReuse({ spec, rubric, buckets, profile, asOf, unmapped }) {
         citation_ids: s.citations,
         also_found_in: where.get(spec.identity(s.record)).filter((c) => c !== b.capability),
         see_also: [],
-        tech_note_slug: repoSlug(s.record.org, s.record.repo),
+        tech_note_slug: slugFor(spec.identity(s.record), repoSlug(s.record.org, s.record.repo)),
         spawn_tech_note: false,
       };
       const id = spec.identity(s.record);
