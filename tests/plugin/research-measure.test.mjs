@@ -174,3 +174,103 @@ test('the script reads one file and does nothing else', () => {
     assert.ok(!source.includes(banned), `research-measure.mjs must not use ${banned}`);
   }
 });
+
+// ── Review fixes (PR #1315) ───────────────────────────────────────────
+
+const product = (citation, evidence, extra = {}) => ({
+  option_type: 'saas',
+  vendor_name: extra.vendor_name ?? 'Seat Co Ltd',
+  product_name: extra.product_name ?? 'Seats',
+  fetched_from_url: `https://seat.example/${citation.toLowerCase()}`,
+  citation_id: citation,
+  evidence: { capabilities: ['appointment-booking'], ...evidence },
+});
+const withOptions = (options, patch = {}) => {
+  const input = base();
+  input.categories = [{ ...input.categories[0], options }];
+  delete input.price_records;
+  delete input.tier_choice;
+  return { ...input, ...patch };
+};
+const only = (input) => measure(input).categories[0].options[0];
+
+test('a tier with no unit takes it from the pricing model, else stays unknown', () => {
+  const tiers = [{ tier_name: 'Standard', price: 10, period: 'month' }];
+  const perUser = only(withOptions([product('SEAT-1', { pricing_model: 'per-user', pricing_currency: 'GBP', pricing_tiers: tiers })], { user_count: 500 }));
+  assert.equal(perUser.tco_3yr_gbp, 180000, '500 users x 10 a month x 36, not 360');
+  for (const model of ['per-transaction', 'usage-based', 'tiered-subscription', undefined]) {
+    const evidence = { pricing_currency: 'GBP', pricing_tiers: tiers, ...(model ? { pricing_model: model } : {}) };
+    const o = only(withOptions([product('SEAT-1', evidence)]));
+    assert.equal(o.tco_3yr_gbp, null, String(model));
+  }
+  const flat = only(withOptions([product('SEAT-1', { pricing_model: 'flat-fee', pricing_currency: 'GBP', pricing_tiers: tiers })]));
+  assert.equal(flat.tco_3yr_gbp, 360);
+});
+
+test('duplicates take the pricing fields as one group from one record', () => {
+  const usd = product('SEAT-1', { pricing_model: 'flat-fee', pricing_currency: 'USD', pricing_tiers: [{ tier_name: 'Pro', price: 100, period: 'month', unit: 'flat' }] });
+  const gbpOnly = product('SEAT-2', { pricing_currency: 'GBP', published_setup_fee: 999 });
+  const o = only(withOptions([gbpOnly, usd], { fx: { USD: 0.8 }, tier_choice: { 'SEAT-1': 'Pro' } }));
+  assert.equal(o.option_record.evidence.pricing_currency, 'USD');
+  assert.equal(o.option_record.evidence.published_setup_fee, undefined, 'no fee from the other record');
+  assert.equal(o.tco_3yr_gbp, 2880, '100 x 36 x 0.8');
+  assert.match(o.tco_basis, /chosen for the project's scale/, 'tier_choice found through a merged citation ID');
+});
+
+test('a price record replaces all four pricing fields together', () => {
+  const old = product('SEAT-1', { pricing_model: 'custom-quote', pricing_currency: 'USD', published_setup_fee: 50 });
+  const rec = product('SEAT-1', { pricing_currency: 'GBP', pricing_tiers: [{ tier_name: 'Unit', price: 100, period: 'year', unit: 'per-org' }] });
+  const o = only(withOptions([old], { price_records: [rec] }));
+  assert.equal(o.option_record.evidence.pricing_model, undefined);
+  assert.equal(o.option_record.evidence.published_setup_fee, undefined);
+  assert.equal(o.option_record.evidence.pricing_currency, 'GBP');
+  assert.equal(o.tco_3yr_gbp, 300, 'the old custom-quote model does not survive beside the new tiers');
+  const other = product('SEAT-1', { pricing_model: 'flat-fee', pricing_currency: 'GBP', pricing_tiers: rec.evidence.pricing_tiers }, { product_name: 'Other' });
+  const out = measure(withOptions([old], { price_records: [other] }));
+  assert.deepEqual(out.unmatched_price_records, ['SEAT-1'], 'same ID, different product: not merged');
+});
+
+test('a one-off licence carries yearly support, and support is never costed alone', () => {
+  const tiers = [
+    { tier_name: 'Licence', price: 10000, period: 'one-off', unit: 'per-org' },
+    { tier_name: 'Support', price: 2000, period: 'year', unit: 'per-org' },
+  ];
+  const o = only(withOptions([product('LIC-1', { pricing_model: 'perpetual-licence', pricing_currency: 'GBP', pricing_tiers: tiers })]));
+  assert.equal(o.tco_3yr_gbp, 16000, '10000 + 2000 x 3');
+  assert.match(o.tco_basis, /plus support tier Support for 3 years/);
+  const chosen = only(withOptions([product('LIC-1', { pricing_model: 'perpetual-licence', pricing_currency: 'GBP', pricing_tiers: tiers })], { tier_choice: { 'LIC-1': 'Licence' } }));
+  assert.equal(chosen.tco_3yr_gbp, 16000);
+});
+
+test('two options that share a citation ID but differ in product are refused', () => {
+  const input = base();
+  input.categories[1].options[0].citation_id = 'BOOKIT-1';
+  const result = measure(input);
+  assert.equal(result.ok, false);
+  const error = result.errors.find((e) => e.path === '/categories/1/options/0/citation_id');
+  assert.ok(error, JSON.stringify(result.errors));
+  assert.equal(error.kind, 'option');
+  assert.match(error.msg, /\/categories\/0\/options\/0$/);
+  assert.ok(!JSON.stringify(result.errors).includes('Notify'), 'errors name positions, not products');
+});
+
+test('requirements in no category are reported as gaps', () => {
+  const input = { ...base(), unmapped_requirements: ['NFR-009'] };
+  const out = measure(input);
+  assert.deepEqual(out.traceability.find((t) => t.requirement_id === 'NFR-009'), { requirement_id: 'NFR-009', options: [], status: 'gap' });
+  assert.ok(out.gaps.some((g) => g.requirement_id === 'NFR-009' && g.reason === 'maps to no research category'));
+  assert.equal(measure({ ...base(), unmapped_requirements: ['FR-001'] }).ok, false, 'an ID both mapped and unmapped is refused');
+});
+
+test('errors say whose field failed, and an internal failure has its own exit code', async () => {
+  const bad = base();
+  bad.year = 'soon';
+  bad.categories[0].options[0].option_type = 'magic';
+  const kinds = Object.fromEntries(measure(bad).errors.map((e) => [e.path, e.kind]));
+  assert.equal(kinds['/year'], 'input');
+  assert.equal(kinds['/categories/0/options/0/option_type'], 'option');
+  const { run: runScript } = await import('../../plugins/arckit-claude/scripts/research-measure.mjs');
+  const outcome = runScript([fixture], { measureImpl: () => { throw new Error('boom from evidence'); } });
+  assert.equal(outcome.code, 3);
+  assert.ok(!JSON.stringify(outcome.output).includes('boom'));
+});

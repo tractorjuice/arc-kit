@@ -39,25 +39,37 @@
  *       "build_effort_person_weeks": 40,         or null
  *       "options": [ OptionRecord, ... ]         from the validated payloads
  *     }],
+ *     "unmapped_requirements": ["NFR-009"],   optional: IDs in no category; each is a gap
  *     "tier_choice": { "<citation_id>": "<tier_name>" },   optional; or
  *                    { "<citation_id>": { "tier": "...", "support_tier": "..." } }
  *     "price_records": [ OptionRecord, ... ]   optional: the G-Cloud price reader's
  *   }
  *
+ * A citation ID names one product: two options that share one but differ in
+ * vendor or product are refused. A price record replaces all four pricing
+ * fields of the option with the same citation ID, vendor and product.
+ *
  * Cost rules. A tier costs price x 36 (month), x 3 (year) or x 1 (one-off),
  * times user_count for a per-user unit, plus published_setup_fee once, then
- * converted at the given rate and rounded to the penny. A one-off tier adds a
- * support tier only when tier_choice names one. The tier costed is the one
- * tier_choice names; otherwise the only priced tier, or the second-cheapest
- * priced tier. Free open source with no tier is 0 for licences only. Anything
- * else stays unknown, with the reason: a custom quote, no published price, no
- * currency, a currency with no rate, a per-user price with no user count, a
- * per-transaction or per-GB price (no volume), or a tier with no period. An
- * unknown is null, never 0 and never part of a range.
+ * converted at the given rate and rounded to the penny. A tier with no unit
+ * takes it from pricing_model (per-user, per-transaction, usage-based,
+ * flat-fee), else its cost is unknown. Where a product has a one-off tier, its
+ * yearly tiers are support: they are never costed as the product, and a
+ * one-off tier adds one for 3 years (the tier_choice support_tier, else the
+ * only or second-cheapest yearly tier). The tier costed is the one tier_choice
+ * names; otherwise the only priced tier, or the second-cheapest. Free open
+ * source with no tier is 0 for licences only. Anything else stays unknown,
+ * with the reason: a custom quote, no published price, no currency, a currency
+ * with no rate, a per-user price with no user count, a per-transaction, per-GB
+ * or usage price (no volume), or a tier with no period. An unknown is null,
+ * never 0 and never part of a range.
  *
  * Exit 0: the measurement as JSON on stdout.
- * Exit 1: {ok:false, errors:[{path, msg}]} for input that fails a check.
+ * Exit 1: {ok:false, errors:[{path, msg, kind}]} for input that fails a check.
+ *         kind "option": a reader option was refused; drop it, never edit it.
+ *         kind "input": a field the orchestrator wrote.
  * Exit 2: {ok:false, errors:[...]} for bad usage or an unreadable file.
+ * Exit 3: {ok:false, errors:[...]} for an internal failure.
  */
 import { readFileSync, realpathSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -83,7 +95,7 @@ const PROPER_NAME = new RegExp(DEFS.ProperName.pattern);
 const CITATION_ID = new RegExp(DEFS.CitationId.pattern);
 const CATEGORY = new RegExp(SCHEMA.properties.research_category.pattern);
 const REQUIREMENT_ID = /^[A-Z][A-Z0-9]{0,9}(?:-[A-Z0-9]{1,10}){1,3}$/;
-const TOP_KEYS = new Set(['year', 'user_count', 'fx', 'project_profile', 'categories', 'tier_choice', 'price_records']);
+const TOP_KEYS = new Set(['year', 'user_count', 'fx', 'project_profile', 'categories', 'unmapped_requirements', 'tier_choice', 'price_records']);
 const CATEGORY_KEYS = new Set(['research_category', 'required_capabilities', 'requirements', 'build_effort_person_weeks', 'options']);
 const MAX_CATEGORIES = 12;
 const MAX_OPTIONS = 100;
@@ -102,7 +114,10 @@ const isNumber = (v, min, max) => typeof v === 'number' && Number.isFinite(v) &&
 
 function checkInput(input) {
   const errors = [];
-  const fail = (path, msg) => errors.push({ path, msg });
+  // kind "option": a reader option failed a check, so it must not be edited by hand.
+  // kind "input": a field the orchestrator wrote.
+  const fail = (path, msg, kind = 'input') => errors.push({ path, msg, kind });
+  const failOption = (path, msg) => fail(path, msg, 'option');
   if (!isObject(input)) {
     fail('/', 'input must be a JSON object');
     return { errors };
@@ -156,8 +171,8 @@ function checkInput(input) {
       });
       const weeks = cat.build_effort_person_weeks;
       if (weeks !== undefined && weeks !== null && !isNumber(weeks, 0, 100_000)) fail(`${at}/build_effort_person_weeks`, 'must be a number or null');
-      const options = validOptions(cat.options, `${at}/options`, fail);
-      categories.push({ ...cat, requirements: Array.isArray(reqs) ? reqs : [], options });
+      const options = validOptions(cat.options, `${at}/options`, failOption);
+      categories.push({ ...cat, requirements: Array.isArray(reqs) ? reqs : [], options, __cat: i });
     });
   }
 
@@ -175,13 +190,42 @@ function checkInput(input) {
     }
   }
 
-  const priceRecords = input.price_records === undefined ? [] : validOptions(input.price_records, '/price_records', fail);
+  // A citation ID names one product. Readers in different categories can reuse
+  // one for different products, and prices and tier choices match on it.
+  const owner = new Map();
+  categories.forEach((cat) => cat.options.forEach((opt) => {
+    const at = `/categories/${cat.__cat}/options/${opt.__index}`;
+    const prior = owner.get(opt.citation_id);
+    if (!prior) owner.set(opt.citation_id, { key: keyOf(opt), at });
+    else if (prior.key !== keyOf(opt)) failOption(`${at}/citation_id`, `already used for a different product at ${prior.at}`);
+  }));
+
+  const unmapped = input.unmapped_requirements ?? [];
+  const mapped = new Set(categories.flatMap((c) => c.requirements.filter(isObject).map((r) => r.id)));
+  if (!Array.isArray(unmapped)) fail('/unmapped_requirements', 'must be a list');
+  else unmapped.forEach((id, k) => {
+    if (typeof id !== 'string' || id.length > 32 || !REQUIREMENT_ID.test(id)) fail(`/unmapped_requirements/${k}`, 'must be a requirement ID');
+    else if (mapped.has(id)) fail(`/unmapped_requirements/${k}`, 'is also listed under a category');
+  });
+
+  const priceRecords = input.price_records === undefined ? [] : validOptions(input.price_records, '/price_records', failOption);
   const seen = new Set();
   for (const rec of priceRecords) {
-    if (seen.has(rec.citation_id)) fail('/price_records', 'two price records share a citation_id');
+    if (seen.has(rec.citation_id)) failOption(`/price_records/${rec.__index}/citation_id`, 'two price records share a citation_id');
     seen.add(rec.citation_id);
   }
-  return { errors, categories, priceRecords, tierChoice: isObject(tierChoice) ? tierChoice : {} };
+  const strip = (opt) => {
+    const { __index: _i, ...rest } = opt;
+    return rest;
+  };
+  for (const cat of categories) cat.options = cat.options.map(strip);
+  return {
+    errors,
+    categories,
+    priceRecords: priceRecords.map(strip),
+    unmapped: Array.isArray(unmapped) ? unmapped : [],
+    tierChoice: isObject(tierChoice) ? tierChoice : {},
+  };
 }
 
 /** Each option checked against the reader schema; the sanitised copies are what get measured. */
@@ -193,7 +237,7 @@ function validOptions(options, at, fail) {
   const out = [];
   options.forEach((opt, j) => {
     const result = checkHandoff(SCHEMA, { research_category: 'Measured options', options: [opt], errors: [] });
-    if (result.ok) out.push(result.payload.options[0]);
+    if (result.ok) out.push({ ...result.payload.options[0], __index: j });
     else for (const e of result.errors) fail(`${at}/${j}${e.path.replace(/^\/options\/0/, '')}`, e.msg);
   });
   return out;
@@ -212,12 +256,17 @@ const label = (o) => `${o.vendor_name} / ${o.product_name}`;
 const named = (o) => `${o.product_name} (${o.vendor_name}) [${o.citation_id}]`;
 
 const PERIOD_FACTOR = { month: 36, year: 3, 'one-off': 1 };
+// A tier with no unit takes it from the pricing model only where the model says
+// what it is; anything else leaves the cost unknown.
+const UNIT_FROM_MODEL = { 'per-user': 'per-user', 'per-transaction': 'per-transaction', 'usage-based': 'usage', 'flat-fee': 'flat' };
+export const PRICE_FIELDS = ['pricing_model', 'pricing_currency', 'pricing_tiers', 'published_setup_fee'];
 
 /** 3-year cost of one tier in GBP, or null with the reason. */
 export function tierCost(tier, evidence, ctx) {
   if (!tier.period) return { gbp: null, note: 'tier period not recorded' };
-  const unit = tier.unit ?? 'flat';
-  if (unit === 'per-transaction' || unit === 'per-gb') return { gbp: null, note: `priced ${unit}; no volume given` };
+  const unit = tier.unit ?? UNIT_FROM_MODEL[evidence.pricing_model];
+  if (unit === undefined) return { gbp: null, note: 'tier unit not recorded' };
+  if (unit === 'per-transaction' || unit === 'per-gb' || unit === 'usage') return { gbp: null, note: `priced ${unit}; no volume given` };
   let units = 1;
   if (unit === 'per-user') {
     if (ctx.userCount === null || ctx.userCount === undefined) return { gbp: null, note: 'per-user price and no user count' };
@@ -247,43 +296,79 @@ export function optionCost(option, ctx) {
     return result(null, 'unknown: no published price');
   }
 
-  const choice = ctx.tierChoice[option.citation_id];
+  // A tier choice keyed on any record merged into this option applies to it,
+  // the pricing record's own ID first.
+  const ids = ctx.choiceIds?.length ? ctx.choiceIds : [option.citation_id];
+  const choiceId = ids.find((id) => ctx.tierChoice[id] !== undefined);
+  const choice = choiceId === undefined ? undefined : ctx.tierChoice[choiceId];
+
+  // Where a product sells a one-off licence and also has yearly tiers, the
+  // yearly tiers are support for the licence, as the old Step 7 rule had it:
+  // they are added to a one-off tier and never costed as the product.
+  const hasOneOff = tiers.some((t) => t.period === 'one-off');
+  const isSupport = (t) => hasOneOff && t.period === 'year';
+  const ranked = (keep) => costs
+    .map((c, i) => ({ ...c, i }))
+    .filter((c) => c.gbp !== null && keep(tiers[c.i]))
+    .sort((a, b) => a.gbp - b.gbp || cmp(a.tier_name, b.tier_name) || a.i - b.i);
+  const defaultOf = (list) => (list.length === 1 ? list[0] : list[1]);
+  const supportTiers = tiers.filter(isSupport);
+
+  /** Add support to a one-off tier: the named one, else the default support tier. */
+  const withSupport = (gbp, basis, tier, supportName) => {
+    if (tier.period !== 'one-off' || (supportName === undefined && supportTiers.length === 0)) return result(gbp, basis);
+    let s;
+    if (supportName !== undefined) {
+      s = tiers.findIndex((t) => t.tier_name === supportName);
+      if (s === -1) return result(null, `unknown: support tier ${supportName} is not in the evidence`);
+    } else {
+      const priced = ranked(isSupport);
+      if (priced.length === 0) {
+        const reasons = [...new Set(costs.filter((c, i) => isSupport(tiers[i])).map((c) => c.note))].join('; ');
+        return result(null, `unknown: ${basis}, but no yearly support tier can be costed: ${reasons}`);
+      }
+      s = defaultOf(priced).i;
+    }
+    // The setup fee is counted once, in the main tier.
+    const support = tierCost(tiers[s], { ...ev, published_setup_fee: 0 }, ctx);
+    if (support.gbp === null) return result(null, `unknown: support tier ${tiers[s].tier_name}: ${support.note}`);
+    const how = supportName !== undefined ? 'as chosen' : 'yearly tiers are support for the one-off licence';
+    return result(round(gbp + support.gbp, 2), `${basis}, plus support tier ${tiers[s].tier_name} for 3 years (${how})`);
+  };
+
   if (choice !== undefined) {
     const tierName = typeof choice === 'string' ? choice : choice.tier;
     const index = tiers.findIndex((t) => t.tier_name === tierName);
     if (index === -1) return result(null, `unknown: chosen tier ${tierName} is not in the evidence`);
     const chosen = costs[index];
     if (chosen.gbp === null) return result(null, `unknown: tier ${tierName}: ${chosen.note}`);
-    let gbp = chosen.gbp;
-    let basis = `tier ${tierName}, chosen for the project's scale`;
-    if (typeof choice === 'object' && choice.support_tier !== undefined) {
-      const s = tiers.findIndex((t) => t.tier_name === choice.support_tier);
-      if (s === -1) return result(null, `unknown: support tier ${choice.support_tier} is not in the evidence`);
-      // The setup fee is counted once, in the main tier.
-      const support = tierCost(tiers[s], { ...ev, published_setup_fee: 0 }, ctx);
-      if (support.gbp === null) return result(null, `unknown: support tier ${choice.support_tier}: ${support.note}`);
-      gbp = round(gbp + support.gbp, 2);
-      basis += `, plus support tier ${choice.support_tier}`;
-    }
-    return result(gbp, withNote(basis, chosen.note));
+    const supportName = typeof choice === 'object' ? choice.support_tier : undefined;
+    return withSupport(chosen.gbp, withNote(`tier ${tierName}, chosen for the project's scale`, chosen.note), tiers[index], supportName);
   }
 
-  const priced = costs
-    .map((c, i) => ({ ...c, i }))
-    .filter((c) => c.gbp !== null)
-    .sort((a, b) => a.gbp - b.gbp || cmp(a.tier_name, b.tier_name) || a.i - b.i);
+  const priced = ranked((t) => !isSupport(t));
   if (priced.length === 0) {
-    const reasons = [...new Set(costs.map((c) => c.note))].join('; ');
+    const reasons = [...new Set(costs.filter((c, i) => !isSupport(tiers[i])).map((c) => c.note))].join('; ');
     return result(null, `unknown: ${reasons}`);
   }
-  const pick = priced.length === 1 ? priced[0] : priced[1];
+  const pick = defaultOf(priced);
   const how = priced.length === 1
     ? `tier ${pick.tier_name}, the only priced tier`
     : `tier ${pick.tier_name}, the second-cheapest of ${priced.length} priced tiers; no tier was chosen for the project's scale`;
-  return result(pick.gbp, withNote(how, pick.note));
+  return withSupport(pick.gbp, withNote(how, pick.note), tiers[pick.i], undefined);
 }
 
 const withNote = (basis, note) => (note ? `${basis}; ${note}` : basis);
+
+/** Evidence with its four pricing fields replaced, as a group, by those in `source`. */
+function withPricing(evidence, source) {
+  const out = { ...evidence };
+  for (const f of PRICE_FIELDS) {
+    delete out[f];
+    if (source[f] !== undefined) out[f] = source[f];
+  }
+  return out;
+}
 
 /** Required values the option has, lacks, or doesn't record at all. */
 function compare(required, recorded, field, meets, lacks, notEvidenced) {
@@ -295,7 +380,7 @@ function compare(required, recorded, field, meets, lacks, notEvidenced) {
   for (const value of required) (recorded.includes(value) ? meets : lacks).push(value);
 }
 
-export function measureOption(option, category, ctx) {
+export function measureOption(option, category, ctx, choiceIds = []) {
   const ev = option.evidence;
   const profile = ctx.profile;
   const meets = [];
@@ -346,7 +431,7 @@ export function measureOption(option, category, ctx) {
     if (ev[field] === undefined) notEvidenced.push(name);
   }
 
-  const cost = optionCost(option, ctx);
+  const cost = optionCost(option, { ...ctx, choiceIds });
   const max = profile.budget_gbp_max;
   return {
     vendor_name: option.vendor_name,
@@ -388,7 +473,7 @@ function buildOption(weeks, rate) {
 export function measure(input) {
   const checked = checkInput(input);
   if (checked.errors.length) return { ok: false, errors: dedupeErrors(checked.errors) };
-  const { categories, priceRecords, tierChoice } = checked;
+  const { categories, priceRecords, tierChoice, unmapped } = checked;
   const ctx = {
     year: input.year,
     userCount: input.user_count,
@@ -397,18 +482,17 @@ export function measure(input) {
     tierChoice,
   };
 
-  // Prices from the G-Cloud price reader: copy only the pricing fields, by citation_id.
-  const PRICE_FIELDS = ['pricing_model', 'pricing_currency', 'pricing_tiers', 'published_setup_fee'];
+  // Prices from the G-Cloud price reader, by citation_id: the four pricing
+  // fields are replaced together, and one the record lacks is dropped, so no
+  // old currency, model or fee survives beside the new tiers.
   const matchedPrices = new Set();
   const priceById = new Map(priceRecords.map((r) => [r.citation_id, r]));
   for (const cat of categories) {
     cat.options = cat.options.map((opt) => {
       const rec = priceById.get(opt.citation_id);
-      if (!rec) return opt;
+      if (!rec || keyOf(rec) !== keyOf(opt)) return opt;
       matchedPrices.add(rec.citation_id);
-      const evidence = { ...opt.evidence };
-      for (const f of PRICE_FIELDS) if (rec.evidence[f] !== undefined) evidence[f] = rec.evidence[f];
-      return { ...opt, evidence, priced_from: rec.citation_id };
+      return { ...opt, evidence: withPricing(opt.evidence, rec.evidence), priced_from: rec.citation_id };
     });
   }
 
@@ -427,18 +511,28 @@ export function measure(input) {
   const gaps = [];
   const trace = new Map();
   for (const cat of categories) {
-    // A product found twice in one category is one option: the first record
-    // stands, and a later one only fills evidence fields the first lacks.
-    const byKey = new Map();
+    // A product found twice in one category is one option. The first record
+    // stands and a later one fills other evidence fields the first lacks, but
+    // the pricing fields come whole from one record: a price-merged one, else
+    // the first with tiers, else the first with a pricing model.
+    const groups = new Map();
     for (const opt of cat.options) {
-      const first = byKey.get(keyOf(opt));
-      if (!first) byKey.set(keyOf(opt), opt);
-      else byKey.set(keyOf(opt), { ...first, evidence: { ...opt.evidence, ...first.evidence } });
+      if (!groups.has(keyOf(opt))) groups.set(keyOf(opt), []);
+      groups.get(keyOf(opt)).push(opt);
     }
-    const measured = [...byKey.values()].map((opt) => {
-      const { priced_from: _p, ...record } = opt;
-      const m = measureOption(record, cat, ctx);
-      m.citation_ids = [...citations.get(keyOf(opt))].sort(cmp);
+    const measured = [...groups.values()].map((records) => {
+      const first = records[0];
+      const pricing = records.find((r) => r.priced_from)
+        ?? records.find((r) => (r.evidence.pricing_tiers ?? []).length > 0)
+        ?? records.find((r) => r.evidence.pricing_model !== undefined)
+        ?? first;
+      let evidence = {};
+      for (const r of [...records].reverse()) evidence = { ...evidence, ...r.evidence };
+      evidence = withPricing(evidence, pricing.evidence);
+      const { priced_from: _p, ...record } = { ...first, evidence };
+      const others = records.map((r) => r.citation_id).filter((id) => id !== pricing.citation_id).sort(cmp);
+      const m = measureOption(record, cat, ctx, [...new Set([pricing.citation_id, ...others])]);
+      m.citation_ids = [...citations.get(keyOf(first))].sort(cmp);
       return m;
     });
     measured.sort((a, b) => {
@@ -488,19 +582,21 @@ export function measure(input) {
     }
   }
 
+  for (const id of unmapped) if (!trace.has(id)) trace.set(id, { requirement_id: id, tagged: false, unmapped: true, options: [] });
   const traceability = [...trace.values()].map((t) => ({
     requirement_id: t.requirement_id,
     options: t.options,
     status: t.options.length ? 'covered' : 'gap',
   }));
   for (const t of trace.values()) {
-    if (!t.tagged) gaps.push({ kind: 'requirement', requirement_id: t.requirement_id, reason: 'no allowlisted capability tag' });
+    if (t.unmapped) gaps.push({ kind: 'requirement', requirement_id: t.requirement_id, reason: 'maps to no research category' });
+    else if (!t.tagged) gaps.push({ kind: 'requirement', requirement_id: t.requirement_id, reason: 'no allowlisted capability tag' });
     else if (!t.options.length) gaps.push({ kind: 'requirement', requirement_id: t.requirement_id, reason: 'no option claims every capability it needs' });
   }
 
   return {
     ok: true,
-    measured_with: 'research-measure.mjs v1',
+    measured_with: 'research-measure.mjs v2',
     categories: outCategories,
     traceability,
     gaps,
@@ -518,7 +614,9 @@ function dedupeErrors(errors) {
   }).slice(0, 50);
 }
 
-export function run(argv) {
+export const INTERNAL_FAILURE = { code: 3, output: { ok: false, errors: ['internal failure in research-measure.mjs'] } };
+
+export function run(argv, { measureImpl = measure } = {}) {
   if (argv.length !== 1) return { code: 2, output: { ok: false, errors: ['usage: research-measure.mjs <input.json>'] } };
   let input;
   try {
@@ -526,8 +624,13 @@ export function run(argv) {
   } catch {
     return { code: 2, output: { ok: false, errors: ['input file could not be read as JSON'] } };
   }
-  const result = measure(input);
-  return { code: result.ok ? 0 : 1, output: result };
+  try {
+    const result = measureImpl(input);
+    return { code: result.ok ? 0 : 1, output: result };
+  } catch {
+    // Fixed text only: an error message could carry text from the evidence.
+    return INTERNAL_FAILURE;
+  }
 }
 
 function isMainModule() {
@@ -544,8 +647,7 @@ if (isMainModule()) {
   try {
     outcome = run(process.argv.slice(2));
   } catch {
-    // Fixed text only: an error message could carry text from the evidence.
-    outcome = { code: 1, output: { ok: false, errors: ['unexpected failure'] } };
+    outcome = INTERNAL_FAILURE;
   }
   process.stdout.write(`${JSON.stringify(outcome.output)}\n`);
   process.exitCode = outcome.code;
