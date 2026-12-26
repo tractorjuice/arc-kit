@@ -67,9 +67,9 @@ def test_the_gathering_commands_mark_sources_and_statements(name, what):
 
 
 # Commands that already ask questions confirm the mark with one more question in that same call.
-WITH_OWN_CALL = [("adr", "decision or decision driver", "step 1c", "### 1c."),
+WITH_OWN_CALL = [("adr", "decision or decision driver", "step 2b", "### 2b."),
                  ("sobc", "driver or benefit", "step 5", "5. **Interactive Configuration**"),
-                 ("dpia", "privacy risk", "Step 0c", "### Step 0c")]
+                 ("dpia", "privacy risk", "Step 1b", "### Step 1b")]
 
 
 @pytest.mark.parametrize("name, what, step, heading", WITH_OWN_CALL)
@@ -99,25 +99,38 @@ def test_the_summary_counts_what_needs_confirmation(name, line):
     assert "each source mark that stood without an answer" in text
 
 
+# Match a confirmed source on its file: Doc IDs are per document, and a new version may reuse one.
+MATCH = ("where a row's Type ends `(confirmed)`, keep that Type for the same file "
+         "(match Filename and Source Location, never Doc ID)")
+
+
 @pytest.mark.parametrize("name, code", [("requirements", "REQ"), ("stakeholders", "STKE"), ("risk", "RISK"),
-                                        ("sobc", "SOBC"), ("dpia", "DPIA")])
+                                        ("sobc", "SOBC")])
 def test_a_confirmation_is_read_before_the_question(name, code):
-    """Version detection runs after the question call, so the bullet must read the last Register itself."""
+    """Version detection runs after the question call, so the bullet must read the last Register itself.
+
+    The project is known by then: requirements and stakeholders identify it in step 1, risk and sobc take it
+    from the project context."""
     text = (COMMANDS / f"{name}.md").read_text(encoding="utf-8")
     bullet = text[text.index("**Unverified sources**"):]
     bullet = bullet[:bullet.index("\n")]
-    rule = (f"Before suggesting marks, read the Document Register of the latest `ARC-{{PROJECT_ID}}-{code}-v*.md`, "
-            "if one exists: keep any Type there ending `(confirmed)`, and don't suggest or ask about that source again.")
-    assert rule in bullet
+    assert (f"Before suggesting marks, read the Document Register of the latest "
+            f"`projects/{{project-dir}}/ARC-{{PROJECT_ID}}-{code}-v*.md`, if one exists: {MATCH}") in bullet
     assert "previous version's Document Register" not in text
 
 
-def test_adr_reads_every_adr_register():
-    """ADRs are one file per decision: a new ADR has no previous version, so every earlier ADR's Register counts."""
-    text = (COMMANDS / "adr.md").read_text(encoding="utf-8")
-    assert ("Before step 1c, read the Document Register of every `decisions/ARC-{PROJECT_ID}-ADR-*.md`: "
-            "a source any of them records with a Type ending `(confirmed)` is confirmed") in text
-    assert text.index("Before step 1c, read the Document Register") < text.index("### 1c.")
+@pytest.mark.parametrize("name, identify, call, register", [
+    ("adr", "### 2. **Identify the target project**", "### 2b. **Interactive Configuration**",
+     "every `projects/{project-dir}/decisions/ARC-{PROJECT_ID}-ADR-*.md`"),
+    ("dpia", "### Step 1: Identify or Create Project", "### Step 1b: Interactive Configuration",
+     "the latest `projects/{project-dir}/ARC-{PROJECT_ID}-DPIA-v*.md`, if one exists"),
+])
+def test_the_register_is_read_after_the_project_is_known(name, identify, call, register):
+    """ADRs are one file per decision, so every ADR's Register counts; and PROJECT_ID must be set first."""
+    text = (COMMANDS / f"{name}.md").read_text(encoding="utf-8")
+    read = text.index(f"First read the Document Register of {register}: {MATCH}")
+    assert text.index(identify) < text.index(call) < read < text.index("AskUserQuestion", read)
+    assert "previous version's Document Register" not in text and "Before step 1c" not in text
 
 
 def test_dpia_skips_questions_one_at_a_time():
@@ -131,13 +144,15 @@ def test_analyze_resolves_each_marker_against_its_own_register():
     """Doc IDs are set per document: `MN` can be unconfirmed in an ADR and signed off in the REQ."""
     text = (COMMANDS / "analyze.md").read_text(encoding="utf-8")
     step2 = text[text.index("### 2. Load Artifacts"):text.index("### 3. Build Semantic Models")]
-    assert "(if it has one), kept per artefact:" in step2
+    assert "(if it has one), kept per artefact and read from the newest version of each document only (for ADRs, of each ADR number):" in step2
     assert "Never pool Doc IDs across artefacts." in step2
     passage = text[text.index("#### L. Unverified Sources"):text.index("### 5. Severity Assignment")]
     assert "Take each artefact's unverified Doc IDs from Step 2" in passage
     assert "Grep each artefact for its own Register rows" in passage  # hook mode
     assert "the inline markers of its own unverified Doc IDs only" in passage
     assert "against the same artefact's Register" in passage
+    # An older version's unverified rows would be reported next to the current version's confirmed ones.
+    assert "In either mode use only the newest version of each document (for ADRs, of each ADR number)." in passage
     row = next(line for line in text.splitlines() if line.startswith("| L. Unverified Sources |"))
     assert "then that same artefact for each of its own Doc IDs' markers" in row
 
