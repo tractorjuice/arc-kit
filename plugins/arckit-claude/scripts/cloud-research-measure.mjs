@@ -46,7 +46,7 @@
  * Rules. A pillar is scored by its rubric rule; a missing fact scores the
  * rule's when_missing and is listed in when_missing_used. The security
  * pillar is capped when no compliance programme is on record (absent, empty
- * or none-found). Stars are round(pillar / 20), clamped as the rubric says.
+ * or none-found), and security_capped says whether that lowered it. Stars are round(pillar / 20), clamped as the rubric says.
  * The region gate reads every payload's rows for the service: not-available
  * in any required region excludes it; planned or unknown flags it; a region
  * with no row is unchecked, never unavailable; rows that disagree count as
@@ -289,8 +289,8 @@ function ukGates(rubric, service, rows) {
   const out = {};
   const residency = rubric.gates.uk_region_required;
   if (residency) {
-    const met = rows.some((r) => fold(r.service_name) === fold(service.service_name)
-      && residency.against.includes(r.region_code) && r.status === residency.require_status);
+    // Read each UK region as the region gate does, so rows that disagree are unknown, not confirmed.
+    const met = regionStatus(service, rows, residency.against, [], null).some((r) => r.status === residency.require_status);
     out.uk_region_required = { met, ...(met ? {} : { flag: residency.on_missing }) };
   }
   const assurance = rubric.gates.uk_assurance_expected;

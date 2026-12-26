@@ -241,14 +241,17 @@ function criterion(spec, facts, name) {
   }
 }
 
-/** The compliance floor: with no compliance programme on record, the score is capped. */
+/**
+ * The compliance floor: with no compliance programme on record, the score is
+ * capped. `capped` is true only when that lowered the score.
+ */
 function applyFloor(spec, facts, result) {
   const floor = spec.compliance_floor;
   if (!floor) return result;
   const programmes = lookup(facts, floor.field);
   const none = !Array.isArray(programmes) || programmes.every((p) => p === 'none-found');
   if (none && result.score > floor.none_found_cap) return { ...result, score: floor.none_found_cap, capped: true };
-  return { ...result, capped: none };
+  return result;
 }
 
 /**

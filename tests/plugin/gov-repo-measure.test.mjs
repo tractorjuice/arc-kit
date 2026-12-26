@@ -88,7 +88,7 @@ function landscapeInput() {
         organisations: [{ org: 'dwp', org_type: 'central-gov-department', citation_id: 'DWP-ORG' }] },
       { bucket: 'GOV.UK Notify', bucket_type: 'technology-facet', repositories: [notify('AG-3')], errors: [],
         advisories: [advisory('CVE-2024-11111', 'high', 3, 'organisation', 'alphagov', 'VX-1B'),
-          advisory('GHSA-abcd-efgh-ijkl', 'critical', 5, 'package', 'rails', 'VX-2')] },
+          { ...advisory('GHSA-abcd-efgh-ijkl', 'critical', 5, 'package', 'rails', 'VX-2'), affected_package: 'rails' }] },
     ],
     vulnerability_scopes: [{ scope: 'organisation', scope_name: 'alphagov' }, { scope: 'organisation', scope_name: 'dwp' },
       { scope: 'package', scope_name: 'rails' }],
@@ -179,6 +179,40 @@ test('landscape: maturity, aggregates, exposure and collaboration are counted', 
   assert.deepEqual(out.collaboration_candidates, [{ framework_hint: 'rails', topic: 'notifications',
     organisations: ['alphagov', 'dwp'], citation_ids: ['AG-1', 'DWP-1'] }]);
   assert.deepEqual(out.organisations.map((o) => [o.org, o.repo_hits, o.median_maturity_5]), [['alphagov', 1, 4], ['dwp', 1, 1.7]]);
+});
+
+// The fields each command passes to its writer "as the calculator printed them".
+const PASSED_THROUGH = {
+  'gov-code-search': ['query_variations', 'scored_repositories', 'organisations', 'patterns', 'reader_errors'],
+  'gov-landscape': ['buckets', 'scored_repositories', 'organisations', 'domain_aggregates', 'advisories', 'vulnerability_coverage', 'reader_errors'],
+};
+const WORDED = new Set(['score_rationale', 'pattern']); // the command's own wording, added on top
+const NESTED = ['score_breakdown', 'dimensions_5']; // criterion names the rubric sets
+
+test('each writer reads the field names its calculator prints', () => {
+  for (const [command, build] of [['gov-code-search', codeSearchInput], ['gov-landscape', landscapeInput]]) {
+    const md = readFileSync(resolve(root, `plugins/arckit-claude/agents/arckit-${command}-writer.md`), 'utf8');
+    const example = JSON.parse(md.match(/```json\n([\s\S]*?)\n```/)[1]);
+    const inp = build();
+    inp.payloads[0].errors = [{ url: 'https://github.com/x/y', reason: 'page returned 404' }];
+    const out = measure(inp);
+    assert.equal(out.ok, true, JSON.stringify(out.errors));
+    for (const field of PASSED_THROUGH[command]) {
+      assert.ok(field in example, `${command} writer: no ${field} in its Input example`);
+      const wanted = [example[field]].flat();
+      const printed = [out[field]].flat();
+      assert.ok(printed.length, `${command}: the fixture prints no ${field}`);
+      const keys = new Set(printed.flatMap((o) => Object.keys(o)));
+      for (const w of wanted) {
+        for (const k of Object.keys(w)) {
+          assert.ok(keys.has(k) || WORDED.has(k), `${command} writer reads ${field}[].${k}, which the calculator never prints`);
+        }
+        for (const n of NESTED.filter((n) => n in w)) {
+          for (const k of Object.keys(w[n])) assert.ok(k in printed[0][n], `${command} writer reads ${field}[].${n}.${k}`);
+        }
+      }
+    }
+  }
 });
 
 test('the same input gives the same output, byte for byte', () => {

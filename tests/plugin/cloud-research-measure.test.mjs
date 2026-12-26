@@ -119,6 +119,16 @@ test('pillar scores and stars follow the rubric, by hand', () => {
   assert.equal(aurora.total_score, 44.8);
 });
 
+test('security_capped is true only when the cap lowered the score', () => {
+  const low = input();
+  // One signal of six: 16.67, already under the cap of 60, with no compliance programme.
+  low.payloads[0].services[1].evidence.architecture_signals = ['encryption-at-rest'];
+  const aurora = scored(measure(low), 'Relational data store', 'Amazon Aurora');
+  assert.equal(aurora.pillar_scores.security, 16.67);
+  assert.equal(aurora.security_capped, false, 'the cap did not lower it');
+  assert.equal(scored(measure(input()), 'Relational data store', 'Amazon RDS').security_capped, false, 'a programme on record');
+});
+
 test('the region gate excludes, flags, and never reads a missing row as unavailable', () => {
   const out = measure(input());
   const cat = category(out, 'Relational data store');
@@ -199,6 +209,19 @@ test('the uk-gov rubric adds its gates and flags them without resolving them', (
   // security 30, reliability 20, ops 15, sustainability 15, performance 10, cost 10
   assert.equal(rds.total_score, 100 * 0.3 + 83 * 0.2 + 53 * 0.15 + 35 * 0.1);
   assert.equal(measure(input()).categories[0].scored_services[0].uk_gates, undefined, 'the generic rubric has no UK gates');
+});
+
+test('UK residency is not confirmed when the readers disagree about the UK region', () => {
+  const conflicting = { ...input(), rubric: 'cloud-research-uk-gov' };
+  conflicting.payloads[1].regional_availability.push(row('Amazon RDS', 'eu-west-2', 'not-available', 'REG-9'));
+  const rds = scored(measure(conflicting), 'Relational data store', 'Amazon RDS');
+  assert.equal(rds.region_gate.status, 'flagged');
+  assert.deepEqual(rds.uk_gates.uk_region_required, { met: false, flag: 'flag_data_residency_decision' },
+    'one available row is not confirmation while another says not available');
+  // Agreeing rows in two payloads still confirm it.
+  const agreeing = { ...input(), rubric: 'cloud-research-uk-gov' };
+  agreeing.payloads[1].regional_availability.push(row('Amazon RDS', 'eu-west-2', 'available', 'REG-9'));
+  assert.deepEqual(scored(measure(agreeing), 'Relational data store', 'Amazon RDS').uk_gates.uk_region_required, { met: true });
 });
 
 test('the same input gives the same output, byte for byte', () => {
