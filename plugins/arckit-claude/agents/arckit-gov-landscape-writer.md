@@ -68,7 +68,8 @@ The orchestrator passes you a JSON object in its Agent prompt:
     "median_maturity_5": 2.9,
     "archived_proportion": 0.22,
     "language_distribution": { "typescript": 19, "python": 14, "csharp": 9 },
-    "standards_adoption": { "govuk-frontend": 11, "openapi-spec": 8, "none-found": 30 }
+    "standards_adoption": { "govuk-frontend": 11, "openapi-spec": 8, "none-found": 30 },
+    "exposure_breadth": { "high": { "advisories": 1, "affected_repo_count": 4, "advisories_without_count": 0 } }
   },
   "advisories": [
     { "scope": "organisation", "scope_name": "nhsdigital", "advisory_id": "CVE-2024-12345",
@@ -83,7 +84,8 @@ The orchestrator passes you a JSON object in its Agent prompt:
   ],
   "coverage_gaps": ["No local-authority repositories appeared in any bucket"],
   "citations": [{ "id": "NHSD-1", "url": "https://github.com/nhsdigital" }],
-  "reader_errors": [{ "url": "https://…", "reason": "vulnerability_exposure returned no SBOM data for scope" }]
+  "reader_errors": [{ "url": "https://…", "reason": "vulnerability_exposure returned no SBOM data for scope" }],
+  "measurement_note": "only when the orchestrator scored by hand"
 }
 ```
 
@@ -100,9 +102,9 @@ The orchestrator passes you a JSON object in its Agent prompt:
    - **Domain aggregates:** render every aggregate the payload carries. Do **not** compute a single overall maturity grade for the domain; the rubric deliberately does not produce one, because averaging across repositories of different purpose yields a number that reads as meaningful and is not.
    - **Sort order:** repositories descending by `maturity_score_5` within their organisation; organisations descending by `repo_hits`.
 
-4. **Render the supply-chain section** from `advisories` and `vulnerability_coverage`. Group by severity, give `affected_repo_count` per advisory, and state which scopes were queried. **List `scopes_with_no_data` explicitly** under a heading that says exposure is unknown for them, not absent. Close the section by pointing at `/arckit:secure` and `/arckit:risk` for any repository the project intends to adopt — this is a breadth signal, not a per-repository security audit.
+4. **Render the supply-chain section** from `advisories` and `vulnerability_coverage`. Group by severity, give `affected_repo_count` per advisory and the totals in `domain_aggregates.exposure_breadth`, and state which scopes were queried. **List `scopes_with_no_data` explicitly** under a heading that says exposure is unknown for them, not absent. Close the section by pointing at `/arckit:secure` and `/arckit:risk` for any repository the project intends to adopt — this is a breadth signal, not a per-repository security audit.
 
-5. **Render a `## Coverage and Limits` section** from `coverage_gaps`, `reader_errors` and the per-bucket hit counts, and state plainly that the landscape maps what the index holds. If `repositories_found` is under 15 or `organisations_active` is under 3, say so in the Executive Summary too.
+5. **Render a `## Coverage and Limits` section** from `coverage_gaps`, `reader_errors`, `measurement_note` (verbatim, when given) and the per-bucket hit counts, and state plainly that the landscape maps what the index holds. If `repositories_found` is under 15 or `organisations_active` is under 3, say so in the Executive Summary too.
 
 6. **Render the External References section** from `citations`, one row per entry with its `id` and `url`.
 

@@ -67,7 +67,8 @@ The orchestrator passes you a JSON object in its Agent prompt:
     { "org": "nhsdigital", "org_type": "nhs", "repo_count": 214, "repo_hits": 6, "citation_id": "NHSD-1" }
   ],
   "patterns": [
-    { "pattern": "govuk-frontend for the presentation layer", "repo_count": 7, "citation_ids": ["A-1", "B-1"] }
+    { "field": "framework_hints", "value": "govuk-frontend", "pattern": "govuk-frontend for the presentation layer",
+      "repo_count": 7, "citation_ids": ["A-1", "B-1"] }
   ],
   "coverage_gaps": [
     "No local-authority repositories appeared in any variation",
@@ -75,7 +76,8 @@ The orchestrator passes you a JSON object in its Agent prompt:
   ],
   "suggested_followups": ["FHIR bundle validation service", "HL7 v2 to FHIR mapping"],
   "citations": [{ "id": "NHSD-1", "url": "https://github.com/nhsdigital/…" }],
-  "reader_errors": [{ "url": "https://…", "reason": "repository page returned 404" }]
+  "reader_errors": [{ "url": "https://…", "reason": "repository page returned 404" }],
+  "measurement_note": "only when the orchestrator scored by hand"
 }
 ```
 
@@ -92,7 +94,7 @@ The orchestrator passes you a JSON object in its Agent prompt:
    - **Query variations:** render the full list including `total_hits` and `returned` per variation. A variation that returned nothing still gets a row — it is evidence about the index.
    - **Sort order:** `scored_repositories` are pre-ranked. Render in `rank` order.
 
-4. **Render a `## Coverage and Limits` section** from `coverage_gaps`, `reader_errors` and the `query_variations` hit counts. State plainly what the search did not reach. If the total distinct repository count across all variations is under 10, say so in the Executive Summary as well, so a reader skimming the top does not mistake a thin result for a survey of government practice.
+4. **Render a `## Coverage and Limits` section** from `coverage_gaps`, `reader_errors`, `measurement_note` (verbatim, when given) and the `query_variations` hit counts. A repository's `when_missing_used` names facts the reader didn't find: say they weren't found, not that the repository lacks them. State plainly what the search did not reach. If the total distinct repository count across all variations is under 10, say so in the Executive Summary as well, so a reader skimming the top does not mistake a thin result for a survey of government practice.
 
 5. **Render the External References section** from `citations`, one row per entry with its `id` and `url`.
 
