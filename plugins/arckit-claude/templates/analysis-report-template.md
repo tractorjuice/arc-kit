@@ -67,6 +67,16 @@
 
 ---
 
+## Unverified Sources (omit if none)
+
+Statements whose citations all point to sources marked unverified or unconfirmed in a Document Register, MUST_HAVE requirements first.
+
+| ID | Priority | Statement | Unverified sources | Confirm with | Marked |
+|----|----------|-----------|--------------------|--------------|--------|
+| [REQ-ID] | MUST_HAVE | [Summary] | [Doc IDs] | [Stakeholder role] | [✅/❌] |
+
+---
+
 ## Architecture Principles Compliance
 
 | Principle | Status | Evidence | Issues |

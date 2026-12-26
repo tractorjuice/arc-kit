@@ -27,6 +27,7 @@ All artifacts must pass these 10 checks:
 - NFR categories use proper sub-prefixes (NFR-P-xxx Performance, NFR-SEC-xxx Security, NFR-A-xxx Availability, etc.)
 - Each requirement has a priority (MoSCoW) and rationale
 - Requirements are traceable to stakeholder goals or business drivers
+- A requirement cited only to unverified sources (`citation-instructions.md`) carries the `**Needs confirmation**` line with a stakeholder role
 
 ### ADR -- Architecture Decision Record
 
@@ -59,6 +60,7 @@ All artifacts must pass these 10 checks:
 - RACI matrix included for key deliverables
 - Communication plan with frequency and channel per stakeholder
 - Influence strategy defined for key stakeholders
+- A driver, goal or decision cited only to unverified sources (`citation-instructions.md`) carries the `**Needs confirmation**` line with a stakeholder role
 
 ### RISK -- Risk Register
 

@@ -138,9 +138,30 @@ Lists every source that was consulted (documents, MCP queries, fetched URLs), wh
 |--------|-----------|-------------|----------|
 | **Doc ID** | Source ID derived from filename (e.g., `PP`) | Per-server prefix + query index (e.g., `GRSC-Q1`) | `WEB-N` (e.g., `WEB-1`) |
 | **Filename** | Original filename (e.g., `privacy-policy.pdf`) | MCP tool + query (e.g., `search_uk_gov_code("active directory C#")`) | Full URL (e.g., `https://github.com/east-sussex-county-council/Escc.ActiveDirectory`) |
-| **Type** | Document type (Policy / Standard / RFP / etc.) | `MCP Query` | `Web URL` |
+| **Type** | Document type (Policy / Standard / RFP / etc.), or an unverified type below | `MCP Query` | `Web URL` |
 | **Source Location** | Directory path relative to `projects/` (e.g., `001-project/external/`) | MCP server name (e.g., `govreposcrape`) | Domain (e.g., `github.com`) |
 | **Description** | Brief description of the document's purpose | Result count + brief summary (e.g., `8 repos returned, top 3 relevant`) | Page title or what was being looked up |
+
+### Unverified Sources
+
+In the register, an unchecked meeting transcript looks the same as a signed-off policy. Give a source nobody has checked one of these **Type** values instead:
+
+| Type | Use for |
+|------|---------|
+| `Transcript (AI-generated, unverified)` | A transcript or recap made by a meeting tool (Teams, Zoom, Otter and the like) |
+| `Summary (AI-generated, unverified)` | Any other summary written by AI |
+| `Meeting notes (unconfirmed)` | Notes a person wrote that the attendees haven't confirmed |
+| `{Type} (unverified)` | Anything else the user marks unverified, e.g. `Email (unverified)` |
+
+A source is unverified when its Type contains `unverified` or `unconfirmed`. When someone who was there confirms it, write `(confirmed)` instead (`Transcript (confirmed)`, `Meeting notes (confirmed)`). A plain `Transcript` says nothing either way.
+
+**Suggesting the mark.** Suggest an unverified Type when a source shows a clear cue: a file name containing `transcript`, `recap` or `otter`; a meeting tool's header or timestamped speaker lines; text saying AI made it. The command confirms the suggestion in its one question call (`interview-pattern.md`); with nobody to ask, the suggestion stands and is listed as an assumption. If the previous version's Document Register gives the source a Type ending `(confirmed)`, keep it and don't suggest or ask again; any other Type is suggested again when a cue is there. Don't mark a source unverified because you doubt what it says: that is a finding.
+
+**Statements that rest only on unverified sources.** When every citation on a requirement, decision, driver, goal or risk points to unverified sources, keep the statement and add this line under it (in a table row, at the end of its description cell):
+
+`**Needs confirmation**: cited only to unverified sources. Confirm with: {stakeholder role}.`
+
+Name a role from the stakeholder analysis or the meeting's attendees (e.g. `Service Owner`, `Security Architect`), never a person. One citation to a verified source is enough to leave the mark off. This is reported, not enforced: no check blocks the write.
 
 ### Citations
 
