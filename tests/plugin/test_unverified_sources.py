@@ -36,7 +36,10 @@ def test_the_citation_instructions_define_the_types_and_the_mark():
     assert MARK in text
     assert "never a person" in text
     assert "no check blocks the write" in text
-    assert "previous version's Document Register already gives the source a Type without" in text
+    # Confirmation is explicit: a plain Type written before #1229 is not read as confirmed.
+    assert "`Transcript (confirmed)`, `Meeting notes (confirmed)`" in text
+    assert "gives the source a Type ending `(confirmed)`, keep it" in text
+    assert "any other Type is suggested again when a cue is there" in text
 
 
 def test_every_plugin_carries_the_same_citation_instructions():
@@ -58,7 +61,8 @@ def test_the_gathering_commands_mark_sources_and_statements(name, what):
     assert '"{suggested Type} (Recommended)" or "Confirmed"' in text and POINTER in text
     assert "Unverified (Recommended)" not in text
     # A confirmation survives a re-run: the cue is still there, so the previous Register must win.
-    assert "Keep a Type the previous version's Document Register gives without an unverified mark" in text
+    assert "Keep a Type ending `(confirmed)` in the previous version's Document Register" in text
+    assert "which you write as the Type with `(confirmed)`" in text
     assert "With no answer, keep the suggestion and list it as an assumption." in text
 
 
@@ -66,7 +70,12 @@ def test_analyze_lists_statements_resting_only_on_unverified_sources():
     text = (COMMANDS / "analyze.md").read_text(encoding="utf-8")
     assert "#### L. Unverified Sources" in text
     # Hook mode forbids whole-file reads, so pass L finds unmarked statements through the Doc IDs' markers.
-    assert "grep the artefact for their inline markers (`[TR-C` for Doc ID `TR`)" in text
+    # An escaped, anchored pattern: a bare `[TR-C` is a broken regex and would also match `XTR-C1`.
+    assert "`\\[{DocID}-C[0-9]+\\]`" in text and "`\\[TR-C[0-9]+\\]`" in text
+    assert "`[TR-C`" not in text
+    # Hook mode skips Step 2, so pass L says where the Doc IDs come from there.
+    passage = text[text.index("#### L. Unverified Sources"):text.index("### 5. Severity Assignment")]
+    assert "in hook mode, which skips Step 2, get them with Rule 2's targeted read" in passage
     assert "one citation to a verified source clears it" in text
     step2 = text[text.index("### 2. Load Artifacts"):text.index("### 3. Build Semantic Models")]
     assert "Document Register rows whose **Type** contains `unverified` or `unconfirmed`" in step2
