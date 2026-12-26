@@ -2,7 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
         <loc>https://arckit.org/</loc>
-        <lastmod>2026-12-14</lastmod>
+        <lastmod>2026-12-26</lastmod>
         <changefreq>weekly</changefreq>
         <priority>1.0</priority>
     </url>
@@ -26,7 +26,7 @@
     </url>
     <url>
         <loc>https://arckit.org/articles.html</loc>
-        <lastmod>2026-12-14</lastmod>
+        <lastmod>2026-12-26</lastmod>
         <changefreq>weekly</changefreq>
         <priority>0.8</priority>
     </url>
@@ -2314,6 +2314,12 @@
     <url>
         <loc>https://arckit.org/share/2026-12-14-arckit-v6-28-ministry-of-justice-technical-design-authority-tda.html</loc>
         <lastmod>2026-12-14</lastmod>
+        <changefreq>yearly</changefreq>
+        <priority>0.6</priority>
+    </url>
+    <url>
+        <loc>https://arckit.org/share/2026-12-26-arckit-2026-year-in-review-enterprise-architecture-toolkit.html</loc>
+        <lastmod>2026-12-26</lastmod>
         <changefreq>yearly</changefreq>
         <priority>0.6</priority>
     </url>
