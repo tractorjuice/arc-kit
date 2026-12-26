@@ -37,7 +37,7 @@ Each fact changes the plan. Take it from the first source that settles it.
 
 | Fact | Changes | Settled by | Default |
 |------|---------|------------|---------|
-| **Jurisdiction and sector** | Base path | Request (a department, "MOD", a country, "private sector"); governance framework (`UK Gov` → UK Gov path; `UAE Federal`, `AT Gov` → standard path plus `arckit-uae`, `arckit-at`); existing artefacts (TCOP, AIPB, ATRS → UK Gov; SECD-MOD, JSP936 → Defence; an overlay's documents → that overlay) | Standard path |
+| **Jurisdiction and sector** | Base path | Request (a department, "MOD", a country, "private sector"); existing artefacts (SECD-MOD or JSP936 → Defence, else TCOP, AIPB, ATRS or SVCASS → UK Gov; an overlay's documents → that overlay); only when no artefact engages a regime, the governance framework (`UK Gov` → UK Gov path; `UAE Federal`, `AT Gov` → standard path plus `arckit-uae`, `arckit-at`) | Standard path |
 | **Project type** | Modifiers | Request ("model", "chatbot", "data platform", "migration", "procurement"); REQ and existing AI or data artefacts (AIPB, ATRS, DATA, DSCT) | New system build, no modifier |
 | **Stage** | Where the plan starts | Existing artefacts. Work the user says is held elsewhere counts, with a note to put it in `external/` so the command that would write it can read it | Just starting |
 | **Goal or decision at hand** | Scope | Request ("business case", "pick a vendor", "assess", "review before the gate") | Full lifecycle from the current stage |
@@ -45,15 +45,16 @@ Each fact changes the plan. Take it from the first source that settles it.
 
 Compliance frameworks, procurement route and strategic analysis aren't planning facts: the path files list them per jurisdiction, and the commands that need a route or a framework ask for it themselves.
 
-A **gap** is a fact no source settles whose default could change the base path, a modifier or the starting phase. A **conflict** is two sources that disagree: the request says MOD but the framework is `UAE Federal`, or the user says "just starting" but `ARC-001-REQ` exists.
+A **gap** is a fact no source settles whose default could change the base path, a modifier or the starting phase. A **conflict** is the request disagreeing with the artefacts: it says MOD but the project holds a UAE overlay's documents, or it says "just starting" but `ARC-001-REQ` exists.
 
 - On stage, artefacts win: note the conflict, plan from what exists, don't ask.
 - On any other conflict, ask, recommending the request's value, the more specific source.
+- The governance framework is a user option that applies in every repository, so it never conflicts: the request or the artefacts override it, interactive or headless, and the inference line says so (`Jurisdiction: UK Government (ARC-001-TCOP; framework option UAE Federal not used)`).
 - Timeline is never worth a question on its own; ask about it only beside another one.
 
 ## Step 3: Ask only about gaps and conflicts
 
-Follow the interview pattern (`references/interview-pattern.md`, two levels above this skill):
+Follow `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`:
 
 - State each inference in one line with its source (`Jurisdiction: UK Government (request names DWP)`).
 - No gaps and no conflicts: ask nothing.
@@ -76,7 +77,12 @@ An installed overlay for the jurisdiction or sector adds its commands to the pha
 
 **Scope:** full lifecycle shows every phase from the current stage; a specific deliverable shows its phase and its prerequisites; a compliance check shows the compliance phase; weeks shows the path's minimum viable list; quarters adds the optional commands.
 
-**Skip finished work.** Drop every command whose artefact exists in the project, and `/arckit:principles` when `ARC-000-PRIN` exists. List them once under *Already in place*; a DRAFT among them goes under *Finish first*. Keep each missing prerequisite of a recommended command ahead of it, even when it belongs to an earlier phase.
+**Skip finished work.** Drop a command when the project holds its artefact and its doc type is single-instance (one per project: REQ, STKE, RISK, SOBC, DATA and the like), and `/arckit:principles` when `ARC-000-PRIN` exists. List them once under *Already in place*; a DRAFT among them goes under *Finish first*. Don't drop:
+
+- a multi-instance command (`MULTI_INSTANCE_TYPES` in `${CLAUDE_PLUGIN_ROOT}/config/doc-types.mjs`: ADR, DIAG, research, Wardley maps and others), which writes a new numbered document each run: recommend the next one where the plan needs it;
+- a review repeated per gate or per design (`/arckit:hld-review`, `/arckit:dld-review`, `/arckit:service-assessment` at alpha, beta and live) while a gate or design it covers is still ahead.
+
+Keep each missing prerequisite of a recommended command ahead of it, even when it belongs to an earlier phase.
 
 ### Plan Output Format
 

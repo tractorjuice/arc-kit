@@ -130,9 +130,9 @@ Output: Console only (no file created). This is a navigation aid, not a governan
 `/arckit:start` follows the `architecture-workflow` skill.
 
 1. **Project detection** — scans `projects/` for existing projects, the principles document and the artifacts each project already has, and classes the project as new, early, mid or late stage
-2. **Planning facts** — works out jurisdiction and sector, project type, stage, goal and timeline from your request, the project's artifacts and the governance framework option. The artifacts on disk settle the stage
+2. **Planning facts** — works out jurisdiction and sector, project type, stage, goal and timeline from your request and the project's artifacts, falling back on the governance framework option only when the artifacts don't show a jurisdiction. The artifacts on disk settle the stage
 3. **Gaps only** — asks, in one question call, only about what it can't settle or where two sources disagree, with a recommended answer for each. With nothing missing it asks nothing, and a run with nobody to answer takes the recommended answers and lists them as assumptions
-4. **Tailored plan** — selects a base workflow for your sector, adds modifiers for AI/ML or data projects, leaves out documents you already have, lists drafts to finish first, and gives the commands in order, grouped by phase
+4. **Tailored plan** — selects a base workflow for your sector, adds modifiers for AI/ML or data projects, leaves out one-per-project documents you already have (it still suggests the next ADR, diagram or research note, and design reviews and service assessments for gates still ahead), lists drafts to finish first, and gives the commands in order, grouped by phase
 
 ### Example Output
 

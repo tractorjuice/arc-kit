@@ -93,9 +93,9 @@ def test_onboarding_skill_asks_only_for_gaps():
     complex projects, even when the request or the project already answered them (#1213). It now
     infers each planning fact and asks only about gaps and conflicts, in one call."""
     text = ONBOARDING.read_text(encoding="utf-8")
-    # Skills are copied verbatim to every runtime, so the pointer is relative, not ${CLAUDE_PLUGIN_ROOT}.
-    assert "`references/interview-pattern.md`, two levels above this skill" in text, \
-        "architecture-workflow must follow the interview pattern"
+    # The converter expands ${CLAUDE_PLUGIN_ROOT} in copied skills per target (rewrite_skill_plugin_root),
+    # so the pointer is the same one every command uses.
+    assert POINTER in text, "architecture-workflow must follow the interview pattern"
     assert "a **single AskUserQuestion call**" in text
     assert "(Recommended)" in text and "takes its default" in text
     for fixed in [r"one at a time", r"\b(?:\d|three|four|eight)(?:-\d)? questions", r"Adaptive depth",
@@ -106,6 +106,15 @@ def test_onboarding_skill_asks_only_for_gaps():
         assert f"| **{fact}** |" in text, f"planning fact {fact!r} missing from the table"
     assert "<HARD-GATE>" in text and "Do NOT run any `/arckit:*` commands" in text
     assert "Skip finished work" in text and "prerequisite" in text
+    # Only single-instance artefacts mark a command as done; numbered documents and gate reviews recur.
+    assert "single-instance" in text and "MULTI_INSTANCE_TYPES" in text
+    for review in ["/arckit:hld-review", "/arckit:dld-review", "/arckit:service-assessment"]:
+        assert review in text, f"{review} must stay in the plan while its gate is ahead"
+    # The governance framework is a user option for every repository: a fallback behind the artefacts,
+    # as computeComplianceReadiness treats it, never a source that outranks them.
+    row = next(line for line in text.splitlines() if line.startswith("| **Jurisdiction and sector**"))
+    assert row.index("existing artefacts") < row.index("governance framework")
+    assert "only when no artefact engages a regime" in row
     for path in ["standard-path.md", "uk-gov-path.md", "defence-path.md", "ai-ml-path.md", "data-path.md"]:
         assert f"(references/{path})" in text and (ONBOARDING.parent / "references" / path).is_file()
     description = re.search(r'^description: "(.*)"$', text, re.M).group(1)

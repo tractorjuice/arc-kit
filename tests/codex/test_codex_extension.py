@@ -1738,3 +1738,27 @@ def test_codex_hook_checks_notebook_path(tmp_path):
     )
 
     assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_reference_skills_expand_the_plugin_root_for_every_target(tmp_path):
+    """Reference skills are copied, not converted, so ${CLAUDE_PLUGIN_ROOT} in their bodies must be
+    rewritten to each target's prefix: architecture-workflow names interview-pattern.md (#1213)."""
+    converter = _load_converter()
+    for name, config in converter.AGENT_CONFIG.items():
+        skill = tmp_path / name / "demo" / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("Follow `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`.\n", encoding="utf-8")
+        converter.rewrite_skill_plugin_root(str(tmp_path / name), config["path_prefix"])
+        text = skill.read_text(encoding="utf-8")
+        assert "${CLAUDE_PLUGIN_ROOT}" not in text, name
+        assert f"{config['path_prefix']}/references/interview-pattern.md" in text, name
+
+
+def test_codex_reference_skill_names_arckit_files_with_the_plugin_note():
+    """A reference skill that names an ArcKit file gets the plugin-files note, as a command skill does,
+    so a plugin-only workspace (no `.arckit/`) still finds interview-pattern.md (#1090, #1213)."""
+    converter = _load_converter()
+    text = (CODEX_SKILLS / "architecture-workflow" / "SKILL.md").read_text(encoding="utf-8")
+    assert "${CLAUDE_PLUGIN_ROOT}" not in text
+    assert "`.arckit/references/interview-pattern.md`" in text
+    assert text.count(converter.CODEX_PLUGIN_FILES_NOTE) == 1
