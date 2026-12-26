@@ -9,6 +9,10 @@ Releases before 6.23.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Changed
+
+- **`/arckit:research` works out coverage and costs with a bundled calculator** (#1212). It used to do that arithmetic in the conversation, and a re-run could give different figures. The command now saves the validated reader options and its project profile to a temporary file and runs `scripts/research-measure.mjs`, which gives the same output for the same input, byte for byte. The calculator checks every option against the reader schema again, then works out coverage, what each option meets and lacks, 3-year costs, G-Cloud price merging, duplicates, reading order, traceability and the market counts. A price it can't work out, such as a custom quote, a per-user price with no user count or a currency with no stated rate, stays unknown with the reason, never 0. It runs nothing from the evidence and uses no network. The command pre-approves running it, as it does its other scripts, and the temporary file never goes under `projects/`. On other runtimes the research prompt runs the same calculator.
+
 ## [6.30.0] — 2026-12-25
 
 ### Added

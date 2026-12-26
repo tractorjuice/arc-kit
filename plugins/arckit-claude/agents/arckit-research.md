@@ -238,6 +238,8 @@ For each option, record what it **meets**, what it **lacks**, and what the resea
 - **Accessibility**: WCAG conformance, where the service is public-facing
 - **Cost**: the 3-year cost from published pricing, stating the tier and any currency conversion
 
+So the figures come out the same on every run, record each option as an `OptionRecord` from `${CLAUDE_PLUGIN_ROOT}/schemas/research-handoff.schema.json`, save them with the project profile as the input the header of `${CLAUDE_PLUGIN_ROOT}/scripts/research-measure.mjs` describes, in a new file under the OS temp directory (never under `projects/`), and run `node ${CLAUDE_PLUGIN_ROOT}/scripts/research-measure.mjs <that file>`. Use its coverage, meets, lacks, costs, traceability and market counts as printed: an unknown price stays unknown, never 0. If it can't run, measure by hand by the same rules and say so.
+
 Also estimate the effort to build each capability in-house, labelled as an estimate, for `/arckit:sobc`.
 
 Do not score, rank, shortlist or recommend. Order options by coverage for reading, and say that the order is not a ranking.
@@ -403,6 +405,6 @@ Return ONLY a concise summary including:
 ## Toolchain
 
 - **Templates** — `${CLAUDE_PLUGIN_ROOT}/templates/research-findings-template.md` (override at `.arckit/templates-custom/research-findings-template.md`) · `${CLAUDE_PLUGIN_ROOT}/templates/vendor-profile-template.md`
-- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` (project resolution) · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs` (document ID allocation)
+- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` (project resolution) · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs` (document ID allocation) · `${CLAUDE_PLUGIN_ROOT}/scripts/research-measure.mjs` (coverage and costs)
 - **External tools** — `WebSearch` · `WebFetch` (vendor research, no MCP)
 - **Related commands** — `/arckit:requirements` (input) · `/arckit:tenders` (upstream procurement award evidence — run before research) · `/arckit:competitors` (upstream competitor landscape — run before research) · `/arckit:wardley` (downstream: sourcing) · `/arckit:sobc` (downstream: value for money) · `/arckit:evaluate` (downstream) · `/arckit:score` (downstream) · `/arckit:gcloud-search` (G-Cloud cross-check)

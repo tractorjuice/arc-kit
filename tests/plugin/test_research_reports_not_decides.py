@@ -76,3 +76,20 @@ def test_research_still_spawns_tech_notes_and_vendor_profiles():
     assert "### Step C: Spawn one tech-note per significant technology finding" in WRITER
     assert "tech-note-template.md" in WRITER
     assert "**Tech Notes:**" in MONOLITH and "tech-note-template.md" in MONOLITH
+
+
+def test_measurement_runs_the_bundled_calculator_on_validated_options():
+    """#1212: coverage and costs come from research-measure.mjs, not hand arithmetic."""
+    import yaml
+
+    front = yaml.safe_load(COMMAND.split("---", 2)[1])
+    assert "scripts/research-measure.mjs" in front["runtime-assets"]
+    assert "Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/research-measure.mjs *)" in front["allowed-tools"]
+    assert "directly in this conversation" not in COMMAND
+    measure = step(7)
+    assert "research-measure.mjs" in measure
+    assert "never under `projects/`" in measure
+    assert "never 0" in measure
+    assert "price_records" in step("7a")
+    assert "research-measure.mjs" in MONOLITH
+    assert "[NOT KNOWN]" in WRITER

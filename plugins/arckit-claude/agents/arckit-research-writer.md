@@ -79,8 +79,8 @@ The orchestrator passes you a JSON object in its Agent prompt:
         "full_coverage": 3,
         "coverage_70_plus": 5,
         "vendors_70_plus": 4,
-        "utility_or_gov_platform": "none",
-        "open_source": "Example Project [OSS-1]",
+        "utility_or_gov_platform": [],
+        "open_source": ["Example Project (Example Org) [OSS-1]"],
         "cost_range_gbp": [45000, 260000],
         "unpriced": 4,
         "wardley_map": "ARC-001-WARD-001-v1.0: 'Appointment booking' at evolution 0.58, no sourcing line"
@@ -117,7 +117,7 @@ The orchestrator passes you a JSON object in its Agent prompt:
 
    - **Meets / Lacks:** render `meets` and `lacks` with the evidence and citation behind each item, and `not_evidenced` as its own line. Do not add items the payload doesn't give.
 
-   - **Cost Breakdown table:** build the per-year rows from `tco_3yr_gbp` and the option's `evidence.pricing_tiers`. If the option has no published pricing (`pricing_model: custom-quote`), render every cost cell as `[NO PUBLISHED PRICE]` and set the 3-Year Cost row to `[QUOTE REQUIRED]`. Never interpolate a figure into a cost table.
+   - **Cost Breakdown table:** build the per-year rows from `tco_3yr_gbp` and the option's `evidence.pricing_tiers`. If the option has no published pricing (`pricing_model: custom-quote`), render every cost cell as `[NO PUBLISHED PRICE]` and set the 3-Year Cost row to `[QUOTE REQUIRED]`. Any other `tco_3yr_gbp` of `null` is unknown: render `[NOT KNOWN]` with its `tco_basis`, never 0. Never interpolate a figure into a cost table.
 
    - **Market Evidence:** render `market_evidence` verbatim in each category's Market Evidence section, including the Wardley map line where there is one. Don't turn the counts into an evolution stage or a verdict.
 
