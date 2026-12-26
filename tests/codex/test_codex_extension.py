@@ -192,7 +192,7 @@ ARCKIT_FILE_DIRS = ("templates", "references", "scripts", "schemas", "config", "
 # `.arckit/` paths that belong to the project, so no plugin copy exists.
 PROJECT_ARCKIT_PATHS = {
     "templates-custom", "guides-custom", "community", "memory", "tmp",
-    "doc-types.json", "conformance-rules.md", "health-config.yaml",
+    "doc-types.json", "conformance-rules.md", "health-config.yaml", "config.json",
     # Template lookups through the Claude plugin's sibling plugins and nested
     # overlay mirror (`/arckit:template-builder`); the Codex plugin has neither,
     # so the lookup finds nothing either way.
@@ -1738,3 +1738,31 @@ def test_codex_hook_checks_notebook_path(tmp_path):
     )
 
     assert output["hookSpecificOutput"]["permissionDecision"] == "deny"
+
+
+def test_reference_skills_expand_the_plugin_root_for_every_target(tmp_path):
+    """Reference skills are copied, not converted, so ${CLAUDE_PLUGIN_ROOT} in their bodies must be
+    rewritten to each target's prefix: architecture-workflow names interview-pattern.md (#1213)."""
+    converter = _load_converter()
+    for name, config in converter.AGENT_CONFIG.items():
+        skill = tmp_path / name / "demo" / "SKILL.md"
+        skill.parent.mkdir(parents=True)
+        skill.write_text("Follow `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`.\n", encoding="utf-8")
+        prefix = converter.skill_path_prefix(config)
+        converter.rewrite_skill_plugin_root(str(tmp_path / name), prefix)
+        text = skill.read_text(encoding="utf-8")
+        assert "${CLAUDE_PLUGIN_ROOT}" not in text, name
+        expected = f"{prefix}/references/" if prefix else "`references/"
+        assert f"{expected}interview-pattern.md" in text, name
+        # Paperclip replaces {arckit_package_root} in command prompts only, never in skills/ files.
+        assert "{arckit_package_root}" not in text, name
+
+
+def test_codex_reference_skill_names_arckit_files_with_the_plugin_note():
+    """A reference skill that names an ArcKit file gets the plugin-files note, as a command skill does,
+    so a plugin-only workspace (no `.arckit/`) still finds interview-pattern.md (#1090, #1213)."""
+    converter = _load_converter()
+    text = (CODEX_SKILLS / "architecture-workflow" / "SKILL.md").read_text(encoding="utf-8")
+    assert "${CLAUDE_PLUGIN_ROOT}" not in text
+    assert "`.arckit/references/interview-pattern.md`" in text
+    assert text.count(converter.CODEX_PLUGIN_FILES_NOTE) == 1

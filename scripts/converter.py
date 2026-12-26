@@ -433,6 +433,10 @@ AGENT_CONFIG = {
         # runtime (src/tools/command-tools.ts), so plugin-root assets resolve
         # there. Executable scripts keep script_path_prefix.
         "path_prefix": "{arckit_package_root}",
+        # The placeholder is replaced only in command prompts; skills/ ships
+        # beside references/ at the package root, so a skill's plugin-root path
+        # becomes package-relative.
+        "skill_path_prefix": "",
         "script_path_prefix": "scripts",
         "arg_placeholder": "{topic}",
         "extension_dir": "extensions/arckit-paperclip",
@@ -581,8 +585,6 @@ _QUESTION_TOOL_RULES = [
     (r"Call the \*\*AskUserQuestion\*\* tool exactly once with all (\d+) questions below in a single call\.",
      r"Ask the user all \1 questions below at once, in one message."),
     (r"in a \*\*single AskUserQuestion call\*\*", "**together, in one message**"),
-    (r"Ask questions one at a time using AskUserQuestion\.", "Ask questions one at a time."),
-    (r"Each uses AskUserQuestion with multiple-choice options\.", "Each offers multiple-choice options."),
     (r"If the skill calls `AskUserQuestion`", "If the skill asks the user a question"),
     (r"AskUserQuestion choices made", "Question choices made"),
     (r"Skipping the AskUserQuestion triage", "Skipping the triage questions"),
@@ -1204,6 +1206,8 @@ def copy_extension_files(plugin_sources):
                             shutil.rmtree(skill_path)
                             print(f"  Skipped Claude-only skill: {skill_name}")
                     strip_claude_only_skill_fields(dst)
+                    if skill_path_prefix(config) is not None:
+                        rewrite_skill_plugin_root(dst, skill_path_prefix(config))
                 file_count = sum(len(files) for _, _, files in os.walk(dst))
                 print(f"  Copied: {src} -> {dst} ({file_count} files)")
             elif os.path.isfile(src):
@@ -1377,6 +1381,36 @@ def copy_overlay_scripts(overlay_dirs, ext_scripts_dir, core_scripts):
             os.makedirs(os.path.dirname(dst), exist_ok=True)
             shutil.copy2(src, dst)
     return len(shipped)
+
+
+def skill_path_prefix(config):
+    """What ${CLAUDE_PLUGIN_ROOT} becomes in a target's copied skills: its
+    `skill_path_prefix` ("" for package-relative), else its `path_prefix`."""
+    return config.get("skill_path_prefix", config.get("path_prefix"))
+
+
+def rewrite_skill_plugin_root(skills_dir, prefix):
+    """Point a copied reference skill's ${CLAUDE_PLUGIN_ROOT} paths at `prefix`.
+
+    Command bodies go through rewrite_paths; reference skills are copied
+    verbatim, so without this a skill that names a plugin file, such as
+    architecture-workflow's interview-pattern.md, kept a variable only Claude
+    Code expands (#1213).
+    """
+    if not os.path.isdir(skills_dir):
+        return
+    for root, _dirs, files in os.walk(skills_dir):
+        for filename in files:
+            if not filename.endswith(".md"):
+                continue
+            filepath = os.path.join(root, filename)
+            with open(filepath, "r", encoding="utf-8") as f:
+                content = f.read()
+            rewritten = (content.replace("${CLAUDE_PLUGIN_ROOT}/", "") if prefix == ""
+                         else expand_plugin_root(content, prefix))
+            if rewritten != content:
+                with open(filepath, "w", encoding="utf-8") as f:
+                    f.write(rewritten)
 
 
 def strip_claude_only_skill_fields(skills_dir):
@@ -2326,6 +2360,12 @@ def rewrite_codex_skills(skills_dir):
                 platform_label="Codex",
                 plugin_root_prefix=".arckit",
             )
+            # A reference skill naming ArcKit's files needs the same note as a
+            # command skill, or a plugin-only workspace can't find them (#1090).
+            if (filename == "SKILL.md" and CODEX_PLUGIN_FILE_PATH_RE.search(content)
+                    and CODEX_PLUGIN_FILES_NOTE not in content and content.startswith("---")):
+                _, fm, body = content.split("---", 2)
+                content = f"---{fm}---\n\n{CODEX_PLUGIN_FILES_NOTE}{body.lstrip(chr(10))}"
 
             if content != original:
                 with open(filepath, "w", encoding="utf-8") as f:
@@ -2794,7 +2834,7 @@ def rewrite_vibe_skills(skills_dir):
             filepath = os.path.join(root, filename)
             with open(filepath, "r", encoding="utf-8") as f:
                 content = f.read()
-            rewritten = rewrite_vibe_command_invocations(content)
+            rewritten = expand_plugin_root(rewrite_vibe_command_invocations(content), "${VIBE_EXTENSION_ROOT}")
             if rewritten != content:
                 with open(filepath, "w", encoding="utf-8") as f:
                     f.write(rewritten)
