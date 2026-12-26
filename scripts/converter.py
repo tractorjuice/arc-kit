@@ -581,8 +581,6 @@ _QUESTION_TOOL_RULES = [
     (r"Call the \*\*AskUserQuestion\*\* tool exactly once with all (\d+) questions below in a single call\.",
      r"Ask the user all \1 questions below at once, in one message."),
     (r"in a \*\*single AskUserQuestion call\*\*", "**together, in one message**"),
-    (r"Ask questions one at a time using AskUserQuestion\.", "Ask questions one at a time."),
-    (r"Each uses AskUserQuestion with multiple-choice options\.", "Each offers multiple-choice options."),
     (r"If the skill calls `AskUserQuestion`", "If the skill asks the user a question"),
     (r"AskUserQuestion choices made", "Question choices made"),
     (r"Skipping the AskUserQuestion triage", "Skipping the triage questions"),

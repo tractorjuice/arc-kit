@@ -192,7 +192,7 @@ ARCKIT_FILE_DIRS = ("templates", "references", "scripts", "schemas", "config", "
 # `.arckit/` paths that belong to the project, so no plugin copy exists.
 PROJECT_ARCKIT_PATHS = {
     "templates-custom", "guides-custom", "community", "memory", "tmp",
-    "doc-types.json", "conformance-rules.md", "health-config.yaml",
+    "doc-types.json", "conformance-rules.md", "health-config.yaml", "config.json",
     # Template lookups through the Claude plugin's sibling plugins and nested
     # overlay mirror (`/arckit:template-builder`); the Codex plugin has neither,
     # so the lookup finds nothing either way.

@@ -9,6 +9,10 @@ Releases before 6.23.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Changed
+
+- **`/arckit:start` asks only what it can't work out** (#1213). It used to ask four questions one at a time, and eight for UK Government, Defence, AI or full-lifecycle work, even when the request or the project had already answered them. It now takes jurisdiction, project type, stage, goal and timeline from the request, the project's artefacts and the governance framework option, and asks only about a fact it can't settle or two sources that disagree, in one question with a recommended answer for each. With nothing missing it asks nothing. The plan leaves out commands whose artefact already exists, lists a DRAFT under *Finish first*, and still keeps the jurisdiction's mandatory commands and every prerequisite. A headless run takes the defaults and lists them as assumptions.
+
 ## [6.30.0] — 2026-12-25
 
 ### Added

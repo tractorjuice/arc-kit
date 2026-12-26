@@ -83,3 +83,36 @@ def test_every_question_marks_its_default(path):
 def test_build_harness_defers_to_the_pattern():
     text = (PLUGIN / "skills" / "arckit-build" / "SKILL.md").read_text(encoding="utf-8")
     assert POINTER in text
+
+
+ONBOARDING = PLUGIN / "skills" / "architecture-workflow" / "SKILL.md"
+
+
+def test_onboarding_skill_asks_only_for_gaps():
+    """/arckit:start's skill used to run a fixed interview: four questions one at a time, eight for
+    complex projects, even when the request or the project already answered them (#1213). It now
+    infers each planning fact and asks only about gaps and conflicts, in one call."""
+    text = ONBOARDING.read_text(encoding="utf-8")
+    # Skills are copied verbatim to every runtime, so the pointer is relative, not ${CLAUDE_PLUGIN_ROOT}.
+    assert "`references/interview-pattern.md`, two levels above this skill" in text, \
+        "architecture-workflow must follow the interview pattern"
+    assert "a **single AskUserQuestion call**" in text
+    assert "(Recommended)" in text and "takes its default" in text
+    for fixed in [r"one at a time", r"\b(?:\d|three|four|eight)(?:-\d)? questions", r"Adaptive depth",
+                  r"\*\*Q(?:uestion )?\d+\b", r"Deep Questions"]:
+        assert not re.search(fixed, text, re.I), f"architecture-workflow brought back a fixed interview: {fixed!r}"
+    # The facts it plans from, each with a default, and the rules that keep it a planning skill.
+    for fact in ["Jurisdiction and sector", "Project type", "Stage", "Goal or decision at hand", "Timeline"]:
+        assert f"| **{fact}** |" in text, f"planning fact {fact!r} missing from the table"
+    assert "<HARD-GATE>" in text and "Do NOT run any `/arckit:*` commands" in text
+    assert "Skip finished work" in text and "prerequisite" in text
+    for path in ["standard-path.md", "uk-gov-path.md", "defence-path.md", "ai-ml-path.md", "data-path.md"]:
+        assert f"(references/{path})" in text and (ONBOARDING.parent / "references" / path).is_file()
+    description = re.search(r'^description: "(.*)"$', text, re.M).group(1)
+    assert len(description) <= 1536 and "Not needed when" in description
+
+
+def test_start_does_not_promise_skipped_questions_only():
+    text = (PLUGIN / "commands" / "start.md").read_text(encoding="utf-8")
+    assert "may let you skip some questions" not in text
+    assert POINTER in text
