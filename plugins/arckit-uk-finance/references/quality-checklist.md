@@ -88,7 +88,7 @@ All artifacts must pass these 10 checks:
 - Mandatory caveat line present verbatim: `Awarded value is not actual spend; figures are for market context and benchmarking, not the costed Economic Case.`
 - Every supplier entry and benchmark figure carries a `notice_url` citation (e.g., `[TNDR-C1]`) traceable to the Document Register
 - `Data current as of <ISO datetime>` is stamped (or the freshness-unavailable note is present when the status endpoint was unreachable at fetch time)
-- Concentration flag (`HIGH` / `MEDIUM` / `LOW`) matches the top-1 / top-3 rule: `HIGH` if top-1 share > 50% or top-3 share > 80%; `MEDIUM` if top-3 share > 60%; otherwise `LOW`
+- Concentration flag (`HIGH` / `MEDIUM` / `LOW`) matches the top-1 / top-3 rule: `HIGH` if top-1 share > 50% or top-3 share > 80%; `MEDIUM` if top-3 share > 60%; otherwise `LOW`. `NOT MEASURED` when the shares aren't known, never `LOW`
 - OGL v3.0 attribution line present: `Contains public sector information licensed under the Open Government Licence v3.0.`
 
 ### AWRS -- AWS Research
@@ -1687,7 +1687,7 @@ All artifacts must pass these 10 checks:
 - Rival suppliers ranked by awarded-value share with award counts and key buyers
 - The mandatory awarded-value caveat present — figures are awarded contract value, not actual spend
 - On a supplier-focus run the focal supplier is pulled out of the set with its awarded value, award count and share; on a capability-focus run the head-to-head section renders explicitly not-applicable rather than being omitted
-- Concentration reported as top-1 and top-3 share with a HIGH / MEDIUM / LOW flag, and the flag consistent with the shares it is derived from
+- Concentration reported as top-1 and top-3 share with a HIGH / MEDIUM / LOW flag, and the flag consistent with the shares it is derived from (`NOT MEASURED` when the shares aren't known, never `LOW`)
 - Every representative notice carries its `notice_url`
 - Data freshness and source health reported, or a freshness-unavailable note given rather than silence
 - Per-rival buyer relationships and recent wins present for each rival in the set

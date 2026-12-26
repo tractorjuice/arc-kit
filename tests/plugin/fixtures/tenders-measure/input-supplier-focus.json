@@ -1,0 +1,62 @@
+{
+  "command": "competitors",
+  "payload": {
+    "query": { "focus": "supplier", "supplier": "Acme Cloud", "cpv": "72200000", "keywords": ["cloud hosting"] },
+    "data_current_as_of": "2026-12-23T10:07:16Z",
+    "sources": [
+      { "source": "fts", "health": "green", "releases_total": 225971 },
+      { "source": "contracts_finder", "health": "amber" }
+    ],
+    "suppliers": [
+      {
+        "name": "Globex Hosting plc",
+        "awarded_value_total_gbp": 2600000,
+        "award_count": 7,
+        "share_pct": 99,
+        "buyers": ["HMRC", "DEFRA"],
+        "sample_notices": [
+          { "title": "Managed IaaS", "buyer": "DEFRA", "value_gbp": 1450000, "award_date": "2024-11-02", "notice_url": "https://www.find-tender.service.gov.uk/Notice/002" },
+          { "title": "Backup service", "buyer": "HMRC", "value_gbp": 200000, "award_date": "2023-01-10", "notice_url": "https://www.find-tender.service.gov.uk/Notice/003" }
+        ]
+      },
+      {
+        "name": "Acme Cloud Ltd",
+        "awarded_value_total_gbp": 4500000,
+        "award_count": 12,
+        "buyers": ["HMRC", "DVLA"],
+        "sample_notices": [
+          { "title": "Cloud hosting call-off", "buyer": "HMRC", "value_gbp": 2100000, "award_date": "2025-09-14", "notice_url": "https://www.find-tender.service.gov.uk/Notice/001" }
+        ]
+      },
+      {
+        "name": "Umbrella Services",
+        "awarded_value_total_gbp": 1000000,
+        "award_count": 2,
+        "buyers": []
+      },
+      {
+        "name": "Initech Ltd",
+        "awarded_value_total_gbp": 1000000,
+        "award_count": 3,
+        "buyers": ["DVLA"],
+        "sample_notices": [
+          { "notice_url": "https://www.find-tender.service.gov.uk/Notice/001" },
+          { "title": "Storage", "buyer": "DVLA", "award_date": "2025-01-01", "notice_url": "https://www.find-tender.service.gov.uk/Notice/004" }
+        ]
+      },
+      {
+        "name": "Hooli UK",
+        "award_count": 2,
+        "buyers": ["HMRC"]
+      }
+    ],
+    "aggregates": { "median_award_value_gbp": 375000, "total_awarded_value_gbp": 10000000, "top1_share_pct": 12, "hhi": 1 },
+    "time_series": [
+      { "period": "2023-24", "awarded_value_gbp": 3200000, "award_count": 9 },
+      { "period": "2024-25", "awarded_value_gbp": 4900000, "award_count": 13 },
+      { "period": "2025-26", "awarded_value_gbp": 1900000, "award_count": 9 }
+    ],
+    "caveats": ["Awarded value is not actual spend; figures are for market context and benchmarking, not the costed Economic Case."],
+    "errors": []
+  }
+}

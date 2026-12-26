@@ -60,9 +60,14 @@ you never derive, compute, or synthesise either:
    - `caveats` — `string[]`
    - `degraded_sources` — `string[]`
 
-2. **Orchestrator-derived fields** the orchestrator computes and adds before
-   dispatching you. These are NOT in the handoff schema:
-   - `concentration_flag` — `HIGH` / `MEDIUM` / `LOW`
+2. **Derived fields** from the bundled calculator (`tenders-measure.mjs`),
+   which the orchestrator passes on. These are NOT in the handoff schema
+   (the calculator also replaced each `share_pct` and the `aggregates` share
+   figures, and leaves one out where it is unknown):
+   - `concentration_flag` — `HIGH` / `MEDIUM` / `LOW` / `NOT MEASURED`
+   - `award_count_total` — sum of the award trend's counts, or `null`
+   - `measurement_note` — present only when the orchestrator worked these
+     out by hand
    - `source_health` — joined `"{source} ({health})"` string
    - `key_findings[]` — 3–5 factual restatement strings
    - `citations[]` — `[{ citation_id, notice_url, description }]`
@@ -286,7 +291,8 @@ Notes on optional groups:
 
 5. **Caveats section.** The template's mandatory blockquote caveat (`Awarded
    value is not actual spend …`) must always be present. Render any
-   additional entries from `caveats[]` as further blockquote lines beneath it.
+   additional entries from `caveats[]`, then `measurement_note` when given,
+   as further blockquote lines beneath it.
 
 6. **Verify quality checks.** Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **CMPT** per-type checks pass. Fix any failures before writing. Every figure you correct must come from the orchestrator payload — never introduce a supplier, value or buyer at render time.
 

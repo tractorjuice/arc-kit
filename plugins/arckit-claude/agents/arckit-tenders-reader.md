@@ -54,7 +54,7 @@ The orchestrator passes you a JSON object with these fields:
 2. **Call `get_status` once.** Populate `data_current_as_of` (the MCP's reported feed timestamp), `sources[]` (one entry per feed: `source`, `health`, `coverage_to`, `releases_total`), and `degraded_sources[]` for any feed whose health is not `green`. If `get_status` does not return, **omit** `data_current_as_of` entirely (it is optional — never invent a timestamp), list the affected feeds in `degraded_sources[]`, and add an `errors[]` entry `{ "tool": "get_status", "reason": "..." }`. The payload must stay schema-valid with `data_current_as_of` absent.
 
 3. **Dispatch by `focus`:**
-   - `buyer` → call `awarded_value_by_buyer` scoped to the buyer; call `top_suppliers` and `aggregate_tenders` grouped by supplier, scoped to the buyer (and CPV/keywords if provided). Populate `buyers[]`, `suppliers[]`, and `aggregates` — top-1 / top-3 supplier share of the buyer's awarded value is exactly the incumbency/concentration signal the command needs.
+   - `buyer` → call `awarded_value_by_buyer` scoped to the buyer; call `top_suppliers` and `aggregate_tenders` grouped by supplier, scoped to the buyer (and CPV/keywords if provided). Populate `buyers[]`, `suppliers[]`, and `aggregates` (median and total awarded value): the suppliers' awarded values within the buyer's total are the incumbency and concentration signal the command needs.
    - `capability` → call `search_tenders` using the keywords and/or CPV; call `aggregate_tenders` and `top_suppliers` over that capability space. Populate `suppliers[]` and `aggregates`.
    - `supplier` → call `search_tenders` for the supplier name; call `top_suppliers` and `aggregate_tenders` over the supplier's inferred CPV space. Populate `suppliers[]` and `aggregates`.
 
@@ -62,7 +62,7 @@ The orchestrator passes you a JSON object with these fields:
 
 5. **Use `get_tender` sparingly.** Only call it to confirm a notice's `notice_url` when a sample notice returned by another tool is missing one. Do not call it to enrich records you already have.
 
-6. **Compute `share_pct`** for each supplier: divide that supplier's `awarded_value_total_gbp` by the group total and multiply by 100. The denominator is the sum of `awarded_value_total_gbp` across all entries in `suppliers[]` in this payload. This is pure arithmetic on numbers the MCP returned — it is not a judgment.
+6. **Leave the arithmetic out.** Don't compute `share_pct`, `top1_share_pct`, `top3_share_pct` or `hhi`: the orchestrator's bundled calculator works them out from the awarded values. Values are GBP only. The MCP groups results by currency: copy only GBP rows into `*_gbp` fields, never convert or add another currency, and, if any were, say in `caveats[]` that other-currency awards were left out.
 
 7. **Always include** this exact string as an entry in `caveats[]`:
 

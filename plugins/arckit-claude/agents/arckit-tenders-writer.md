@@ -42,12 +42,16 @@ you never derive, compute, or synthesise either:
    (`query`, `sources`, `suppliers`, `buyers`, `aggregates`,
    `time_series`, `caveats`, `degraded_sources`, optional
    `data_current_as_of`).
-2. **Orchestrator-derived fields** the orchestrator computes and adds
-   before dispatching you. These are NOT in the handoff schema:
-   `concentration_flag`, `key_findings`, `incumbency_narrative`,
+2. **Derived fields** from the bundled calculator (`tenders-measure.mjs`),
+   which the orchestrator passes on. These are NOT in the handoff schema:
+   `concentration_flag` (`HIGH`, `MEDIUM`, `LOW` or `NOT MEASURED`),
+   `award_count_total`, `key_findings`, `incumbency_narrative`,
    `source_health`, `citations`, plus the Document Control fields
    `document_id`, `project_path`, `project_id`, `project_name`,
-   `version`, `date_iso`, `classification`.
+   `version`, `date_iso`, `classification`. The calculator also replaced
+   each `share_pct` and the `aggregates` share figures, and leaves one out
+   where it is unknown. `measurement_note` is present only when the
+   orchestrator worked these out by hand.
 
 The orchestrator did all the judging, scoring, flagging, and flattening.
 Your job is substitution only.
@@ -136,6 +140,7 @@ The orchestrator passes you a JSON object in its Agent prompt:
   ],
   "degraded_sources": [],
 
+  "award_count_total": 31,
   "concentration_flag": "MEDIUM",
   "key_findings": [
     "31 awards totalling £11.78 m over the period; median £375 k.",
@@ -199,8 +204,8 @@ Process below.
    `see Representative Notices` — aggregates have no single notice)
    - `[MEDIAN_AWARD_VALUE]` ← `aggregates.median_award_value_gbp`
    - `[TOTAL_AWARDED_VALUE]` ← `aggregates.total_awarded_value_gbp`
-   - `[AWARD_COUNT]` ← sum of `time_series[].award_count` if present, else
-     `—`
+   - `[AWARD_COUNT]` ← `award_count_total` (`—` when it is `null` or
+     absent)
    - `[DATE_RANGE]` ← `query.date_from` to `query.date_to` (else `—`)
 
    **Top Suppliers by Awarded Value** — emit one row per `suppliers[]`
@@ -242,8 +247,8 @@ Process below.
 
 5. **Caveats section.** The template's mandatory blockquote caveat
    (`Awarded value is not actual spend …`) must always be present.
-   Render any additional entries from `caveats[]` as further blockquote
-   lines beneath it.
+   Render any additional entries from `caveats[]`, then `measurement_note`
+   when given, as further blockquote lines beneath it.
 
 6. **Write the artefact.** Use the `Write` tool to save the completed
    document to `{project_path}/research/{document_id}.md`.
