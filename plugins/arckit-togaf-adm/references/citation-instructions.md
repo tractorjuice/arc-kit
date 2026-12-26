@@ -155,7 +155,7 @@ In the register, an unchecked meeting transcript looks the same as a signed-off 
 
 A source is unverified when its Type contains `unverified` or `unconfirmed`. When someone who was there confirms it, drop the mark (`Transcript`, `Meeting notes`).
 
-**Suggesting the mark.** Suggest an unverified Type when a source shows a clear cue: a file name containing `transcript`, `recap` or `otter`; a meeting tool's header or timestamped speaker lines; text saying AI made it. The command confirms the suggestion in its one question call (`interview-pattern.md`); with nobody to ask, the suggestion stands and is listed as an assumption. Don't mark a source unverified because you doubt what it says: that is a finding.
+**Suggesting the mark.** Suggest an unverified Type when a source shows a clear cue: a file name containing `transcript`, `recap` or `otter`; a meeting tool's header or timestamped speaker lines; text saying AI made it. The command confirms the suggestion in its one question call (`interview-pattern.md`); with nobody to ask, the suggestion stands and is listed as an assumption. If the previous version's Document Register already gives the source a Type without `unverified` or `unconfirmed`, someone confirmed it: keep that Type and don't suggest or ask again. Don't mark a source unverified because you doubt what it says: that is a finding.
 
 **Statements that rest only on unverified sources.** When every citation on a requirement, decision, driver, goal or risk points to unverified sources, keep the statement and add this line under it (in a table row, at the end of its description cell):
 

@@ -36,6 +36,7 @@ def test_the_citation_instructions_define_the_types_and_the_mark():
     assert MARK in text
     assert "never a person" in text
     assert "no check blocks the write" in text
+    assert "previous version's Document Register already gives the source a Type without" in text
 
 
 def test_every_plugin_carries_the_same_citation_instructions():
@@ -54,13 +55,21 @@ def test_the_gathering_commands_mark_sources_and_statements(name, what):
     assert f"add the `**Needs confirmation**` line to each {what} cited only to such sources" in text
     # The user confirms a suggested mark in one call; with nobody to answer, the suggestion stands.
     assert "use the AskUserQuestion tool to ask, in one call, one question per such source" in text
-    assert '"Unverified (Recommended)"' in text and POINTER in text
+    assert '"{suggested Type} (Recommended)" or "Confirmed"' in text and POINTER in text
+    assert "Unverified (Recommended)" not in text
+    # A confirmation survives a re-run: the cue is still there, so the previous Register must win.
+    assert "Keep a Type the previous version's Document Register gives without an unverified mark" in text
     assert "With no answer, keep the suggestion and list it as an assumption." in text
 
 
 def test_analyze_lists_statements_resting_only_on_unverified_sources():
     text = (COMMANDS / "analyze.md").read_text(encoding="utf-8")
     assert "#### L. Unverified Sources" in text
+    # Hook mode forbids whole-file reads, so pass L finds unmarked statements through the Doc IDs' markers.
+    assert "grep the artefact for their inline markers (`[TR-C` for Doc ID `TR`)" in text
+    assert "one citation to a verified source clears it" in text
+    step2 = text[text.index("### 2. Load Artifacts"):text.index("### 3. Build Semantic Models")]
+    assert "Document Register rows whose **Type** contains `unverified` or `unconfirmed`" in step2
     assert '"Unverified Sources"' in text and "`unverified` or `unconfirmed`" in text
     assert "Order MUST_HAVE requirements first." in text
     assert "## Unverified Sources (omit if none)" in text
@@ -79,3 +88,10 @@ def test_no_hook_enforces_it():
     """Report only, by decision on #1229: a hook that blocked these writes would need its own issue."""
     for hook in (CORE / "hooks").glob("*.mjs"):
         assert "Needs confirmation" not in hook.read_text(encoding="utf-8"), hook.name
+
+
+@pytest.mark.parametrize("root", [CORE / "templates", REPO / ".arckit" / "templates"])
+def test_the_analysis_template_has_the_section(root):
+    text = (root / "analysis-report-template.md").read_text(encoding="utf-8")
+    assert "## Unverified Sources (omit if none)" in text
+    assert "| ID | Priority | Statement | Unverified sources | Confirm with | Marked |" in text

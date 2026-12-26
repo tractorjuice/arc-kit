@@ -65,7 +65,7 @@ Use this table to identify the primary data source for each detection pass. Only
 | I. UK Gov Compliance | Compliance Artifact Presence | Grep TCOP for per-point scores; Grep AIPB for risk level and principle status |
 | J. MOD SbD Compliance | Compliance Artifact Presence | Grep SECD-MOD for SbD principle scores and NIST CSF function scores |
 | K. Cross-Artifact Consistency | All hook tables (Document Control, coverage, cross-refs) | Hook data sufficient for all Pass K checks |
-| L. Unverified Sources | Requirements Inventory (priorities) | Grep artefacts for `Needs confirmation`, and Document Register rows for `unverified` or `unconfirmed` |
+| L. Unverified Sources | Requirements Inventory (priorities) | Grep each artefact's Document Register for `unverified` or `unconfirmed`, then grep for those Doc IDs' inline markers (`[TR-C`) and read only the matching lines |
 
 #### Targeted Read Examples
 
@@ -212,6 +212,11 @@ Load only minimal necessary context from each artifact:
   - Three Lines of Defence
   - Delivery Team Security Lead (DTSL) appointment
   - Supplier attestation (for vendor-delivered systems)
+
+**From the External References section of every artefact above** (if it has one):
+
+- Document Register rows whose **Type** contains `unverified` or `unconfirmed` (their Doc IDs)
+- The Citations rows for those Doc IDs (citation ID and Doc ID only)
 
 ### 3. Build Semantic Models
 
@@ -627,7 +632,7 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 
 #### L. Unverified Sources
 
-A source is unverified when its Document Register **Type** contains `unverified` or `unconfirmed` (`${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`, "Unverified Sources"). For each artefact with such a source, list every requirement, decision, driver, goal or risk whose citations all point to unverified sources, whether or not it carries the `**Needs confirmation**` line. Give each one's ID, priority, the unverified sources and the role to confirm it. Order MUST_HAVE requirements first. A statement cited only to unverified sources with no `**Needs confirmation**` line is a finding of its own.
+A source is unverified when its Document Register **Type** contains `unverified` or `unconfirmed` (`${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`, "Unverified Sources"). For each artefact with such a source, take those Doc IDs from Step 2 and grep the artefact for their inline markers (`[TR-C` for Doc ID `TR`), reading only the matching lines. For each statement a marker sits on, check its other markers against the Register: one citation to a verified source clears it. List every requirement, decision, driver, goal or risk left, whether or not it carries the `**Needs confirmation**` line. Give each one's ID, priority, the unverified sources and the role to confirm it. Order MUST_HAVE requirements first. A statement cited only to unverified sources with no `**Needs confirmation**` line is a finding of its own.
 
 ### 5. Severity Assignment
 
