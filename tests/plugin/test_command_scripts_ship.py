@@ -11,6 +11,8 @@ entirely non-functional there and the Mermaid/HTML CI all passed.
 import re
 from pathlib import Path
 
+import yaml
+
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CORE_PLUGIN = REPO_ROOT / "plugins/arckit-claude"
 CONVERTER = REPO_ROOT / "scripts/converter.py"
@@ -46,11 +48,24 @@ def shipped_scripts() -> set[str]:
     return set(re.findall(r'\("(scripts/[^"]+)"', block))
 
 
+def declared_runtime_assets() -> set[str]:
+    """Paths core commands declare under `runtime-assets:`, which the converter
+    copies into every extension, Paperclip included."""
+    declared: set[str] = set()
+    for command in sorted((CORE_PLUGIN / "commands").glob("*.md")):
+        text = command.read_text(encoding="utf-8")
+        if not text.startswith("---\n"):
+            continue
+        front = yaml.safe_load(text[4 : text.index("\n---", 4)]) or {}
+        declared.update(front.get("runtime-assets") or [])
+    return declared
+
+
 def test_every_script_a_command_invokes_is_shipped():
     referenced = referenced_scripts()
     assert referenced, "no ${CLAUDE_PLUGIN_ROOT}/scripts/*.mjs invocations found — regex stale?"
 
-    shipped = shipped_scripts()
+    shipped = shipped_scripts() | declared_runtime_assets()
     missing = {}
     for rel, commands in sorted(referenced.items()):
         if rel in NOT_SHIPPED_BY_DESIGN:
@@ -64,7 +79,8 @@ def test_every_script_a_command_invokes_is_shipped():
         "commands invoke scripts that converter.py never copies into the "
         "extensions:\n"
         + "\n".join(f"  {rel} <- {', '.join(cmds)}" for rel, cmds in missing.items())
-        + "\n\nAdd each to core_only_copies in scripts/converter.py, or record it "
+        + "\n\nAdd each to core_only_copies in scripts/converter.py or the command's "
+        "runtime-assets, or record it "
         "in NOT_SHIPPED_BY_DESIGN with a reason."
     )
 
@@ -81,7 +97,7 @@ def test_referenced_scripts_exist_in_the_plugin():
 
 def test_shipped_script_imports_also_ship():
     """A shipped script's relative imports must ship too, at the same depth."""
-    shipped = shipped_scripts()
+    shipped = shipped_scripts() | declared_runtime_assets()
     problems = []
     for rel in sorted(shipped):
         path = CORE_PLUGIN / rel
@@ -90,5 +106,5 @@ def test_shipped_script_imports_also_ship():
         for imported in re.findall(r"from\s+'\./([A-Za-z0-9._-]+\.mjs)'", path.read_text(encoding="utf-8")):
             sibling = f"{path.parent.relative_to(CORE_PLUGIN)}/{imported}"
             if sibling not in shipped:
-                problems.append(f"{rel} imports ./{imported}, which is not in core_only_copies")
+                problems.append(f"{rel} imports ./{imported}, which neither core_only_copies nor runtime-assets ships")
     assert not problems, "\n".join(problems)

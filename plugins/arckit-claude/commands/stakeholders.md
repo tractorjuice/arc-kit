@@ -55,6 +55,7 @@ $ARGUMENTS
    - Read any **enterprise standards** in `projects/000-global/external/` — extract enterprise org charts, governance structures, RACI templates
    - If no external docs exist but they would improve stakeholder analysis, ask: "Do you have any organizational charts, governance structures, or existing stakeholder maps? I can read PDFs and images directly. Place them in `projects/{project-dir}/external/` and re-run, or skip."
    - **Citation traceability**: When referencing content from external documents, follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`. Place inline citation markers (e.g., `[PP-C1]`) next to findings informed by source documents and populate the "External References" section in the template.
+   - **Unverified sources** (citation instructions, "Unverified Sources"): give each meeting transcript, AI summary or unconfirmed notes an unverified Type, and add the `**Needs confirmation**` line to each driver, goal or decision cited only to such sources, naming the stakeholder role who should confirm it. If you suggested a mark from a cue, use the AskUserQuestion tool to ask, in one call, one question per such source (header `Source`; the first four, the rest keep the suggestion): "{suggested Type} (Recommended)" or "Confirmed", meaning someone who was there has checked it, which you write as the Type with `(confirmed)`, e.g. `Transcript (confirmed)` (`${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`). Keep a Type ending `(confirmed)` in the previous version's Document Register, and don't suggest or ask about that source again. Ask nothing if no source is left with a cue. With no answer, keep the suggestion and list it as an assumption.
 
 5. **Analyze and generate stakeholder drivers analysis** based on user input:
 
@@ -173,6 +174,8 @@ Before completing the document, populate document information fields:
    - How many outcomes mapped
    - Key conflicts or risks
    - Critical success factors
+   - Drivers, goals and decisions needing confirmation (cited only to unverified sources), with the role to confirm each
+   - Assumptions: each source mark that stood without an answer
    - Suggested next steps: "Now run `/arckit:requirements` to create requirements that align with and address these stakeholder goals and drivers"
 
 ## Example Usage

@@ -364,6 +364,45 @@
             }
         }
 
+        /* "How it fits together": a narrow picture on phones and tablets, the wide one from 900px.
+           Each SVG carries its own width and height, so the page doesn't move when it loads. */
+        .app-arch {
+            position: relative;
+            max-width: 30rem;
+            margin: 0 auto;
+        }
+        .app-arch svg {
+            display: block;
+            width: 100%;
+            height: auto;
+            box-sizing: border-box;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+        }
+        .app-arch__wide {
+            display: none !important;
+        }
+        @media (min-width: 56.25em) {
+            .app-arch {
+                max-width: none;
+            }
+            .app-arch__wide {
+                display: block !important;
+            }
+            .app-arch__narrow {
+                display: none !important;
+            }
+        }
+        .app-arch__caption {
+            margin: 0.5rem 0 0;
+        }
+        .app-arch-toggle {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: #0d1117;
+        }
+
     </style>
     <script type="application/ld+json">
     {
@@ -628,9 +667,384 @@
         <!-- 3a. Reference architecture -->
         <div class="govuk-width-container govuk-!-margin-top-9" id="architecture">
             <h2 class="govuk-heading-l">How it fits together</h2>
-            <p class="govuk-body">Your AI coding assistant sits at the bottom. Every tool call is intercepted by The Enterprise Governance Harness &mdash; <strong>gates</strong> block unsafe writes, the <strong>core engine</strong> drives generation, sector overlays and live MCP knowledge compose in, and <strong>observers</strong> stamp provenance and traceability. What comes out the top are governed, audit-ready artifacts.</p>
-            <figure style="margin:0;">
-                <img src="arckit-architecture-hero.png?v=5.5" alt="ArcKit reference architecture: AI coding assistants (Claude Code, Codex, Gemini, OpenCode, Copilot, CLI) send tool calls up through The Enterprise Governance Harness, where PreToolUse gates, the ArcKit core engine with sector overlays and MCP knowledge, and PostToolUse observers produce governed artifacts such as requirements, decisions, risk registers and roadmaps." loading="lazy" style="width:100%; height:auto; display:block; border:1px solid #30363d; border-radius:8px;">
+            <p class="govuk-body">The picture follows one command from the bottom up. You type it in your AI coding assistant. Before anything is written, <strong>checks</strong> run: they stop a secret being saved, protect <code>.env</code> files, keys and lock files, and block a document with the wrong name. The <strong>core engine</strong> then drafts the document from its template, adding an overlay for your country, sector or method and looking things up in live sources. The finished document gets a <strong>provenance stamp</strong> and joins the traceability graph.</p>
+            <p class="govuk-body">The checks cover what Claude Code's file tools write and edit, not shell commands. The Codex, Gemini, Kimi and Antigravity extensions run some or most of them; the OpenCode, GitHub Copilot, Paperclip and Mistral Vibe extensions run none, so there the rules are instructions to the model only. <a href="https://github.com/tractorjuice/arc-kit/blob/main/plugins/arckit-claude/docs/ENFORCEMENT.md" class="govuk-link">What each runtime enforces</a>.</p>
+            <figure class="app-arch" id="arch-figure">
+                <!-- architecture-picture:start: scripts/generate-arckit-architecture-hero.py writes this block -->
+                <svg class="arch-svg arch-w app-arch__wide" viewBox="0 0 960 1080" width="960" height="1080" role="img" aria-labelledby="arch-w-title arch-w-desc" focusable="false">
+                <title id="arch-w-title">How ArcKit 6.30.0 works: one command, from your AI assistant to a stamped, traceable document</title>
+                <desc id="arch-w-desc">Read from the bottom up. 1. You type a command, such as /arckit:requirements, in any of 9 AI assistants: Claude Code, Codex CLI, Gemini CLI, OpenCode CLI, GitHub Copilot, Mistral Vibe, Kimi Code CLI, Paperclip and Antigravity (experimental). 2. Checks run before anything is written. These checks stop a secret being saved, protect .env files, keys and lock files, block a document with the wrong name, check that scores, maps and backlogs add up, and keep supplier bids out of scoring. In Claude Code these checks watch its file tools, not shell commands. Other assistants vary: some run them, some run none. 3. The ArcKit core engine, with 76 commands, 38 agents and 216 document types, drafts the document from a template. It can add one of 22 overlays for a country, sector or method, such as EU, Canadian Federal, UK NHS Clinical Safety and TOGAF ADM, and looks things up in 6 live sources: AWS Knowledge, Microsoft Learn, Google Developer Knowledge, Data Commons, UK government code and UK public tenders, plus Trello for boards. 4. The finished document, ARC-001-REQ-v1.0, gets a provenance stamp that records the effort used and the time, is listed on the project&#x27;s documentation site, and joins the traceability graph, where its requirement IDs link it to stakeholders, decisions, risks and user stories.</desc>
+                <style>.arch-svg text{font-family:-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif}.arch-svg .arch-mono{font-family:ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace}.arch-type,.arch-dot,.arch-glow{opacity:0}@keyframes arch-s1{0%{opacity:0.5}3%,94%{opacity:1}98%,100%{opacity:0.5}}.app-arch.is-playing .arch-s1{animation:arch-s1 14s linear infinite}@keyframes arch-s2{0%,23%{opacity:0.5}25%,94%{opacity:1}98%,100%{opacity:0.5}}.app-arch.is-playing .arch-s2{animation:arch-s2 14s linear infinite}@keyframes arch-s3{0%,48%{opacity:0.5}50%,94%{opacity:1}98%,100%{opacity:0.5}}.app-arch.is-playing .arch-s3{animation:arch-s3 14s linear infinite}@keyframes arch-s4{0%,73%{opacity:0.5}75%,94%{opacity:1}98%,100%{opacity:0.5}}.app-arch.is-playing .arch-s4{animation:arch-s4 14s linear infinite}@keyframes arch-dot-w{0%{opacity:0;transform:translateY(0)}2%,14%{opacity:1;transform:translateY(0)}24%,38%{transform:translateY(-237px)}49%,63%{transform:translateY(-566px)}74%,94%{opacity:1;transform:translateY(-780px)}97%,100%{opacity:0;transform:translateY(-780px)}}.app-arch.is-playing .arch-w .arch-dot{animation:arch-dot-w 14s ease-in-out infinite}@keyframes arch-dot-n{0%{opacity:0;transform:translateY(0)}2%,14%{opacity:1;transform:translateY(0)}24%,38%{transform:translateY(-415px)}49%,63%{transform:translateY(-1182px)}74%,94%{opacity:1;transform:translateY(-1645px)}97%,100%{opacity:0;transform:translateY(-1645px)}}.app-arch.is-playing .arch-n .arch-dot{animation:arch-dot-n 14s ease-in-out infinite}@keyframes arch-type{0%,2%{opacity:1;transform:translateX(0)}13%{opacity:1;transform:translateX(214.4px)}13.1%,100%{opacity:0}}@keyframes arch-tick{0%,25%{opacity:0}27%,94%{opacity:1}98%,100%{opacity:0}}@keyframes arch-stamp{0%,75%{opacity:0;transform:scale(1.6)}78%,94%{opacity:1;transform:scale(1)}98%,100%{opacity:0;transform:scale(1)}}@keyframes arch-glow{0%,77%{opacity:0}80%{opacity:1}88%,100%{opacity:0}}@keyframes arch-edge{0%,77%{opacity:.15}81%,100%{opacity:1}}@keyframes arch-blink{0%,49%{opacity:1}50%,100%{opacity:0}}.app-arch.is-playing .arch-type{animation:arch-type 14s linear infinite}.app-arch.is-playing .arch-tick{animation:arch-tick 14s linear infinite both}.app-arch.is-playing .arch-stamp{transform-box:fill-box;transform-origin:center;animation:arch-stamp 14s linear infinite}.app-arch.is-playing .arch-glow{animation:arch-glow 14s linear infinite}.app-arch.is-playing .arch-edge{animation:arch-edge 14s linear infinite}.app-arch.is-playing .arch-cursor{animation:arch-blink 1s steps(1) infinite}.app-arch.is-paused *,.app-arch.is-offscreen *{animation-play-state:paused!important}@media (prefers-reduced-motion:reduce){.app-arch *{animation:none!important}}</style>
+                <rect width="960" height="1080" rx="8" fill="#0d1117"/>
+                <line x1="44" y1="114" x2="44" y2="894" stroke="#30363d" stroke-width="3"/>
+                <path d="M38 225 L44 218 L50 225" fill="none" stroke="#b8c2cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M38 496.5 L44 489.5 L50 496.5" fill="none" stroke="#b8c2cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M38 779.5 L44 772.5 L50 779.5" fill="none" stroke="#b8c2cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="32" y="40" font-size="28" fill="#ecf1f6" font-weight="700">ArcKit</text>
+                <rect x="132.1" y="20" width="80.8" height="26" rx="13" fill="#0b1f33" stroke="#6366f1" stroke-width="1"/>
+                <text x="172.5" y="38" font-size="14" fill="#a5b4fc" text-anchor="middle" class="arch-mono" data-fact="version">v6.30.0</text>
+                <text x="32" y="68" font-size="15" fill="#d6dde5">The Enterprise Architecture Governance Harness</text>
+                <text x="928" y="68" font-size="14" fill="#b8c2cc" text-anchor="end">Follow one command from the bottom up</text>
+                <line x1="648.6" y1="72" x2="648.6" y2="61" stroke="#b8c2cc" stroke-width="2"/>
+                <path d="M642.6 62 L648.6 54 L654.6 62 Z" fill="#b8c2cc"/>
+                <g class="arch-stage arch-s4">
+                <rect x="80" y="88" width="856" height="194" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+                <rect x="80" y="100" width="3" height="170" rx="1.5" fill="#22c55e"/>
+                <circle cx="44" cy="114" r="15" fill="#0b1f33" stroke="#22c55e" stroke-width="2"/>
+                <text x="44" y="119" font-size="15" fill="#86efac" font-weight="700" text-anchor="middle">4</text>
+                <text x="100" y="120" font-size="17" fill="#86efac" font-weight="700">The document is stamped and joins the traceability graph</text>
+                <path d="M100 146 q0 -6 6 -6 H282 L300 158 V254 q0 6 -6 6 H106 q-6 0 -6 -6 Z" fill="#1c222b" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M282 140 V158 H300" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="114" y="168" font-size="14" fill="#ecf1f6" class="arch-mono">ARC-001-REQ-v1.0</text>
+                <text x="114" y="190" font-size="14" fill="#d6dde5">Requirements</text>
+                <rect x="114" y="200" width="124" height="5" rx="2.5" fill="#30363d"/>
+                <rect x="114" y="210" width="90" height="5" rx="2.5" fill="#30363d"/>
+                <g class="arch-stamp">
+                <rect x="114" y="222" width="172" height="26" rx="13" fill="#0f2a1a" stroke="#22c55e" stroke-width="1.5"/>
+                <g class="arch-stamp-tick">
+                <circle cx="130" cy="235" r="9" fill="#22c55e"/>
+                <path d="M126 235 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="146" y="240" font-size="14" fill="#86efac" font-weight="700">Provenance stamp</text>
+                </g>
+                <circle cx="328" cy="155.4" r="4" fill="#22c55e"/>
+                <text x="340" y="160" font-size="14" fill="#d6dde5">Stamped with the effort used and the time</text>
+                <circle cx="328" cy="184.4" r="4" fill="#22c55e"/>
+                <text x="340" y="189" font-size="14" fill="#d6dde5">Listed on the project&#x27;s documentation site</text>
+                <circle cx="328" cy="213.4" r="4" fill="#22c55e"/>
+                <text x="340" y="218" font-size="14" fill="#d6dde5">Its requirement IDs link it to the project</text>
+                <line class="arch-edge" x1="781" y1="199" x2="700" y2="156" stroke="#6366f1" stroke-width="2"/>
+                <line class="arch-edge" x1="781" y1="199" x2="862" y2="156" stroke="#6366f1" stroke-width="2"/>
+                <line class="arch-edge" x1="781" y1="199" x2="700" y2="242" stroke="#6366f1" stroke-width="2"/>
+                <line class="arch-edge" x1="781" y1="199" x2="862" y2="242" stroke="#6366f1" stroke-width="2"/>
+                <rect x="647.3" y="143" width="105.4" height="26" rx="13" fill="#1c222b" stroke="#6366f1" stroke-width="1"/>
+                <text x="700" y="161" font-size="14" fill="#ecf1f6" text-anchor="middle">Stakeholders</text>
+                <rect x="820.3" y="143" width="83.4" height="26" rx="13" fill="#1c222b" stroke="#6366f1" stroke-width="1"/>
+                <text x="862" y="161" font-size="14" fill="#ecf1f6" text-anchor="middle">Decisions</text>
+                <rect x="671.7" y="229" width="56.5" height="26" rx="13" fill="#1c222b" stroke="#6366f1" stroke-width="1"/>
+                <text x="700" y="247" font-size="14" fill="#ecf1f6" text-anchor="middle">Risks</text>
+                <rect x="812.5" y="229" width="99.1" height="26" rx="13" fill="#1c222b" stroke="#6366f1" stroke-width="1"/>
+                <text x="862" y="247" font-size="14" fill="#ecf1f6" text-anchor="middle">User stories</text>
+                <rect class="arch-glow" x="717" y="181" width="128" height="36" rx="18" fill="none" stroke="#22c55e" stroke-width="2"/>
+                <rect x="722" y="186" width="118" height="26" rx="13" fill="#0f2a1a" stroke="#22c55e" stroke-width="2"/>
+                <text x="781" y="204" font-size="14" fill="#86efac" font-weight="700" text-anchor="middle">Requirements</text>
+                </g>
+                <g class="arch-stage arch-s3">
+                <rect x="80" y="302" width="856" height="309" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+                <rect x="80" y="314" width="3" height="285" rx="1.5" fill="#6366f1"/>
+                <circle cx="44" cy="328" r="15" fill="#0b1f33" stroke="#6366f1" stroke-width="2"/>
+                <text x="44" y="333" font-size="15" fill="#a5b4fc" font-weight="700" text-anchor="middle">3</text>
+                <text x="100" y="334" font-size="17" fill="#a5b4fc" font-weight="700">The core engine drafts the document</text>
+                <rect x="100" y="354" width="216" height="237" rx="10" fill="#1c222b" stroke="#a855f7" stroke-width="1"/>
+                <text x="116" y="388" font-size="26" fill="#c084fc" font-weight="700" data-fact="overlays">22</text>
+                <text x="156.3" y="388" font-size="15" fill="#ecf1f6" font-weight="700">overlays</text>
+                <text x="116" y="410" font-size="14" fill="#b8c2cc">country, sector, method</text>
+                <circle cx="119" cy="432.4" r="3.5" fill="#a855f7"/>
+                <text x="130" y="437" font-size="14" fill="#ecf1f6">EU</text>
+                <circle cx="119" cy="453.4" r="3.5" fill="#a855f7"/>
+                <text x="130" y="458" font-size="14" fill="#ecf1f6">Canadian Federal</text>
+                <circle cx="119" cy="474.4" r="3.5" fill="#a855f7"/>
+                <text x="130" y="479" font-size="14" fill="#ecf1f6">UK NHS Clinical Safety</text>
+                <circle cx="119" cy="495.4" r="3.5" fill="#a855f7"/>
+                <text x="130" y="500" font-size="14" fill="#ecf1f6">TOGAF ADM</text>
+                <text x="116" y="523" font-size="14" fill="#b8c2cc">+18 more</text>
+                <rect x="644" y="354" width="272" height="237" rx="10" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="660" y="388" font-size="26" fill="#7dd3fc" font-weight="700" data-fact="sources">6</text>
+                <text x="684.1" y="388" font-size="15" fill="#ecf1f6" font-weight="700">live sources</text>
+                <text x="660" y="410" font-size="14" fill="#b8c2cc">looked up while it drafts</text>
+                <circle cx="663" cy="432.4" r="3.5" fill="#38bdf8"/>
+                <text x="674" y="437" font-size="14" fill="#ecf1f6">AWS Knowledge</text>
+                <circle cx="663" cy="453.4" r="3.5" fill="#38bdf8"/>
+                <text x="674" y="458" font-size="14" fill="#ecf1f6">Microsoft Learn</text>
+                <circle cx="663" cy="474.4" r="3.5" fill="#38bdf8"/>
+                <text x="674" y="479" font-size="14" fill="#ecf1f6">Google Developer Knowledge</text>
+                <circle cx="663" cy="495.4" r="3.5" fill="#38bdf8"/>
+                <text x="674" y="500" font-size="14" fill="#ecf1f6">Data Commons</text>
+                <circle cx="663" cy="516.4" r="3.5" fill="#38bdf8"/>
+                <text x="674" y="521" font-size="14" fill="#ecf1f6">UK government code</text>
+                <circle cx="663" cy="537.4" r="3.5" fill="#38bdf8"/>
+                <text x="674" y="542" font-size="14" fill="#ecf1f6">UK public tenders</text>
+                <text x="660" y="565" font-size="14" fill="#b8c2cc">plus Trello for boards</text>
+                <rect x="352" y="354" width="256" height="237" rx="12" fill="#0b1f33" stroke="#6366f1" stroke-width="2"/>
+                <text x="480" y="384" font-size="17" fill="#ecf1f6" font-weight="700" text-anchor="middle">ArcKit core</text>
+                <text x="459.5" y="426" font-size="26" fill="#a5b4fc" font-weight="700" text-anchor="end" data-fact="commands">76</text>
+                <text x="469.5" y="426" font-size="14" fill="#d6dde5">commands</text>
+                <text x="459.5" y="460" font-size="26" fill="#a5b4fc" font-weight="700" text-anchor="end" data-fact="agents">38</text>
+                <text x="469.5" y="460" font-size="14" fill="#d6dde5">agents</text>
+                <text x="459.5" y="494" font-size="26" fill="#a5b4fc" font-weight="700" text-anchor="end" data-fact="doc-types">216</text>
+                <text x="469.5" y="494" font-size="14" fill="#d6dde5">document types</text>
+                <line x1="368" y1="512" x2="592" y2="512" stroke="#30363d" stroke-width="1"/>
+                <text x="480" y="538" font-size="14" fill="#d6dde5" text-anchor="middle">Drafts from a template</text>
+                <line x1="320" y1="472.5" x2="341" y2="472.5" stroke="#a855f7" stroke-width="2.5"/>
+                <path d="M340 466.5 L348 472.5 L340 478.5 Z" fill="#a855f7"/>
+                <line x1="640" y1="472.5" x2="619" y2="472.5" stroke="#38bdf8" stroke-width="2.5"/>
+                <path d="M620 466.5 L612 472.5 L620 478.5 Z" fill="#38bdf8"/>
+                </g>
+                <g class="arch-stage arch-s2">
+                <rect x="80" y="631" width="856" height="217" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+                <rect x="80" y="643" width="3" height="193" rx="1.5" fill="#ef5350"/>
+                <circle cx="44" cy="657" r="15" fill="#0b1f33" stroke="#ef5350" stroke-width="2"/>
+                <text x="44" y="662" font-size="15" fill="#f8a5a3" font-weight="700" text-anchor="middle">2</text>
+                <text x="100" y="663" font-size="17" fill="#f8a5a3" font-weight="700">Checks run before anything is written</text>
+                <rect x="100" y="683" width="400" height="33" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick">
+                <circle cx="118" cy="699.5" r="9" fill="#ef5350"/>
+                <path d="M114 699.5 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="136" y="704.5" font-size="14" fill="#ecf1f6">Stops a secret being saved</text>
+                <rect x="516" y="683" width="400" height="33" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick" style="animation-delay:0.4s">
+                <circle cx="534" cy="699.5" r="9" fill="#ef5350"/>
+                <path d="M530 699.5 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="552" y="704.5" font-size="14" fill="#ecf1f6">Protects .env files, keys and lock files</text>
+                <rect x="100" y="726" width="400" height="33" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick" style="animation-delay:0.8s">
+                <circle cx="118" cy="742.5" r="9" fill="#ef5350"/>
+                <path d="M114 742.5 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="136" y="747.5" font-size="14" fill="#ecf1f6">Blocks a document with the wrong name</text>
+                <rect x="516" y="726" width="400" height="33" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick" style="animation-delay:1.2s">
+                <circle cx="534" cy="742.5" r="9" fill="#ef5350"/>
+                <path d="M530 742.5 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="552" y="747.5" font-size="14" fill="#ecf1f6">Checks scores, maps and backlogs add up</text>
+                <rect x="100" y="769" width="400" height="33" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick" style="animation-delay:1.6s">
+                <circle cx="118" cy="785.5" r="9" fill="#ef5350"/>
+                <path d="M114 785.5 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="136" y="790.5" font-size="14" fill="#ecf1f6">Keeps supplier bids out of scoring</text>
+                <text x="100" y="826" font-size="14" fill="#b8c2cc">In Claude Code these checks watch its file tools, not shell commands. Other assistants vary: some run them, some run none.</text>
+                </g>
+                <g class="arch-stage arch-s1">
+                <rect x="80" y="868" width="856" height="196" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+                <rect x="80" y="880" width="3" height="172" rx="1.5" fill="#38bdf8"/>
+                <circle cx="44" cy="894" r="15" fill="#0b1f33" stroke="#38bdf8" stroke-width="2"/>
+                <text x="44" y="899" font-size="15" fill="#7dd3fc" font-weight="700" text-anchor="middle">1</text>
+                <text x="100" y="900" font-size="17" fill="#7dd3fc" font-weight="700">You type a command</text>
+                <rect x="100" y="920" width="300" height="40" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="114" y="946" font-size="16" fill="#7dd3fc" font-weight="700" class="arch-mono">&gt;</text>
+                <text x="132" y="946" font-size="16" fill="#ecf1f6" class="arch-mono">/arckit:requirements</text>
+                <rect class="arch-cursor" x="333.4" y="932" width="9" height="18" rx="1" fill="#7dd3fc"/>
+                <clipPath id="arch-w-type"><rect x="130" y="924" width="266" height="32"/></clipPath>
+                <g clip-path="url(#arch-w-type)">
+                <rect class="arch-type" x="130" y="924" width="216.4" height="32" rx="0" fill="#0d1117"/>
+                </g>
+                <text x="420" y="946" font-size="14" fill="#d6dde5">in any of <tspan fill="#ecf1f6" font-weight="700" data-fact="assistants">9</tspan> AI assistants:</text>
+                <rect x="100" y="976" width="106.9" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="153.5" y="996" font-size="14" fill="#ecf1f6" text-anchor="middle">Claude Code</text>
+                <rect x="214.9" y="976" width="93.5" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="261.7" y="996" font-size="14" fill="#ecf1f6" text-anchor="middle">Codex CLI</text>
+                <rect x="316.4" y="976" width="97.7" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="365.2" y="996" font-size="14" fill="#ecf1f6" text-anchor="middle">Gemini CLI</text>
+                <rect x="422.1" y="976" width="118.5" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="481.4" y="996" font-size="14" fill="#ecf1f6" text-anchor="middle">OpenCode CLI</text>
+                <rect x="548.6" y="976" width="119.1" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="608.2" y="996" font-size="14" fill="#ecf1f6" text-anchor="middle">GitHub Copilot</text>
+                <rect x="675.7" y="976" width="104.1" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="727.8" y="996" font-size="14" fill="#ecf1f6" text-anchor="middle">Mistral Vibe</text>
+                <rect x="787.8" y="976" width="119" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="847.3" y="996" font-size="14" fill="#ecf1f6" text-anchor="middle">Kimi Code CLI</text>
+                <rect x="100" y="1014" width="86.9" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="143.4" y="1034" font-size="14" fill="#ecf1f6" text-anchor="middle">Paperclip</text>
+                <rect x="194.9" y="1014" width="195.4" height="30" rx="15" fill="#1c222b" stroke="#30363d" stroke-width="1" stroke-dasharray="4 3"/>
+                <text x="292.6" y="1034" font-size="14" fill="#ecf1f6" text-anchor="middle">Antigravity (experimental)</text>
+                </g>
+                <circle class="arch-dot" cx="44" cy="894" r="7" fill="#ffdd00" stroke="#0d1117" stroke-width="2"/>
+                </svg>
+                <svg class="arch-svg arch-n app-arch__narrow" viewBox="0 0 360 2098" width="360" height="2098" role="img" aria-labelledby="arch-n-title arch-n-desc" focusable="false">
+                <title id="arch-n-title">How ArcKit 6.30.0 works: one command, from your AI assistant to a stamped, traceable document</title>
+                <desc id="arch-n-desc">Read from the bottom up. 1. You type a command, such as /arckit:requirements, in any of 9 AI assistants: Claude Code, Codex CLI, Gemini CLI, OpenCode CLI, GitHub Copilot, Mistral Vibe, Kimi Code CLI, Paperclip and Antigravity (experimental). 2. Checks run before anything is written. These checks stop a secret being saved, protect .env files, keys and lock files, block a document with the wrong name, check that scores, maps and backlogs add up, and keep supplier bids out of scoring. In Claude Code these checks watch its file tools, not shell commands. Other assistants vary: some run them, some run none. 3. The ArcKit core engine, with 76 commands, 38 agents and 216 document types, drafts the document from a template. It can add one of 22 overlays for a country, sector or method, such as EU, Canadian Federal, UK NHS Clinical Safety and TOGAF ADM, and looks things up in 6 live sources: AWS Knowledge, Microsoft Learn, Google Developer Knowledge, Data Commons, UK government code and UK public tenders, plus Trello for boards. 4. The finished document, ARC-001-REQ-v1.0, gets a provenance stamp that records the effort used and the time, is listed on the project&#x27;s documentation site, and joins the traceability graph, where its requirement IDs link it to stakeholders, decisions, risks and user stories.</desc>
+                <rect width="360" height="2098" rx="8" fill="#0d1117"/>
+                <line x1="20" y1="129" x2="20" y2="1774" stroke="#30363d" stroke-width="3"/>
+                <path d="M14 364.5 L20 357.5 L26 364.5" fill="none" stroke="#b8c2cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 979.5 L20 972.5 L26 979.5" fill="none" stroke="#b8c2cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 1570.5 L20 1563.5 L26 1570.5" fill="none" stroke="#b8c2cc" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="16" y="36" font-size="24" fill="#ecf1f6" font-weight="700">ArcKit</text>
+                <rect x="103.5" y="16" width="80.8" height="26" rx="13" fill="#0b1f33" stroke="#6366f1" stroke-width="1"/>
+                <text x="143.9" y="34" font-size="14" fill="#a5b4fc" text-anchor="middle" class="arch-mono" data-fact="version">v6.30.0</text>
+                <text x="16" y="62" font-size="14" fill="#d6dde5">The Enterprise Architecture Governance Harness</text>
+                <text x="34" y="85" font-size="13" fill="#b8c2cc">Follow one command from the bottom up</text>
+                <line x1="21" y1="88" x2="21" y2="79" stroke="#b8c2cc" stroke-width="2"/>
+                <path d="M15 80 L21 72 L27 80 Z" fill="#b8c2cc"/>
+                <g class="arch-stage arch-s4">
+                <rect x="40" y="103" width="310" height="441" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+                <rect x="40" y="115" width="3" height="417" rx="1.5" fill="#22c55e"/>
+                <circle cx="20" cy="129" r="15" fill="#0b1f33" stroke="#22c55e" stroke-width="2"/>
+                <text x="20" y="134" font-size="15" fill="#86efac" font-weight="700" text-anchor="middle">4</text>
+                <text x="52" y="135" font-size="16" fill="#86efac" font-weight="700">The document is stamped and joins</text>
+                <text x="52" y="156" font-size="16" fill="#86efac" font-weight="700">the traceability graph</text>
+                <path d="M52 182 q0 -6 6 -6 H320 L338 194 V290 q0 6 -6 6 H58 q-6 0 -6 -6 Z" fill="#1c222b" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M320 176 V194 H338" fill="none" stroke="#22c55e" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                <text x="66" y="204" font-size="14" fill="#ecf1f6" class="arch-mono">ARC-001-REQ-v1.0</text>
+                <text x="66" y="226" font-size="13" fill="#d6dde5">Requirements</text>
+                <rect x="66" y="236" width="177.3" height="5" rx="2.5" fill="#30363d"/>
+                <rect x="66" y="246" width="128.7" height="5" rx="2.5" fill="#30363d"/>
+                <g class="arch-stamp">
+                <rect x="66" y="258" width="176" height="26" rx="13" fill="#0f2a1a" stroke="#22c55e" stroke-width="1.5"/>
+                <g class="arch-stamp-tick">
+                <circle cx="82" cy="271" r="9" fill="#22c55e"/>
+                <path d="M78 271 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="98" y="276" font-size="13" fill="#86efac" font-weight="700">Provenance stamp</text>
+                </g>
+                <circle cx="56" cy="319.7" r="4" fill="#22c55e"/>
+                <text x="68" y="324" font-size="13" fill="#d6dde5">Stamped with the effort used and the time</text>
+                <circle cx="56" cy="345.7" r="4" fill="#22c55e"/>
+                <text x="68" y="350" font-size="13" fill="#d6dde5">Listed on the project&#x27;s documentation site</text>
+                <circle cx="56" cy="371.7" r="4" fill="#22c55e"/>
+                <text x="68" y="376" font-size="13" fill="#d6dde5">Its requirement IDs link it to the project</text>
+                <line class="arch-edge" x1="195" y1="467" x2="109.2" y2="424" stroke="#6366f1" stroke-width="2"/>
+                <line class="arch-edge" x1="195" y1="467" x2="280.8" y2="424" stroke="#6366f1" stroke-width="2"/>
+                <line class="arch-edge" x1="195" y1="467" x2="109.2" y2="510" stroke="#6366f1" stroke-width="2"/>
+                <line class="arch-edge" x1="195" y1="467" x2="280.8" y2="510" stroke="#6366f1" stroke-width="2"/>
+                <rect x="59.6" y="411" width="99.3" height="26" rx="13" fill="#1c222b" stroke="#6366f1" stroke-width="1"/>
+                <text x="109.2" y="428.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Stakeholders</text>
+                <rect x="241.4" y="411" width="78.9" height="26" rx="13" fill="#1c222b" stroke="#6366f1" stroke-width="1"/>
+                <text x="280.8" y="428.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Decisions</text>
+                <rect x="82.2" y="497" width="53.9" height="26" rx="13" fill="#1c222b" stroke="#6366f1" stroke-width="1"/>
+                <text x="109.2" y="514.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Risks</text>
+                <rect x="234.1" y="497" width="93.5" height="26" rx="13" fill="#1c222b" stroke="#6366f1" stroke-width="1"/>
+                <text x="280.8" y="514.7" font-size="13" fill="#ecf1f6" text-anchor="middle">User stories</text>
+                <rect class="arch-glow" x="134.4" y="449" width="121.2" height="36" rx="18" fill="none" stroke="#22c55e" stroke-width="2"/>
+                <rect x="139.4" y="454" width="111.2" height="26" rx="13" fill="#0f2a1a" stroke="#22c55e" stroke-width="2"/>
+                <text x="195" y="471.7" font-size="13" fill="#86efac" font-weight="700" text-anchor="middle">Requirements</text>
+                </g>
+                <g class="arch-stage arch-s3">
+                <rect x="40" y="566" width="310" height="745" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+                <rect x="40" y="578" width="3" height="721" rx="1.5" fill="#6366f1"/>
+                <circle cx="20" cy="592" r="15" fill="#0b1f33" stroke="#6366f1" stroke-width="2"/>
+                <text x="20" y="597" font-size="15" fill="#a5b4fc" font-weight="700" text-anchor="middle">3</text>
+                <text x="52" y="598" font-size="16" fill="#a5b4fc" font-weight="700">The core engine drafts the</text>
+                <text x="52" y="619" font-size="16" fill="#a5b4fc" font-weight="700">document</text>
+                <rect x="52" y="639" width="286" height="192" rx="12" fill="#0b1f33" stroke="#6366f1" stroke-width="2"/>
+                <text x="195" y="669" font-size="16" fill="#ecf1f6" font-weight="700" text-anchor="middle">ArcKit core</text>
+                <text x="172.1" y="711" font-size="24" fill="#a5b4fc" font-weight="700" text-anchor="end" data-fact="commands">76</text>
+                <text x="182.1" y="711" font-size="13" fill="#d6dde5">commands</text>
+                <text x="172.1" y="745" font-size="24" fill="#a5b4fc" font-weight="700" text-anchor="end" data-fact="agents">38</text>
+                <text x="182.1" y="745" font-size="13" fill="#d6dde5">agents</text>
+                <text x="172.1" y="779" font-size="24" fill="#a5b4fc" font-weight="700" text-anchor="end" data-fact="doc-types">216</text>
+                <text x="182.1" y="779" font-size="13" fill="#d6dde5">document types</text>
+                <line x1="68" y1="797" x2="322" y2="797" stroke="#30363d" stroke-width="1"/>
+                <text x="195" y="823" font-size="13" fill="#d6dde5" text-anchor="middle">Drafts from a template</text>
+                <line x1="137.8" y1="859" x2="137.8" y2="842" stroke="#a855f7" stroke-width="2.5"/>
+                <path d="M131.8 843 L137.8 835 L143.8 843 Z" fill="#a855f7"/>
+                <line x1="252.2" y1="859" x2="252.2" y2="842" stroke="#38bdf8" stroke-width="2.5"/>
+                <path d="M246.2 843 L252.2 835 L258.2 843 Z" fill="#38bdf8"/>
+                <rect x="52" y="861" width="286" height="189" rx="10" fill="#1c222b" stroke="#a855f7" stroke-width="1"/>
+                <text x="68" y="895" font-size="24" fill="#c084fc" font-weight="700" data-fact="overlays">22</text>
+                <text x="105.8" y="895" font-size="14" fill="#ecf1f6" font-weight="700">overlays</text>
+                <text x="68" y="917" font-size="13" fill="#b8c2cc">country, sector, method</text>
+                <circle cx="71" cy="938.7" r="3.5" fill="#a855f7"/>
+                <text x="82" y="943" font-size="13" fill="#ecf1f6">EU</text>
+                <circle cx="71" cy="958.7" r="3.5" fill="#a855f7"/>
+                <text x="82" y="963" font-size="13" fill="#ecf1f6">Canadian Federal</text>
+                <circle cx="71" cy="978.7" r="3.5" fill="#a855f7"/>
+                <text x="82" y="983" font-size="13" fill="#ecf1f6">UK NHS Clinical Safety</text>
+                <circle cx="71" cy="998.7" r="3.5" fill="#a855f7"/>
+                <text x="82" y="1003" font-size="13" fill="#ecf1f6">TOGAF ADM</text>
+                <text x="68" y="1025" font-size="13" fill="#b8c2cc">+18 more</text>
+                <rect x="52" y="1062" width="286" height="229" rx="10" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="68" y="1096" font-size="24" fill="#7dd3fc" font-weight="700" data-fact="sources">6</text>
+                <text x="90.9" y="1096" font-size="14" fill="#ecf1f6" font-weight="700">live sources</text>
+                <text x="68" y="1118" font-size="13" fill="#b8c2cc">looked up while it drafts</text>
+                <circle cx="71" cy="1139.7" r="3.5" fill="#38bdf8"/>
+                <text x="82" y="1144" font-size="13" fill="#ecf1f6">AWS Knowledge</text>
+                <circle cx="71" cy="1159.7" r="3.5" fill="#38bdf8"/>
+                <text x="82" y="1164" font-size="13" fill="#ecf1f6">Microsoft Learn</text>
+                <circle cx="71" cy="1179.7" r="3.5" fill="#38bdf8"/>
+                <text x="82" y="1184" font-size="13" fill="#ecf1f6">Google Developer Knowledge</text>
+                <circle cx="71" cy="1199.7" r="3.5" fill="#38bdf8"/>
+                <text x="82" y="1204" font-size="13" fill="#ecf1f6">Data Commons</text>
+                <circle cx="71" cy="1219.7" r="3.5" fill="#38bdf8"/>
+                <text x="82" y="1224" font-size="13" fill="#ecf1f6">UK government code</text>
+                <circle cx="71" cy="1239.7" r="3.5" fill="#38bdf8"/>
+                <text x="82" y="1244" font-size="13" fill="#ecf1f6">UK public tenders</text>
+                <text x="68" y="1266" font-size="13" fill="#b8c2cc">plus Trello for boards</text>
+                </g>
+                <g class="arch-stage arch-s2">
+                <rect x="40" y="1333" width="310" height="393" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+                <rect x="40" y="1345" width="3" height="369" rx="1.5" fill="#ef5350"/>
+                <circle cx="20" cy="1359" r="15" fill="#0b1f33" stroke="#ef5350" stroke-width="2"/>
+                <text x="20" y="1364" font-size="15" fill="#f8a5a3" font-weight="700" text-anchor="middle">2</text>
+                <text x="52" y="1365" font-size="16" fill="#f8a5a3" font-weight="700">Checks run before anything is</text>
+                <text x="52" y="1386" font-size="16" fill="#f8a5a3" font-weight="700">written</text>
+                <rect x="52" y="1406" width="286" height="32" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick">
+                <circle cx="70" cy="1422" r="9" fill="#ef5350"/>
+                <path d="M66 1422 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="88" y="1426.7" font-size="13" fill="#ecf1f6">Stops a secret being saved</text>
+                <rect x="52" y="1448" width="286" height="32" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick" style="animation-delay:0.4s">
+                <circle cx="70" cy="1464" r="9" fill="#ef5350"/>
+                <path d="M66 1464 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="88" y="1468.7" font-size="13" fill="#ecf1f6">Protects .env files, keys and lock files</text>
+                <rect x="52" y="1490" width="286" height="50" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick" style="animation-delay:0.8s">
+                <circle cx="70" cy="1515" r="9" fill="#ef5350"/>
+                <path d="M66 1515 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="88" y="1510.7" font-size="13" fill="#ecf1f6">Blocks a document with the wrong</text>
+                <text x="88" y="1528.7" font-size="13" fill="#ecf1f6">name</text>
+                <rect x="52" y="1550" width="286" height="50" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick" style="animation-delay:1.2s">
+                <circle cx="70" cy="1575" r="9" fill="#ef5350"/>
+                <path d="M66 1575 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="88" y="1570.7" font-size="13" fill="#ecf1f6">Checks scores, maps and backlogs add</text>
+                <text x="88" y="1588.7" font-size="13" fill="#ecf1f6">up</text>
+                <rect x="52" y="1610" width="286" height="32" rx="10" fill="#1c222b" stroke="#30363d" stroke-width="1"/>
+                <g class="arch-tick" style="animation-delay:1.6s">
+                <circle cx="70" cy="1626" r="9" fill="#ef5350"/>
+                <path d="M66 1626 l3 3 l5 -6" fill="none" stroke="#0d1117" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                </g>
+                <text x="88" y="1630.7" font-size="13" fill="#ecf1f6">Keeps supplier bids out of scoring</text>
+                <text x="52" y="1666" font-size="13" fill="#b8c2cc">In Claude Code these checks watch its file</text>
+                <text x="52" y="1685" font-size="13" fill="#b8c2cc">tools, not shell commands. Other assistants</text>
+                <text x="52" y="1704" font-size="13" fill="#b8c2cc">vary: some run them, some run none.</text>
+                </g>
+                <g class="arch-stage arch-s1">
+                <rect x="40" y="1748" width="310" height="334" rx="12" fill="#161b22" stroke="#30363d" stroke-width="1"/>
+                <rect x="40" y="1760" width="3" height="310" rx="1.5" fill="#38bdf8"/>
+                <circle cx="20" cy="1774" r="15" fill="#0b1f33" stroke="#38bdf8" stroke-width="2"/>
+                <text x="20" y="1779" font-size="15" fill="#7dd3fc" font-weight="700" text-anchor="middle">1</text>
+                <text x="52" y="1780" font-size="16" fill="#7dd3fc" font-weight="700">You type a command</text>
+                <rect x="52" y="1800" width="286" height="40" rx="8" fill="#0d1117" stroke="#38bdf8" stroke-width="1.5"/>
+                <text x="66" y="1826" font-size="16" fill="#7dd3fc" font-weight="700" class="arch-mono">&gt;</text>
+                <text x="84" y="1826" font-size="16" fill="#ecf1f6" class="arch-mono">/arckit:requirements</text>
+                <rect class="arch-cursor" x="285.4" y="1812" width="9" height="18" rx="1" fill="#7dd3fc"/>
+                <clipPath id="arch-n-type"><rect x="82" y="1804" width="252" height="32"/></clipPath>
+                <g clip-path="url(#arch-n-type)">
+                <rect class="arch-type" x="82" y="1804" width="216.4" height="32" rx="0" fill="#0d1117"/>
+                </g>
+                <text x="52" y="1864" font-size="13" fill="#d6dde5">in any of <tspan fill="#ecf1f6" font-weight="700" data-fact="assistants">9</tspan> AI assistants:</text>
+                <rect x="52" y="1880" width="101.1" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="102.6" y="1899.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Claude Code</text>
+                <rect x="161.1" y="1880" width="88.7" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="205.5" y="1899.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Codex CLI</text>
+                <rect x="52" y="1918" width="92.6" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="98.3" y="1937.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Gemini CLI</text>
+                <rect x="152.6" y="1918" width="111.9" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="208.5" y="1937.7" font-size="13" fill="#ecf1f6" text-anchor="middle">OpenCode CLI</text>
+                <rect x="52" y="1956" width="112.4" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="108.2" y="1975.7" font-size="13" fill="#ecf1f6" text-anchor="middle">GitHub Copilot</text>
+                <rect x="172.4" y="1956" width="98.5" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="221.7" y="1975.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Mistral Vibe</text>
+                <rect x="52" y="1994" width="112.3" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="108.2" y="2013.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Kimi Code CLI</text>
+                <rect x="172.3" y="1994" width="82.5" height="30" rx="15" fill="#1c222b" stroke="#38bdf8" stroke-width="1"/>
+                <text x="213.6" y="2013.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Paperclip</text>
+                <rect x="52" y="2032" width="183.3" height="30" rx="15" fill="#1c222b" stroke="#30363d" stroke-width="1" stroke-dasharray="4 3"/>
+                <text x="143.6" y="2051.7" font-size="13" fill="#ecf1f6" text-anchor="middle">Antigravity (experimental)</text>
+                </g>
+                <circle class="arch-dot" cx="20" cy="1774" r="7" fill="#ffdd00" stroke="#0d1117" stroke-width="2"/>
+                </svg>
+                <!-- architecture-picture:end -->
+                <figcaption class="govuk-body-s app-arch__caption"><a href="arckit-architecture.svg" class="govuk-link">Open the picture on its own</a> to share it.</figcaption>
             </figure>
         </div>
 
@@ -1237,6 +1651,49 @@
         // badge, which loads later, makes the hero taller.
         new ResizeObserver(() => { if (!on) fx.step(0); }).observe(fx.canvas);
     }
+</script>
+<script>
+    // "How it fits together": the picture plays while it is on screen, from the first time it
+    // scrolls into view. Same pause control as the snow (WCAG 2.2.2), and it remembers the choice.
+    // Visitors who ask for reduced motion keep the still picture and get no button.
+    (function () {
+        var figure = document.getElementById('arch-figure');
+        if (!figure || !('IntersectionObserver' in window)) return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        var KEY = 'arckit-architecture-animation';
+        var on = true;
+        var seen = false;
+        try { on = localStorage.getItem(KEY) !== 'off'; } catch (e) { /* storage unavailable */ }
+
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'app-theme-toggle app-arch-toggle';
+        var render = function () {
+            if (on && seen) figure.classList.add('is-playing');
+            figure.classList.toggle('is-paused', !on);
+            var label = on ? 'Pause animation' : 'Play animation';
+            button.textContent = on ? '\u23F8\uFE0E' : '\u25B6\uFE0E';
+            button.setAttribute('aria-label', label);
+            button.title = label;
+        };
+        button.addEventListener('click', function () {
+            on = !on;
+            try {
+                if (on) localStorage.removeItem(KEY); else localStorage.setItem(KEY, 'off');
+            } catch (e) { /* storage unavailable */ }
+            render();
+        });
+        // The wide picture is taller than many screens, so it starts once it fills half the
+        // screen (or half of it is showing) and pauses while it is off screen.
+        new IntersectionObserver(function (entries) {
+            var entry = entries[entries.length - 1];
+            figure.classList.toggle('is-offscreen', !entry.isIntersecting);
+            var enough = Math.min(entry.boundingClientRect.height, window.innerHeight) / 2;
+            if (!seen && entry.intersectionRect.height >= enough) { seen = true; render(); }
+        }, { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }).observe(figure);
+        figure.append(button);
+        render();
+    })();
 </script>
     <script>
         (function() {

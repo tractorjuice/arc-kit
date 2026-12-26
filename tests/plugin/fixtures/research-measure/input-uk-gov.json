@@ -1,0 +1,178 @@
+{
+  "year": 2026,
+  "user_count": 120,
+  "fx": { "USD": 0.79 },
+  "project_profile": {
+    "sector": "health",
+    "jurisdiction": "uk-gov",
+    "required_capabilities": ["appointment-booking", "notifications-sms", "notifications-email"],
+    "required_certifications": ["iso-27001", "cyber-essentials-plus"],
+    "required_protocols": ["rest", "webhooks"],
+    "required_auth_methods": ["oidc"],
+    "stack_languages": ["typescript", "python"],
+    "preferred_procurement_vehicles": ["g-cloud"],
+    "uk_data_residency_required": true,
+    "public_facing": true,
+    "budget_gbp_min": 20000,
+    "budget_gbp_max": 60000,
+    "team_day_rate_gbp": 550
+  },
+  "categories": [
+    {
+      "research_category": "Appointment booking",
+      "required_capabilities": ["appointment-booking", "notifications-email", "notifications-sms"],
+      "requirements": [
+        { "id": "FR-001", "capabilities": ["appointment-booking"] },
+        { "id": "FR-002", "capabilities": ["notifications-sms"] },
+        { "id": "FR-012", "capabilities": [] }
+      ],
+      "build_effort_person_weeks": 40,
+      "options": [
+        {
+          "option_type": "marketplace-listing",
+          "vendor_name": "Example Booking Ltd",
+          "product_name": "BookIt",
+          "fetched_from_url": "https://www.applytosupply.digitalmarketplace.service.gov.uk/g-cloud/services/849857478096097",
+          "citation_id": "BOOKIT-1",
+          "evidence": {
+            "capabilities": ["appointment-booking", "notifications-email", "notifications-sms"],
+            "certifications": ["iso-27001"],
+            "uk_data_residency": true,
+            "procurement_vehicles": ["g-cloud"],
+            "integration_protocols": ["rest"],
+            "auth_methods": ["oidc", "saml2"],
+            "sdk_languages": ["python"],
+            "wcag_conformance": "wcag-2.2-aa",
+            "founded_year": 2015
+          }
+        },
+        {
+          "option_type": "saas",
+          "vendor_name": "Calendarly Inc",
+          "product_name": "Calendarly",
+          "fetched_from_url": "https://calendarly.example/pricing",
+          "citation_id": "CALY-1",
+          "evidence": {
+            "capabilities": ["appointment-booking", "notifications-email"],
+            "pricing_model": "per-user",
+            "pricing_currency": "USD",
+            "pricing_tiers": [
+              { "tier_name": "Starter", "price": 8, "period": "month", "unit": "per-user" },
+              { "tier_name": "Teams", "price": 12.5, "period": "month", "unit": "per-user" },
+              { "tier_name": "Enterprise", "price": 20, "period": "month", "unit": "per-user" }
+            ],
+            "published_setup_fee": 500,
+            "gdpr_dpa_available": true,
+            "uk_data_residency": false,
+            "data_export_formats": ["csv"],
+            "licence": "proprietary",
+            "deployment_models": ["saas-multi-tenant"]
+          }
+        },
+        {
+          "option_type": "saas",
+          "vendor_name": "Calendarly  Inc",
+          "product_name": "calendarly",
+          "fetched_from_url": "https://calendarly.example/security",
+          "citation_id": "CALY-2",
+          "evidence": { "certifications": ["soc2-type2"] }
+        },
+        {
+          "option_type": "open-source",
+          "vendor_name": "Cal.com Inc",
+          "product_name": "Cal.com",
+          "fetched_from_url": "https://github.com/calcom/cal.com",
+          "citation_id": "CALCOM-1",
+          "evidence": {
+            "capabilities": ["appointment-booking", "notifications-email"],
+            "pricing_model": "free-open-source",
+            "licence": "AGPL-3.0",
+            "founded_year": 2021
+          }
+        },
+        {
+          "option_type": "saas",
+          "vendor_name": "QuoteOnly Ltd",
+          "product_name": "Bespoke Booker",
+          "fetched_from_url": "https://quoteonly.example/",
+          "citation_id": "QUOTE-1",
+          "evidence": {
+            "capabilities": ["appointment-booking"],
+            "pricing_model": "custom-quote"
+          }
+        },
+        {
+          "option_type": "saas",
+          "vendor_name": "Euro Slots GmbH",
+          "product_name": "Slots",
+          "fetched_from_url": "https://slots.example/pricing",
+          "citation_id": "SLOTS-1",
+          "evidence": {
+            "capabilities": ["appointment-booking", "notifications-sms"],
+            "pricing_model": "flat-fee",
+            "pricing_currency": "EUR",
+            "pricing_tiers": [{ "tier_name": "Standard", "price": 9000, "period": "year", "unit": "per-org" }]
+          }
+        }
+      ]
+    },
+    {
+      "research_category": "Notifications",
+      "required_capabilities": ["notifications-sms", "notifications-email"],
+      "requirements": [{ "id": "FR-002", "capabilities": ["notifications-sms"] }],
+      "build_effort_person_weeks": null,
+      "options": [
+        {
+          "option_type": "gov-platform",
+          "vendor_name": "GDS",
+          "product_name": "GOV.UK Notify",
+          "fetched_from_url": "https://www.notifications.service.gov.uk/pricing",
+          "citation_id": "GOVUK-NOTIFY-1",
+          "evidence": {
+            "capabilities": ["notifications-email", "notifications-sms"],
+            "pricing_model": "usage-based",
+            "pricing_currency": "GBP",
+            "pricing_tiers": [{ "tier_name": "Text messages", "price": 0.0227, "period": "one-off", "unit": "per-transaction" }]
+          }
+        },
+        {
+          "option_type": "saas",
+          "vendor_name": "Calendarly Inc",
+          "product_name": "Calendarly",
+          "fetched_from_url": "https://calendarly.example/notifications",
+          "citation_id": "CALY-3",
+          "evidence": { "capabilities": ["notifications-email"] }
+        }
+      ]
+    }
+  ],
+  "tier_choice": { "CALY-1": "Teams" },
+  "price_records": [
+    {
+      "option_type": "marketplace-listing",
+      "vendor_name": "Example Booking Ltd",
+      "product_name": "BookIt",
+      "fetched_from_url": "https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-14/documents/1/849857478096097-pricing-document.pdf",
+      "citation_id": "BOOKIT-1",
+      "evidence": {
+        "pricing_model": "tiered-subscription",
+        "pricing_currency": "GBP",
+        "pricing_tiers": [
+          { "tier_name": "Small", "price": 400, "period": "month", "unit": "per-org" },
+          { "tier_name": "Medium", "price": 950, "period": "month", "unit": "per-org" },
+          { "tier_name": "Large", "price": 2000, "period": "month", "unit": "per-org" }
+        ],
+        "published_setup_fee": 1500,
+        "capabilities": ["crm"]
+      }
+    },
+    {
+      "option_type": "marketplace-listing",
+      "vendor_name": "Nobody Ltd",
+      "product_name": "Nothing",
+      "fetched_from_url": "https://assets.applytosupply.digitalmarketplace.service.gov.uk/g-cloud-14/documents/2/111111111111-pricing-document.pdf",
+      "citation_id": "NOBODY-1",
+      "evidence": { "pricing_model": "unknown" }
+    }
+  ]
+}
