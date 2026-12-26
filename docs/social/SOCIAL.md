@@ -766,3 +766,7 @@ The same text went up a second time a minute later, as <https://x.com/arckitorg/
 > ArcKit's 2026: 223 releases of the open-source enterprise architecture toolkit and 236 commands across its core and 22 overlays. GitHub stars rose from 13 to 2,302, most in April. The year in releases, most-read articles and contributors:
 >
 > https://arckit.org/share/2026-12-26-arckit-2026-year-in-review-enterprise-architecture-toolkit.html
+
+### Q77. ArcKit 2026 year in review: Discord #announcements — posted 26 December
+
+Posted: <https://discord.com/channels/1470672254831689893/1552141762754121738/1586345353303822436>. The link to the arckit.org article and nothing else. Discord's preview card shows the article's title, description and hero. It went up after the other channels because a Discord "Terms of Service and Policy Updates" box covered the channel until the maintainer accepted it.
