@@ -67,3 +67,13 @@ def test_writers_render_unknowns_and_the_hand_note():
     for writer in ("cloud-research", "gov-code-search", "gov-landscape"):
         assert "`measurement_note`" in read(f"agents/arckit-{writer}-writer.md"), writer
     assert "exposure_breadth" in read("agents/arckit-gov-landscape-writer.md")
+
+
+def test_the_no_region_status_is_rendered_as_not_checked():
+    """A gate with no required region must never be read as available."""
+    status = "no-regions-required"
+    assert f"'{status}'" in read("scripts/cloud-research-measure.mjs")
+    writer = read("agents/arckit-cloud-research-writer.md")
+    assert f'`status: "{status}"`' in writer and "never \"available\"" in writer
+    for provider in ("aws", "azure", "gcp"):
+        assert f"`{status}`" in read(f"commands/{provider}-research.md"), provider

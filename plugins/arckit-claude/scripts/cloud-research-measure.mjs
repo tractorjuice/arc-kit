@@ -33,7 +33,7 @@
  *   {
  *     "rubric": "cloud-research-uk-gov",   or "cloud-research-generic"
  *     "provider": "aws",                   aws, azure or gcp; every payload must match
- *     "required_regions": ["eu-west-2"],
+ *     "required_regions": ["eu-west-2"],   [] when the project names none
  *     "fx": { "USD": 0.79 },               GBP per unit, EUR and USD only
  *     "payloads": [ ReaderPayload, ... ],  the validated reader payloads, unchanged
  *     "usage": [{                          optional: the orchestrator's sizing
@@ -50,7 +50,8 @@
  * The region gate reads every payload's rows for the service: not-available
  * in any required region excludes it; planned or unknown flags it; a region
  * with no row is unchecked, never unavailable; rows that disagree count as
- * unknown. A usage line costs price x quantity a month (an hourly, monthly,
+ * unknown. With no required region, every gate reads no-regions-required:
+ * nothing was checked, and a gap says so. A usage line costs price x quantity a month (an hourly, monthly,
  * per-request or per-GB price) or price x quantity / 12 (a yearly one);
  * a one-off price is reported apart. Anything it can't cost stays unknown,
  * with the reason: no published price, no usage given, no period, no
@@ -58,6 +59,12 @@
  * null, never 0, and a service with one unknown line has no total. Services
  * rank by total score, then lower known monthly cost, then security, then
  * name.
+ *
+ * A citation ID names one service record: two records under one ID must
+ * agree on the service name and the published prices, or the later payload
+ * is refused. A usage line must name a record that is kept; one naming only
+ * a duplicate service that was dropped is refused, so its sizing is never
+ * lost or costed against another record's prices.
  *
  * Exit 0: the measurement as JSON on stdout.
  * Exit 1: {ok:false, errors:[{path, msg, kind}]} for input that fails a check.
@@ -97,7 +104,7 @@ function checkInput(input) {
   const regions = input.required_regions;
   if (!Array.isArray(regions) || regions.length > 10 || regions.some((r) => typeof r !== 'string' || r.length > 40 || !REGION.test(r))
       || new Set(regions).size !== regions.length) {
-    fail('/required_regions', 'must be a list of up to 10 distinct region codes');
+    fail('/required_regions', 'must be a list of 0 to 10 distinct region codes');
   }
   const fx = checkFx(input.fx, fail);
 
@@ -119,19 +126,24 @@ function checkInput(input) {
     });
   }
 
-  // A citation ID names one service: usage lines match on it.
+  // A citation ID names one service record: usage lines match on it, and
+  // every record under it is costed against the same prices.
   const owner = new Map();
   for (const p of payloads) {
     p.services.forEach((s, j) => {
       const prior = owner.get(s.citation_id);
-      if (!prior) owner.set(s.citation_id, { name: fold(s.service_name), service: s });
+      const prices = canonical(s.evidence.published_unit_prices ?? []);
+      if (!prior) owner.set(s.citation_id, { name: fold(s.service_name), prices, service: s });
       else if (prior.name !== fold(s.service_name)) {
         fail(`/payloads/${p.__index}/services/${j}/citation_id`, 'is already used for a different service', 'payload');
+      } else if (prior.prices !== prices) {
+        fail(`/payloads/${p.__index}/services/${j}/citation_id`, 'is already used for a service record with different published prices', 'payload');
       }
     });
   }
 
   const refused = errors.some((e) => e.kind === 'payload');
+  const merged = refused ? null : mergeCategories(payloads);
   const usage = new Map();
   const lines = input.usage ?? [];
   if (!Array.isArray(lines) || lines.length > 200) fail('/usage', 'must be a list of at most 200 lines');
@@ -147,6 +159,9 @@ function checkInput(input) {
     if (refused) return undefined;
     const svc = owner.get(line.citation_id)?.service;
     if (!svc) return fail(`${at}/citation_id`, 'matches no service record');
+    if (!merged.keptIds.has(line.citation_id)) {
+      return fail(`${at}/citation_id`, 'names only a duplicate service record that was dropped; size the kept record instead');
+    }
     const prices = svc.evidence.published_unit_prices ?? [];
     if (!Number.isInteger(line.price_index) || line.price_index < 0 || line.price_index >= prices.length) {
       return fail(`${at}/price_index`, 'must index one of the service\'s published unit prices');
@@ -157,7 +172,40 @@ function checkInput(input) {
     list.push(line);
     usage.set(line.citation_id, list);
   });
-  return { errors, payloads, fx, usage, regions: Array.isArray(regions) ? regions : [] };
+  return { errors, payloads, fx, usage, merged, regions: Array.isArray(regions) ? regions : [] };
+}
+
+/** JSON with sorted keys, so two records' price lists compare by content. */
+function canonical(value) {
+  if (Array.isArray(value)) return `[${value.map(canonical).join(',')}]`;
+  if (isObject(value)) return `{${Object.keys(value).sort(cmp).map((k) => `${JSON.stringify(k)}:${canonical(value[k])}`).join(',')}}`;
+  return JSON.stringify(value);
+}
+
+/**
+ * Two payloads for one category are one category; a service listed twice in
+ * it is one service, the first record kept and the rest reported as gaps.
+ */
+function mergeCategories(payloads) {
+  const categories = new Map();
+  const duplicates = [];
+  const keptIds = new Set();
+  for (const p of payloads) {
+    const key = fold(p.research_category);
+    if (!categories.has(key)) categories.set(key, { research_category: p.research_category, services: [] });
+    const cat = categories.get(key);
+    for (const s of p.services) {
+      const kept = cat.services.find((x) => fold(x.service_name) === fold(s.service_name));
+      if (kept) {
+        duplicates.push({ kind: 'duplicate-service', research_category: cat.research_category, service_name: s.service_name,
+          kept: kept.citation_id, ignored: s.citation_id });
+      } else {
+        cat.services.push(s);
+        keptIds.add(s.citation_id);
+      }
+    }
+  }
+  return { categories, duplicates, keptIds };
 }
 
 // ── Costs ──────────────────────────────────────────────────────────────
@@ -174,7 +222,7 @@ function costLine(price, line, ctx) {
     quantity_per_month: line.quantity_per_month,
   };
   const notes = [];
-  if (price.region_code && !ctx.regions.includes(price.region_code)) notes.push(`priced for ${price.region_code}, not a required region`);
+  if (price.region_code && ctx.regions.length && !ctx.regions.includes(price.region_code)) notes.push(`priced for ${price.region_code}, not a required region`);
   const unknown = (why) => ({ ...base, monthly_gbp: null, one_off_gbp: null, note: [why, ...notes].join('; ') });
   if (!price.period) return unknown('price period not recorded');
   const rate = price.currency === 'GBP' ? 1 : price.currency === 'other' ? null : ctx.fx[price.currency] ?? null;
@@ -229,6 +277,7 @@ function regionStatus(service, rows, regions, conflicts, category) {
 }
 
 function regionGate(gate, statuses) {
+  if (!statuses.length) return { status: 'no-regions-required', regions: [], unchecked_regions: [], blocking: [] };
   const blocking = statuses.filter((s) => gate.blocking_values.includes(s.status));
   const warning = statuses.filter((s) => gate.warning_values.includes(s.status));
   const unchecked = statuses.filter((s) => s.status === null).map((s) => s.region_code);
@@ -257,26 +306,15 @@ function ukGates(rubric, service, rows) {
 export function measure(input) {
   const checked = checkInput(input);
   if (checked.errors.length) return { ok: false, errors: dedupeErrors(checked.errors) };
-  const { payloads, fx, usage, regions } = checked;
+  const { payloads, fx, usage, regions, merged } = checked;
   const rubric = loadRubric(input.rubric, RUBRICS);
   if (Object.keys(rubric.gates).some((g) => !KNOWN_GATES.has(g))) throw new Error('rubric gate this script does not apply');
   const { stars_divisor: divisor, stars_min: lo, stars_max: hi } = rubric.rendering;
   const ctx = { fx, usage, regions };
   const rows = payloads.flatMap((p) => p.regional_availability ?? []);
-  const gaps = [];
-
-  // Two payloads for one category are one category; a service listed twice in it is one service.
-  const categories = new Map();
-  for (const p of payloads) {
-    const key = fold(p.research_category);
-    if (!categories.has(key)) categories.set(key, { research_category: p.research_category, services: [] });
-    const cat = categories.get(key);
-    for (const s of p.services) {
-      if (cat.services.some((x) => fold(x.service_name) === fold(s.service_name))) {
-        gaps.push({ kind: 'duplicate-service', research_category: cat.research_category, service_name: s.service_name, ignored: s.citation_id });
-      } else cat.services.push(s);
-    }
-  }
+  const { categories, duplicates } = merged;
+  const gaps = [...duplicates];
+  if (!regions.length) gaps.push({ kind: 'no-regions-required', reason: 'the project names no required region, so no region was checked' });
 
   const outCategories = [];
   const tops = [];
