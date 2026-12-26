@@ -740,3 +740,11 @@ This is the second version. The first linked the GitHub release notes, as the X 
 > ArcKit v6.29.0: /arckit:pages sites are readable in dark mode, diagrams included. A teammate who clones a Codex or OpenCode project gets every file it needs, and Codex now passes your Google and Data Commons keys to their research servers. Changelog:
 >
 > https://github.com/tractorjuice/arc-kit/blob/main/CHANGELOG.md#6290--2026-12-22
+
+### Q73. ArcKit 6.30.0 — X, x.com/arckitorg (maintainer's voice) — posted 26 December
+
+Posted: <https://x.com/arckitorg/status/2136696178540441987>. 6.30.0 has no article. 280 characters, where X allows 280 and counts the link as 23. Read against the checks in the marketing plugin's `brand-review` skill before it went up: the first draft called the AI Agent Architecture overlay "the AI agent overlay", said the overlay "records" unregistered agents when it finds them, and called the project site "Project sites" and Mermaid "the diagram library"; the reviewed text names the overlay and `/arckit:pages`. The release notes mention a security fix, so by rule 7 it links the release's CHANGELOG section, whose card shows only the file name and the repository's image.
+
+> ArcKit v6.30.0: the AI Agent Architecture overlay records who each agent acts for and what it may do before a person approves, finds unregistered agents, and plans for losing control of one. /arckit:pages sites now work when diagrams can't load. Changelog:
+>
+> https://github.com/tractorjuice/arc-kit/blob/main/CHANGELOG.md#6300--2026-12-25
