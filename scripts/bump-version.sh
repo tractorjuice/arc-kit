@@ -297,11 +297,13 @@ fi
 # The "How it fits together" picture on docs/index.html shows the release
 # version, so it is redrawn from plugins/arckit-claude/VERSION (#1284).
 # tests/plugin/test_architecture_picture.py fails on a release PR that skips
-# this. --png also renders the shareable PNG where Chrome is installed. The
+# this. --png also renders the shareable PNG where Chrome is installed; without
+# Chrome, or if Chrome fails, the script warns and carries on, and the test
+# fails until the PNG is regenerated, so the bump never stops half done. The
 # picture's text is part of the home page's sitemap fingerprint, so the
 # sitemap is redated too.
 
-python3 scripts/generate-arckit-architecture-hero.py --png | sed 's/^/  /'
+python3 scripts/generate-arckit-architecture-hero.py --png 2>&1 | sed 's/^/  /'
 update_file "docs/index.html" "architecture picture"
 if command -v uv >/dev/null 2>&1; then
   uv run scripts/generate-site-pages.py | sed 's/^/  /'

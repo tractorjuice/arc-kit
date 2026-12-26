@@ -36,17 +36,22 @@ It needs only the Python standard library, and writes:
                              the wide picture on its own and still, to share
   docs/arckit-architecture.png
                              with --png: the same, rendered at 2x by a local
-                             Chrome or Chromium (set CHROME to its path)
+                             Chrome or Chromium (set CHROME to its path). Its
+                             tEXt chunks record the release and the SHA-256 of
+                             the still SVG it came from, so a PNG that falls
+                             behind fails --check and the test. Without Chrome
+                             it is left as it is, with a warning.
 
 scripts/bump-version.sh runs it at each release. After running it by hand,
 run `uv run scripts/generate-site-pages.py`, because the picture's text is
-part of the home page's sitemap fingerprint. `--check` reports a stale page
-or still without writing; tests/plugin/test_architecture_picture.py fails on
-one too.
+part of the home page's sitemap fingerprint. `--check` reports a stale page,
+still or PNG without writing; tests/plugin/test_architecture_picture.py fails
+on one too.
 """
 from __future__ import annotations
 
 import argparse
+import hashlib
 import html
 import json
 import os
@@ -55,6 +60,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -91,14 +97,17 @@ SOURCE_LABELS = {
 }
 # The overlays named in the picture; the rest are counted.
 OVERLAY_SAMPLE = ["arckit-eu", "arckit-ca", "arckit-uk-nhs", "arckit-togaf-adm"]
-# What each check does, and the PreToolUse hook files that do it.
+# What each check does, as drawn and as the description's "These checks ..."
+# reads it, and the PreToolUse hook files that do it.
 CHECKS = [
-    ("Stops a secret being saved", ["secret-file-scanner.mjs"]),
-    ("Protects .env files, keys and lock files", ["file-protection.mjs"]),
-    ("Blocks a document with the wrong name", ["validate-arc-filename.mjs"]),
-    ("Checks scores, maps and backlogs add up",
+    ("Stops a secret being saved", "stop a secret being saved", ["secret-file-scanner.mjs"]),
+    ("Protects .env files, keys and lock files", "protect .env files, keys and lock files",
+     ["file-protection.mjs"]),
+    ("Blocks a document with the wrong name", "block a document with the wrong name",
+     ["validate-arc-filename.mjs"]),
+    ("Checks scores, maps and backlogs add up", "check that scores, maps and backlogs add up",
      ["score-validator.mjs", "validate-wardley-math.mjs", "validate-backlog-totals.mjs"]),
-    ("Keeps supplier bids out of scoring", ["supplier-isolation.mjs"]),
+    ("Keeps supplier bids out of scoring", "keep supplier bids out of scoring", ["supplier-isolation.mjs"]),
 ]
 CHECKS_NOTE = ("In Claude Code these checks watch its file tools, not shell commands. "
                "Other assistants vary: some run them, some run none.")
@@ -152,7 +161,7 @@ def registered_hooks(event: str) -> set[str]:
 
 
 def check_hooks() -> None:
-    for event, rows in (("PreToolUse", CHECKS), ("PostToolUse", AFTER)):
+    for event, rows in (("PreToolUse", [(c[0], c[-1]) for c in CHECKS]), ("PostToolUse", AFTER)):
         have = registered_hooks(event)
         for label, files in rows:
             if missing := [f for f in files if f not in have]:
@@ -252,10 +261,6 @@ def esc(s: str) -> str:
 
 def n(v: float) -> str:
     return f"{v:.1f}".rstrip("0").rstrip(".")
-
-
-def lower_first(s: str) -> str:
-    return s[0].lower() + s[1:]
 
 
 def joined(items: list[str]) -> str:
@@ -430,7 +435,7 @@ def stage_checks(svg: Svg, L: Layout, f: Facts, y: float) -> float:
     cols = 2 if L.wide else 1
     col_w = (L.cw - 16 * (cols - 1)) / cols
     row_y = top
-    wrapped = [wrap(label, L.body, col_w - 48) for label, _ in CHECKS]
+    wrapped = [wrap(label, L.body, col_w - 48) for label, _, _ in CHECKS]
     for i, lines in enumerate(wrapped):
         col = i % cols
         row = wrapped[i - col:i - col + cols]
@@ -625,13 +630,13 @@ def describe(f: Facts) -> tuple[str, str]:
     """The picture's title and description, for screen readers and the still file."""
     names = [f"{a} (experimental)" if e else a for a, e in f.assistants]
     labels = dict(f.overlays)
-    checks = [lower_first(label) for label, _ in CHECKS]
+    checks = [verb for _, verb, _ in CHECKS]
     extra = f", plus {joined(f.extra_sources)} for boards" if f.extra_sources else ""
     title = f"How ArcKit {f.version} works: one command, from your AI assistant to a stamped, traceable document"
     desc = (
         "Read from the bottom up. "
         f"1. You type a command, such as {COMMAND}, in any of {len(f.assistants)} AI assistants: {joined(names)}. "
-        f"2. Checks run before anything is written. They {'; '.join(checks[:-1])}; and {checks[-1]}. "
+        f"2. Checks run before anything is written. These checks {', '.join(checks[:-1])}, and {checks[-1]}. "
         f"{CHECKS_NOTE} "
         f"3. The ArcKit core engine, with {f.commands} commands, {f.agents} agents and {f.doc_types} "
         f"document types, drafts the document from a template. It can add one of {len(f.overlays)} overlays "
@@ -756,24 +761,91 @@ def find_chrome() -> str | None:
     return next((c for c in candidates if c and Path(c).exists()), None)
 
 
-def render_png(svg_path: Path, png_path: Path) -> bool:
+# The PNG says which still SVG it was rendered from, in two tEXt chunks, so a
+# PNG left behind by a release made without Chrome is caught by --check and
+# the test rather than shipped quietly.
+PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
+PNG_VERSION_KEY = "arckit:version"
+PNG_SOURCE_KEY = "arckit:svg-sha256"
+
+
+def svg_digest(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def png_chunks(data: bytes):
+    if not data.startswith(PNG_SIGNATURE):
+        raise ValueError("not a PNG")
+    at = len(PNG_SIGNATURE)
+    while at < len(data):
+        length = int.from_bytes(data[at:at + 4], "big")
+        kind = data[at + 4:at + 8]
+        yield at, kind, data[at + 8:at + 8 + length]
+        at += 12 + length
+
+
+def png_text(path: Path) -> dict[str, str]:
+    """The tEXt entries of a PNG, or {} if it is missing or unreadable."""
+    try:
+        data = path.read_bytes()
+        return {body.split(b"\0", 1)[0].decode("latin-1"): body.split(b"\0", 1)[1].decode("latin-1")
+                for _, kind, body in png_chunks(data) if kind == b"tEXt" and b"\0" in body}
+    except (OSError, ValueError, IndexError):
+        return {}
+
+
+def stamp_png(path: Path, entries: dict[str, str]) -> None:
+    """Write tEXt chunks just after IHDR, replacing any with the same keys."""
+    data = path.read_bytes()
+    kept, ihdr_end = [], None
+    for at, kind, body in png_chunks(data):
+        chunk = data[at:at + 12 + len(body)]
+        if kind == b"tEXt" and body.split(b"\0", 1)[0].decode("latin-1") in entries:
+            continue
+        kept.append(chunk)
+        if kind == b"IHDR":
+            ihdr_end = len(kept)
+    if ihdr_end is None:
+        raise ValueError(f"{path}: no IHDR chunk")
+    new = []
+    for key, value in entries.items():
+        body = key.encode("latin-1") + b"\0" + value.encode("latin-1")
+        new.append(len(body).to_bytes(4, "big") + b"tEXt" + body
+                   + zlib.crc32(b"tEXt" + body).to_bytes(4, "big"))
+    path.write_bytes(PNG_SIGNATURE + b"".join(kept[:ihdr_end] + new + kept[ihdr_end:]))
+
+
+def png_is_current(png_path: Path, still: str) -> bool:
+    return png_text(png_path).get(PNG_SOURCE_KEY) == svg_digest(still)
+
+
+def render_png(svg_path: Path, png_path: Path, version: str) -> bool:
+    """Render the still SVG to PNG with Chrome. Never raises: a failure only warns."""
     chrome = find_chrome()
     if not chrome:
-        print("no Chrome or Chromium found (set CHROME to its path): PNG not written", file=sys.stderr)
+        print("no Chrome or Chromium found (set CHROME to its path)", file=sys.stderr)
         return False
-    width, height = re.search(r'viewBox="0 0 (\d+) (\d+)"', svg_path.read_text(encoding="utf-8")).groups()
-    with tempfile.TemporaryDirectory() as profile:
-        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
-                        f"--user-data-dir={profile}", "--force-device-scale-factor=2",
-                        f"--window-size={width},{height}", f"--screenshot={png_path}",
-                        svg_path.resolve().as_uri()],
-                       check=True, capture_output=True, timeout=120)
-    return png_path.exists()
+    text = svg_path.read_text(encoding="utf-8")
+    width, height = re.search(r'viewBox="0 0 (\d+) (\d+)"', text).groups()
+    with tempfile.TemporaryDirectory() as tmp:
+        out = Path(tmp) / "picture.png"
+        try:
+            subprocess.run([chrome, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
+                            f"--user-data-dir={tmp}/profile", "--force-device-scale-factor=2",
+                            f"--window-size={width},{height}", f"--screenshot={out}",
+                            svg_path.resolve().as_uri()],
+                           check=True, capture_output=True, timeout=120)
+            stamp_png(out, {PNG_VERSION_KEY: version, PNG_SOURCE_KEY: svg_digest(text)})
+        except (OSError, ValueError, subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+            print(f"Chrome could not render the PNG: {e}", file=sys.stderr)
+            return False
+        shutil.copyfile(out, png_path)
+    return True
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--check", action="store_true", help="report a stale page or still; write nothing")
+    ap.add_argument("--check", action="store_true", help="report a stale page, still or PNG; write nothing")
     ap.add_argument("--png", action="store_true", help="also render docs/arckit-architecture.png with Chrome")
     args = ap.parse_args()
 
@@ -782,15 +854,27 @@ def main() -> int:
     page = PAGE.read_text(encoding="utf-8")
     wanted = {PAGE: page_with(block, page), STILL_SVG: still}
     stale = [p for p, text in wanted.items() if not p.exists() or p.read_text(encoding="utf-8") != text]
+    png_stale = not png_is_current(STILL_PNG, still)
     if args.check:
         for p in stale:
             print(f"{p.relative_to(REPO)} is out of date: run scripts/generate-arckit-architecture-hero.py")
-        return 1 if stale else 0
+        if png_stale:
+            print(f"{STILL_PNG.relative_to(REPO)} is out of date: run "
+                  "scripts/generate-arckit-architecture-hero.py --png where Chrome is installed")
+        return 1 if stale or png_stale else 0
     for p in stale:
         p.write_text(wanted[p], encoding="utf-8")
         print(f"wrote {p.relative_to(REPO)}")
-    if args.png and render_png(STILL_SVG, STILL_PNG):
-        print(f"wrote {STILL_PNG.relative_to(REPO)}")
+    if args.png and png_stale:
+        if render_png(STILL_SVG, STILL_PNG, facts.version):
+            print(f"wrote {STILL_PNG.relative_to(REPO)}")
+            png_stale = False
+    if png_stale:
+        shown = png_text(STILL_PNG).get(PNG_VERSION_KEY, "an older picture")
+        print(f"WARNING: {STILL_PNG.relative_to(REPO)} still shows {shown} and is out of date. "
+              "Regenerate it before releasing: scripts/generate-arckit-architecture-hero.py --png "
+              "on a machine with Chrome or Chromium (set CHROME to its path). "
+              "tests/plugin/test_architecture_picture.py fails until then.", file=sys.stderr)
     print(f"ArcKit {facts.version}: {facts.commands} commands, {facts.agents} agents, "
           f"{facts.doc_types} document types, {len(facts.overlays)} overlays, "
           f"{len(facts.sources)} live sources, {len(facts.assistants)} assistants")

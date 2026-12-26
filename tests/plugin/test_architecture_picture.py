@@ -6,6 +6,7 @@ The old picture was a PNG drawn by hand-typed numbers for v5.5. It still said
 repository; these tests count again, independently of the script, and fail
 when the page or the still SVG falls behind.
 """
+import hashlib
 import importlib.util
 import json
 import re
@@ -111,3 +112,20 @@ def test_home_page_no_longer_shows_the_old_png():
     page = PAGE.read_text(encoding="utf-8")
     assert "arckit-architecture-hero.png" not in page
     assert "The Enterprise Governance Harness" not in page
+
+
+def test_png_was_rendered_from_the_current_still():
+    """The PNG records the still SVG it came from; one left behind by a release made without Chrome fails."""
+    script = load_script()
+    meta = script.png_text(REPO / "docs" / "arckit-architecture.png")
+    still = STILL.read_text(encoding="utf-8")
+    assert meta.get(script.PNG_SOURCE_KEY) == hashlib.sha256(still.encode("utf-8")).hexdigest(), (
+        f"docs/arckit-architecture.png shows {meta.get(script.PNG_VERSION_KEY, 'an unknown version')}: "
+        "run scripts/generate-arckit-architecture-hero.py --png where Chrome is installed")
+    assert meta.get(script.PNG_VERSION_KEY) == expected_facts()["version"].removeprefix("v")
+
+
+def test_description_reads_as_sentences():
+    desc = re.search(r"<desc [^>]*>([^<]+)</desc>", page_svgs()[0]).group(1)
+    assert "These checks stop a secret being saved, protect" in desc
+    assert "They stops" not in desc
