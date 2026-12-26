@@ -378,7 +378,7 @@ Save the document once, to the file, and reply with a summary.
 
 ### 1. Check the Draft
 
-Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **SOBC** per-type checks. The checklist says what to do about a check that still fails after one fix.
+Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **SOBC** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
 
 ### 2. Write the File
 

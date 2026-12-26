@@ -11,7 +11,7 @@ Releases before 6.23.0 are in the [changelog archive](https://github.com/tractor
 
 ### Changed
 
-- **`/arckit:requirements` and `/arckit:sobc` report any quality check they couldn't pass** (#1216). Each fixes a failing checklist check once and checks again; anything still failing is listed under "Checks still failing" in the summary rather than retried. The quality checklist says the same for every command that reads it, and `[PENDING]` for a decision a person has still to make no longer counts as placeholder text.
+- **`/arckit:requirements` and `/arckit:sobc` report any quality check they couldn't pass** (#1216). Each fixes a failing checklist check once and checks again; anything still failing is listed under "Checks still failing" in the summary rather than retried. Other commands are unchanged. In the quality checklist, `[PENDING]` for a decision a person has still to make no longer counts as placeholder text.
 
 ## [6.30.0] — 2026-12-25
 

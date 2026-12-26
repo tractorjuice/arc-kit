@@ -4,7 +4,7 @@ Before writing an artefact, check the draft against every **Common Check** and i
 
 Where the runtime runs ArcKit's hooks, they block a write with a bad filename or unregistered doc-type code, to a protected file, or holding a secret, and they add the Build Provenance block. If a write is blocked, fix what the reason names and write again. Where no hook runs, check the filename and look for secrets yourself.
 
-Fix what fails and check once more. If a check still fails, write the file anyway (unless your command says to stop) and name each failing check in your closing summary. Don't loop.
+Fix any failures before writing.
 
 ## Common Checks
 

@@ -29,11 +29,13 @@ def preamble() -> str:
     return text[: text.index("## Per-Type Checks")]
 
 
-def test_checklist_bounds_the_retry():
+def test_checklist_keeps_fix_before_writing_for_everyone():
+    """The bounded retry is a two-command trial. The shared preamble, read by every command
+    and agent that writes an artefact, keeps the old rule until the rollout."""
     text = preamble()
-    assert "check once more" in text
-    assert "name each failing check in your closing summary" in text
-    assert "Don't loop" in text
+    assert "Fix any failures before writing." in text
+    for trial_only in ("check once more", "write the file anyway", "Don't loop"):
+        assert trial_only not in text, f"trial wording leaked into the shared preamble: {trial_only}"
 
 
 def test_checklist_separates_hook_rules_from_its_own():
@@ -58,6 +60,9 @@ def test_command_checks_then_reports_what_still_fails(path, code):
     assert f"the **{code}** per-type checks" in text
     assert "**Done when**" in text
     assert "**Checks still failing**" in text
+    assert "Fix what fails and check once more" in text
+    assert 'name each failing check under "Checks still failing" in the summary' in text
+    assert "Don't loop" in text
     assert not re.search(r"\*\*CRITICAL\b", text), "emphasis heading came back"
 
 
