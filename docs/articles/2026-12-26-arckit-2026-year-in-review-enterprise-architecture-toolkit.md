@@ -92,7 +92,7 @@ Every article is listed on [arckit.org/articles.html](https://arckit.org/article
 I build ArcKit with Claude Code, and a good part of it comes from other people. This year 17 people outside the project had pull requests merged, and the [contributors page](https://arckit.org/contributors.html) credits 26 people for code, overlays, bug reports and feature requests. Among them:
 
 - **Overlays:** @thomas-jardinet for the EU and French commands, @gtonic for Austria, @royster70 for Australia, @terrygzhou for TOGAF ADM and AI Agent Architecture, @trednets for the Netherlands' NORA and GEMMA commands, and @chrisns for the legacy IT assessment.
-- **Specifications:** @pacharanero, whose SAFETY.md spec the NHS clinical safety overlay follows.
+- **Specifications:** @pacharanero, whose `SAFETY.md` spec the NHS clinical safety overlay follows.
 - **Reports and requests:** @johnfelipe, with nearly 100 issues since February and 21 merged pull requests, many from using ArcKit in Spanish and on Windows.
 - **First code this month:** @adembilge, @cleoanka, @Moaz-Khur and @riteshyadav33302111-cell.
 
