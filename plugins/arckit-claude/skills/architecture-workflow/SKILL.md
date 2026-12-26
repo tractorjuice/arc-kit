@@ -29,7 +29,7 @@ Do NOT run any `/arckit:*` commands during this process. Your only output is a r
 3. The governance framework option (the Project Context's options block, or `.arckit/config.json`).
 4. Which ArcKit overlays are installed (regional, sector or method commands beyond the core set).
 
-With several projects and none named or described in the request, give each project one line with its next missing step and stop; the user re-runs naming one. A request describing something no project matches is a new project.
+A request describing something no project matches is a new project. With several projects and none named or described in the request, list each with its next missing step, then use the AskUserQuestion tool to ask which, offering them as the choices with none marked as recommended (`${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`, section 5). With no answer, or in a run with nobody to answer, stop there: do not pick one.
 
 ## Step 2: Fill the planning facts
 
@@ -39,7 +39,7 @@ Each fact changes the plan. Take it from the first source that settles it.
 |------|---------|------------|---------|
 | **Jurisdiction and sector** | Base path | Request (a department, "MOD", a country, "private sector"); existing artefacts (SECD-MOD or JSP936 → Defence, else TCOP, AIPB, ATRS or SVCASS → UK Gov; an overlay's documents → that overlay); only when no artefact engages a regime, the governance framework (`UK Gov` → UK Gov path; `UAE Federal`, `AT Gov` → standard path plus `arckit-uae`, `arckit-at`) | Standard path |
 | **Project type** | Modifiers | Request ("model", "chatbot", "data platform", "migration", "procurement"); REQ and existing AI or data artefacts (AIPB, ATRS, DATA, DSCT) | New system build, no modifier |
-| **Stage** | Where the plan starts | Existing artefacts. Work the user says is held elsewhere counts, with a note to put it in `external/` so the command that would write it can read it | Just starting |
+| **Stage** | Where the plan starts | Existing artefacts; with none, a stage the request states ("we've done discovery"), taken at its word with a note to put that work in `external/` so the command that would write it can read it. Never asked | Just starting (an assumption) |
 | **Goal or decision at hand** | Scope | Request ("business case", "pick a vendor", "assess", "review before the gate") | Full lifecycle from the current stage |
 | **Timeline** | Depth | Request ("urgent", "by March", "programme") | Months: full path, optional commands noted |
 
@@ -47,7 +47,7 @@ Compliance frameworks, procurement route and strategic analysis aren't planning 
 
 A **gap** is a fact no source settles whose default could change the base path, a modifier or the starting phase. A **conflict** is the request disagreeing with the artefacts: it says MOD but the project holds a UAE overlay's documents, or it says "just starting" but `ARC-001-REQ` exists.
 
-- On stage, artefacts win: note the conflict, plan from what exists, don't ask.
+- On stage, artefacts win: note the conflict and plan from what exists.
 - On any other conflict, ask, recommending the request's value, the more specific source.
 - The governance framework is a user option that applies in every repository, so it never conflicts: the request or the artefacts override it, interactive or headless, and the inference line says so (`Jurisdiction: UK Government (ARC-001-TCOP; framework option UAE Federal not used)`).
 - Timeline is never worth a question on its own; ask about it only beside another one.

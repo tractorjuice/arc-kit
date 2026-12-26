@@ -566,8 +566,8 @@ $arckit-principles
 <h3 id="what-it-does">What It Does</h3>
 <p><code>/arckit:start</code> follows the <code>architecture-workflow</code> skill.</p>
 <ol>
-<li><strong>Project detection</strong> — scans <code>projects/</code> for existing projects, the principles document and the artifacts each project already has, and classes the project as new, early, mid or late stage</li>
-<li><strong>Planning facts</strong> — works out jurisdiction and sector, project type, stage, goal and timeline from your request and the project's artifacts, falling back on the governance framework option only when the artifacts don't show a jurisdiction. The artifacts on disk settle the stage</li>
+<li><strong>Project detection</strong> — scans <code>projects/</code> for existing projects, the principles document and the artifacts each project already has, and classes the project as new, early, mid or late stage. With several projects and none named, it lists them and asks which one, and stops if nobody answers</li>
+<li><strong>Planning facts</strong> — works out jurisdiction and sector, project type, stage, goal and timeline from your request and the project's artifacts, falling back on the governance framework option only when the artifacts don't show a jurisdiction. The artifacts on disk settle the stage, and it never asks about it: with none, a stage your request states is taken at its word, and otherwise it assumes you're just starting</li>
 <li><strong>Gaps only</strong> — asks, in one question call, only about what it can't settle or where two sources disagree, with a recommended answer for each. With nothing missing it asks nothing, and a run with nobody to answer takes the recommended answers and lists them as assumptions</li>
 <li><strong>Tailored plan</strong> — selects a base workflow for your sector, adds modifiers for AI/ML or data projects, leaves out one-per-project documents you already have (it still suggests the next ADR, diagram or research note, and design reviews and service assessments for gates still ahead), lists drafts to finish first, and gives the commands in order, grouped by phase</li>
 </ol>

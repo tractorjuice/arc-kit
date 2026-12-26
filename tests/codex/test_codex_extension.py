@@ -1748,10 +1748,14 @@ def test_reference_skills_expand_the_plugin_root_for_every_target(tmp_path):
         skill = tmp_path / name / "demo" / "SKILL.md"
         skill.parent.mkdir(parents=True)
         skill.write_text("Follow `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`.\n", encoding="utf-8")
-        converter.rewrite_skill_plugin_root(str(tmp_path / name), config["path_prefix"])
+        prefix = converter.skill_path_prefix(config)
+        converter.rewrite_skill_plugin_root(str(tmp_path / name), prefix)
         text = skill.read_text(encoding="utf-8")
         assert "${CLAUDE_PLUGIN_ROOT}" not in text, name
-        assert f"{config['path_prefix']}/references/interview-pattern.md" in text, name
+        expected = f"{prefix}/references/" if prefix else "`references/"
+        assert f"{expected}interview-pattern.md" in text, name
+        # Paperclip replaces {arckit_package_root} in command prompts only, never in skills/ files.
+        assert "{arckit_package_root}" not in text, name
 
 
 def test_codex_reference_skill_names_arckit_files_with_the_plugin_note():

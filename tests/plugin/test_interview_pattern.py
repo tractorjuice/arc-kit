@@ -106,6 +106,9 @@ def test_onboarding_skill_asks_only_for_gaps():
         assert f"| **{fact}** |" in text, f"planning fact {fact!r} missing from the table"
     assert "<HARD-GATE>" in text and "Do NOT run any `/arckit:*` commands" in text
     assert "Skip finished work" in text and "prerequisite" in text
+    # Stage is settled by the artefacts or the request, never asked.
+    assert "Never asked" in next(line for line in text.splitlines() if line.startswith("| **Stage**"))
+    assert "`Stage`" not in text
     # Only single-instance artefacts mark a command as done; numbered documents and gate reviews recur.
     assert "single-instance" in text and "MULTI_INSTANCE_TYPES" in text
     for review in ["/arckit:hld-review", "/arckit:dld-review", "/arckit:service-assessment"]:
