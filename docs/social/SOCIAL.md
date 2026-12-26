@@ -748,3 +748,21 @@ Posted: <https://x.com/arckitorg/status/2136696178540441987>. 6.30.0 has no arti
 > ArcKit v6.30.0: the AI Agent Architecture overlay records who each agent acts for and what it may do before a person approves, finds unregistered agents, and plans for losing control of one. /arckit:pages sites now work when diagrams can't load. Changelog:
 >
 > https://github.com/tractorjuice/arc-kit/blob/main/CHANGELOG.md#6300--2026-12-25
+
+### Q74. ArcKit 2026 year in review: Medium, ArcKit publication — published 26 December
+
+Published: <https://medium.com/arckit/arckit-2026-year-in-review-the-open-source-enterprise-architecture-toolkit-in-numbers-a538e9902195>. The article went up on arckit.org first (pull request #1309). It was imported from the share page, so Medium's canonical link points there, and the body was pasted in fresh from the article. The title is cut to "ArcKit 2026 Year in Review: The Open-Source Enterprise Architecture Toolkit in Numbers", because Medium keeps no more than 100 characters. The hero is the maintainer's styled version. Topics: ArcKit, Enterprise Architecture, Open Source, Claude Code and AI Governance. Search title "ArcKit 2026 Year in Review: Releases, Articles and Numbers", with the card's description. It ends with Related Articles linking the trending, "I Built ArcKit for Myself" and "Who Uses ArcKit?" stories, and each of those three now links to it in place of one entry.
+
+### Q75. ArcKit 2026 year in review: maintainer's own LinkedIn, as a LinkedIn article — published 26 December
+
+Published: <https://www.linkedin.com/pulse/arckit-2026-year-review-open-source-enterprise-toolkit-mark-craddock-adxee/>. The article's full title and text without the byline or the Related Articles section, commands in bold, the styled hero as the cover, the same search title and description as on Medium, and no introduction text.
+
+### Q76. ArcKit 2026 year in review: X, x.com/arckitorg (maintainer's voice) — posted 26 December
+
+Posted: <https://x.com/arckitorg/status/2136712699107295307>. 263 characters, where X allows 280 and counts the link as 23. The card shows the article's title and hero. Read against the checks in the marketing plugin's `brand-review` skill: the first draft didn't say what ArcKit is, said "the core" for its core commands, spent words on "from version 0.10 to 6.30", and said "the people who built it" where "contributors" is shorter.
+
+The same text went up a second time a minute later, as <https://x.com/arckitorg/status/2136712984437325902>: the profile hadn't shown the first post when it was checked, so it was taken to have failed. Before posting again, reload the profile more than once, or open the "Your post was sent" notice's View link.
+
+> ArcKit's 2026: 223 releases of the open-source enterprise architecture toolkit and 236 commands across its core and 22 overlays. GitHub stars rose from 13 to 2,302, most in April. The year in releases, most-read articles and contributors:
+>
+> https://arckit.org/share/2026-12-26-arckit-2026-year-in-review-enterprise-architecture-toolkit.html
