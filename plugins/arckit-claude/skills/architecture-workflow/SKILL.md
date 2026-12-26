@@ -1,6 +1,6 @@
 ---
 name: architecture-workflow
-description: "Recommends which /arckit:* commands to run, and in what order, for a new or in-flight architecture project, from a short triage of sector, project type, current stage and timeline. Backs /arckit:start. Not needed when the user has already named the command they want, or is asking about the content of an artefact rather than the sequence."
+description: "Recommends which /arckit:* commands to run, and in what order, for a new or in-flight architecture project. Works out jurisdiction, project type, stage and goal from the request and the project's existing artefacts, asks only about what it cannot work out, and starts the plan at the first step not yet done. Backs /arckit:start. Not needed when the user has already named the command they want, or is asking about the content of an artefact rather than the sequence."
 paths:
   - "projects/**"
 allowed-tools:
@@ -9,7 +9,7 @@ allowed-tools:
 
 # Architecture Workflow
 
-Guides users through project onboarding using adaptive-depth questions and recommends a tailored command sequence.
+Works out what a project needs and recommends a command sequence for it, starting from the first step not yet done.
 
 <HARD-GATE>
 Do NOT run any `/arckit:*` commands during this process. Your only output is a recommended command plan. The user decides when and what to execute. This applies regardless of how simple the project seems.
@@ -17,206 +17,98 @@ Do NOT run any `/arckit:*` commands during this process. Your only output is a r
 
 ## Anti-Patterns
 
-### "I already know what I need"
+- **Re-asking what is known.** "UK Government AI chatbot, we have requirements, need the business case" answers every planning question. Asking again wastes the user's turn.
+- **Recommending finished work.** A command whose artefact already exists in the project is not a next step.
+- **Running everything.** A 30-command list helps nobody. A compliance review needs about six commands, not thirty.
+- **Dropping the checks.** Inferring facts doesn't skip governance: the jurisdiction's mandatory commands and every prerequisite stay in the plan.
 
-Even experienced architects benefit from the triage. It catches blind spots — missing compliance requirements, forgotten dependencies, stakeholder gaps. The triage is fast (3-4 questions). Skip it and you risk generating artifacts in the wrong order or missing mandatory prerequisites.
+## Step 1: Read the context (no questions)
 
-### "Just run everything"
+1. The request (`$ARGUMENTS` from `/arckit:start`, or the user's message).
+2. The ArcKit Project Context added at session start, or failing that `projects/`: each project, its `ARC-*` artefacts and their status, its `external/` documents, and the global principles (`projects/000-global/ARC-000-PRIN-*`).
+3. The governance framework option (the Project Context's options block, or `.arckit/config.json`).
+4. Which ArcKit overlays are installed (regional, sector or method commands beyond the core set).
 
-A 30-command sequence helps nobody. The skill's job is to recommend the *right* commands for *this* project, in the *right* order. Every project is different — a compliance review needs 6 commands, not 30.
+A request describing something no project matches is a new project. With several projects and none named or described in the request, list each with its next missing step, then use the AskUserQuestion tool to ask which, offering them as the choices with none marked as recommended (`${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`, section 5). With no answer, or in a run with nobody to answer, stop there: do not pick one.
 
-## Process
+## Step 2: Fill the planning facts
 
-Follow these steps in order. Ask questions one at a time using AskUserQuestion. Prefer multiple-choice options.
+Each fact changes the plan. Take it from the first source that settles it.
 
-### Step 1: Detect Project State
+| Fact | Changes | Settled by | Default |
+|------|---------|------------|---------|
+| **Jurisdiction and sector** | Base path | Request (a department, "MOD", a country, "private sector"); existing artefacts (SECD-MOD or JSP936 → Defence, else TCOP, AIPB, ATRS or SVCASS → UK Gov; an overlay's documents → that overlay); only when no artefact engages a regime, the governance framework (`UK Gov` → UK Gov path; `UAE Federal`, `AT Gov` → standard path plus `arckit-uae`, `arckit-at`) | Standard path |
+| **Project type** | Modifiers | Request ("model", "chatbot", "data platform", "migration", "procurement"); REQ and existing AI or data artefacts (AIPB, ATRS, DATA, DSCT) | New system build, no modifier |
+| **Stage** | Where the plan starts | Existing artefacts; with none, a stage the request states ("we've done discovery"), taken at its word with a note to put that work in `external/` so the command that would write it can read it. Never asked | Just starting (an assumption) |
+| **Goal or decision at hand** | Scope | Request ("business case", "pick a vendor", "assess", "review before the gate") | Full lifecycle from the current stage |
+| **Timeline** | Depth | Request ("urgent", "by March", "programme") | Months: full path, optional commands noted |
 
-Automatically check the project context (no questions needed):
+Compliance frameworks, procurement route and strategic analysis aren't planning facts: the path files list them per jurisdiction, and the commands that need a route or a framework ask for it themselves.
 
-- Check if `projects/` directory exists and count projects
-- Check for principles document (`ARC-000-PRIN-*`)
-- Count existing artifacts per project
-- Use ArcKit Project Context from the SessionStart hook if available
+A **gap** is a fact no source settles whose default could change the base path, a modifier or the starting phase. A **conflict** is the request disagreeing with the artefacts: it says MOD but the project holds a UAE overlay's documents, or it says "just starting" but `ARC-001-REQ` exists.
 
-Based on findings, determine:
+- On stage, artefacts win: note the conflict and plan from what exists.
+- On any other conflict, ask, recommending the request's value, the more specific source.
+- The governance framework is a user option that applies in every repository, so it never conflicts: the request or the artefacts override it, interactive or headless, and the inference line says so (`Jurisdiction: UK Government (ARC-001-TCOP; framework option UAE Federal not used)`).
+- Timeline is never worth a question on its own; ask about it only beside another one.
 
-- **New project**: No `projects/` directory or empty — recommend starting from scratch
-- **Early stage**: Projects exist but few artifacts (0-24% complete) — recommend next foundation steps
-- **Mid stage**: Has requirements, some design artifacts (25-74%) — recommend design and procurement steps
-- **Late stage**: Has most artifacts (75-100%) — recommend quality, compliance, and reporting steps
+## Step 3: Ask only about gaps and conflicts
 
-Display a brief status summary before asking questions:
+Follow `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`:
 
-```text
-Project State: [1 project found, 4 artifacts, ~20% complete]
-```
+- State each inference in one line with its source (`Jurisdiction: UK Government (request names DWP)`).
+- No gaps and no conflicts: ask nothing.
+- Otherwise put every gap and conflict in a **single AskUserQuestion call** (at most four, in the table's order), each with exactly one **(Recommended)** option: the default, or for a conflict the request's value. Headers: `Jurisdiction`, `Project type`, `Goal`, `Timeline`.
+- An unanswered question, or a run with no question tool (headless, a subagent, another runtime), takes its default. Don't re-ask and don't stop.
 
-Or:
+## Step 4: Build the plan
 
-```text
-Project State: No project structure found. Starting fresh.
-```
+**Base path:**
 
-### Step 2: Triage Questions
+| Jurisdiction | Path |
+|--------------|------|
+| Private sector, or public sector outside the UK | [standard-path.md](references/standard-path.md) |
+| UK Government (civilian) | [uk-gov-path.md](references/uk-gov-path.md) |
+| UK Defence | [defence-path.md](references/defence-path.md) |
 
-Ask these questions one at a time. Each uses AskUserQuestion with multiple-choice options.
+An installed overlay for the jurisdiction or sector adds its commands to the phase they belong to.
 
-**Question 1 — Sector:**
+**Modifiers:** AI/ML adds [ai-ml-path.md](references/ai-ml-path.md); a data platform adds [data-path.md](references/data-path.md); both can apply.
 
-- UK Government (civilian departments)
-- Defence (MOD, defence contractors)
-- Public sector (non-UK)
-- Private sector
+**Scope:** full lifecycle shows every phase from the current stage; a specific deliverable shows its phase and its prerequisites; a compliance check shows the compliance phase; weeks shows the path's minimum viable list; quarters adds the optional commands.
 
-**Question 2 — Project Type:**
+**Skip finished work.** Drop a command when the project holds its artefact and its doc type is single-instance (one per project: REQ, STKE, RISK, SOBC, DATA and the like), and `/arckit:principles` when `ARC-000-PRIN` exists. List them once under *Already in place*; a DRAFT among them goes under *Finish first*. Don't drop:
 
-- New system build
-- System migration or modernization
-- Procurement / vendor selection
-- Data platform or analytics
-- AI/ML system
-- Strategy or governance review only
+- a multi-instance command (`MULTI_INSTANCE_TYPES` in `${CLAUDE_PLUGIN_ROOT}/config/doc-types.mjs`: ADR, DIAG, research, Wardley maps and others), which writes a new numbered document each run: recommend the next one where the plan needs it;
+- a review repeated per gate or per design (`/arckit:hld-review`, `/arckit:dld-review`, `/arckit:service-assessment` at alpha, beta and live) while a gate or design it covers is still ahead.
 
-**Question 3 — Current Stage:**
+Keep each missing prerequisite of a recommended command ahead of it, even when it belongs to an earlier phase.
 
-- Just starting (no artifacts yet)
-- Have stakeholders and/or requirements
-- Have design artifacts (data model, research, diagrams)
-- Need compliance review of existing work
-
-**Question 4 — Primary Goal:**
-
-- Full governance lifecycle (end-to-end)
-- Specific deliverable (e.g., just requirements, just SOBC)
-- Compliance check (assess existing work)
-- Quick prototype documentation (minimum viable)
-
-### Step 3: Deep Questions (Complex Projects Only)
-
-Only ask these if the project triggers complexity:
-
-- Sector is UK Government or Defence
-- Project type is AI/ML
-- Primary goal is full governance lifecycle
-
-Ask one at a time:
-
-**Q5 — Compliance Frameworks** (multiple select):
-
-- GDS Service Standard
-- Technology Code of Practice (TCoP)
-- NCSC Cyber Assessment Framework
-- AI Playbook
-- JSP 440 / MOD Secure by Design
-- JSP 936 / MOD AI Assurance
-- None / not sure
-
-**Q6 — Procurement** (if applicable):
-
-- G-Cloud (Digital Marketplace)
-- Digital Outcomes and Specialists (DOS)
-- Open tender / framework agreement
-- No procurement needed
-
-**Q7 — Strategic Analysis:**
-
-- Yes, need Wardley Maps and strategic positioning
-- Yes, need platform design (multi-sided platform)
-- No, straightforward technology choices
-
-**Q8 — Timeline Pressure:**
-
-- Weeks (urgent, minimum viable only)
-- Months (standard delivery)
-- Quarters (major programme, full governance)
-
-### Step 4: Present Tailored Plan
-
-Based on the answers, select the appropriate path and present the plan.
-
-#### Decision Logic
-
-**Base path selection:**
-
-| Sector Answer | Base Path |
-|---------------|-----------|
-| Private sector or Public sector (non-UK) | [standard-path.md](references/standard-path.md) |
-| UK Government | [uk-gov-path.md](references/uk-gov-path.md) |
-| Defence | [defence-path.md](references/defence-path.md) |
-
-**Modifiers (applied on top of base path):**
-
-| Condition | Modifier |
-|-----------|----------|
-| Project type = AI/ML | Apply [ai-ml-path.md](references/ai-ml-path.md) |
-| Project type = Data platform | Apply [data-path.md](references/data-path.md) |
-| Both AI/ML and Data | Apply both modifiers |
-
-**Scope adjustments:**
-
-| Goal | Adjustment |
-|------|------------|
-| Full governance lifecycle | Show full path from base + modifiers |
-| Specific deliverable | Show only the relevant phase |
-| Compliance check | Show only compliance phase from base path |
-| Quick prototype documentation | Show minimum viable path from base path |
-
-| Stage | Adjustment |
-|-------|------------|
-| Just starting | Show full path (or scoped path) |
-| Have stakeholders/requirements | Skip Phases 1-2, start from Phase 3 |
-| Have design artifacts | Skip to Phase 4 (Procurement) or Phase 5 (Design Reviews) |
-| Need compliance review | Skip to compliance phase |
-
-| Timeline | Adjustment |
-|----------|------------|
-| Weeks | Show minimum viable path only |
-| Months | Show full path, note optional commands |
-| Quarters | Show full path with all optional additions |
-
-#### Plan Output Format
-
-Present the plan as a numbered list grouped by phase:
+### Plan Output Format
 
 ```text
 Recommended Command Sequence
 =============================
 
-Based on: [UK Government] + [AI/ML] project, starting fresh, full lifecycle
-
-Phase 1: Foundation
-  1. /arckit:principles — Governance foundation (GDS + TCoP aligned)
-  2. /arckit:stakeholders — Map DDaT roles, SROs, policy owners
-  3. /arckit:risk — HMG Orange Book risk methodology
+Based on: UK Government (request) · AI/ML (request) · requirements in place (ARC-001-REQ) · business case next (request)
+Already in place: principles, stakeholders, requirements
+Finish first: ARC-001-RISK-v1.0 (DRAFT)
 
 Phase 2: Business Justification
-  4. /arckit:sobc — HM Treasury Green Book 5-case model
-  5. /arckit:requirements — Central artifact for all downstream work
+  1. /arckit:sobc — HM Treasury Green Book 5-case model
 
 Phase 3: Design & Analysis
-  6. /arckit:datascout — Discover UK Gov open data sources
-  7. /arckit:data-model — Data architecture with GDPR considerations
+  2. /arckit:datascout — Discover UK Gov open data sources
   ...
 
-[Total: N commands across M phases]
-[Estimated duration: X-Y months]
+[Total: N commands across M phases · Estimated duration: X-Y months]
+Assumptions: Timeline: months (default; not asked)
 
 Run commands in order. Each command will guide you through its process.
 ```
 
-After presenting the plan, ask if they want to adjust anything or if they're ready to begin.
-
-## Key Principles
-
-- **One question at a time** — do not overwhelm with multiple questions per message
-- **Multiple choice preferred** — easier to answer than open-ended
-- **Adaptive depth** — simple projects get 4 questions, complex get 8
-- **Scaled output** — minimum viable = 5 commands, full lifecycle = 25-30
-- **No commands executed** — only present the plan, user drives execution
-- **Reference existing artifacts** — skip phases where artifacts already exist
+Leave out the *Already in place*, *Finish first* and *Assumptions* lines when empty. End with one line inviting changes; don't ask a follow-up question.
 
 ## ArcKit Integration
 
-This skill is invoked by the `/arckit:start` command, which delegates project onboarding to this skill. Users can also trigger it by asking about getting started, command sequences, or workflow recommendations.
-
-For the detailed command dependency matrix, see `DEPENDENCY-MATRIX.md` in the user's project root (installed by `arckit init`). For visual workflow diagrams, see `WORKFLOW-DIAGRAMS.md` in the user's project root.
+`/arckit:start` invokes this skill; users also reach it by asking how to start or what to run next. For the full command dependency matrix see `DEPENDENCY-MATRIX.md`, and for workflow diagrams `WORKFLOW-DIAGRAMS.md`, both in the user's project root (installed by `arckit init`).

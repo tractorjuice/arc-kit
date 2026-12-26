@@ -129,11 +129,10 @@ Output: Console only (no file created). This is a navigation aid, not a governan
 
 `/arckit:start` follows the `architecture-workflow` skill.
 
-1. **Project detection** — scans `projects/` for existing projects, the principles document and the artifacts each project already has, and classes the project as new, early, mid or late stage
-2. **Triage questions** — asks four questions, one at a time: sector, project type, current stage and primary goal. A focus argument may let it skip some
-3. **Deeper questions** — for UK Government, Defence, AI/ML or full-lifecycle projects it also asks about compliance frameworks, procurement, strategic analysis and timeline
-4. **Tailored plan** — selects a base workflow for your sector, adds modifiers for AI/ML or data projects, drops phases you have already done, and lists the commands in order, grouped by phase
-5. **Adjustment** — asks whether you want to change the plan or are ready to begin
+1. **Project detection** — scans `projects/` for existing projects, the principles document and the artifacts each project already has, and classes the project as new, early, mid or late stage. With several projects and none named, it lists them and asks which one, and stops if nobody answers
+2. **Planning facts** — works out jurisdiction and sector, project type, stage, goal and timeline from your request and the project's artifacts, falling back on the governance framework option only when the artifacts don't show a jurisdiction. The artifacts on disk settle the stage, and it never asks about it: with none, a stage your request states is taken at its word, and otherwise it assumes you're just starting
+3. **Gaps only** — asks, in one question call, only about what it can't settle or where two sources disagree, with a recommended answer for each. With nothing missing it asks nothing, and a run with nobody to answer takes the recommended answers and lists them as assumptions
+4. **Tailored plan** — selects a base workflow for your sector, adds modifiers for AI/ML or data projects, leaves out one-per-project documents you already have (it still suggests the next ADR, diagram or research note, and design reviews and service assessments for gates still ahead), lists drafts to finish first, and gives the commands in order, grouped by phase
 
 ### Example Output
 
@@ -243,7 +242,7 @@ See [WORKFLOW-DIAGRAMS.md](../WORKFLOW-DIAGRAMS.md) for visual workflow diagrams
 
 - **Run `/arckit:start` at the beginning of any session** — it gives you a quick snapshot of where things stand and what to do next.
 - **Run `/arckit:init` once per repository** — it creates the project structure. Safe to re-run if the structure already exists.
-- **Use a focus argument** like `/arckit:start procurement`. It is used as context during triage and may let the command skip some questions.
+- **Use a focus argument** like `/arckit:start procurement`. It settles the goal, so the command asks less.
 - **Principles next** — after init, run `/arckit:principles` as most commands depend on architecture principles.
 - **Pairs well with `/arckit:health`** — start gives you navigation, health gives you artifact-level diagnostics.
 

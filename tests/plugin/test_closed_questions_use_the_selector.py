@@ -41,7 +41,8 @@ ASK = ("then use the AskUserQuestion tool to ask which, offering them as the cho
 
 CORE_CHOOSERS = ["research", "datascout", "grants", "gov-reuse", "tenders", "competitors", "aws-research", "azure-research",
                  "gcp-research", "analyze", "trello", "navigator", "impact"]
-CHOOSERS = [CORE / f"{name}.md" for name in CORE_CHOOSERS] + [REPO_AUDIT] + sorted(
+CHOOSERS = [CORE / f"{name}.md" for name in CORE_CHOOSERS] + [REPO_AUDIT,
+            CORE_PLUGIN / "skills" / "architecture-workflow" / "SKILL.md"] + sorted(
     p for p in GCLOUD.glob("*.md") if ASK in p.read_text(encoding="utf-8"))
 
 
