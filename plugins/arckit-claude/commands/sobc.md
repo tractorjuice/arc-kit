@@ -386,7 +386,7 @@ Use the Write tool to create `projects/[PROJECT]/ARC-{PROJECT_ID}-SOBC-v${VERSIO
 
 ArcKit has no OBC or FBC doc-type: never write an `ARC-{PROJECT_ID}-OBC-*` or `ARC-{PROJECT_ID}-FBC-*` file (the filename hook blocks unregistered codes). A refreshed business case is a new SOBC version.
 
-**Done when**: the file is written; every benefit traces to a stakeholder goal (step 1); and the summary names any checklist check still failing.
+**Done when**: the file is written and every benefit traces to a stakeholder goal (step 1), or each item that still falls short is named under "Checks still failing" in the summary.
 
 ### 3. Show Summary Only
 
@@ -394,6 +394,8 @@ After writing the file, show this summary and nothing else:
 
 ```markdown
 ## SOBC Complete ✅
+
+[If any check is still failing, use this heading instead: `## SOBC Written: [N] Checks Failing`]
 
 **Project**: [Project Name]
 **File Created**: `projects/[PROJECT]/ARC-{PROJECT_ID}-SOBC-v{VERSION}.md`

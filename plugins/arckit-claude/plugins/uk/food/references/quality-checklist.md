@@ -2,7 +2,7 @@
 
 Before writing an artefact, check the draft against every **Common Check** and its type's **Per-Type Checks**. The Common Checks are mechanical: reading the draft settles each one, and no hook runs them. The Per-Type Checks need judgement.
 
-Where the runtime runs ArcKit's hooks, they block a write with a bad filename or unregistered doc-type code, to a protected file, or holding a secret, and they add the Build Provenance block. If a write is blocked, fix what the reason names and write again. Where no hook runs, check the filename and look for secrets yourself.
+Always check the filename and look for secrets yourself: you can't tell which of ArcKit's hooks the runtime runs. Where they run, they are a backstop: they block a write with a bad filename or unregistered doc-type code, to a protected file, or holding a secret, and they add the Build Provenance block. If a write is blocked, fix what the reason names and write again.
 
 Fix any failures before writing.
 
@@ -12,7 +12,7 @@ All artifacts must pass these 10 checks:
 
 1. **Document Control complete** -- All 14 standard fields populated (Document ID, Document Type, Project, Classification, Status, Version, Created Date, Last Modified, Review Cycle, Next Review Date, Owner, Reviewed By, Approved By, Distribution).
 2. **Document ID convention** -- Follows `ARC-{PROJECT_ID}-{TYPE}-v{VERSION}` pattern (e.g., `ARC-001-REQ-v1.0`). Multi-instance types include a sequence number (e.g., `ARC-001-ADR-001-v1.0`).
-3. **No placeholder text** -- No remaining `[PLACEHOLDER]`, `TODO`, `TBD`, `XXX`, or `YYYY-MM-DD` tokens. All fields contain real values, or `[PENDING]` (or `[PENDING: ...]`) where the command says a person has still to decide, such as a reviewer or approver.
+3. **No placeholder text** -- No remaining `[PLACEHOLDER]`, `TODO`, `TBD`, `XXX`, or `YYYY-MM-DD` tokens. All fields contain real values, `[PENDING]` where a person has still to decide (a reviewer, an approver), or `[PENDING: what is needed]` where information is still missing. Name each `[PENDING: ...]` in the closing summary.
 4. **Classification set** -- A valid value from the artefact's own classification ladder, which is fixed by the doc-type's regime rather than by whoever runs the command. Use the ladder already resolved when the `<!-- DOC-CONTROL-HEADER -->` marker was rendered: `templates/_partials/RENDERING.md` names it for every regime, hard-routed and fall-through alike, and its tables are checked against the doc-type registry in CI. Do not check against a ladder from a different regime -- a Canadian artefact is valid at `Protected B`, a French one at `Diffusion Restreinte`, neither of which appears in the UK ladder.
 5. **Status set** -- One of: DRAFT, IN_REVIEW, APPROVED, PUBLISHED, SUPERSEDED, ARCHIVED.
 6. **Revision History present** -- Table with columns: Version, Date, Author, Changes, Approved By, Approval Date. At least one row for the initial version.

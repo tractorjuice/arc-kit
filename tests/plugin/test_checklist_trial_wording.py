@@ -45,8 +45,19 @@ def test_checklist_separates_hook_rules_from_its_own():
     for rule in ("bad filename", "unregistered doc-type code", "protected file", "secret",
                  "Build Provenance"):
         assert rule in text, f"preamble no longer names the hook-enforced rule: {rule}"
-    # Non-Claude runtimes without hooks must still be told to check these themselves.
-    assert "Where no hook runs" in text
+    # A model can't tell which hooks a runtime runs, so it checks these itself every time.
+    assert "Always check the filename and look for secrets yourself" in text
+    assert "backstop" in text
+
+
+def test_pending_marker_rule_agrees_with_requirements():
+    """Check 3 must accept the `[PENDING: what is needed]` marker requirements.md tells the model
+    to use for a section it can't fill, and the summary must name it."""
+    assert "`[PENDING: what is needed]` where information is still missing" in preamble()
+    assert "Name each `[PENDING: ...]` in the closing summary" in preamble()
+    req = read(REQ)
+    assert "mark it `[PENDING: what is needed]`" in req
+    assert "list it under Key Gaps in the summary" in req
 
 
 def test_checklist_still_lists_ten_common_checks():
@@ -63,6 +74,9 @@ def test_command_checks_then_reports_what_still_fails(path, code):
     assert "Fix what fails and check once more" in text
     assert 'name each failing check under "Checks still failing" in the summary' in text
     assert "Don't loop" in text
+    # Done when must be reachable after the one retry, or the model loops again.
+    assert 'or each item that still falls short is named under "Checks still failing"' in text
+    assert f"## {'Requirements' if code == 'REQ' else 'SOBC'} Written: [N] Checks Failing" in text
     assert not re.search(r"\*\*CRITICAL\b", text), "emphasis heading came back"
 
 

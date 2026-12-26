@@ -774,7 +774,8 @@ function formatAnalyze(graph, prompt) {
   return blocks.join('\n\n---\n\n');
 }
 
-const PLACEHOLDER_RE = /\b(TODO|TBD|TBC)\b|\?\?\?|\[PENDING\]/gi;
+// `[PENDING]` and `[PENDING: what is needed]` both mark an open item (#1216).
+export const PLACEHOLDER_RE = /\b(TODO|TBD|TBC)\b|\?\?\?|\[PENDING(?::[^\]\n]*)?\]/gi;
 
 function formatAnalyzeProject(projectName, graph, arckitVersion) {
   const projectId = projectName.match(/^(\d{3})/)?.[1] || '000';
@@ -1040,7 +1041,7 @@ function formatAnalyzeProject(projectName, graph, arckitVersion) {
   }
 
   if (placeholderCounts.length > 0) {
-    lines.push('### Placeholder Counts (TODO/TBD/TBC/???/[PENDING])');
+    lines.push('### Placeholder Counts (TODO/TBD/TBC/???/[PENDING], [PENDING: ...])');
     lines.push('');
     lines.push('| File | Count |');
     lines.push('|------|-------|');

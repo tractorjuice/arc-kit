@@ -223,9 +223,9 @@ The footer should be populated with:
 
     - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **REQ** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
     - Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-REQ-v${VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
-    - Keep the template's structure and every section. Where a section can't be filled yet, mark it `[PENDING: what is needed]`, not `TBD` or a template placeholder.
+    - Keep the template's structure and every section. Where a section can't be filled yet, mark it `[PENDING: what is needed]`, not `TBD` or a template placeholder, and list it under Key Gaps in the summary.
 
-    **Done when**: the file is written; every requirement has the five items in step 6; every conflict found in step 8 is in "Requirement Conflicts & Resolutions"; and the summary below names any checklist check still failing.
+    **Done when**: the file is written; every requirement has the five items in step 6; every conflict found in step 8 is in "Requirement Conflicts & Resolutions"; or each item that still falls short is named under "Checks still failing" in the summary below.
 
 11. **Show summary only**:
 
@@ -233,6 +233,8 @@ The footer should be populated with:
 
    ```markdown
    ## Requirements Complete ✅
+
+   [If any check is still failing, use this heading instead: `## Requirements Written: [N] Checks Failing`]
 
    **Project**: [Project Name]
    **File Created**: `projects/[PROJECT]/ARC-{PROJECT_ID}-REQ-v{VERSION}.md`
