@@ -69,7 +69,7 @@ Top-3 share: [TOP3_SHARE]
 
 Concentration: [CONCENTRATION_FLAG]
 
-Rule: HIGH if top-1 > 50% or top-3 > 80%.
+Rule: HIGH if top-1 > 50%, MEDIUM if top-3 > 60%, else LOW. NOT MEASURED when the market leader or total is not known.
 
 ---
 
