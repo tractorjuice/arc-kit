@@ -66,13 +66,13 @@ scoring:
     when_missing: 50
 
   # timing_fit: status-driven base, with deadline proximity adjustment.
-  # The orchestrator adds the deadline_adjustment based on days between
-  # deadline_iso and project start.
+  # The deadline_adjustment is looked up from the days between the run's
+  # date (as_of_date) and deadline_iso, as /arckit:grants says.
   timing_fit:
     method: status_with_deadline
     field: evidence.application_status
     deadline_field: evidence.deadline_iso
-    against: project_profile.start_date_iso
+    against: as_of_date
     map:
       open: 100
       opening-soon: 80

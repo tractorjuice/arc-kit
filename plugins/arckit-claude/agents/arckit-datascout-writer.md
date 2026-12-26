@@ -47,8 +47,9 @@ The orchestrator passes you a JSON object in its Agent prompt:
       "category": "energy",
       "source_type": "uk-gov",
       "rank": 1,
-      "score": 87,
+      "total_score": 87,
       "score_breakdown": { "requirements_fit": 22, "data_quality": 18, "...": "..." },
+      "criteria": { "reliability": { "score": 50, "weight": 10, "points": 5, "defaulted": [{ "field": "rate_limit_per_minute", "reason": "not evidenced" }] }, "...": "..." },
       "source_record": { "provider": "...", "name": "...", "evidence": { "..." : "..." } }
     }
   ],
@@ -73,6 +74,10 @@ The orchestrator passes you a JSON object in its Agent prompt:
 2. **Read the project's previous artefact if one exists.** `Glob` for `{project_path}/research/ARC-{project_id}-DSCT-*-v*.md`. If found, read the highest-version file to copy forward the Document Control authorship metadata (Owner, Reviewed By, Approved By).
 
 3. **Render the document by template substitution.** Walk the template top to bottom. For each placeholder (`[PROJECT_ID]`, `[VERSION]`, `[DATE]`, etc.), substitute the corresponding payload field. For each section that iterates the payload (per-source evaluation cards, comparison matrices, gap analysis, traceability matrix, External References), generate one block per payload entry following the template's per-block format.
+
+   - **Scores:** render `total_score` out of 100 and each criterion's points from `score_breakdown`, beside its weight.
+   - **Defaulted criteria:** where a criterion's `criteria.<name>.defaulted` lists fields, the reader recorded no evidence for them and the score is the rubric's default. Say so beside that score (e.g. `50, rubric default: refresh_cadence not evidenced`); never present it as evidence.
+   - **Scores not machine-checked:** if the input carries `measurement_note`, render it verbatim in the methodology or appendix section.
 
 4. **Append a `## Spawned Knowledge` section at the end** listing the per-source profiles you will create or update in Step B:
 

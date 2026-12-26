@@ -61,6 +61,8 @@ The orchestrator passes you a JSON object in its Agent prompt:
         "tech_stack_alignment": 18,
         "activity_maintenance": 15
       },
+      "criteria": { "activity_maintenance": { "score": 100, "weight": 15, "points": 15, "defaulted": [] }, "...": "..." },
+      "see_also": [],
       "score_rationale": "MIT-licensed, actively maintained alphagov repo with comprehensive docs and tests; aligns with project's TypeScript+nextjs preference.",
       "recommended_strategy": "Fork",
       "candidate_record": { "org": "alphagov", "repo": "govuk-frontend", "...": "..." }
@@ -94,6 +96,10 @@ The orchestrator passes you a JSON object in its Agent prompt:
    - **Score rendering:** render both numeric and band, e.g. `Fork (92/100)`.
    - **Verdict line per capability:** at the top of each capability section, write `**Verdict: {strategy} — {one-sentence rationale}.**` using the payload's `recommended_strategy` and `score_rationale`.
    - **Sort order:** scored_candidates are pre-ranked. Render in `rank` order (1 first) within each capability.
+   - **Near-duplicates:** render each `see_also` entry under its candidate as `See also: {repo} ({overlap_pct}% dependency overlap, likely fork)`, with its score. It gets no card and no tech-note of its own.
+   - **Licence override:** where `licence_override` is true, say the strategy is None because the project requires a permissive licence, whatever the score.
+   - **Defaulted criteria:** where a criterion's `criteria.<name>.defaulted` lists fields, the reader recorded no evidence for them and the score is the rubric's default. Say so beside that score (e.g. `50, rubric default: refresh_cadence not evidenced`); never present it as evidence.
+   - **Scores not machine-checked:** if the input carries `measurement_note`, render it verbatim in the methodology or appendix section.
 
 4. **Render the Dependency Overlap Analysis section.** If the input carries a non-empty `dependency_comparisons` array, populate the template's `## Dependency Overlap Analysis` section: one table row per comparison (`repo_a`, `repo_b`, `overlap_pct`, shared/unique counts, and a "near-duplicate?" flag — `⚠️ Likely fork` when `overlap_pct >= 60`, else `Distinct`). Put each row's `citation_id` in the **Citation** column, and register that same `citation_id` in the **External References → Citations** table so the inline marker resolves (Doc ID `govreposcrape`, Category `MCP Query`, Page/Section `{repo_a} vs {repo_b}`, Quoted Passage the overlap figure). If the array is empty or absent, write `_No pairwise dependency comparisons were run (fewer than two candidates shared a capability, or SBOM data was unavailable)._` under the heading — do not omit the section.
 

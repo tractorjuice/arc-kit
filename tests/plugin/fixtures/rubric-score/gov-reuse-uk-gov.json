@@ -1,0 +1,162 @@
+{
+  "command": "gov-reuse",
+  "rubric": "gov-reuse-uk-gov",
+  "as_of_date": "2026-05-07",
+  "project_profile": {
+    "preferred_languages": [
+      "typescript",
+      "javascript"
+    ],
+    "framework_hints": [
+      "nextjs",
+      "govuk-frontend"
+    ],
+    "sectors": [
+      "health"
+    ],
+    "licence_constraints": [
+      "MIT",
+      "Apache-2.0",
+      "OGL-v3"
+    ],
+    "requires_permissive_licence": true
+  },
+  "buckets": [
+    {
+      "capability": "appointment booking",
+      "requirements": [
+        "FR-001"
+      ],
+      "candidates": [
+        {
+          "org": "NHSDigital",
+          "repo": "appointment-checker-fork",
+          "repo_url": "https://github.com/NHSDigital/appointment-checker-fork",
+          "fetched_from_url": "https://github.com/NHSDigital/appointment-checker-fork",
+          "fetched_at_iso": "2026-05-07T11:20:00Z",
+          "citation_id": "NHSD-APPT-FORK-1",
+          "confidence": "medium",
+          "evidence": {
+            "language": "typescript",
+            "framework_hints": [
+              "nextjs",
+              "govuk-frontend"
+            ],
+            "licence": "MIT",
+            "last_commit_iso": "2026-02-10",
+            "stars": 7,
+            "forks": 2,
+            "contributors": 3,
+            "has_tests": true,
+            "has_ci": false,
+            "has_docs": false,
+            "has_readme": true,
+            "archived": false,
+            "installation_method": "fork-and-build",
+            "summary_one_liner": "Departmental fork of the NHS appointment-checker with local customisations."
+          }
+        },
+        {
+          "org": "NHSDigital",
+          "repo": "appointment-checker",
+          "repo_url": "https://github.com/NHSDigital/appointment-checker",
+          "fetched_from_url": "https://github.com/NHSDigital/appointment-checker",
+          "fetched_at_iso": "2026-05-07T11:15:00Z",
+          "citation_id": "NHSD-APPT-1",
+          "confidence": "high",
+          "evidence": {
+            "language": "typescript",
+            "framework_hints": [
+              "nextjs",
+              "govuk-frontend"
+            ],
+            "licence": "MIT",
+            "last_commit_iso": "2026-04-20",
+            "stars": 42,
+            "forks": 11,
+            "contributors": 8,
+            "has_tests": true,
+            "has_ci": true,
+            "has_docs": false,
+            "has_readme": true,
+            "archived": false,
+            "installation_method": "fork-and-build",
+            "summary_one_liner": "Appointment booking and rescheduling service for NHS digital appointments."
+          }
+        }
+      ],
+      "dependency_comparisons": [
+        {
+          "repo_a": "NHSDigital/appointment-checker",
+          "repo_b": "NHSDigital/appointment-checker-fork",
+          "overlap_pct": 88.4,
+          "shared_count": 842,
+          "unique_a_count": 61,
+          "unique_b_count": 49,
+          "fetched_at_iso": "2026-05-07T11:25:00Z",
+          "citation_id": "DEPCMP-1"
+        }
+      ]
+    },
+    {
+      "capability": "notifications",
+      "requirements": [
+        "FR-002"
+      ],
+      "candidates": [
+        {
+          "org": "alphagov",
+          "repo": "notify-thing",
+          "repo_url": "https://github.com/alphagov/notify-thing",
+          "fetched_from_url": "https://github.com/alphagov/notify-thing",
+          "citation_id": "ALPHAGOV-NOTIFY-1",
+          "confidence": "high",
+          "evidence": {
+            "language": "python",
+            "framework_hints": [
+              "flask"
+            ],
+            "licence": "MIT",
+            "last_commit_iso": "2023-01-01",
+            "has_tests": true,
+            "has_ci": true,
+            "has_docs": true,
+            "has_readme": true,
+            "archived": false
+          }
+        },
+        {
+          "org": "ministryofjustice",
+          "repo": "case-notes",
+          "repo_url": "https://github.com/ministryofjustice/case-notes",
+          "fetched_from_url": "https://github.com/ministryofjustice/case-notes",
+          "citation_id": "MOJ-CASE-1",
+          "confidence": "medium",
+          "evidence": {
+            "language": "javascript",
+            "framework_hints": [
+              "express"
+            ],
+            "licence": "AGPL-3.0",
+            "last_commit_iso": "2026-04-01",
+            "has_tests": true,
+            "has_ci": true,
+            "has_docs": true,
+            "has_readme": true,
+            "archived": false
+          }
+        }
+      ]
+    },
+    {
+      "capability": "referral workflow",
+      "requirements": [
+        "FR-003"
+      ],
+      "candidates": []
+    }
+  ],
+  "unmapped_requirements": [
+    "NFR-009"
+  ]
+}

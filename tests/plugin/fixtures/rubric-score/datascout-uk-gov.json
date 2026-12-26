@@ -1,0 +1,106 @@
+{
+  "command": "datascout",
+  "rubric": "uk-gov",
+  "buckets": [
+    {
+      "category": "company",
+      "source_type": "uk-gov",
+      "data_categories": [
+        "company-registry",
+        "filings"
+      ],
+      "requirements": [
+        "DR-001",
+        "FR-015"
+      ],
+      "sources": [
+        {
+          "provider": "Companies House",
+          "name": "Companies House Public Data API",
+          "fetched_from_url": "https://developer.company-information.service.gov.uk/",
+          "fetched_at_iso": "2026-05-06T10:00:00Z",
+          "citation_id": "CH-API-1",
+          "confidence": "high",
+          "evidence": {
+            "hosted_in_iso_country": "GB",
+            "certifications": [
+              "OGL-v3",
+              "G-Cloud-listed"
+            ],
+            "licence_type": "OGL-v3",
+            "pricing_model": "free",
+            "contract_vehicles": [
+              "G-Cloud-14"
+            ],
+            "rate_limit_per_minute": 600,
+            "refresh_cadence": "daily",
+            "auth_required": true,
+            "auth_method": "api-key",
+            "data_categories_supported": [
+              "company-registry",
+              "filings",
+              "officers"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "category": "financial",
+      "source_type": "commercial",
+      "data_categories": [
+        "equities",
+        "fx"
+      ],
+      "requirements": [
+        "DR-002"
+      ],
+      "sources": [
+        {
+          "provider": "Bloomberg",
+          "name": "Bloomberg Market Data API",
+          "fetched_from_url": "https://www.bloomberg.com/professional/product/market-data/",
+          "fetched_at_iso": "2026-05-06T10:05:00Z",
+          "citation_id": "BB-API-1",
+          "confidence": "medium",
+          "evidence": {
+            "hosted_in_iso_country": "US",
+            "certifications": [
+              "ISO27001",
+              "SOC2-Type2"
+            ],
+            "licence_type": "Commercial",
+            "pricing_model": "enterprise-quote",
+            "contract_vehicles": [
+              "Direct"
+            ],
+            "rate_limit_per_minute": 5000,
+            "refresh_cadence": "real-time",
+            "auth_required": true,
+            "auth_method": "oauth2",
+            "data_categories_supported": [
+              "equities",
+              "bonds",
+              "fx",
+              "commodities"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "category": "weather",
+      "source_type": "free",
+      "data_categories": [
+        "weather-observations"
+      ],
+      "requirements": [
+        "DR-003"
+      ],
+      "sources": []
+    }
+  ],
+  "unmapped_requirements": [
+    "DR-009"
+  ]
+}
