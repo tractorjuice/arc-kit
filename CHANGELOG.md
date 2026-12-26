@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- **Older changelog entries no longer call the PyPI `arckit-cli` project ArcKit's** (#1194). Three entries said ArcKit's PyPI copy sat at 6.4.1. Those uploads came from a separate copy of the repository, so each entry now carries a correction. ArcKit is installed only with uv from GitHub: `uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git`.
+
 ## [6.30.0] — 2026-12-25
 
 ### Added
@@ -602,7 +606,7 @@ These come from @johnfelipe, following up the client risk review that shaped 6.1
 
 ### Changed
 
-- **The CLI is no longer published to PyPI** (#904, #905). The PyPI copy had been stuck at 6.4.1, because the publish step never worked. Install from GitHub instead: `uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git` or `pip install git+https://github.com/tractorjuice/arc-kit.git`. The README and guides now only give these commands.
+- **The CLI is no longer published to PyPI** (#904, #905). The PyPI copy had been stuck at 6.4.1, because the publish step never worked. *(Correction, 26 December 2026: those PyPI uploads were never ArcKit's. Every `arckit-cli` release on PyPI was published from a separate copy of the repository, and ArcKit has never owned the name, which is also why no Trusted Publisher could be set up; see #1194.)* Install from GitHub instead: `uv tool install arckit-cli --from git+https://github.com/tractorjuice/arc-kit.git` or `pip install git+https://github.com/tractorjuice/arc-kit.git`. The README and guides now only give these commands.
 - **Claude Code floor raised to v2.1.287 for Claude mods** (#580). v2.1.287 lets a plugin ship a mod, which ArcKit uses for the status line above. It also fixes plugin SessionStart hooks not running in new cloud sessions, so ArcKit's session set-up and version check now run there. The SessionStart version check, both READMEs, CLAUDE.md, the start, MCP-servers, enterprise-scale and research-family guides, and the repo's `minimumVersion` are updated.
 
 ### Fixed
@@ -956,7 +960,7 @@ These five come from @johnfelipe, following up the client risk review that shape
 
   Also corrects a miss from #674: that PR fixed the stale "subagents cannot spawn subagents" claim in the pattern document's prose but left the identical claim standing in the step-by-step checklist at the bottom, which is the copy a contributor actually follows.
 
-- **Documented why the PyPI publish job has never worked**, in the job itself (#730). The job was added at v6.8.0 and has failed on every release since — v6.8.0, v6.9.0, v6.10.0 and v6.11.0 — leaving `arckit-cli` on PyPI at 6.4.1, which is the exact problem #730 added it to solve. It is not a regression and not a defect in the workflow: the failure is
+- **Documented why the PyPI publish job has never worked**, in the job itself (#730). The job was added at v6.8.0 and has failed on every release since — v6.8.0, v6.9.0, v6.10.0 and v6.11.0 — leaving `arckit-cli` on PyPI at 6.4.1, which is the exact problem #730 added it to solve. *(Correction, 26 December 2026: those PyPI uploads were never ArcKit's. Every `arckit-cli` release on PyPI was published from a separate copy of the repository, and ArcKit has never owned the name, which is also why no Trusted Publisher could be set up; see #1194.)* It is not a regression and not a defect in the workflow: the failure is
 
   ```text
   Trusted publishing exchange failure:
@@ -1331,7 +1335,7 @@ These five come from @johnfelipe, following up the client risk review that shape
 
 ### Added
 
-- **The CLI is published to PyPI automatically on tag push.** Publishing `arckit-cli` was a manual step, so it stopped happening: PyPI sat at **6.4.1** while the repo was on 6.7.5, and `pip install arckit-cli` served a three-release-old CLI to anyone not using the git URL. A `pypi` job in `.github/workflows/release.yml` now builds and uploads on the same `vX.Y.Z` tag that cuts the GitHub Release, so the two can no longer drift.
+- **The CLI is published to PyPI automatically on tag push.** Publishing `arckit-cli` was a manual step, so it stopped happening: PyPI sat at **6.4.1** while the repo was on 6.7.5, and `pip install arckit-cli` served a three-release-old CLI to anyone not using the git URL. A `pypi` job in `.github/workflows/release.yml` now builds and uploads on the same `vX.Y.Z` tag that cuts the GitHub Release, so the two can no longer drift. *(Correction, 26 December 2026: those PyPI uploads were never ArcKit's. Every `arckit-cli` release on PyPI was published from a separate copy of the repository, and ArcKit has never owned the name, which is also why no Trusted Publisher could be set up; see #1194.)*
 
   It uses [PyPI Trusted Publishing](https://docs.pypi.org/trusted-publishers/) rather than a stored API credential, which needs a one-time configuration on PyPI recorded in `docs/RELEASING.md` — that document had no PyPI section at all, which is the underlying reason the step was forgettable. Two guards: the job fails if the tag disagrees with the built version, because PyPI never lets a version number be reused and a wrong upload can only be yanked, not undone; and the build goes through `hatch_build.py`, so a wheel with empty extension trees cannot be published (#730).
 
