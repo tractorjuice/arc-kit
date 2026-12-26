@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The home page's architecture picture is up to date, and follows one command from your assistant to the finished document** (#1284). The "How it fits together" picture on arckit.org was drawn for v5.5 and still said 71 commands, 16 agents, 128 document types and nine overlays. It is now an inline SVG, drawn by `scripts/generate-arckit-architecture-hero.py` from the repository: the release, commands, agents, document types, overlays, live sources and assistants are counted, not typed in, and `tests/plugin/test_architecture_picture.py` fails when the picture falls behind. Read from the bottom, it shows the command typed in any of nine assistants, the checks that run before anything is written (described by what they do, such as "stops a secret being saved"), the core engine drafting with an overlay and live sources, and the document getting its provenance stamp and joining the traceability graph. It animates once it scrolls into view, with a pause button like the snow's, and stays still for visitors who ask for reduced motion. Phones get a taller layout whose smallest text is about 12.5 pixels at 375 pixels wide, where the old picture's was about 3.5. The text above it now says the checks cover what Claude Code's file tools write and edit, and which extensions run none. A still copy is kept as `docs/arckit-architecture.svg` and `docs/arckit-architecture.png`; the old `docs/arckit-architecture-hero.png` stays in place for existing links. The script needs only the Python standard library, and `scripts/bump-version.sh` now runs it, with `generate-site-pages.py`, at each release.
+
 ## [6.30.0] — 2026-12-25
 
 ### Added

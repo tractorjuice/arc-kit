@@ -26,7 +26,7 @@ ArcKit ships in multiple formats, each with its own version file. They are all b
 - `extensions/arckit-paperclip/VERSION` + `extensions/arckit-paperclip/package.json`
 - `extensions/arckit-opencode/VERSION`, `extensions/arckit-codex/VERSION`, `extensions/arckit-copilot/VERSION`, `extensions/arckit-vibe/VERSION`, `extensions/arckit-kimi/VERSION` and `extensions/arckit-antigravity/VERSION`
 
-`scripts/bump-version.sh <version>` updates all of these in one go, plus the README badges, `docs/README.md` and the `softwareVersion` in `docs/index.html`. It does not touch the `=X.Y.Z` core pin written as prose in `README.md` and `plugins/arckit-oaa/README.md`; change those by hand (step 4 below).
+`scripts/bump-version.sh <version>` updates all of these in one go, plus the README badges, `docs/README.md` and the `softwareVersion` in `docs/index.html`. It also redraws the home page's architecture picture, which shows the release, with `scripts/generate-arckit-architecture-hero.py --png` (the PNG needs a local Chrome or Chromium), and runs `uv run scripts/generate-site-pages.py` to redate the home page in the sitemap; without `uv`, run that by hand. It does not touch the `=X.Y.Z` core pin written as prose in `README.md` and `plugins/arckit-oaa/README.md`; change those by hand (step 4 below).
 
 ## Release Helpers
 

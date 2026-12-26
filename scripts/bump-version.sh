@@ -292,6 +292,24 @@ if [[ -f extensions/arckit-paperclip/package-lock.json ]]; then
   update_file "extensions/arckit-paperclip/package-lock.json" ".version"
 fi
 
+# ── 18. Home page architecture picture ──────────────────────────────────────
+#
+# The "How it fits together" picture on docs/index.html shows the release
+# version, so it is redrawn from plugins/arckit-claude/VERSION (#1284).
+# tests/plugin/test_architecture_picture.py fails on a release PR that skips
+# this. --png also renders the shareable PNG where Chrome is installed. The
+# picture's text is part of the home page's sitemap fingerprint, so the
+# sitemap is redated too.
+
+python3 scripts/generate-arckit-architecture-hero.py --png | sed 's/^/  /'
+update_file "docs/index.html" "architecture picture"
+if command -v uv >/dev/null 2>&1; then
+  uv run scripts/generate-site-pages.py | sed 's/^/  /'
+  update_file "docs/sitemap.xml" "home page date"
+else
+  echo "  ⚠ uv not found: run 'uv run scripts/generate-site-pages.py' to redate the home page in the sitemap" >&2
+fi
+
 # ── Summary ─────────────────────────────────────────────────────────────────
 
 echo ""
