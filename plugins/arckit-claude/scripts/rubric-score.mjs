@@ -69,6 +69,16 @@
  * eligibility_composite and tech_alignment_composite, as the commands say.
  * Otherwise one missing field defaults the whole criterion.
  *
+ * A profile list that is null (unstated) is treated as absent.
+ *
+ * Writers make one file per provider or repository, so the output says which
+ * entry makes it: datascout gives each source `profile_slug` and sets
+ * `spawn_profile` on the first entry with that slug; gov-reuse gives each
+ * candidate `tech_note_slug` and sets `spawn_tech_note` on one listing of
+ * each repository whose best strategy, across its capabilities, is Fork or
+ * Library (the first listing with that strategy). `strategy_summary` counts
+ * each repository once, at that best strategy.
+ *
  * Exit 0: the scores as JSON on stdout.
  * Exit 1: {ok:false, errors:[{path, msg, kind}]} for input that fails a check.
  *         kind "record": a reader record was refused; drop it, never edit it.
@@ -512,7 +522,7 @@ function commandSpec(name) {
         const orgs = ev.eligible_organisation_types.items.enum.filter((v) => v !== 'any');
         if (p.organisation_type !== undefined && p.organisation_type !== null && !orgs.includes(p.organisation_type)) fail('/project_profile/organisation_type', 'must be a schema organisation type or null');
         const sectors = ev.eligible_sectors.items.enum;
-        if (p.sectors !== undefined && (!Array.isArray(p.sectors) || p.sectors.some((s) => !sectors.includes(s)))) fail('/project_profile/sectors', 'must be a list of schema sectors');
+        if (p.sectors !== undefined && p.sectors !== null && (!Array.isArray(p.sectors) || p.sectors.some((s) => !sectors.includes(s)))) fail('/project_profile/sectors', 'must be a list of schema sectors or null');
         if (p.trl !== undefined && p.trl !== null && !(Number.isInteger(p.trl) && p.trl >= 1 && p.trl <= 9)) fail('/project_profile/trl', 'must be 1 to 9 or null');
         for (const k of ['budget_gbp_min', 'budget_gbp_max']) {
           if (p[k] !== undefined && p[k] !== null && !(typeof p[k] === 'number' && Number.isFinite(p[k]) && p[k] >= 0 && p[k] <= 1e12)) fail(`/project_profile/${k}`, 'must be a number or null');
@@ -543,8 +553,8 @@ function commandSpec(name) {
       checkProfile(p, fail) {
         const langs = ev.language.enum;
         const frameworks = ev.framework_hints.items.enum;
-        if (p.preferred_languages !== undefined && (!Array.isArray(p.preferred_languages) || p.preferred_languages.some((v) => !langs.includes(v)))) fail('/project_profile/preferred_languages', 'must be a list of schema languages');
-        if (p.framework_hints !== undefined && (!Array.isArray(p.framework_hints) || p.framework_hints.some((v) => !frameworks.includes(v)))) fail('/project_profile/framework_hints', 'must be a list of schema framework hints');
+        if (p.preferred_languages !== undefined && p.preferred_languages !== null && (!Array.isArray(p.preferred_languages) || p.preferred_languages.some((v) => !langs.includes(v)))) fail('/project_profile/preferred_languages', 'must be a list of schema languages or null');
+        if (p.framework_hints !== undefined && p.framework_hints !== null && (!Array.isArray(p.framework_hints) || p.framework_hints.some((v) => !frameworks.includes(v)))) fail('/project_profile/framework_hints', 'must be a list of schema framework hints or null');
         if (p.requires_permissive_licence !== undefined && typeof p.requires_permissive_licence !== 'boolean') fail('/project_profile/requires_permissive_licence', 'must be true or false');
       },
       bucketName: (b) => b.capability,
@@ -675,6 +685,17 @@ function scoreBucket(spec, rubric, bucket, base, order) {
     || cmp(spec.identity(a.record), spec.identity(b.record)) || cmp(a.citations.join(), b.citations.join()));
 }
 
+/** The writer's file name stem for a provider's profile: "AT&T" -> "at-t". */
+function providerSlug(provider) {
+  const slug = provider.toLowerCase().replace(/^the\s+/, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  return slug || 'provider';
+}
+
+/** The writer's file name stem for a repository's tech-note: "alphagov/govuk-frontend" -> "alphagov-govuk-frontend". */
+function repoSlug(org, repo) {
+  return `${org}-${repo}`.toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-').replace(/^-+|-+$/g, '') || 'repository';
+}
+
 function finishDatascout({ spec, rubric, buckets, unmapped }) {
   const ranked = buckets.map((b) => scoreBucket(spec, rubric, b, { profile: {}, asOf: null }, () => 0));
   const seen = new Map();
@@ -684,12 +705,14 @@ function finishDatascout({ spec, rubric, buckets, unmapped }) {
     seen.get(id).push({ category: b.category, source_type: b.source_type });
   }));
   const scoredSources = [];
+  const profiles = new Set();
   const gaps = [];
   const trace = new Map();
   buckets.forEach((b, i) => {
     if (ranked[i].length === 0) gaps.push({ kind: 'bucket', category: b.category, source_type: b.source_type, reason: 'no sources found' });
     ranked[i].forEach((s, k) => {
       const here = { category: b.category, source_type: b.source_type };
+      const slug = providerSlug(s.record.provider);
       scoredSources.push({
         ...here,
         rank: k + 1,
@@ -700,7 +723,10 @@ function finishDatascout({ spec, rubric, buckets, unmapped }) {
         citation_ids: s.citations,
         requirements_matched: [...b.requirements],
         also_found_in: seen.get(spec.identity(s.record)).filter((x) => x.category !== here.category || x.source_type !== here.source_type),
+        profile_slug: slug,
+        spawn_profile: !profiles.has(slug),
       });
+      profiles.add(slug);
     });
     for (const id of b.requirements) {
       const entry = trace.get(id) ?? [];
@@ -789,6 +815,7 @@ function finishGrants({ spec, rubric, buckets, profile, asOf }) {
 
 const REUSE_BANDS = [[80, 'Fork'], [60, 'Library'], [40, 'Reference'], [0, 'None']];
 const NOT_PERMISSIVE = new Set(['Proprietary', 'Unlicensed', 'AGPL-3.0']);
+const STRATEGY_ORDER = { Fork: 0, Library: 1, Reference: 2, None: 3 };
 const NEAR_DUPLICATE_PCT = 60;
 
 function finishGovReuse({ spec, rubric, buckets, profile, asOf, unmapped }) {
@@ -829,9 +856,11 @@ function finishGovReuse({ spec, rubric, buckets, profile, asOf, unmapped }) {
         citation_ids: s.citations,
         also_found_in: where.get(spec.identity(s.record)).filter((c) => c !== b.capability),
         see_also: [],
+        tech_note_slug: repoSlug(s.record.org, s.record.repo),
+        spawn_tech_note: false,
       };
       const id = spec.identity(s.record);
-      const twin = primaries.find((p) => (pct(spec.identity(p.candidate_record), id)?.overlap_pct ?? -1) >= NEAR_DUPLICATE_PCT);
+      const twin = primaries.find((p) => !p.licence_override && (pct(spec.identity(p.candidate_record), id)?.overlap_pct ?? -1) >= NEAR_DUPLICATE_PCT);
       if (twin) {
         const c = pct(spec.identity(twin.candidate_record), id);
         twin.see_also.push({ repo: spec.label(s.record), total_score: s.total_score, recommended_strategy: entry.recommended_strategy, overlap_pct: c.overlap_pct, citation_id: c.citation_id ?? null });
@@ -840,7 +869,9 @@ function finishGovReuse({ spec, rubric, buckets, profile, asOf, unmapped }) {
     primaries.forEach((p, k) => {
       p.rank = k + 1;
       candidates.push(p);
-      if (!unique.has(spec.identity(p.candidate_record))) unique.set(spec.identity(p.candidate_record), p.recommended_strategy);
+      const id = spec.identity(p.candidate_record);
+      const was = unique.get(id);
+      if (!was || STRATEGY_ORDER[p.recommended_strategy] < STRATEGY_ORDER[was.recommended_strategy]) unique.set(id, p);
     });
     const present = new Set(ranked[i].map((s) => spec.identity(s.record)));
     for (const [pair, c] of overlap) {
@@ -862,7 +893,10 @@ function finishGovReuse({ spec, rubric, buckets, profile, asOf, unmapped }) {
   });
   for (const id of unmapped) traceability.push({ requirement_id: id, capability: null, best_candidate: null, strategy: 'None', status: 'unmapped' });
   const summary = { Fork: 0, Library: 0, Reference: 0, None: 0 };
-  for (const s of unique.values()) summary[s] += 1;
+  for (const p of unique.values()) {
+    summary[p.recommended_strategy] += 1;
+    if (p.recommended_strategy === 'Fork' || p.recommended_strategy === 'Library') p.spawn_tech_note = true;
+  }
   return {
     scored_candidates: candidates,
     capabilities,

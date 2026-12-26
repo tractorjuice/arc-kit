@@ -165,7 +165,7 @@ So the scores come out the same on every run, record each as a `CandidateRecord`
 
 ### Step 8: Determine Recommended Strategy
 
-The calculator assigns the strategy from the total: **Fork** at 80 or more, **Library** at 60-79, **Reference** at 40-59, **None** below 40, and **None** whatever the score for a Proprietary, Unlicensed or AGPL-3.0 licence where the project requires a permissive one. A candidate with 60% or more dependency overlap with a higher-scored one in the same capability is listed under it as "see also", not as a candidate of its own.
+The calculator assigns the strategy from the total: **Fork** at 80 or more, **Library** at 60-79, **Reference** at 40-59, **None** below 40, and **None** whatever the score for a Proprietary, Unlicensed or AGPL-3.0 licence where the project requires a permissive one. A candidate with 60% or more dependency overlap with a higher-scored one in the same capability, whose licence the project can use, is listed under it as "see also", not as a candidate of its own.
 
 For each capability, write a **bold verdict line** at the top of its section: "**Verdict: [Strategy] — [one-sentence rationale].**"
 
@@ -242,7 +242,7 @@ Return ONLY a concise summary including:
 - Total candidates found and assessed
 - Counts: reusable (Fork/Library candidates), partial (Reference candidates), no match
 - Top 3 candidates (repo name, capability, recommended strategy, score out of 100)
-- Estimated total effort savings (days across all Fork/Library candidates)
+- Estimated total effort savings (days across all Fork/Library candidates, counting each repository once however many capabilities list it)
 - Next steps (`/arckit:research`, `/arckit:adr`)
 
 ## Quality Standards

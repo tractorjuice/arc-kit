@@ -72,7 +72,7 @@ A DRAFT reuse-assessment artefact at `projects/{P}-{NAME}/research/ARC-{P}-GOVR-
 3. **Cross-government collaboration leads** — repository owners and contributing organisations to engage.
 4. **Build-vs-reuse summary** — capabilities where reuse beats build, and unmet capabilities the team will need to build.
 5. **Requirements traceability matrix** — every functional/integration/data requirement matched to a capability and reuse outcome.
-6. **Tech-notes per Fork/Library candidate** — one `tech-notes/{repo-slug}.md` per scored Fork/Library, created or updated.
+6. **Tech-notes per Fork/Library repository** — one `tech-notes/{repo-slug}.md` per Fork/Library repository, created or updated.
 
 ## Process
 
@@ -194,7 +194,7 @@ The calculator applies the rubric the same way every run: a pure function of `(e
    - Exit 2 means the file is missing or isn't JSON: fix it once. Exit 3 means the calculator itself failed: don't run it again.
 
    **If the file can't be written, Node can't run it, or it exits 2 twice or 3 once,** score by hand by the rules below and pass the writer `measurement_note`: "Scores were worked out by hand, not by the calculator, and were not machine-checked", with the reason. Say the same to the user in Step 11.
-3. **Use its output as printed**; don't round, recompute or fill anything in. Each `scored_candidates` entry carries `capability`, `rank`, `total_score`, `score_band`, `recommended_strategy`, `licence_override`, `score_breakdown` (weighted points), `criteria` (each criterion's 0-100 score, its bonuses, and `defaulted`: the evidence it lacked, scored at the rubric's `when_missing`), `candidate_record`, `citation_ids`, `also_found_in` and `see_also`.
+3. **Use its output as printed**; don't round, recompute or fill anything in. Each `scored_candidates` entry carries `capability`, `rank`, `total_score`, `score_band`, `recommended_strategy`, `licence_override`, `score_breakdown` (weighted points), `criteria` (each criterion's 0-100 score, its bonuses, and `defaulted`: the evidence it lacked, scored at the rubric's `when_missing`), `candidate_record`, `citation_ids`, `also_found_in`, `see_also`, `tech_note_slug` and `spawn_tech_note`.
 4. **Write a `score_rationale`** (≤ 200 chars) for each candidate from its `criteria`, naming the dominant ones, e.g. "MIT-licensed, actively maintained alphagov repo with docs and tests; matches the TypeScript and Next.js preference." Describe; don't rescore.
 
 Its rules, per criterion (0-100, then × weight / 100, summed and rounded half up):
@@ -211,7 +211,8 @@ A field the candidate lacks scores the rubric's `when_missing` and is listed in 
 The calculator has done these, the same way every run:
 
 - A repository found twice in one capability is one entry: the first record stands, with every citation ID. One found in several capabilities stays in each, with `also_found_in`.
-- Within a capability, a candidate with `overlap_pct >= 60` to a higher-ranked one is a near-duplicate: it moves into that candidate's `see_also` with the overlap, and is not ranked or counted again. Don't count it toward the effort-saved estimate.
+- Within a capability, a candidate with `overlap_pct >= 60` to a higher-ranked one whose licence the project can use is a near-duplicate: it moves into that candidate's `see_also` with the overlap, and is not ranked or counted again. Don't count it toward the effort-saved estimate.
+- Each Fork or Library repository gets one tech-note, however many capabilities list it: `spawn_tech_note` is `true` on the listing with its best strategy (the first, if equal), and `strategy_summary` counts it once, at that strategy.
 - Candidates are ranked within each capability by score, then by repository name.
 - `capabilities` gives each capability's best usable candidate and strategy; `gaps` lists capabilities with none (no candidate, none scoring 40 or more, or only ones whose licence the project can't use); `traceability` maps every requirement to its capability, best candidate, strategy and status (`matched`, `reference-only`, `build-required` or `unmapped`); `strategy_summary` counts each repository once; `dependency_comparisons` keeps those between candidates of the same capability.
 
@@ -262,7 +263,9 @@ Build the writer's input: `scored_candidates` as the calculator printed them, ea
       "recommended_strategy": "Fork",
       "licence_override": false,
       "candidate_record": { /* full CandidateRecord from reader's payload */ },
-      "see_also": [{ "repo": "hmrc/govuk-frontend-fork", "total_score": 81, "recommended_strategy": "Fork", "overlap_pct": 72.5, "citation_id": "DEPCMP-2" }]
+      "see_also": [{ "repo": "hmrc/govuk-frontend-fork", "total_score": 81, "recommended_strategy": "Fork", "overlap_pct": 72.5, "citation_id": "DEPCMP-2" }],
+      "tech_note_slug": "alphagov-govuk-frontend",
+      "spawn_tech_note": true
     }
   ],
   "gaps": [...],
@@ -285,7 +288,7 @@ Build the writer's input: `scored_candidates` as the calculator printed them, ea
 
 `dependency_comparisons` is optional — omit it if the calculator printed none.
 
-Dispatch the writer using the `Agent` tool with `subagent_type: "arckit:arckit-gov-reuse-writer"`, `run_in_background: false` and the input JSON as the prompt. The writer creates the GOVR artefact AND one `tech-notes/{repo-slug}.md` per Fork/Library candidate (Created if new, Updated with merge rules if a tech-note already exists). It returns a one-line summary with file path, word count, and tech-note counts.
+Dispatch the writer using the `Agent` tool with `subagent_type: "arckit:arckit-gov-reuse-writer"`, `run_in_background: false` and the input JSON as the prompt. The writer creates the GOVR artefact AND one `tech-notes/{repo-slug}.md` per entry with `spawn_tech_note: true`, so one per repository (Created if new, Updated with merge rules if a tech-note already exists). It returns a one-line summary with file path, word count, and tech-note counts.
 
 ### Step 11: Return summary
 
@@ -298,7 +301,7 @@ Return ONLY a concise summary to the user:
 - Top 3-5 ranked candidates with strategy and rationale
 - **Spawned knowledge** — `tech-notes/{repo-slug}.md` files: N created, M updated (verbatim from the writer's return value)
 - Number of gaps identified (capabilities with no Fork/Library candidate)
-- Estimated effort saved (rough — Fork/Library count × typical capability build effort)
+- Estimated effort saved (rough: `strategy_summary` Fork + Library × typical capability build effort; each repository counts once, however many capabilities list it)
 - Rubric used
 - If you scored by hand, that the scores were not machine-checked, and why
 - Next steps (`/arckit:research`, `/arckit:adr`, `/arckit:requirements`)

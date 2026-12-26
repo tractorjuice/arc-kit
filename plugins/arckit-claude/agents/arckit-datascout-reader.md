@@ -39,6 +39,7 @@ The orchestrator passes you a JSON object in its Agent prompt with these fields:
 
 - `category` — one of: geospatial, financial, company, demographics, weather, health, transport, energy, education, property, identity, crime, reference
 - `source_type` — one of: uk-gov, commercial, free, oss
+- `data_categories` — lowercase slugs naming the data the project needs from this category
 - `search_queries` — array of strings to drive WebSearch / MCP queries
 - `candidate_urls` — optional array of pre-supplied URLs to fetch directly
 - `evidence_fields_required` — array of Evidence field names the orchestrator most needs (helps you prioritise fetch effort)
@@ -59,7 +60,7 @@ The orchestrator passes you a JSON object in its Agent prompt with these fields:
    - `fetched_from_url` = the URL you fetched the primary evidence from
    - `fetched_at_iso` = current UTC timestamp in ISO-8601 (`YYYY-MM-DDTHH:MM:SSZ`)
    - `citation_id` = a short UPPERCASE-DASH-DIGITS token (e.g. `CH-API-1`) you generate per source for the orchestrator's traceability
-   - `evidence` = sub-object with whichever Evidence fields you extracted from the page
+   - `evidence` = sub-object with whichever Evidence fields you extracted from the page. For `data_categories_supported`, use the input's `data_categories` slugs, exactly as given, for each one the page shows the source supplies; add a slug of your own only for data none of them names.
    - `confidence` = `high` if the evidence came from the provider's official documentation, `medium` if from a third-party comparison page, `low` if extracted from sparse or indirect sources
 
 4. **Record failures honestly.**

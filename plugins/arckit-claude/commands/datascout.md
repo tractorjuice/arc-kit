@@ -156,11 +156,14 @@ For each (category, source_type) pair where the project has at least one require
    {
      "category": "{category}",
      "source_type": "{source_type}",
+     "data_categories": ["company-registry", "officers"],
      "search_queries": ["...", "..."],
      "candidate_urls": [],
      "evidence_fields_required": ["licence_type", "pricing_model", "rate_limit_per_minute", "..."]
    }
    ```
+
+   `data_categories` is 1 to 20 lowercase slugs (`a-z`, `0-9`, `-`, up to 64 characters) naming the data the category's requirements need. Decide them here, once per category, and give the calculator the same list in Step 7: the reader uses these slugs for the data a source supplies, so `requirements_fit` compares like with like.
 
 2. Dispatch the reader using the `Agent` tool with `subagent_type: "arckit:arckit-datascout-reader"`, `run_in_background: false` and the input JSON as the prompt.
 
@@ -183,7 +186,7 @@ The calculator applies the rubric the same way every run: a pure function of `(e
 
 1. **Save its input** as one JSON file at `.arckit/tmp/rubric-score-{P}-{YYYYMMDDHHMMSS}.json` in the working directory, never under `projects/` (create `.arckit/tmp/` if it's missing):
    - `command`: `"datascout"`; `rubric`: `"uk-gov"` or `"generic"`, from Step 2.
-   - `buckets[]`, one per (category, source_type) you dispatched, including any whose reader found nothing: `category`, `source_type`, `data_categories` (the data the category's requirements need, as lowercase slugs in the style of the readers' `data_categories_supported`; the rubric's `requirement.data_categories`), `requirements` (the requirement IDs Step 3 put in the category) and `sources`, every validated reader source for it, copied unchanged.
+   - `buckets[]`, one per (category, source_type) you dispatched, including any whose reader found nothing: `category`, `source_type`, `data_categories` (the list Step 5 sent its reader; the rubric's `requirement.data_categories`), `requirements` (the requirement IDs Step 3 put in the category) and `sources`, every validated reader source for it, copied unchanged.
    - `unmapped_requirements`: data-related requirement IDs from Step 3 that matched no category.
 2. **Run it:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs" <that file>`. Exit 1 prints `errors[]` by input position:
    - `kind: "record"` means a reader source was refused. Never edit reader evidence: remove that source, log it as a gap, and run again.
@@ -191,7 +194,7 @@ The calculator applies the rubric the same way every run: a pure function of `(e
    - Exit 2 means the file is missing or isn't JSON: fix it once. Exit 3 means the calculator itself failed: don't run it again.
 
    **If the file can't be written, Node can't run it, or it exits 2 twice or 3 once,** score by hand by the rubric and pass the writer `measurement_note`: "Scores were worked out by hand, not by the calculator, and were not machine-checked", with the reason. Say the same to the user in Step 10.
-3. **Use its output as printed**; don't round, recompute or fill anything in. Each `scored_sources` entry carries its bucket, `rank` within it, `total_score`, `score_breakdown` (weighted points), `criteria` (each criterion's 0-100 score, its bonuses, and `defaulted`: the evidence it lacked, scored at the rubric's `when_missing`), `source_record`, `citation_ids`, `requirements_matched` and `also_found_in`.
+3. **Use its output as printed**; don't round, recompute or fill anything in. Each `scored_sources` entry carries its bucket, `rank` within it, `total_score`, `score_breakdown` (weighted points), `criteria` (each criterion's 0-100 score, its bonuses, and `defaulted`: the evidence it lacked, scored at the rubric's `when_missing`), `source_record`, `citation_ids`, `requirements_matched`, `also_found_in`, `profile_slug` and `spawn_profile`.
 
 Its rules: each criterion scores 0-100 by its rubric `method`; a composite with no weights is the mean of its components. Evidence a criterion needs but the source lacks scores the rubric's `when_missing` (50 where none is given) for the whole criterion and is listed in `defaulted`, so a default is never mistaken for evidence. On `uk-gov`, `data_residency_bonus` (by `hosted_in_iso_country`) is added to `licence_and_cost` before weighting, clamped to 0-100. `total_score` = Σ score × weight / 100, rounded half up.
 
@@ -200,6 +203,7 @@ Its rules: each criterion scores 0-100 by its rubric `method`; a composite with 
 The calculator has done these, the same way every run:
 
 - A source found twice in one bucket is one entry: the first record stands, with every citation ID. A source found in several buckets stays in each, scored against each bucket's `data_categories`, with `also_found_in`.
+- Each provider gets one data-source profile: entries share a `profile_slug` when their provider does, and only the first has `spawn_profile: true`.
 - Sources are ranked within each bucket by score, then by provider and name.
 - `traceability` gives each requirement its best-scoring source and how many matched, or `gap`.
 - `gaps` lists buckets with no sources, requirements with no source in their categories, and requirements in no category.
@@ -248,7 +252,9 @@ Build the writer's input: `scored_sources`, `traceability` and `gaps` as the cal
       },
       "criteria": { /* per criterion: score, weight, points, bonuses, defaulted */ },
       "source_record": { /* the full SourceRecord from the reader's payload */ },
-      "requirements_matched": ["DR-001", "FR-015"]
+      "requirements_matched": ["DR-001", "FR-015"],
+      "profile_slug": "companies-house",
+      "spawn_profile": true
     }
   ],
   "gaps": [...],
@@ -257,7 +263,7 @@ Build the writer's input: `scored_sources`, `traceability` and `gaps` as the cal
 }
 ```
 
-Dispatch the writer using the `Agent` tool with `subagent_type: "arckit:arckit-datascout-writer"`, `run_in_background: false` and the input JSON as the prompt. The writer creates the DSCT artefact AND one `data-sources/{provider-slug}-profile.md` per scored source (Created if new, Updated with merge rules if a profile already exists). It returns a one-line summary with file path, word count, and profile counts.
+Dispatch the writer using the `Agent` tool with `subagent_type: "arckit:arckit-datascout-writer"`, `run_in_background: false` and the input JSON as the prompt. The writer creates the DSCT artefact AND one `data-sources/{provider-slug}-profile.md` per provider, from the entry with `spawn_profile: true` (Created if new, Updated with merge rules if a profile already exists). It returns a one-line summary with file path, word count, and profile counts.
 
 ### Step 10: Return summary
 

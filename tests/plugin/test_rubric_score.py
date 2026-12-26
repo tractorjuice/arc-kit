@@ -75,3 +75,41 @@ def test_other_runtimes_run_the_same_calculator(command):
     assert "scripts/rubric-score.mjs" in body
     assert "--clean" in body
     assert "not machine-checked" in body
+
+
+def test_datascout_reader_is_sent_the_bucket_data_categories():
+    """requirements_fit compares the bucket's slugs with the reader's, so the reader must be given them."""
+    command = (PLUGIN / "commands/datascout.md").read_text(encoding="utf-8")
+    step5 = command[command.index("### Step 5") : command.index("### Step 6")]
+    dispatch = json.loads(step5[step5.index("```json") + 7 : step5.index("```", step5.index("```json") + 7)])
+    assert "data_categories" in dispatch
+    assert "the list Step 5 sent its reader" in command
+    reader = (PLUGIN / "agents/arckit-datascout-reader.md").read_text(encoding="utf-8")
+    inputs = reader[reader.index("## Input") : reader.index("## Process")]
+    assert "`data_categories`" in inputs
+    assert "use the input's `data_categories` slugs, exactly as given" in reader
+    monolith = (PLUGIN / "agents/arckit-datascout.md").read_text(encoding="utf-8")
+    assert "use those same slugs in each source's `data_categories_supported`" in monolith
+
+
+@pytest.mark.parametrize(
+    ("command", "flag", "slug"),
+    [("datascout", "spawn_profile", "profile_slug"), ("gov-reuse", "spawn_tech_note", "tech_note_slug")],
+)
+def test_writers_make_one_file_per_provider_or_repository(command, flag, slug):
+    """A source or repository listed in several buckets is still one profile or tech-note."""
+    writer = (PLUGIN / f"agents/arckit-{command}-writer.md").read_text(encoding="utf-8")
+    step_b = writer[writer.index("### Step B") : writer.index("### Step C")]
+    assert f"whose `{flag}` is `true`" in step_b
+    assert f"`{slug}`" in step_b
+    assert "never creates a file and then updates it" in step_b
+    orchestrator = (PLUGIN / f"commands/{command}.md").read_text(encoding="utf-8")
+    assert flag in orchestrator and slug in orchestrator
+
+
+def test_gov_reuse_effort_saved_counts_each_repository_once():
+    command = (PLUGIN / "commands/gov-reuse.md").read_text(encoding="utf-8")
+    line = next(l for l in command.splitlines() if l.startswith("- Estimated effort saved"))
+    assert "`strategy_summary`" in line and "counts once" in line
+    monolith = (PLUGIN / "agents/arckit-gov-reuse.md").read_text(encoding="utf-8")
+    assert "counting each repository once" in monolith

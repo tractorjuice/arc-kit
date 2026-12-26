@@ -211,6 +211,74 @@ test('gov-reuse: compatible languages and case-insensitive organisation names', 
   assert.deepEqual(fork.criteria.code_quality.bonuses, [{ bonus: 'trusted_org_bonus', value: 8 }]);
 });
 
+test('a profile list given as null is unstated, the same as leaving it out', () => {
+  for (const [name, keys] of [['grants', ['sectors']], ['gov-reuse', ['preferred_languages', 'framework_hints']]]) {
+    const absent = base(name);
+    const nulled = base(name);
+    for (const k of keys) {
+      delete absent.project_profile[k];
+      nulled.project_profile[k] = null;
+    }
+    const dir = scratch();
+    writeFileSync(join(dir, 'input.json'), JSON.stringify(nulled));
+    const r = runFile(join(dir, 'input.json'));
+    assert.equal(r.status, 0, `${name}: ${r.stdout}`);
+    assert.deepEqual(JSON.parse(r.stdout), score(absent), name);
+  }
+  const grants = base('grants');
+  grants.project_profile.sectors = null;
+  assert.deepEqual(programme(score(grants), 'Smart Grants').criteria.eligibility_fit.defaulted,
+    [{ field: 'sectors', reason: 'not in the project profile' }]);
+  const wrong = base('gov-reuse');
+  wrong.project_profile.framework_hints = 'nextjs';
+  const refused = score(wrong);
+  assert.equal(refused.ok, false, 'a list field that is neither a list nor null is still refused');
+  assert.deepEqual(refused.errors.map((e) => e.path), ['/project_profile/framework_hints']);
+});
+
+test('a candidate overridden for its licence does not take a near-duplicate from a usable one', () => {
+  const input = base('gov-reuse');
+  // case-notes (AGPL, 72, forced to None) ranks above notify-thing (MIT, 68) in notifications.
+  input.buckets[1].dependency_comparisons = [{
+    repo_a: 'ministryofjustice/case-notes', repo_b: 'alphagov/notify-thing', overlap_pct: 75,
+    shared_count: 300, unique_a_count: 50, unique_b_count: 50, fetched_at_iso: '2026-05-07T11:25:00Z', citation_id: 'DEPCMP-2',
+  }];
+  const out = score(input);
+  assert.deepEqual(candidate(out, 'case-notes').see_also, []);
+  assert.equal(candidate(out, 'notify-thing').recommended_strategy, 'Library');
+  assert.deepEqual(out.capabilities[1], { capability: 'notifications', candidates: 2, best_candidate: 'alphagov/notify-thing', best_strategy: 'Library' });
+  assert.ok(!out.gaps.some((g) => g.capability === 'notifications'));
+
+  input.project_profile.requires_permissive_licence = false;
+  const allowed = score(input);
+  assert.equal(candidate(allowed, 'notify-thing'), undefined, 'without the override the near-duplicate still folds');
+  assert.equal(candidate(allowed, 'case-notes').see_also[0].repo, 'alphagov/notify-thing');
+});
+
+test('each provider or repository makes one file, and is counted once', () => {
+  const ds = base('datascout');
+  const ch = ds.buckets[0].sources[0];
+  ds.buckets[2] = { ...ds.buckets[2], category: 'reference', source_type: 'uk-gov', sources: [structuredClone(ch)] };
+  ds.buckets[0].sources.push({ ...structuredClone(ch), name: 'Companies House Bulk Data', citation_id: 'CH-BULK-1' });
+  ds.buckets[1].sources[0].provider = 'AT&T';
+  const sources = score(ds).scored_sources;
+  const houses = sources.filter((s) => s.source_record.provider === 'Companies House');
+  assert.equal(houses.length, 3);
+  assert.deepEqual(houses.map((s) => s.profile_slug), ['companies-house', 'companies-house', 'companies-house']);
+  assert.deepEqual(houses.map((s) => s.spawn_profile), [true, false, false], 'one profile, from the first entry');
+  assert.equal(sources.find((s) => s.source_record.provider === 'AT&T').profile_slug, 'at-t');
+
+  const gr = base('gov-reuse');
+  gr.buckets[2].candidates = [structuredClone(gr.buckets[1].candidates[0])];
+  const out = score(gr);
+  const notify = out.scored_candidates.filter((c) => c.candidate_record.repo === 'notify-thing');
+  assert.deepEqual(notify.map((c) => [c.capability, c.spawn_tech_note]), [['notifications', true], ['referral workflow', false]]);
+  assert.equal(notify[0].tech_note_slug, 'alphagov-notify-thing');
+  assert.deepEqual(out.strategy_summary, { Fork: 1, Library: 1, Reference: 0, None: 1 }, 'notify-thing counted once');
+  assert.equal(candidate(out, 'case-notes').spawn_tech_note, false, 'None gets no tech-note');
+  assert.equal(candidate(out, 'appointment-checker').spawn_tech_note, true);
+});
+
 test('unknown evidence is scored at the rubric default and listed, never treated as evidence', () => {
   const ds = base('datascout');
   ds.buckets[0].sources[0].evidence = { licence_type: 'OGL-v3' };
