@@ -1,7 +1,7 @@
 {
   "articles.html": {
-    "lastmod": "2026-12-14",
-    "text_sha256": "e02494bd6b3ee46d54c80da5e15cc7bf447f132761b24e4c54e381b32c527eff"
+    "lastmod": "2026-12-26",
+    "text_sha256": "94607dc4500ec5ae6bc628faf75c5e9ffd757d47e18d29597ae47153c1082d78"
   },
   "certification/awareness.html": {
     "lastmod": "2026-10-14",
@@ -1248,8 +1248,8 @@
     "text_sha256": "60bc3f6c27164fcb24ebcf18c2c09ee366288d8e79c2f5be84827f84bd595f61"
   },
   "index.html": {
-    "lastmod": "2026-12-14",
-    "text_sha256": "6121111417ce375003b923bc09f280b2b696354365a3a64137aee568f10b1538"
+    "lastmod": "2026-12-26",
+    "text_sha256": "f481f50055a1a9308b542dce55eca5019d88b12278168cee46580769f0373b5e"
   },
   "llms.txt": {
     "lastmod": "2026-12-25",
