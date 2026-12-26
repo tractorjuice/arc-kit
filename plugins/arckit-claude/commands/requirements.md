@@ -104,7 +104,7 @@ $ARGUMENTS
    - Data privacy and classification
    - Migration requirements
 
-6. **Ensure traceability**: Each requirement MUST have:
+6. **Ensure traceability**: every requirement must have:
    - Unique ID (BR-001, FR-001, NFR-P-001, etc.)
    - Clear requirement statement
    - Acceptance criteria (testable)
@@ -144,19 +144,7 @@ $ARGUMENTS
      - How losing stakeholder will be managed (communication, future consideration)
    - **Transparency**: Be explicit about trade-offs - don't hide conflicts or pretend both can be satisfied
 
-9. **Write the output**:
-
-   Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **REQ** per-type checks pass. Fix any failures before proceeding.
-
-   - **CRITICAL - Token Efficiency**: Use the **Write tool** to create `projects/{project-dir}/ARC-{PROJECT_ID}-REQ-v${VERSION}.md`
-   - **DO NOT** output the full document in your response (it is in the file; printing it as well doubles the output)
-   - Use the exact template structure
-   - Include all sections even if some are TBD
-   - MUST include "Requirement Conflicts & Resolutions" section if any conflicts exist
-
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+9. **Populate Document Control**: give every field in the header a value before you write.
 
 ### Step 0: Detect Version
 
@@ -231,9 +219,17 @@ The footer should be populated with:
 | 1.0 | 2025-10-29 | ArcKit AI | Initial creation from `/arckit:requirements` command | [PENDING] | [PENDING] |
 ```
 
-10. **Show summary only** (NOT the full document):
+10. **Check, then write**:
 
-   After writing the file with Write tool, show ONLY this summary:
+    - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **REQ** per-type checks. The checklist says what to do about a check that still fails after one fix.
+    - Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-REQ-v${VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+    - Keep the template's structure and every section. Where a section can't be filled yet, mark it `[PENDING: what is needed]`, not `TBD` or a template placeholder.
+
+    **Done when**: the file is written; every requirement has the five items in step 6; every conflict found in step 8 is in "Requirement Conflicts & Resolutions"; and the summary below names any checklist check still failing.
+
+11. **Show summary only**:
+
+   After writing the file, show this summary and nothing else:
 
    ```markdown
    ## Requirements Complete ✅
@@ -262,8 +258,10 @@ The footer should be populated with:
    **Compliance Requirements**:
    - [List key compliance frameworks: PCI-DSS, GDPR, HIPAA, etc.]
 
-   **Key Gaps/TBDs**:
+   **Key Gaps**:
    - [List any major gaps that need follow-up]
+
+   **Checks still failing**: [None, or each checklist check that still fails after one fix]
 
    ### What's in the Document
 
@@ -304,7 +302,5 @@ You should:
 
 - Requirements drive everything: SOW, vendor evaluation, design reviews, testing
 - Be specific and measurable (avoid "fast", use "< 2 seconds")
-- Include WHY (rationale) not just WHAT
-- Make acceptance criteria testable
 - Flag compliance requirements clearly (PCI-DSS, HIPAA, SOX, GDPR, etc.)
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji
