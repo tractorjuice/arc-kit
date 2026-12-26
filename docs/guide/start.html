@@ -567,10 +567,9 @@ $arckit-principles
 <p><code>/arckit:start</code> follows the <code>architecture-workflow</code> skill.</p>
 <ol>
 <li><strong>Project detection</strong> — scans <code>projects/</code> for existing projects, the principles document and the artifacts each project already has, and classes the project as new, early, mid or late stage</li>
-<li><strong>Triage questions</strong> — asks four questions, one at a time: sector, project type, current stage and primary goal. A focus argument may let it skip some</li>
-<li><strong>Deeper questions</strong> — for UK Government, Defence, AI/ML or full-lifecycle projects it also asks about compliance frameworks, procurement, strategic analysis and timeline</li>
-<li><strong>Tailored plan</strong> — selects a base workflow for your sector, adds modifiers for AI/ML or data projects, drops phases you have already done, and lists the commands in order, grouped by phase</li>
-<li><strong>Adjustment</strong> — asks whether you want to change the plan or are ready to begin</li>
+<li><strong>Planning facts</strong> — works out jurisdiction and sector, project type, stage, goal and timeline from your request, the project's artifacts and the governance framework option. The artifacts on disk settle the stage</li>
+<li><strong>Gaps only</strong> — asks, in one question call, only about what it can't settle or where two sources disagree, with a recommended answer for each. With nothing missing it asks nothing, and a run with nobody to answer takes the recommended answers and lists them as assumptions</li>
+<li><strong>Tailored plan</strong> — selects a base workflow for your sector, adds modifiers for AI/ML or data projects, leaves out documents you already have, lists drafts to finish first, and gives the commands in order, grouped by phase</li>
 </ol>
 <h3 id="example-output">Example Output</h3>
 <pre><code class="language-text">Project State: [1 project found, 4 artifacts, ~20% complete]
@@ -685,7 +684,7 @@ Individual projects will be created automatically in numbered directories (001-*
 <ul>
 <li><strong>Run <code>/arckit:start</code> at the beginning of any session</strong> — it gives you a quick snapshot of where things stand and what to do next.</li>
 <li><strong>Run <code>/arckit:init</code> once per repository</strong> — it creates the project structure. Safe to re-run if the structure already exists.</li>
-<li><strong>Use a focus argument</strong> like <code>/arckit:start procurement</code>. It is used as context during triage and may let the command skip some questions.</li>
+<li><strong>Use a focus argument</strong> like <code>/arckit:start procurement</code>. It settles the goal, so the command asks less.</li>
 <li><strong>Principles next</strong> — after init, run <code>/arckit:principles</code> as most commands depend on architecture principles.</li>
 <li><strong>Pairs well with <code>/arckit:health</code></strong> — start gives you navigation, health gives you artifact-level diagnostics.</li>
 </ul>
