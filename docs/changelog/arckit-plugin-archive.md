@@ -511,7 +511,7 @@ These five come from @johnfelipe, following up the client risk review that shape
 
   Also corrects a miss from #674: that PR fixed the stale "subagents cannot spawn subagents" claim in the pattern document's prose but left the identical claim standing in the step-by-step checklist at the bottom, which is the copy a contributor actually follows.
 
-- **Documented why the PyPI publish job has never worked**, in the job itself (#730). The job was added at v6.8.0 and has failed on every release since — v6.8.0, v6.9.0, v6.10.0 and v6.11.0 — leaving `arckit-cli` on PyPI at 6.4.1, which is the exact problem #730 added it to solve. It is not a regression and not a defect in the workflow: the failure is
+- **Documented why the PyPI publish job has never worked**, in the job itself (#730). The job was added at v6.8.0 and has failed on every release since — v6.8.0, v6.9.0, v6.10.0 and v6.11.0 — leaving `arckit-cli` on PyPI at 6.4.1, which is the exact problem #730 added it to solve. *(Correction, 26 December 2026: those PyPI uploads were never ArcKit's. Every `arckit-cli` release on PyPI was published from a separate copy of the repository, and ArcKit has never owned the name, which is also why no Trusted Publisher could be set up; see #1194.)* It is not a regression and not a defect in the workflow: the failure is
 
   ```text
   Trusted publishing exchange failure:
