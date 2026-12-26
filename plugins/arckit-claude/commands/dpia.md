@@ -53,6 +53,7 @@ $ARGUMENTS
 - Read any **enterprise standards** in `projects/000-global/external/` — extract enterprise data protection standards, privacy impact templates, cross-project DPIA benchmarks
 - If no external data protection docs exist, ask: "Do you have any existing DPIAs, data processing agreements, or privacy policies? I can read PDFs directly. Place them in `projects/{project-dir}/external/` and re-run, or skip."
 - **Citation traceability**: When referencing content from external documents, follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`. Place inline citation markers (e.g., `[PP-C1]`) next to findings informed by source documents and populate the "External References" section in the template.
+- **Unverified sources** (citation instructions, "Unverified Sources"): give each meeting transcript, AI summary or unconfirmed notes an unverified Type, and add the `**Needs confirmation**` line to each privacy risk cited only to such sources, naming the stakeholder role who should confirm it. Confirm each mark you suggested from a cue with the `Source` question in Step 0c. Keep a Type ending `(confirmed)` in the previous version's Document Register, and don't suggest or ask about that source again.
 
 ### Step 0c: Interactive Configuration
 
@@ -78,6 +79,12 @@ Before generating the DPIA, use the **AskUserQuestion** tool to gather the asses
 - **Interviews**: One-on-one or small group discussions — deeper insights for sensitive processing
 - **Workshops**: Facilitated sessions with representative data subjects — collaborative and thorough
 - **Not applicable**: Data subjects cannot reasonably be consulted (e.g., law enforcement, national security)
+
+**Question 3** — header: `Source`, multiSelect: false. Only for a source given a suggested mark from a cue: one question per source while the call has room (four questions in all); the rest keep the suggestion.
+> "Has anyone who was there checked `{filename}`?"
+
+- **{suggested Type} (Recommended)**: nobody has checked it
+- **Confirmed**: someone who was there has checked it, which you write as the Type with `(confirmed)`, e.g. `Transcript (confirmed)`
 
 Apply the user's selections: the scope determines which data model entities and processing activities to assess. The consultation approach is documented in Section 3 (Consultation) of the DPIA.
 
@@ -375,6 +382,10 @@ If YES:
 3. DPIA-003: {risk description} - {severity}
 
 **Mitigations Proposed**: {N} technical, organizational, and procedural controls
+
+**Needs Confirmation**: {N} risks cited only to unverified sources, each with the role to confirm it (omit if none)
+
+**Assumptions**: {each default taken, including each source mark that stood without an answer} (omit if none)
 
 {Only if agent artefacts were read: **Agentic Processing**: {N} agents, {N} processing flows, {N} processors and sub-processors, {N} fields flagged, {N} significant automated decisions}
 

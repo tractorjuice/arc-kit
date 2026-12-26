@@ -213,7 +213,7 @@ Load only minimal necessary context from each artifact:
   - Delivery Team Security Lead (DTSL) appointment
   - Supplier attestation (for vendor-delivered systems)
 
-**From the External References section of every artefact above** (if it has one):
+**From the External References section of every artefact above, and of each `decisions/ARC-*-ADR-*.md` and `ARC-*-DPIA-*.md`** (if it has one):
 
 - Document Register rows whose **Type** contains `unverified` or `unconfirmed` (their Doc IDs)
 - The Citations rows for those Doc IDs (citation ID and Doc ID only)
@@ -632,7 +632,7 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 
 #### L. Unverified Sources
 
-A source is unverified when its Document Register **Type** contains `unverified` or `unconfirmed` (`${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`, "Unverified Sources"). Take the unverified Doc IDs from Step 2; in hook mode, which skips Step 2, get them with Rule 2's targeted read: Grep each artefact for Register rows matching `unverified|unconfirmed`. Then grep each artefact for each Doc ID's inline markers with the escaped, anchored pattern `\[{DocID}-C[0-9]+\]` (`\[TR-C[0-9]+\]` for Doc ID `TR`, so `TR2` or `XTR` don't match), reading only the matching lines. For each statement a marker sits on, check its other markers against the Register: one citation to a verified source clears it. List every requirement, decision, driver, goal or risk left, whether or not it carries the `**Needs confirmation**` line. Give each one's ID, priority, the unverified sources and the role to confirm it. Order MUST_HAVE requirements first. A statement cited only to unverified sources with no `**Needs confirmation**` line is a finding of its own.
+A source is unverified when its Document Register **Type** contains `unverified` or `unconfirmed` (`${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`, "Unverified Sources"). Take the unverified Doc IDs from Step 2; in hook mode, which skips Step 2, get them with Rule 2's targeted read: Grep each artefact for Register rows matching `unverified|unconfirmed`. Then grep each artefact for each Doc ID's inline markers with the escaped, anchored pattern `\[{DocID}-C[0-9]+\]` (`\[TR-C[0-9]+\]` for Doc ID `TR`, so `TR2` or `XTR` don't match), reading only the matching lines. For each statement a marker sits on, check its other markers against the Register: one citation to a verified source clears it. List every requirement, decision, driver, goal, benefit or risk left, whether or not it carries the `**Needs confirmation**` line. Give each one's ID, priority, the unverified sources and the role to confirm it. Order MUST_HAVE requirements first. A statement cited only to unverified sources with no `**Needs confirmation**` line is a finding of its own.
 
 ### 5. Severity Assignment
 

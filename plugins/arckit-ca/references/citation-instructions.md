@@ -157,7 +157,7 @@ A source is unverified when its Type contains `unverified` or `unconfirmed`. Whe
 
 **Suggesting the mark.** Suggest an unverified Type when a source shows a clear cue: a file name containing `transcript`, `recap` or `otter`; a meeting tool's header or timestamped speaker lines; text saying AI made it. The command confirms the suggestion in its one question call (`interview-pattern.md`); with nobody to ask, the suggestion stands and is listed as an assumption. If the previous version's Document Register gives the source a Type ending `(confirmed)`, keep it and don't suggest or ask again; any other Type is suggested again when a cue is there. Don't mark a source unverified because you doubt what it says: that is a finding.
 
-**Statements that rest only on unverified sources.** When every citation on a requirement, decision, driver, goal or risk points to unverified sources, keep the statement and add this line under it (in a table row, at the end of its description cell):
+**Statements that rest only on unverified sources.** When every citation on a requirement, decision, driver, goal, benefit or risk points to unverified sources, keep the statement and add this line under it (in a table row, at the end of its description cell):
 
 `**Needs confirmation**: cited only to unverified sources. Confirm with: {stakeholder role}.`
 

@@ -57,6 +57,7 @@ $ARGUMENTS
 - Read any **enterprise standards** in `projects/000-global/external/` — extract enterprise decision frameworks, architecture review board templates, cross-project decision logs
 - If no external docs exist but they would improve context, ask: "Do you have any previous ADRs from legacy systems or decision logs? I can read PDFs directly. Place them in `projects/{project-dir}/external/` and re-run, or skip."
 - **Citation traceability**: When referencing content from external documents, follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`. Place inline citation markers (e.g., `[PP-C1]`) next to findings informed by source documents and populate the "External References" section in the template.
+- **Unverified sources** (citation instructions, "Unverified Sources"): give each meeting transcript, AI summary or unconfirmed notes an unverified Type, and add the `**Needs confirmation**` line to each decision or decision driver cited only to such sources, naming the stakeholder role who should confirm it. Confirm each mark you suggested from a cue with the `Source` question in step 1c. Keep a Type ending `(confirmed)` in the previous version's Document Register, and don't suggest or ask about that source again.
 
 ### 1c. **Interactive Configuration**
 
@@ -82,6 +83,12 @@ Before creating the ADR, use the **AskUserQuestion** tool to gather key decision
 - **3 options (Recommended)**: Standard analysis — Do Nothing + 2 alternatives provides clear comparison
 - **2 options**: Quick decision — Do Nothing + 1 proposed approach for straightforward choices
 - **4+ options**: Comprehensive analysis — Do Nothing + 3+ alternatives for complex technology selections
+
+**Question 3** — header: `Source`, multiSelect: false. Only for a source given a suggested mark from a cue: one question per source while the call has room (four questions in all); the rest keep the suggestion.
+> "Has anyone who was there checked `{filename}`?"
+
+- **{suggested Type} (Recommended)**: nobody has checked it
+- **Confirmed**: someone who was there has checked it, which you write as the Type with `(confirmed)`, e.g. `Transcript (confirmed)`
 
 Apply the user's selections: the escalation level determines the governance forum and stakeholder RACI in the ADR. The option count determines how many alternatives to analyze in the "Considered Options" section (always include "Do Nothing" as baseline).
 
@@ -446,6 +453,11 @@ The footer should be populated with:
    - Stakeholder goals: {Count} goals supported
    - Requirements: {Count} requirements addressed
    - Risks: {Count} risks mitigated
+
+   ### Needs Confirmation (omit if none)
+   - {Decision or driver}: cited only to unverified sources. Confirm with: {role}
+
+   **Assumptions**: {each default taken, including each source mark that stood without an answer} (omit if none)
 
    ### Next Steps
    - [ ] Stakeholder review and approval
