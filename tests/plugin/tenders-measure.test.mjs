@@ -34,7 +34,7 @@ const payload = (suppliers, extra = {}) => ({
   errors: [],
   ...extra,
 });
-const supplier = (name, value, extra = {}) => ({ name, ...(value === undefined ? {} : { awarded_value_total_gbp: value }), ...extra });
+const supplier = (name, value, extra = {}) => ({ name, ...(value === undefined ? {} : { awarded_value_total_gbp: value }), from_top_suppliers: true, ...extra });
 const fields = (command, p) => {
   const out = measure({ command, payload: p });
   assert.equal(out.ok, true, JSON.stringify(out.errors));
@@ -62,7 +62,7 @@ test('the hand-worked competitor fixture: ranks, shares, concentration, head-to-
   ], 'value first, then name; the reader share of 99 is ignored; no value, no share');
   assert.deepEqual(w.aggregates, { median_award_value_gbp: 375000, total_awarded_value_gbp: 10000000, top1_share_pct: 45, top3_share_pct: 81, hhi: 2901 },
     'top-3 = 45 + 26 + 10; HHI = 2025 + 676 + 100 + 100; the reader top-1 of 12 and HHI of 1 are replaced');
-  assert.equal(w.concentration_flag, 'HIGH', 'top-3 81.0 > 80');
+  assert.equal(w.concentration_flag, 'MEDIUM', 'top-1 45.0 is not over 50 and top-3 81.0 is over 60; top-3 alone never gives HIGH');
   assert.equal(w.award_count_total, 31);
   assert.equal(out.measurement.unlisted_share_pct, 9);
   assert.equal(out.measurement.market_total_from, 'sum of 3 year groups', 'the fixture gives the total as year groups');
@@ -75,7 +75,7 @@ test('the hand-worked competitor fixture: ranks, shares, concentration, head-to-
   assert.deepEqual(w.key_findings, [
     'Acme Cloud Ltd leads with 45.0% of awarded value across 12 awards.',
     'Acme Cloud Ltd (the focal supplier) leads; the nearest rival, Globex Hosting plc, holds 26.0%, 19.0 points behind.',
-    'Concentration HIGH: top-1 share 45.0%, top-3 share 81.0%.',
+    'Concentration MEDIUM: top-1 share 45.0%, top-3 share 81.0%.',
     '1 listed supplier has no recorded awarded value and is not counted in the shares.',
   ]);
   assert.equal(w.source_health, 'fts (green), contracts_finder (amber)');
@@ -84,7 +84,7 @@ test('the hand-worked competitor fixture: ranks, shares, concentration, head-to-
 
 test('shares add to exactly 100.0 after rounding, ties to the higher rank', () => {
   const thirds = fields('tenders', payload([supplier('Gamma', 100), supplier('Alpha', 100), supplier('Beta', 100)])).suppliers;
-  assert.deepEqual(thirds.map((s) => [s.name, s.share_pct]), [['Alpha', 33.4], ['Beta', 33.3], ['Gamma', 33.3]]);
+  assert.deepEqual(thirds.map((s) => [s.name, s.share_of_listed_pct]), [['Alpha', 33.4], ['Beta', 33.3], ['Gamma', 33.3]]);
 
   // Random sets, with and without a larger market total: listed shares plus
   // the unlisted rest always come to 1000 tenths.
@@ -100,7 +100,7 @@ test('shares add to exactly 100.0 after rounding, ties to the higher rank', () =
     if (listed === 0) continue;
     const market = round % 2 ? listed + (next() % 5000000) : undefined;
     const out = measure({ command: 'tenders', payload: payload(list, market === undefined ? {} : { aggregates: { total_awarded_value_gbp: market } }) });
-    const tenths = out.writer_fields.suppliers.reduce((s, x) => s + Math.round(x.share_pct * 10), 0);
+    const tenths = out.writer_fields.suppliers.reduce((s, x) => s + Math.round((x.share_pct ?? x.share_of_listed_pct) * 10), 0);
     const unlisted = Math.round((out.measurement.unlisted_share_pct ?? 0) * 10);
     assert.equal(tenths + unlisted, 1000, `round ${round}`);
   }
@@ -111,7 +111,7 @@ test('concentration thresholds are strict and read the shares as shown', () => {
   assert.equal(flag([500, 100, 100, 10], 1000), 'MEDIUM', 'top-1 exactly 50.0 is not over 50; top-3 70.0');
   assert.equal(flag([501, 100, 100], 1000), 'HIGH', 'top-1 50.1');
   assert.equal(flag([400, 200, 200, 10], 1000), 'MEDIUM', 'top-3 exactly 80.0 is not over 80');
-  assert.equal(flag([400, 201, 200], 1000), 'HIGH', 'top-3 80.1');
+  assert.equal(flag([400, 201, 200], 1000), 'MEDIUM', 'top-3 80.1 alone is not HIGH: shared awards can inflate it');
   assert.equal(flag([300, 200, 100, 10], 1000), 'LOW', 'top-3 exactly 60.0');
   assert.equal(flag([300, 200, 101, 10], 1000), 'MEDIUM', 'top-3 60.1');
   assert.equal(flag([5004, 100, 100], 10000), 'LOW', '50.04% shows as 50.0: the shown figure decides');
@@ -160,7 +160,7 @@ test('unknown values stay unknown: a missing value is never 0', () => {
 
 test('a smaller total than the listed sum falls back to the listed sum, and says so', () => {
   const out = measure({ command: 'tenders', payload: payload([supplier('A', 600), supplier('B', 600)], { aggregates: { total_awarded_value_gbp: 1000 } }) });
-  assert.deepEqual(out.writer_fields.suppliers.map((s) => s.share_pct), [50, 50]);
+  assert.deepEqual(out.writer_fields.suppliers.map((s) => [s.share_pct, s.share_of_listed_pct]), [[undefined, 50], [undefined, 50]]);
   assert.equal(out.measurement.share_base, 'listed suppliers');
   assert.match(out.writer_fields.caveats.at(-1), /more than the £1 k total awarded value given, as one award can name several suppliers/);
 });
@@ -393,7 +393,8 @@ test('with no market total, shares are of the listed suppliers and concentration
   assert.equal(out.measurement.standing, 'listed');
   assert.equal(w.concentration_flag, 'NOT MEASURED', 'a truncated list adding to 100% is not HIGH');
   assert.deepEqual(w.aggregates, {}, 'no top-1, top-3 or HHI');
-  assert.deepEqual(w.suppliers.map((s) => s.share_pct), [50, 30, 20]);
+  assert.deepEqual(w.suppliers.map((s) => [s.share_pct, s.share_of_listed_pct]), [[undefined, 50], [undefined, 30], [undefined, 20]],
+    'a share of the listed suppliers is never written as share_pct');
   assert.match(w.caveats.at(-1), /^Shares are of the £1 k awarded to the 3 suppliers listed with a value, not of the market, as no total awarded value was given/);
   assert.equal(w.key_findings[1], 'A Ltd has the most awarded value of the 3 suppliers listed: 50.0% of the listed total.');
   assert.equal(w.key_findings[2], 'Concentration not measured: no total awarded value was given, so shares are of the listed suppliers only.');
@@ -423,7 +424,7 @@ test('the market total is summed from the per-group GBP sums, or left unknown', 
   assert.equal(summed.measurement.share_base_gbp, 1000, '600 + 300 + 100');
   assert.deepEqual(summed.writer_fields.aggregates, { total_awarded_value_gbp: 1000, top1_share_pct: 45, top3_share_pct: 85, hhi: 3025 },
     'the summed total reaches the writer as total_awarded_value_gbp; the groups themselves do not');
-  assert.equal(summed.writer_fields.concentration_flag, 'HIGH');
+  assert.equal(summed.writer_fields.concentration_flag, 'MEDIUM', 'top-3 85.0 alone is not HIGH');
   assert.match(summed.writer_fields.key_findings[0], /total awarded value £1 k/);
   const reordered = payload(listed, { aggregates: { total_by_group: groups([...years].reverse()) } });
   assert.deepEqual(measure({ command: 'tenders', payload: reordered }), summed, 'group order changes nothing');
@@ -455,4 +456,51 @@ test('the market total is summed from the per-group GBP sums, or left unknown', 
   assert.equal(fixtureFields('valid-supplier-focus.json').aggregates.total_awarded_value_gbp, 12000000);
   assert.equal(fixtureFields('valid-supplier-focus.json').suppliers[0].share_pct, 35, '4.2 m of 12 m');
   assert.equal(fixtureFields('valid-degraded.json').concentration_flag, 'NOT MEASURED', 'the aggregate call failed, so the total stays unknown');
+});
+
+test('shared awards are caveated and never give HIGH on top-3 alone', () => {
+  const close = measure({ command: 'tenders', payload: payload([supplier('A Ltd', 350), supplier('B Ltd', 300), supplier('C Ltd', 300)], { aggregates: { total_awarded_value_gbp: 1000 } }) });
+  assert.equal(close.writer_fields.aggregates.top3_share_pct, 95);
+  assert.equal(close.writer_fields.concentration_flag, 'MEDIUM', 'a listed sum close to the total could be shared awards counted twice');
+  const shared = /can include awards it shares with other suppliers, so shares can overstate concentration/;
+  assert.match(close.writer_fields.caveats.at(-1), shared, 'a share of the market says it can be overstated');
+  const unsure = fields('tenders', payload([supplier('A Ltd', 300), supplier('B Ltd', 200)], { aggregates: { total_awarded_value_gbp: 1000 } }));
+  assert.match(unsure.caveats.at(-1), shared);
+  const listed = fields('tenders', payload([supplier('A Ltd', 300), supplier('B Ltd', 200)]));
+  assert.doesNotMatch(listed.caveats.at(-1), shared, 'listed-only shares say nothing about the market');
+});
+
+test('only top_suppliers rows count towards naming the leader', () => {
+  const focal = { name: 'Focal Ltd', awarded_value_total_gbp: 100 };
+  const run = (third) => measure({ command: 'competitors', payload: { ...payload([supplier('Top Ltd', 300), supplier('Next Ltd', 200), third], { aggregates: { total_awarded_value_gbp: 1000 } }), query: { focus: 'supplier', supplier: 'Focal Ltd' } } });
+  const searched = run(focal);
+  assert.equal(searched.ok, true, JSON.stringify(searched.errors));
+  assert.equal(searched.measurement.standing, 'unsure', 'the focal supplier from a search is not a third top_suppliers row');
+  assert.equal(searched.writer_fields.concentration_flag, 'NOT MEASURED');
+  assert.match(searched.writer_fields.key_findings[0], /the leader isn't known/);
+  assert.equal(run({ ...focal, from_top_suppliers: true }).measurement.standing, 'market', 'three top_suppliers rows name the leader');
+  const bad = run({ ...focal, from_top_suppliers: 'yes' });
+  assert.equal(bad.ok, false);
+  assert.ok(bad.errors.some((e) => e.path.endsWith('/from_top_suppliers')));
+  assert.ok(!('from_top_suppliers' in searched.writer_fields.suppliers[0]), 'the marker is not passed to the writer');
+});
+
+test('a share of the listed suppliers only is written and rendered as such', () => {
+  const p = { ...payload([supplier('A Ltd', 600), supplier('B Ltd', 400)]), query: { focus: 'supplier', supplier: 'A Ltd' } };
+  const w = fields('competitors', p);
+  assert.deepEqual(w.suppliers.map((s) => [s.share_pct, s.share_of_listed_pct]), [[undefined, 60], [undefined, 40]], 'never plain share_pct, so no writer can read 60 as a market share');
+  assert.equal(w.focal.share_pct, undefined);
+  assert.equal(w.focal.share_of_listed_pct, 60);
+  assert.equal(fields('competitors', { ...p, aggregates: { total_awarded_value_gbp: 1000 } }).suppliers[0].share_pct, 60, 'a share of the market stays share_pct');
+  const agent = (f) => readFileSync(resolve(root, 'plugins/arckit-claude/agents', f), 'utf8');
+  for (const f of ['arckit-tenders-writer.md', 'arckit-competitors-writer.md', 'arckit-tenders.md', 'arckit-competitors.md']) {
+    const share = agent(f).split('\n').find((l) => /\[(RIVAL_)?SHARE_n\]` ←/.test(l));
+    assert.match(share, /% of listed suppliers/, `${f} labels a listed-only share`);
+    assert.match(share, /share_of_listed_pct/, `${f} names the field`);
+  }
+  for (const f of ['arckit-competitors-writer.md', 'arckit-competitors.md']) {
+    const line = agent(f).split('**Incumbency** ←')[1].split('\n- ')[0];
+    assert.match(line, /`share_pct` \(a\s+share of the market\) is over 50/, `${f}: incumbency only from a share of the market`);
+    assert.match(line, /share_of_listed_pct/, `${f}: a listed-only share gives the neutral line`);
+  }
 });

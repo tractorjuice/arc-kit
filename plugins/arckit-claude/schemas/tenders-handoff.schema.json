@@ -95,6 +95,7 @@
         "awarded_value_total_gbp": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
         "award_count": { "type": "integer", "minimum": 0, "maximum": 10000000 },
         "share_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "from_top_suppliers": { "type": "boolean" },
         "buyers": { "type": "array", "maxItems": 30, "items": { "type": "string", "maxLength": 256 } },
         "sample_notices": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/Notice" } }
       }

@@ -50,7 +50,8 @@ you never derive, compute, or synthesise either:
    `document_id`, `project_path`, `project_id`, `project_name`,
    `version`, `date_iso`, `classification`. The calculator also replaced
    each `share_pct` and the `aggregates` share figures, and leaves one out
-   where it is unknown. `measurement_note` is present only when the
+   where it is unknown; a share of the listed suppliers only comes as
+   `share_of_listed_pct`, never `share_pct`. `measurement_note` is present only when the
    orchestrator worked these out by hand.
 
 The orchestrator did all the judging, scoring, flagging, and flattening.
@@ -212,7 +213,7 @@ Process below.
    entry (already ranked by the orchestrator); `Rank` is the 1-based row
    index. Per row: `[SUPPLIER_n]` ← `name`; `[SUP_VALUE_n]` ←
    `awarded_value_total_gbp`; `[SUP_AWARDS_n]` ← `award_count`;
-   `[SHARE_n]` ← `share_pct` (`not measured` when absent); `[BUYERS_n]` ←
+   `[SHARE_n]` ← `share_pct`, or `{share_of_listed_pct}% of listed suppliers` when the row has `share_of_listed_pct` instead (`not measured` when absent); `[BUYERS_n]` ←
    `buyers[]` comma-joined.
    Drop unused template rows.
 

@@ -6,7 +6,7 @@
     { "source": "pcs", "health": "amber" }
   ],
   "suppliers": [
-    { "name": "Globex Systems", "awarded_value_total_gbp": 3100000, "award_count": 2, "share_pct": 28.4, "buyers": ["DWP"], "sample_notices": [ { "title": "Workflow system", "buyer": "DWP", "value_gbp": 1600000, "award_date": "2024-02-15", "notice_url": "https://www.find-tender.service.gov.uk/Notice/067890-2024", "cpv": "72000000-8" } ] }
+    { "name": "Globex Systems", "from_top_suppliers": true, "awarded_value_total_gbp": 3100000, "award_count": 2, "share_pct": 28.4, "buyers": ["DWP"], "sample_notices": [ { "title": "Workflow system", "buyer": "DWP", "value_gbp": 1600000, "award_date": "2024-02-15", "notice_url": "https://www.find-tender.service.gov.uk/Notice/067890-2024", "cpv": "72000000-8" } ] }
   ],
   "aggregates": {
     "median_award_value_gbp": 760000,

@@ -242,7 +242,8 @@ The rules, which the script's header states in full:
   `limit` or a group appears twice), or, when there is
   no total or it is smaller, over the listed suppliers' sum (a share of them
   only, never of the market), to one decimal place, adding to 100.0 with any
-  unlisted rest. A supplier with no awarded
+  unlisted rest. A share of the listed suppliers only is written
+  `share_of_listed_pct`, never `share_pct`. A supplier with no awarded
   value has no share and ranks last.
 - **`focal`**, on a supplier-focus run only: the supplier whose name equals
   `query.supplier` ignoring case, else the one name that contains it, as
@@ -255,11 +256,13 @@ The rules, which the script's header states in full:
 - **`aggregates`**: median as the reader gave it, the market total as
   `total_awarded_value_gbp` (never the groups); `top1_share_pct`, `top3_share_pct` and `hhi` from those shares.
 - **The leader** is named only when the shares are of the total and nothing
-  is unlisted, three or more are listed with a value, or the top supplier
+  is unlisted, three or more rows from `top_suppliers` have a value (a
+  supplier added from a search doesn't count), or the top supplier
   holds more than all the unlisted value. Otherwise the sentences call it
   the top supplier listed and say the leader isn't known.
 - **`concentration_flag`**, only where the leader is named: `HIGH` if top-1
-  > 50 or top-3 > 80, else `MEDIUM` if top-3 > 60, else `LOW`; with fewer
+  > 50, else `MEDIUM` if top-3 > 60, else `LOW` (top-3 alone never gives
+  `HIGH`, as a shared award counts in full for each of its suppliers); with fewer
   than three listed and some value unlisted, `HIGH` if top-1 > 50, else
   `NOT MEASURED`. Wherever the leader isn't named, or the shares are of the
   listed suppliers only, it is `NOT MEASURED` and top-1, top-3 and HHI are

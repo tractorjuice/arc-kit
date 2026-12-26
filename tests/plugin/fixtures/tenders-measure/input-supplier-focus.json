@@ -9,7 +9,7 @@
     ],
     "suppliers": [
       {
-        "name": "Globex Hosting plc",
+        "name": "Globex Hosting plc", "from_top_suppliers": true,
         "awarded_value_total_gbp": 2600000,
         "award_count": 7,
         "share_pct": 99,
@@ -20,7 +20,7 @@
         ]
       },
       {
-        "name": "Acme Cloud Ltd",
+        "name": "Acme Cloud Ltd", "from_top_suppliers": true,
         "awarded_value_total_gbp": 4500000,
         "award_count": 12,
         "buyers": ["HMRC", "DVLA"],
@@ -29,13 +29,13 @@
         ]
       },
       {
-        "name": "Umbrella Services",
+        "name": "Umbrella Services", "from_top_suppliers": true,
         "awarded_value_total_gbp": 1000000,
         "award_count": 2,
         "buyers": []
       },
       {
-        "name": "Initech Ltd",
+        "name": "Initech Ltd", "from_top_suppliers": true,
         "awarded_value_total_gbp": 1000000,
         "award_count": 3,
         "buyers": ["DVLA"],
@@ -45,7 +45,7 @@
         ]
       },
       {
-        "name": "Hooli UK",
+        "name": "Hooli UK", "from_top_suppliers": true,
         "award_count": 2,
         "buyers": ["HMRC"]
       }

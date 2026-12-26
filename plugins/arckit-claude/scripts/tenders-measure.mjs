@@ -35,19 +35,23 @@
  *   equal remainder goes to the higher-ranked supplier. A share_pct in the
  *   payload is ignored. A supplier with no value has no share and ranks after
  *   every supplier with one. With a base of 0, no share is given. A caveat
- *   says what the shares are of.
+ *   says what the shares are of. A share of the listed suppliers only is
+ *   written share_of_listed_pct, never share_pct. top_suppliers credits each
+ *   supplier on an award with its full value, so a share of the market can
+ *   overstate concentration, and a caveat says so.
  * - Rank: awarded value, highest first, then name (case-folded, code-point
  *   order), then payload order.
  * - Leader: named only when shares are of the total and nothing is unlisted,
- *   three or more are listed with a value, or the top one holds more than all
- *   the unlisted value together. Otherwise the sentences say the top supplier
- *   listed, and that the leader isn't known. With three or more listed, the
- *   listed suppliers are taken to be the MCP's top suppliers by value, as
- *   top_suppliers returns them.
+ *   three or more top_suppliers rows (from_top_suppliers: true) have a
+ *   value, or the top one holds more than all the unlisted value together.
+ *   Otherwise the sentences say the top supplier listed, and that the leader
+ *   isn't known. A supplier the reader added from a search, such as the
+ *   focal supplier, never counts towards the three.
  * - Concentration, only where the leader is named: top-1 and top-3 share are
- *   the first one and three shares as shown; HIGH if top-1 > 50 or top-3 > 80,
- *   else MEDIUM if top-3 > 60, else LOW. The top-3 share and HHI need three
- *   listed with a value or nothing unlisted; without them the flag is HIGH if
+ *   the first one and three shares as shown; HIGH if top-1 > 50, else MEDIUM
+ *   if top-3 > 60, else LOW. Top-3 alone never gives HIGH, as shared awards
+ *   can inflate it. The top-3 share and HHI need three top_suppliers rows
+ *   with a value or nothing unlisted; without them the flag is HIGH if
  *   top-1 > 50, else NOT MEASURED. Wherever the leader isn't named, or shares
  *   are of the listed suppliers only, the flag is NOT MEASURED and top-1,
  *   top-3 and HHI are left out. HHI is the sum of the listed suppliers'
@@ -182,11 +186,14 @@ export function rankAndShare(suppliers, marketTotal) {
  *   suppliers only and say nothing about the market;
  * - "none": no supplier has a value.
  */
+/** Suppliers with a value that came from top_suppliers, not a search. */
+const ranked = (shares) => shares.valued.filter((r) => r.s.from_top_suppliers === true).length;
+
 export function standing(shares) {
   if (shares.valued.length === 0) return 'none';
   if (!shares.ofMarket) return 'listed';
   const rest = shares.base - shares.listed;
-  if (rest === 0 || shares.valued.length >= 3 || shares.valued[0].value > rest) return 'market';
+  if (rest === 0 || ranked(shares) >= 3 || shares.valued[0].value > rest) return 'market';
   return 'unsure';
 }
 
@@ -197,10 +204,10 @@ function concentration(shares, stand) {
   const top1 = valued[0].tenths;
   // With fewer than three listed and some value unlisted, an unlisted
   // supplier could be second or third, so the top-3 share and HHI aren't known.
-  const top3Known = valued.length >= 3 || !shares.unlisted;
+  const top3Known = ranked(shares) >= 3 || !shares.unlisted;
   if (!top3Known) return { ...unknown, flag: top1 > 500 ? 'HIGH' : 'NOT MEASURED', top1 };
   const top3 = valued.slice(0, 3).reduce((sum, r) => sum + r.tenths, 0);
-  const flag = top1 > 500 || top3 > 800 ? 'HIGH' : top3 > 600 ? 'MEDIUM' : 'LOW';
+  const flag = top1 > 500 ? 'HIGH' : top3 > 600 ? 'MEDIUM' : 'LOW';
   // HHI = 10000 x sum(v^2) / base^2 over the listed suppliers, rounded half
   // up, in BigInt so v^2 stays exact.
   const squares = valued.reduce((sum, r) => sum + BigInt(r.value) * BigInt(r.value), 0n);
@@ -398,11 +405,11 @@ function rivalNarrative(rows, focalRow) {
 
 // ── Measurement ────────────────────────────────────────────────────────
 
-function supplierOut(row) {
+function supplierOut(row, stand) {
   const out = {};
   for (const k of SUPPLIER_KEYS) {
     if (k === 'share_pct') {
-      if (row.tenths !== undefined) out.share_pct = row.tenths / 10;
+      if (row.tenths !== undefined) out[stand === 'listed' ? 'share_of_listed_pct' : 'share_pct'] = row.tenths / 10;
     } else if (has(row.s, k)) out[k] = row.s[k];
   }
   return out;
@@ -424,9 +431,10 @@ function shareBasis(shares, stand, conc, market, missing) {
   let held = `${hold} all of it.`;
   if (shares.unlisted) {
     held = `${hold} ${money(shares.listed)}; the other ${unlistedNote(shares)}`;
-    held += conc.hhi === null ? ', so HHI isn\'t given.' : ', so HHI, which counts listed suppliers only, is a lower bound.';
+    held += conc.hhi === null ? ', so HHI isn\'t given.' : ', and HHI counts the listed suppliers only.';
   }
-  return `Shares are of the ${money(shares.base)} total awarded value in scope: ${held}${left}`;
+  const shared = ' A supplier\'s value can include awards it shares with other suppliers, so shares can overstate concentration.';
+  return `Shares are of the ${money(shares.base)} total awarded value in scope: ${held}${left}${shared}`;
 }
 
 export function measure(input) {
@@ -454,7 +462,7 @@ export function measure(input) {
   if (conc.top3 !== null) aggregates.top3_share_pct = conc.top3 / 10;
   if (conc.hhi !== null) aggregates.hhi = conc.hhi;
 
-  const ranked = rows.map(supplierOut);
+  const ranked = rows.map((r) => supplierOut(r, stand));
   const basis = shareBasis(shares, stand, conc, market, rows.filter((r) => r.value === undefined).length);
 
   const fields = { query: payload.query };
@@ -495,7 +503,7 @@ export function measure(input) {
     const focal = supplierFocus ? findFocal(rows, payload.query.supplier) : { row: null };
     if (supplierFocus) {
       if (focal.row) {
-        const { buyers: _b, sample_notices: _n, ...summary } = supplierOut(focal.row);
+        const { buyers: _b, sample_notices: _n, ...summary } = supplierOut(focal.row, stand);
         fields.focal = summary;
       } else fields.focal = null;
       measurement.focal_match = focal.matches ? `ambiguous: ${focal.matches} suppliers match` : focal.match;

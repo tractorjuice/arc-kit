@@ -4,7 +4,7 @@
   "sources": [ { "source": "contracts_finder", "health": "green" } ],
   "suppliers": [
     {
-      "name": "Acme Digital Ltd",
+      "name": "Acme Digital Ltd", "from_top_suppliers": true,
       "awarded_value_total_gbp": 4200000,
       "award_count": 3,
       "share_pct": 38.5,

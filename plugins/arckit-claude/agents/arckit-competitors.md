@@ -113,7 +113,7 @@ If `get_status` does not return, **omit** the freshness timestamp entirely — n
 - **`supplier`** → call `search_tenders` for the supplier name; call `top_suppliers` and `aggregate_tenders` over the supplier's inferred CPV space so the rivals appear alongside the focal supplier.
 - **`capability`** → call `search_tenders` using the keywords and/or CPV; call `aggregate_tenders` and `top_suppliers` over that capability space.
 
-**Always get the market total and the suppliers' values**, whatever the focus, so shares can be of the market. From `top_suppliers`, take each supplier's GBP value and award count. Call `aggregate_tenders` with `metric: "sum"`, `dimension: "year"`, `limit: 1000` and the same filters as `top_suppliers`, so both cover the same awards. It returns one row per year and currency, never one figure for the scope: record the GBP rows as `aggregates.total_by_group` (`dimension`, `limit`, `rows_returned` counting every row returned, and one `{ group, awarded_value_gbp, award_count }` per GBP row, whole pounds), and leave the adding up to the calculator. Never group the total by supplier, buyer or CPV, as one award can fall in several of those groups. If the call fails, leave `total_by_group` out and record the failure: the total is then unknown, never 0.
+**Always get the market total and the suppliers' values**, whatever the focus, so shares can be of the market. From `top_suppliers`, take each supplier's GBP value and award count, and mark those rows `from_top_suppliers: true`; a supplier you add from `search_tenders` (such as the focal one) is not marked. Call `aggregate_tenders` with `metric: "sum"`, `dimension: "year"`, `limit: 1000` and the same filters as `top_suppliers`, so both cover the same awards. It returns one row per year and currency, never one figure for the scope: record the GBP rows as `aggregates.total_by_group` (`dimension`, `limit`, `rows_returned` counting every row returned, and one `{ group, awarded_value_gbp, award_count }` per GBP row, whole pounds), and leave the adding up to the calculator. Never group the total by supplier, buyer or CPV, as one award can fall in several of those groups. If the call fails, leave `total_by_group` out and record the failure: the total is then unknown, never 0.
 
 Then call `awards_over_time` (scoped to the same buyer/CPV/keywords) for trend context.
 
@@ -131,11 +131,11 @@ If the file can't be written or the script can't run, work the fields out by han
 
 The rules:
 
-- **Suppliers** ranked by awarded value, highest first, then name. Each share is worked out from awarded value: over the total awarded value in scope (the MCP's single figure, else the sum of the year groups; unknown if `rows_returned` reaches `limit` or a year appears twice), or, when there is no total or it is smaller, over the listed suppliers' sum (a share of them only, never of the market), to one decimal place, adding to 100.0 with any unlisted rest. A supplier with no awarded value has no share and ranks last; a missing value is never 0.
+- **Suppliers** ranked by awarded value, highest first, then name. Each share is worked out from awarded value: over the total awarded value in scope (the MCP's single figure, else the sum of the year groups; unknown if `rows_returned` reaches `limit` or a year appears twice), or, when there is no total or it is smaller, over the listed suppliers' sum (a share of them only, never of the market), to one decimal place, adding to 100.0 with any unlisted rest. A share of the listed suppliers only is written `share_of_listed_pct`, never `share_pct`. A supplier with no awarded value has no share and ranks last; a missing value is never 0. For a share of the market, add the caveat that a supplier's value can include awards it shares with other suppliers, so shares can overstate concentration.
 - **Focal supplier** — supplier-focus runs only: the supplier whose name equals the requested one ignoring case, else the one name that contains it; none when no name or several match.
 - **Head-to-head** — with a focal supplier only. Per other supplier: its value, award count, the buyers it shares exactly with the focal supplier, and its recent win (title, buyer, value and date of its latest-dated sample notice).
-- **Leader** — named only when the shares are of the total and nothing is unlisted, three or more are listed with a value, or the top supplier holds more than all the unlisted value. Otherwise call it the top supplier listed and say the leader isn't known.
-- **Concentration**, only where the leader is named — top-1 and top-3 share from those shares, and HHI. `HIGH` if top-1 > 50 or top-3 > 80, else `MEDIUM` if top-3 > 60, else `LOW`; with fewer than three listed and some value unlisted, `HIGH` if top-1 > 50, else `NOT MEASURED`, with no top-3 or HHI. Wherever the leader isn't named, or the shares are of the listed suppliers only, it is `NOT MEASURED` with no top-1, top-3 or HHI. An unknown is never `LOW`.
+- **Leader** — named only when the shares are of the total and nothing is unlisted, three or more rows from `top_suppliers` have a value (a supplier added from a search doesn't count), or the top supplier holds more than all the unlisted value. Otherwise call it the top supplier listed and say the leader isn't known.
+- **Concentration**, only where the leader is named — top-1 and top-3 share from those shares, and HHI. `HIGH` if top-1 > 50, else `MEDIUM` if top-3 > 60, else `LOW` (top-3 alone never gives `HIGH`, as a shared award counts in full for each of its suppliers); with fewer than three listed and some value unlisted, `HIGH` if top-1 > 50, else `NOT MEASURED`, with no top-3 or HHI. Wherever the leader isn't named, or the shares are of the listed suppliers only, it is `NOT MEASURED` with no top-1, top-3 or HHI. An unknown is never `LOW`.
 - **Source health** — `"{source} ({health})"`, comma-separated, or `"unavailable"`.
 - **Rival detail narrative** — one line per rival: its buyers and most recent win.
 - **Key findings** — 3 to 5: the leader, the focal supplier against it (or that it has no awards in scope), concentration, any failed tools and degraded feeds, suppliers with no value, and on a capability run the nearest rival.
@@ -187,7 +187,7 @@ Walk the template top to bottom and substitute every placeholder using this map.
 - `[SOURCE_HEALTH]` ← the source-health string from Step 5
 - `[KEY_FINDINGS_1..5]` ← successive key findings. Render only as many bullet lines as you have findings; delete any leftover `[KEY_FINDINGS_n]` lines.
 
-**Competitive Set** — emit one row per ranked rival; `[RANK_n]` is the 1-based row index. Per row: `[RIVAL_NAME_n]` ← name; `[RIVAL_VALUE_n]` ← total awarded value; `[RIVAL_AWARDS_n]` ← award count; `[RIVAL_SHARE_n]` ← share % (`not measured` when unknown); `[RIVAL_BUYERS_n]` ← that rival's buyers, comma-joined. Drop unused template rows.
+**Competitive Set** — emit one row per ranked rival; `[RANK_n]` is the 1-based row index. Per row: `[RIVAL_NAME_n]` ← name; `[RIVAL_VALUE_n]` ← total awarded value; `[RIVAL_AWARDS_n]` ← award count; `[RIVAL_SHARE_n]` ← share % (`{n}% of listed suppliers` for a `share_of_listed_pct`; `not measured` when unknown); `[RIVAL_BUYERS_n]` ← that rival's buyers, comma-joined. Drop unused template rows.
 
 **Head-to-Head** — supplier-focus only.
 
@@ -222,7 +222,7 @@ For each rival with award data, slugify its name (lowercase, hyphens) and `Glob`
 - **Award count** ← its award count (else `unknown`)
 - **Date range** ← earliest to latest sample-notice award date (else `unknown`)
 - **Top buyers** ← its buyers, comma-joined (else `unknown`)
-- **Incumbency** ← a short note when this rival holds 50% or more share against a buyer in scope, else a neutral line; never re-derive shares — restate the computed share
+- **Incumbency** ← a short note only when this rival's `share_pct` (a share of the market) is over 50, else a neutral line, which it also is for a `share_of_listed_pct` or no share; never re-derive shares — restate the computed share
 - **Sample awards** ← one bullet per sample notice: `{title} — {buyer}, £{value}, {award_date} ({notice_url})`; `{none on record}` if absent
 - Keep the existing **"Awarded value is not actual spend"** caveat blockquote intact.
 
