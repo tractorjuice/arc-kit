@@ -6,5 +6,5 @@
   ],
   "degraded_sources": ["contracts_finder", "fts", "pcs", "sell2wales", "etendersni"],
   "caveats": ["Awarded value is not actual spend; figures are for market context and benchmarking, not the costed Economic Case.", "Source freshness unavailable: get_status did not return; figures may be stale."],
-  "errors": [ { "tool": "get_status", "reason": "endpoint timeout" } ]
+  "errors": [ { "tool": "get_status", "reason": "endpoint timeout" }, { "tool": "aggregate_tenders", "reason": "endpoint timeout" } ]
 }

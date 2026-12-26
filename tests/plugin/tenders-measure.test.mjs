@@ -65,6 +65,7 @@ test('the hand-worked competitor fixture: ranks, shares, concentration, head-to-
   assert.equal(w.concentration_flag, 'HIGH', 'top-3 81.0 > 80');
   assert.equal(w.award_count_total, 31);
   assert.equal(out.measurement.unlisted_share_pct, 9);
+  assert.equal(out.measurement.market_total_from, 'sum of 3 year groups', 'the fixture gives the total as year groups');
   assert.equal(out.measurement.focal_match, 'contains');
   assert.deepEqual(w.focal, { name: 'Acme Cloud Ltd', awarded_value_total_gbp: 4500000, award_count: 12, share_pct: 45 });
   assert.deepEqual(w.head_to_head[0], { rival_name: 'Globex Hosting plc', awarded_value_total_gbp: 2600000, award_count: 7, shared_buyers: ['HMRC'], recent_win: 'Managed IaaS — DEFRA, £1.45 m, 2024-11-02' });
@@ -409,4 +410,49 @@ test('with no market total, shares are of the listed suppliers and concentration
   const smaller = fields('tenders', payload([supplier('A Ltd', 600), supplier('B Ltd', 600), supplier('C Ltd', 1)], { aggregates: { total_awarded_value_gbp: 1000 } }));
   assert.equal(smaller.concentration_flag, 'NOT MEASURED', 'a total smaller than the listed sum is not a market base either');
   assert.ok(smaller.key_findings.includes("Concentration not measured: the total awarded value given is less than the listed suppliers' sum, so shares are of the listed suppliers only."));
+});
+
+test('the market total is summed from the per-group GBP sums, or left unknown', () => {
+  const groups = (rows, more = {}) => ({ dimension: 'year', limit: 1000, rows_returned: rows.length, groups: rows, ...more });
+  const years = [{ group: '2024', awarded_value_gbp: 600 }, { group: '2023', awarded_value_gbp: 300 }, { group: '2025', awarded_value_gbp: 100 }];
+  const listed = [supplier('Big Ltd', 450), supplier('Mid Ltd', 300), supplier('Small Ltd', 100)];
+
+  const summed = measure({ command: 'tenders', payload: payload(listed, { aggregates: { total_by_group: groups(years) } }) });
+  assert.equal(summed.ok, true, JSON.stringify(summed.errors));
+  assert.equal(summed.measurement.market_total_from, 'sum of 3 year groups');
+  assert.equal(summed.measurement.share_base_gbp, 1000, '600 + 300 + 100');
+  assert.deepEqual(summed.writer_fields.aggregates, { total_awarded_value_gbp: 1000, top1_share_pct: 45, top3_share_pct: 85, hhi: 3025 },
+    'the summed total reaches the writer as total_awarded_value_gbp; the groups themselves do not');
+  assert.equal(summed.writer_fields.concentration_flag, 'HIGH');
+  assert.match(summed.writer_fields.key_findings[0], /total awarded value £1 k/);
+  const reordered = payload(listed, { aggregates: { total_by_group: groups([...years].reverse()) } });
+  assert.deepEqual(measure({ command: 'tenders', payload: reordered }), summed, 'group order changes nothing');
+
+  const both = fields('tenders', payload(listed, { aggregates: { total_awarded_value_gbp: 2000, total_by_group: groups(years) } }));
+  assert.equal(both.aggregates.total_awarded_value_gbp, 2000, "a single total from the reader is used as it is, never added to the groups");
+
+  const unknown = (agg, why) => {
+    const out = measure({ command: 'tenders', payload: payload(listed, agg) });
+    assert.equal(out.ok, true, JSON.stringify(out.errors));
+    assert.equal(out.measurement.market_total_from, null);
+    assert.equal(out.writer_fields.aggregates.total_awarded_value_gbp, undefined, 'an unknown total is never 0');
+    assert.equal(out.writer_fields.concentration_flag, 'NOT MEASURED');
+    assert.match(out.writer_fields.key_findings.join(' '), why);
+    return out;
+  };
+  unknown({ aggregates: { total_by_group: groups(years, { limit: 3 }) } }, /year results may have been cut off at the row limit/);
+  unknown({ aggregates: { total_by_group: groups([...years, { group: '2024', awarded_value_gbp: 1 }]) } }, /a year appears twice/);
+  unknown({ aggregates: { total_by_group: groups([], { rows_returned: 4 }) } }, /no award in scope has a recorded GBP awarded value/);
+  const failed = unknown({ errors: [{ tool: 'aggregate_tenders', reason: 'endpoint timeout' }] }, /no total awarded value was given/);
+  assert.match(failed.writer_fields.key_findings.join(' '), /aggregate_tenders failed/);
+
+  const bySupplier = measure({ command: 'tenders', payload: payload(listed, { aggregates: { total_by_group: { ...groups(years), dimension: 'supplier' } } }) });
+  assert.equal(bySupplier.ok, false, 'supplier, buyer and CPV groups overlap, so the schema refuses them');
+  assert.ok(bySupplier.errors.every((e) => e.kind === 'payload' && e.path.startsWith('/payload/aggregates/total_by_group')));
+
+  const fixtureFields = (name) => fields('competitors', JSON.parse(readFileSync(join(handoffFixtures, name), 'utf8')));
+  assert.equal(fixtureFields('valid-capability-focus.json').aggregates.total_awarded_value_gbp, 10900000);
+  assert.equal(fixtureFields('valid-supplier-focus.json').aggregates.total_awarded_value_gbp, 12000000);
+  assert.equal(fixtureFields('valid-supplier-focus.json').suppliers[0].share_pct, 35, '4.2 m of 12 m');
+  assert.equal(fixtureFields('valid-degraded.json').concentration_flag, 'NOT MEASURED', 'the aggregate call failed, so the total stays unknown');
 });

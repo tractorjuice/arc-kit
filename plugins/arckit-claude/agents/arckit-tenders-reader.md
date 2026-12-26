@@ -58,19 +58,25 @@ The orchestrator passes you a JSON object with these fields:
    - `capability` → call `search_tenders` using the keywords and/or CPV; call `aggregate_tenders` and `top_suppliers` over that capability space. Populate `suppliers[]` and `aggregates`.
    - `supplier` → call `search_tenders` for the supplier name; call `top_suppliers` and `aggregate_tenders` over the supplier's inferred CPV space. Populate `suppliers[]` and `aggregates`.
 
-4. **Call `awards_over_time`** (scoped to the same buyer/CPV/keywords) to populate `time_series[]`.
+4. **Always return the market total and the suppliers' values**, whatever the focus, so shares can be of the market:
+   - From `top_suppliers`, copy each supplier's GBP `value` into `awarded_value_total_gbp` and its `count` into `award_count`.
+   - Call `aggregate_tenders` with `metric: "sum"`, `dimension: "year"`, `limit: 1000` and the same filters as `top_suppliers`, so both cover the same awards. It returns one row per year and currency, never one figure for the scope. Don't add the rows up: copy them into `aggregates.total_by_group` as `{ "dimension": "year", "limit": 1000, "rows_returned": <number of rows returned, of any currency or none>, "groups": [{ "group": "<year>", "awarded_value_gbp": <value>, "award_count": <count> }] }`, one group per GBP row, values in whole pounds (drop the pence). Leave out rows in another currency or with no value.
+   - Never group the total by supplier, buyer or CPV: one award can fall in several of those groups. Give `total_awarded_value_gbp` only if the MCP itself returned a single GBP figure for the whole scope.
+   - If the call fails, leave `total_by_group` out and record the failure in `errors[]`: the total is then unknown, never 0.
 
-5. **Use `get_tender` sparingly.** Only call it to confirm a notice's `notice_url` when a sample notice returned by another tool is missing one. Do not call it to enrich records you already have.
+5. **Call `awards_over_time`** (scoped to the same buyer/CPV/keywords) to populate `time_series[]`.
 
-6. **Leave the arithmetic out.** Don't compute `share_pct`, `top1_share_pct`, `top3_share_pct` or `hhi`: the orchestrator's bundled calculator works them out from the awarded values. Values are GBP only. The MCP groups results by currency: copy only GBP rows into `*_gbp` fields, never convert or add another currency, and, if any were, say in `caveats[]` that other-currency awards were left out.
+6. **Use `get_tender` sparingly.** Only call it to confirm a notice's `notice_url` when a sample notice returned by another tool is missing one. Do not call it to enrich records you already have.
 
-7. **Always include** this exact string as an entry in `caveats[]`:
+7. **Leave the arithmetic out.** Don't compute `share_pct`, `top1_share_pct`, `top3_share_pct`, `hhi` or a market total: the orchestrator's bundled calculator works them out from the awarded values and the year groups. Values are GBP only. The MCP groups results by currency: copy only GBP rows into `*_gbp` fields, never convert or add another currency, and, if any were, say in `caveats[]` that other-currency awards were left out.
+
+8. **Always include** this exact string as an entry in `caveats[]`:
 
    `Awarded value is not actual spend; figures are for market context and benchmarking, not the costed Economic Case.`
 
    Add further caveats (e.g. date-range limitations, degraded feeds) as additional entries.
 
-8. **Record failures honestly.** If a tool call fails or returns unusable data, add an `errors[]` entry with the `tool` name and a one-sentence `reason`. A down endpoint must still yield a schema-valid payload — populate what you can and record what you could not.
+9. **Record failures honestly.** If a tool call fails or returns unusable data, add an `errors[]` entry with the `tool` name and a one-sentence `reason`. A down endpoint must still yield a schema-valid payload — populate what you can and record what you could not.
 
 ## Hard limits
 

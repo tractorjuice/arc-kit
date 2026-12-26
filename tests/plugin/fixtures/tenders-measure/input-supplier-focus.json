@@ -50,7 +50,21 @@
         "buyers": ["HMRC"]
       }
     ],
-    "aggregates": { "median_award_value_gbp": 375000, "total_awarded_value_gbp": 10000000, "top1_share_pct": 12, "hhi": 1 },
+    "aggregates": {
+      "median_award_value_gbp": 375000,
+      "top1_share_pct": 12,
+      "hhi": 1,
+      "total_by_group": {
+        "dimension": "year",
+        "limit": 1000,
+        "rows_returned": 5,
+        "groups": [
+          { "group": "2024", "awarded_value_gbp": 4900000, "award_count": 13 },
+          { "group": "2023", "awarded_value_gbp": 3200000, "award_count": 9 },
+          { "group": "2025", "awarded_value_gbp": 1900000, "award_count": 9 }
+        ]
+      }
+    },
     "time_series": [
       { "period": "2023-24", "awarded_value_gbp": 3200000, "award_count": 9 },
       { "period": "2024-25", "awarded_value_gbp": 4900000, "award_count": 13 },

@@ -27,8 +27,8 @@
  *
  * Rules. Values are GBP: the schema has no other currency, so nothing is ever
  * converted or added across currencies.
- * - Share: a supplier's awarded_value_total_gbp over the payload's
- *   total_awarded_value_gbp, or, when there is no total or it is smaller than
+ * - Share: a supplier's awarded_value_total_gbp over the market total (see
+ *   below), or, when there is no total or it is smaller than
  *   the listed suppliers' sum, over that sum (a share of the listed suppliers
  *   only, never of the market). In tenths of a percent, rounded by largest
  *   remainder so the shares (and any unlisted rest) add to exactly 100.0; an
@@ -52,8 +52,14 @@
  *   are of the listed suppliers only, the flag is NOT MEASURED and top-1,
  *   top-3 and HHI are left out. HHI is the sum of the listed suppliers'
  *   squared exact shares, to a whole number.
- * - median_award_value_gbp and total_awarded_value_gbp come from the MCP and
- *   pass through unchanged. award_count_total is the sum of time_series
+ * - Market total: aggregates.total_awarded_value_gbp when the reader gives one.
+ *   Otherwise the sum of aggregates.total_by_group, the per-group GBP sums
+ *   aggregate_tenders returned for the scope, grouped by a dimension each
+ *   process has one value of (year, quarter, month, regime or source). The
+ *   sum is unknown, never a guess, if there are no groups, the MCP may have
+ *   cut the rows off (rows_returned >= limit) or a group appears twice.
+ * - median_award_value_gbp passes through unchanged, and the market total is
+ *   given as total_awarded_value_gbp. award_count_total is the sum of time_series
  *   award_count, and null if any period lacks one or there is no series.
  * - An unknown stays unknown: a missing value is never 0.
  *
@@ -81,6 +87,26 @@ const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v)
 const cmp = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 const fold = (s) => s.trim().replace(/\s+/g, ' ').toLowerCase();
 const has = (o, k) => o[k] !== undefined;
+
+/**
+ * The market total for the scope: { gbp, from, why }. gbp is undefined when
+ * it isn't known, and why then says so in words for the sentences.
+ */
+export function marketTotalOf(agg = {}) {
+  if (has(agg, 'total_awarded_value_gbp')) return { gbp: agg.total_awarded_value_gbp, from: 'reader', why: null };
+  const g = agg.total_by_group;
+  if (g === undefined) return { gbp: undefined, from: null, why: 'no total awarded value was given' };
+  if (g.rows_returned >= g.limit) {
+    return { gbp: undefined, from: null, why: `the total awarded value isn't known, as the ${g.dimension} results may have been cut off at the row limit` };
+  }
+  if (g.groups.length === 0) return { gbp: undefined, from: null, why: 'no award in scope has a recorded GBP awarded value' };
+  const seen = new Set();
+  for (const row of g.groups) {
+    if (seen.has(row.group)) return { gbp: undefined, from: null, why: `the total awarded value isn't known, as a ${g.dimension} appears twice in the results` };
+    seen.add(row.group);
+  }
+  return { gbp: g.groups.reduce((sum, row) => sum + row.awarded_value_gbp, 0), from: `sum of ${g.groups.length} ${g.dimension} groups`, why: null };
+}
 
 // ── Formatting (no locale) ─────────────────────────────────────────────
 
@@ -230,11 +256,11 @@ function partialData(payload) {
   return parts.length ? `Partial data: ${parts.join(' and ')}; figures may be incomplete.` : null;
 }
 
-function concentrationLine(c, shares, stand, marketTotal) {
+function concentrationLine(c, shares, stand, market) {
   const n = shares.valued.length;
   if (stand === 'none') return 'Concentration not measured: no supplier has a recorded awarded value.';
   if (stand === 'listed') {
-    const why = marketTotal === undefined ? 'no total awarded value was given' : "the total awarded value given is less than the listed suppliers' sum";
+    const why = market.gbp === undefined ? market.why : "the total awarded value given is less than the listed suppliers' sum";
     return `Concentration not measured: ${why}, so shares are of the listed suppliers only.`;
   }
   if (stand === 'unsure') {
@@ -278,14 +304,14 @@ function missingValues(rows, valued) {
   return `${plural(n, 'listed supplier')} ${n === 1 ? 'has' : 'have'} no recorded awarded value and ${n === 1 ? 'is' : 'are'} not counted in the shares.`;
 }
 
-function marketLine(payload, awardCount) {
+function marketLine(payload, awardCount, market) {
   const agg = payload.aggregates ?? {};
-  if (awardCount === null && !has(agg, 'total_awarded_value_gbp') && !has(agg, 'median_award_value_gbp')) {
+  if (awardCount === null && market.gbp === undefined && !has(agg, 'median_award_value_gbp')) {
     return 'No award-value benchmarks were returned for the scope.';
   }
   return `Award benchmarks: ${[
     awardCount === null ? 'award count not recorded' : plural(awardCount, 'award'),
-    `total awarded value ${has(agg, 'total_awarded_value_gbp') ? money(agg.total_awarded_value_gbp) : 'not recorded'}`,
+    `total awarded value ${market.gbp === undefined ? 'not recorded' : money(market.gbp)}`,
     `median award value ${has(agg, 'median_award_value_gbp') ? money(agg.median_award_value_gbp) : 'not recorded'}`,
   ].join('; ')}.`;
 }
@@ -383,15 +409,15 @@ function supplierOut(row) {
 }
 
 /** The caveat that says what the shares are of. */
-function shareBasis(shares, stand, conc, marketTotal, missing) {
+function shareBasis(shares, stand, conc, market, missing) {
   if (stand === 'none') return null;
   const n = shares.valued.length;
   const who = `the ${plural(n, 'supplier')} listed with a value`;
   const left = missing ? ` ${plural(missing, 'listed supplier')} with no recorded value ${missing === 1 ? 'is' : 'are'} left out.` : '';
   if (stand === 'listed') {
-    const why = marketTotal === undefined
-      ? 'no total awarded value was given'
-      : `their sum is more than the ${money(marketTotal)} total awarded value given, as one award can name several suppliers`;
+    const why = market.gbp === undefined
+      ? market.why
+      : `their sum is more than the ${money(market.gbp)} total awarded value given, as one award can name several suppliers`;
     return `Shares are of the ${money(shares.base)} awarded to ${who}, not of the market, as ${why}; the top-1 and top-3 share, HHI and concentration aren't known.${left}`;
   }
   const hold = `${who} ${n === 1 ? 'holds' : 'hold'}`;
@@ -413,22 +439,23 @@ export function measure(input) {
   if (errors.length) return { ok: false, errors: errors.slice(0, 50) };
 
   const payload = checked.payload;
-  const shares = rankAndShare(payload.suppliers, payload.aggregates?.total_awarded_value_gbp);
+  const market = marketTotalOf(payload.aggregates);
+  const shares = rankAndShare(payload.suppliers, market.gbp);
   const { rows, valued } = shares;
-  const marketTotal = payload.aggregates?.total_awarded_value_gbp;
   const stand = standing(shares);
   const conc = concentration(shares, stand);
   const series = payload.time_series ?? [];
   const awardCount = series.length && series.every((p) => has(p, 'award_count')) ? series.reduce((sum, p) => sum + p.award_count, 0) : null;
 
   const aggregates = {};
-  for (const k of ['median_award_value_gbp', 'total_awarded_value_gbp']) if (has(payload.aggregates ?? {}, k)) aggregates[k] = payload.aggregates[k];
+  if (has(payload.aggregates ?? {}, 'median_award_value_gbp')) aggregates.median_award_value_gbp = payload.aggregates.median_award_value_gbp;
+  if (market.gbp !== undefined) aggregates.total_awarded_value_gbp = market.gbp;
   if (conc.top1 !== null) aggregates.top1_share_pct = conc.top1 / 10;
   if (conc.top3 !== null) aggregates.top3_share_pct = conc.top3 / 10;
   if (conc.hhi !== null) aggregates.hhi = conc.hhi;
 
   const ranked = rows.map(supplierOut);
-  const basis = shareBasis(shares, stand, conc, marketTotal, rows.filter((r) => r.value === undefined).length);
+  const basis = shareBasis(shares, stand, conc, market, rows.filter((r) => r.value === undefined).length);
 
   const fields = { query: payload.query };
   if (has(payload, 'data_current_as_of')) fields.data_current_as_of = payload.data_current_as_of;
@@ -450,15 +477,16 @@ export function measure(input) {
     share_base_gbp: valued.length ? shares.base : null,
     unlisted_share_pct: shares.unlisted === null ? null : shares.unlisted / 10,
     standing: stand,
+    market_total_from: market.from,
   };
   const partial = partialData(payload);
 
   if (input.command === 'tenders') {
     fields.incumbency_narrative = incumbency(rows, shares, stand, payload);
     fields.key_findings = [
-      marketLine(payload, awardCount),
+      marketLine(payload, awardCount, market),
       leaderLine(rows, shares, stand, 'holds') ?? 'No awards were found for the scope.',
-      concentrationLine(conc, shares, stand, marketTotal),
+      concentrationLine(conc, shares, stand, market),
       partial,
       missingValues(rows, valued),
     ].filter(Boolean);
@@ -483,7 +511,7 @@ export function measure(input) {
     fields.key_findings = [
       leaderLine(rows, shares, stand, 'leads with') ?? 'No rivals were found for the scope.',
       supplierFocus ? focalLine(focal, payload.query.supplier, shares, stand) : null,
-      concentrationLine(conc, shares, stand, marketTotal),
+      concentrationLine(conc, shares, stand, market),
       partial,
       missingValues(rows, valued),
       nearest,

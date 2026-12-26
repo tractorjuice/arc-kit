@@ -237,7 +237,9 @@ The rules, which the script's header states in full:
 
 - **`suppliers`** (the rivals) ranked by awarded value, highest first, then
   name. Each `share_pct` is worked out from awarded value, never taken from
-  the reader: over `aggregates.total_awarded_value_gbp`, or, when there is
+  the reader: over the market total (`aggregates.total_awarded_value_gbp`, else the
+  sum of `aggregates.total_by_group`, unknown if `rows_returned` reaches
+  `limit` or a group appears twice), or, when there is
   no total or it is smaller, over the listed suppliers' sum (a share of them
   only, never of the market), to one decimal place, adding to 100.0 with any
   unlisted rest. A supplier with no awarded
@@ -250,8 +252,8 @@ The rules, which the script's header states in full:
   supplier, `rival_name`, its value and award count, `shared_buyers` (exact
   matches with the focal supplier's `buyers[]`) and `recent_win` (title,
   buyer, value and date of its latest-dated sample notice).
-- **`aggregates`**: median and total as the reader gave them;
-  `top1_share_pct`, `top3_share_pct` and `hhi` from those shares.
+- **`aggregates`**: median as the reader gave it, the market total as
+  `total_awarded_value_gbp` (never the groups); `top1_share_pct`, `top3_share_pct` and `hhi` from those shares.
 - **The leader** is named only when the shares are of the total and nothing
   is unlisted, three or more are listed with a value, or the top supplier
   holds more than all the unlisted value. Otherwise the sentences call it

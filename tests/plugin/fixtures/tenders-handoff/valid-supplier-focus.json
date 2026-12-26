@@ -12,6 +12,17 @@
       "sample_notices": [ { "notice_url": "https://www.contractsfinder.service.gov.uk/notice/abc-123" } ]
     }
   ],
+  "aggregates": {
+    "total_by_group": {
+      "dimension": "year",
+      "limit": 1000,
+      "rows_returned": 2,
+      "groups": [
+        { "group": "2024", "awarded_value_gbp": 7000000 },
+        { "group": "2023", "awarded_value_gbp": 5000000 }
+      ]
+    }
+  },
   "caveats": ["Awarded value is not actual spend; figures are for market context and benchmarking, not the costed Economic Case."],
   "errors": []
 }
