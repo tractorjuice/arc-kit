@@ -53,11 +53,11 @@ $ARGUMENTS
 - Read any **enterprise standards** in `projects/000-global/external/` — extract enterprise data protection standards, privacy impact templates, cross-project DPIA benchmarks
 - If no external data protection docs exist, ask: "Do you have any existing DPIAs, data processing agreements, or privacy policies? I can read PDFs directly. Place them in `projects/{project-dir}/external/` and re-run, or skip."
 - **Citation traceability**: When referencing content from external documents, follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`. Place inline citation markers (e.g., `[PP-C1]`) next to findings informed by source documents and populate the "External References" section in the template.
-- **Unverified sources** (citation instructions, "Unverified Sources"): give each meeting transcript, AI summary or unconfirmed notes an unverified Type, and add the `**Needs confirmation**` line to each privacy risk cited only to such sources, naming the stakeholder role who should confirm it. Confirm each mark you suggested from a cue with the `Source` question in Step 0c. Keep a Type ending `(confirmed)` in the previous version's Document Register, and don't suggest or ask about that source again.
+- **Unverified sources** (citation instructions, "Unverified Sources"): give each meeting transcript, AI summary or unconfirmed notes an unverified Type, and add the `**Needs confirmation**` line to each privacy risk cited only to such sources, naming the stakeholder role who should confirm it. Confirm each mark you suggested from a cue with the `Source` question in Step 0c. Before suggesting marks, read the Document Register of the latest `ARC-{PROJECT_ID}-DPIA-v*.md`, if one exists: keep any Type there ending `(confirmed)`, and don't suggest or ask about that source again.
 
 ### Step 0c: Interactive Configuration
 
-Before generating the DPIA, use the **AskUserQuestion** tool to gather the assessment scope. **Skip if the user has already specified scope in their arguments.**
+Before generating the DPIA, use the **AskUserQuestion** tool to gather the assessment scope. **Skip any question the user has already answered in their arguments** (a scope there settles Question 1 only).
 
 **Gathering rules** — the one-message interview in `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`:
 

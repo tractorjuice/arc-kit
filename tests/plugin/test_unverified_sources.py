@@ -62,7 +62,6 @@ def test_the_gathering_commands_mark_sources_and_statements(name, what):
     assert '"{suggested Type} (Recommended)" or "Confirmed"' in text and POINTER in text
     assert "Unverified (Recommended)" not in text
     # A confirmation survives a re-run: the cue is still there, so the previous Register must win.
-    assert "Keep a Type ending `(confirmed)` in the previous version's Document Register" in text
     assert "which you write as the Type with `(confirmed)`" in text
     assert "With no answer, keep the suggestion and list it as an assumption." in text
 
@@ -79,7 +78,6 @@ def test_commands_with_a_question_call_confirm_the_mark_in_it(name, what, step, 
     assert 'citation instructions, "Unverified Sources"' in text
     assert f"add the `**Needs confirmation**` line to each {what} cited only to such sources" in text
     assert f"Confirm each mark you suggested from a cue with the `Source` question in {step}." in text
-    assert "Keep a Type ending `(confirmed)` in the previous version's Document Register" in text
     # The question sits in the command's existing one call, which the interview pattern caps at four.
     call = text[text.index(heading):]
     call = call[:call.index("Apply the user's selections")]
@@ -99,6 +97,49 @@ def test_the_summary_counts_what_needs_confirmation(name, line):
     text = (COMMANDS / f"{name}.md").read_text(encoding="utf-8")
     assert line in text
     assert "each source mark that stood without an answer" in text
+
+
+@pytest.mark.parametrize("name, code", [("requirements", "REQ"), ("stakeholders", "STKE"), ("risk", "RISK"),
+                                        ("sobc", "SOBC"), ("dpia", "DPIA")])
+def test_a_confirmation_is_read_before_the_question(name, code):
+    """Version detection runs after the question call, so the bullet must read the last Register itself."""
+    text = (COMMANDS / f"{name}.md").read_text(encoding="utf-8")
+    bullet = text[text.index("**Unverified sources**"):]
+    bullet = bullet[:bullet.index("\n")]
+    rule = (f"Before suggesting marks, read the Document Register of the latest `ARC-{{PROJECT_ID}}-{code}-v*.md`, "
+            "if one exists: keep any Type there ending `(confirmed)`, and don't suggest or ask about that source again.")
+    assert rule in bullet
+    assert "previous version's Document Register" not in text
+
+
+def test_adr_reads_every_adr_register():
+    """ADRs are one file per decision: a new ADR has no previous version, so every earlier ADR's Register counts."""
+    text = (COMMANDS / "adr.md").read_text(encoding="utf-8")
+    assert ("Before step 1c, read the Document Register of every `decisions/ARC-{PROJECT_ID}-ADR-*.md`: "
+            "a source any of them records with a Type ending `(confirmed)` is confirmed") in text
+    assert text.index("Before step 1c, read the Document Register") < text.index("### 1c.")
+
+
+def test_dpia_skips_questions_one_at_a_time():
+    """A scope in the arguments must not skip the whole call, or the Source question is never asked."""
+    text = (COMMANDS / "dpia.md").read_text(encoding="utf-8")
+    assert "Skip if the user has already specified scope in their arguments" not in text
+    assert "**Skip any question the user has already answered in their arguments** (a scope there settles Question 1 only)." in text
+
+
+def test_analyze_resolves_each_marker_against_its_own_register():
+    """Doc IDs are set per document: `MN` can be unconfirmed in an ADR and signed off in the REQ."""
+    text = (COMMANDS / "analyze.md").read_text(encoding="utf-8")
+    step2 = text[text.index("### 2. Load Artifacts"):text.index("### 3. Build Semantic Models")]
+    assert "(if it has one), kept per artefact:" in step2
+    assert "Never pool Doc IDs across artefacts." in step2
+    passage = text[text.index("#### L. Unverified Sources"):text.index("### 5. Severity Assignment")]
+    assert "Take each artefact's unverified Doc IDs from Step 2" in passage
+    assert "Grep each artefact for its own Register rows" in passage  # hook mode
+    assert "the inline markers of its own unverified Doc IDs only" in passage
+    assert "against the same artefact's Register" in passage
+    row = next(line for line in text.splitlines() if line.startswith("| L. Unverified Sources |"))
+    assert "then that same artefact for each of its own Doc IDs' markers" in row
 
 
 def test_the_reference_counts_benefits():
