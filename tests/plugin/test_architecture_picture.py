@@ -1,10 +1,16 @@
-"""The home page's "How it fits together" picture must match the repository.
+"""Checks on the home page's "How it fits together" picture that hold between releases.
 
-The old picture was a PNG drawn by hand-typed numbers for v5.5. It still said
+The old picture was a PNG drawn from hand-typed numbers for v5.5. It still said
 71 commands, 16 agents and 128 document types at 6.28.0, and nothing noticed
 (#1284). scripts/generate-arckit-architecture-hero.py now draws it from the
-repository; these tests count again, independently of the script, and fail
-when the page or the still SVG falls behind.
+repository, and scripts/bump-version.sh runs it at each release.
+
+Between releases the picture may lag the repository by design: a pull request
+that adds a command or an overlay shouldn't have to redraw it, or need Chrome
+for the PNG. So these tests check only what can't drift between releases. The
+checks that recount the figures and redraw the picture are in
+tests/plugin/test_release_process.py and run at release, with
+ARCKIT_RELEASE_CHECKS=1 (docs/RELEASING.md).
 """
 import hashlib
 import importlib.util
@@ -28,25 +34,8 @@ def load_script():
     return module
 
 
-def expected_facts() -> dict[str, str]:
-    """Each figure the picture states, counted here rather than by the script."""
-    doc_types = (CORE / "config" / "doc-types.mjs").read_text(encoding="utf-8")
-    block = doc_types[doc_types.index("export const DOC_TYPES = {"):]
-    block = block[:block.index("\n};")]
-    overlays = 0
-    for entry in json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text())["plugins"]:
-        manifest = json.loads((REPO / entry["source"] / ".claude-plugin" / "plugin.json").read_text())
-        overlays += any(d.get("name") == "arckit" for d in manifest.get("dependencies") or [])
-    servers = json.loads((CORE / ".mcp.json").read_text())["mcpServers"]
-    return {
-        "version": "v" + (CORE / "VERSION").read_text().strip(),
-        "commands": str(len(list((CORE / "commands").glob("*.md")))),
-        "agents": str(len(list((CORE / "agents").glob("*.md")))),
-        "doc-types": str(len(re.findall(r"^\s*'[A-Z0-9-]+':\s*\{", block, re.M))),
-        "overlays": str(overlays),
-        "sources": str(sum(1 for s in servers.values() if s.get("alwaysLoad"))),
-        "assistants": str(1 + len(list((REPO / "extensions").glob("*/VERSION")))),
-    }
+def plugin_version() -> str:
+    return (CORE / "VERSION").read_text(encoding="utf-8").strip()
 
 
 def svgs(text: str) -> list[str]:
@@ -62,25 +51,15 @@ def page_svgs() -> list[str]:
     return found
 
 
-def test_every_figure_in_the_picture_matches_the_repository():
-    want = expected_facts()
+def test_picture_shows_the_plugin_version():
+    """The version moves only at release, when bump-version.sh redraws the picture."""
     for svg in page_svgs() + svgs(STILL.read_text(encoding="utf-8")):
-        stated = dict(re.findall(r'data-fact="([a-z-]+)"[^>]*>([^<]+)<', svg))
-        assert stated == want, f"picture states {stated}, repository has {want}"
-
-
-def test_page_and_still_are_what_the_script_draws_now():
-    """Catches a renamed overlay, assistant or source, which the counts alone miss."""
-    script = load_script()
-    block, still = script.render(script.read_facts())
-    page = PAGE.read_text(encoding="utf-8")
-    assert script.page_with(block, page) == page, \
-        "docs/index.html is stale: run scripts/generate-arckit-architecture-hero.py"
-    assert STILL.read_text(encoding="utf-8") == still, \
-        "docs/arckit-architecture.svg is stale: run scripts/generate-arckit-architecture-hero.py"
+        stated = re.findall(r'data-fact="version"[^>]*>([^<]+)<', svg)
+        assert stated == ["v" + plugin_version()], stated
 
 
 def test_every_extension_and_mcp_server_has_a_label():
+    """Kept here, not at release: without a label the script stops in the middle of a bump."""
     script = load_script()
     extensions = {p.parent.name for p in (REPO / "extensions").glob("*/VERSION")}
     assert extensions <= set(script.ASSISTANT_LABELS)
@@ -94,10 +73,8 @@ def test_picture_is_described_for_screen_readers():
         assert 'role="img"' in svg
         for ident in labelled:
             assert re.search(rf'<(title|desc) id="{ident}">[^<]{{20,}}</\1>', svg), ident
-    desc = re.search(r"<desc [^>]*>([^<]+)</desc>", page_svgs()[0]).group(1)
-    facts = expected_facts()
-    for key in ("commands", "agents", "doc-types", "overlays", "sources", "assistants"):
-        assert facts[key] in desc, key
+    title = re.search(r"<title [^>]*>([^<]+)</title>", page_svgs()[0]).group(1)
+    assert plugin_version() in title
 
 
 def test_script_runs_on_any_machine():
@@ -122,7 +99,7 @@ def test_png_was_rendered_from_the_current_still():
     assert meta.get(script.PNG_SOURCE_KEY) == hashlib.sha256(still.encode("utf-8")).hexdigest(), (
         f"docs/arckit-architecture.png shows {meta.get(script.PNG_VERSION_KEY, 'an unknown version')}: "
         "run scripts/generate-arckit-architecture-hero.py --png where Chrome is installed")
-    assert meta.get(script.PNG_VERSION_KEY) == expected_facts()["version"].removeprefix("v")
+    assert meta.get(script.PNG_VERSION_KEY) == plugin_version()
 
 
 def test_description_reads_as_sentences():

@@ -65,7 +65,7 @@ python scripts/converter.py
 python scripts/sync-claude-plugin-layout.py
 
 # 6. Validate generated extension outputs before committing:
-pytest tests/codex/test_codex_extension.py \
+ARCKIT_RELEASE_CHECKS=1 pytest tests/codex/test_codex_extension.py \
   tests/gemini tests/opencode tests/copilot \
   tests/vibe/test_vibe_extension.py \
   tests/paperclip/test_commands_json.py \

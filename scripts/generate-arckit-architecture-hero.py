@@ -42,11 +42,15 @@ It needs only the Python standard library, and writes:
                              behind fails --check and the test. Without Chrome
                              it is left as it is, with a warning.
 
-scripts/bump-version.sh runs it at each release. After running it by hand,
-run `uv run scripts/generate-site-pages.py`, because the picture's text is
-part of the home page's sitemap fingerprint. `--check` reports a stale page,
-still or PNG without writing; tests/plugin/test_architecture_picture.py fails
-on one too.
+scripts/bump-version.sh runs it at each release, and the counts are refreshed
+only then: between releases the picture may lag the repo by design. The
+release checks in tests/plugin/test_release_process.py (ARCKIT_RELEASE_CHECKS=1)
+recount the figures and compare the page with what this script draws;
+tests/plugin/test_architecture_picture.py checks only what holds between
+releases, such as the version and the PNG matching the still SVG. After
+running it by hand, run `uv run scripts/generate-site-pages.py`, because the
+picture's text is part of the home page's sitemap fingerprint. `--check`
+reports a stale page, still or PNG without writing.
 """
 from __future__ import annotations
 

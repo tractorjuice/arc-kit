@@ -294,17 +294,22 @@ fi
 
 # ── 18. Home page architecture picture ──────────────────────────────────────
 #
-# The "How it fits together" picture on docs/index.html shows the release
-# version, so it is redrawn from plugins/arckit-claude/VERSION (#1284).
-# tests/plugin/test_architecture_picture.py fails on a release PR that skips
-# this. --png also renders the shareable PNG where Chrome is installed; without
-# Chrome, or if Chrome fails, the script warns and carries on, and the test
-# fails until the PNG is regenerated, so the bump never stops half done. The
-# picture's text is part of the home page's sitemap fingerprint, so the
-# sitemap is redated too.
+# The "How it fits together" picture on docs/index.html shows the release and
+# counts commands, agents, document types, overlays, sources and assistants.
+# Between releases it may lag the repo by design; it is redrawn here (#1284),
+# and the release checks in tests/plugin/test_release_process.py
+# (ARCKIT_RELEASE_CHECKS=1, docs/RELEASING.md step 7) confirm it. --png also
+# renders the shareable PNG where Chrome is installed. Nothing here stops the
+# bump: without Chrome, or if Chrome or the script fails, it warns, and the
+# picture tests fail until it is fixed. The picture's text is part of the home
+# page's sitemap fingerprint, so the sitemap is redated too.
 
-python3 scripts/generate-arckit-architecture-hero.py --png 2>&1 | sed 's/^/  /'
-update_file "docs/index.html" "architecture picture"
+if python3 scripts/generate-arckit-architecture-hero.py --png 2>&1 | sed 's/^/  /'; then
+  update_file "docs/index.html" "architecture picture"
+else
+  echo "  ⚠ The architecture picture was not redrawn: fix the error above, then run" >&2
+  echo "    python3 scripts/generate-arckit-architecture-hero.py --png" >&2
+fi
 if command -v uv >/dev/null 2>&1; then
   uv run scripts/generate-site-pages.py | sed 's/^/  /'
   update_file "docs/sitemap.xml" "home page date"
