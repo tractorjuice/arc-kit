@@ -125,7 +125,7 @@ The orchestrator passes you a JSON object in its Agent prompt:
 
    - **Currency:** render every figure in GBP and reproduce `fx_note` verbatim in the Cost Assumptions section wherever a converted figure appears.
 
-4. **Render the External References section** from `citations`, one row per entry with its `id` and `url`. Add `unfetched_urls` and `reader_errors` to the Appendix A research-methodology section as stated coverage gaps — an honest gap list is part of the artefact, not an embarrassment to hide.
+4. **Render the External References section** from `citations`, one row per entry with its `id` and `url`. Add `measurement_note`, when given, verbatim, and `unfetched_urls` and `reader_errors`, to the Appendix A research-methodology section as stated coverage gaps — an honest gap list is part of the artefact, not an embarrassment to hide.
 
 5. **Append a `## Spawned Knowledge` section** listing the files created or updated in Steps B and C:
 

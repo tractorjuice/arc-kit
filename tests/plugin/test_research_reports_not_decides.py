@@ -93,3 +93,17 @@ def test_measurement_runs_the_bundled_calculator_on_validated_options():
     assert "price_records" in step("7a")
     assert "research-measure.mjs" in MONOLITH
     assert "[NOT KNOWN]" in WRITER
+
+
+def test_calculator_input_stays_in_the_working_directory_with_a_hand_fallback():
+    """The input is written where a headless run may write, and a run that can't
+    use the calculator still finishes, saying the figures weren't machine-checked."""
+    measure = step(7)
+    assert ".arckit/tmp/research-measure-{P}-" in measure
+    assert "OS temp directory" not in COMMAND
+    assert "measurement_note" in measure and "not machine-checked" in measure
+    assert "Exit 3" in measure and "Don't run it again" in measure
+    assert "--clean" in COMMAND
+    assert "measurement_note" in step(11)
+    assert ".arckit/tmp/" in MONOLITH and "OS temp directory" not in MONOLITH
+    assert "`measurement_note`" in WRITER

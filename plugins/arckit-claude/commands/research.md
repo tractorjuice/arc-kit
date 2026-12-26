@@ -204,7 +204,7 @@ For each category:
 
 Measure with the bundled calculator, so the same evidence always gives the same figures. It does lookups, set comparisons and arithmetic, with no weighting and no judgement.
 
-1. **Save its input** as one JSON file in a new folder under the OS temp directory (your session's scratchpad if you have one), never under `projects/`:
+1. **Save its input** as one JSON file at `.arckit/tmp/research-measure-{P}-{YYYYMMDDHHMMSS}.json` in the working directory, never under `projects/` (create `.arckit/tmp/` if it's missing):
    - `year`, the current year, for company age; `user_count` from the requirements, or `null` if none is stated (never guess a headcount); `fx`, a GBP rate for each EUR or USD price, at a spot rate you state once, with its source and date, in `fx_note`.
    - `project_profile` from Step 2.
    - `categories[]`: per category, its `research_category`, `required_capabilities`, `requirements` (`{ "id", "capabilities" }` for each requirement ID from Step 4, `[]` where it maps to no tag), `build_effort_person_weeks` (below) and `options`, every validated reader option for it, copied unchanged.
@@ -214,11 +214,14 @@ Measure with the bundled calculator, so the same evidence always gives the same 
 2. **Run it:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/research-measure.mjs" <that file>`. Exit 1 prints `errors[]` by input position:
    - `kind: "option"` means a reader option was refused, for example two products sharing one citation ID. Never edit reader evidence: remove that option, log it as a gap, and run again.
    - `kind: "input"` means a field you wrote. Correct only that field (`year`, `user_count`, `fx`, the profile, a category's name, capabilities or `requirements`, `unmapped_requirements`, `tier_choice`, `build_effort_person_weeks`) and run again.
-   - Exit 3 means the calculator itself failed. Report that and stop: don't retry in a loop or measure by hand.
+   - Exit 2 means the file is missing or isn't JSON: fix it once.
+   - Exit 3 means the calculator itself failed. Don't run it again.
+
+   **If the file can't be written, Node can't run it, or it exits 2 twice or 3 once,** measure by hand by the rules below and pass the writer `measurement_note`: "Coverage and costs were worked out by hand, not by the calculator, and were not machine-checked", with the reason. Say the same to the user in Step 12.
 
 3. **Use its figures as printed**; don't round, recompute or fill them in. Per option it gives `coverage` against the category's `required_capabilities` (other capabilities don't count), `meets`, `lacks` and `not_evidenced` for certifications, UK data residency, a GDPR data processing agreement, protocols, auth methods, SDK languages, procurement vehicles and, for a public-facing service, WCAG 2.1 AA or 2.2 AA, plus `company_age_years`, `over_budget`, and `tco_3yr_gbp` with its `tco_basis` and each tier's figure.
 
-Its cost rules: a tier costs its price × 36 a month, × 3 a year or × 1 one-off, times `user_count` for a per-user unit, plus `published_setup_fee` once. A tier with no unit takes it from `pricing_model`, else its cost is unknown. With no `tier_choice` it costs the only priced tier, or the second-cheapest, and says so. Where a product sells a one-off licence, its yearly tiers are support: they are added to the licence for 3 years and never costed as the product. Free open source with no paid tier is 0 for licences, excluding hosting and support. A custom quote, no published price or currency, a currency with no rate, a per-user price with no user count, and a per-transaction or per-GB price are unknown: `null` with the reason, never 0 and never part of a cost range.
+Its cost rules: a tier costs its price × 36 a month, × 3 a year or × 1 one-off, times `user_count` for a per-user unit, plus `published_setup_fee` once. A tier with no unit takes it from `pricing_model`: per-user, per-transaction or usage-based as named, and one unit for a flat fee, subscription, perpetual licence or unknown model, which the basis says; with no model its cost is unknown. With no `tier_choice` it costs the only priced tier, or the second-cheapest, and says so. Where a product sells a one-off licence, its yearly tiers are support: they are added to the licence for 3 years and never costed as the product. Free open source with no paid tier is 0 for licences, excluding hosting and support. A custom quote, no published price or currency, a currency with no rate, a per-user price with no user count, and a per-transaction or per-GB price are unknown: `null` with the reason, never 0 and never part of a cost range.
 
 A field the reader did not record is **not evidenced**, which is different from lacking it.
 
@@ -285,7 +288,7 @@ Add to `gaps` the readers' errors for any category with no options, and the URL 
 
 **Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. A key the options list as blank or `[PENDING]` never takes the plugin option: pass it to the writer as `blank` or `[PENDING]`. Leave out a key that has no value anywhere. Set `classification` from `default_classification` the same way: pass `[PENDING]` as it is, and use `OFFICIAL` only when neither the options nor the plugin option give a level.
 
-Assemble the writer input JSON documented in `arckit-research-writer`'s Input section — `project_path`, `project_id`, `project_name`, `document_id`, `version`, `date_iso`, `classification`, `fx_note`, `project_profile`, `categories[]` as the calculator printed them (with your `summary` on each option and the Wardley map line in `market_evidence`), `gaps` and `traceability` from the calculator plus Step 9's additions, `citations`, `unfetched_urls`, `reader_errors`.
+Assemble the writer input JSON documented in `arckit-research-writer`'s Input section — `project_path`, `project_id`, `project_name`, `document_id`, `version`, `date_iso`, `classification`, `fx_note`, `project_profile`, `categories[]` as the calculator printed them (with your `summary` on each option and the Wardley map line in `market_evidence`), `gaps` and `traceability` from the calculator plus Step 9's additions, `measurement_note` if you measured by hand, `citations`, `unfetched_urls`, `reader_errors`.
 
 Dispatch the writer using the `Agent` tool with `subagent_type: "arckit:arckit-research-writer"`, `run_in_background: false` and the input JSON as the prompt. The writer creates the RSCH artefact, one `vendors/{vendor-slug}-profile.md` per non-open-source option, and one `tech-notes/{topic-slug}.md` per significant technology finding (Created if new, Updated with merge rules if the file already exists). It returns a one-line summary.
 
@@ -297,6 +300,7 @@ Show the user, in the main session:
 - Per category: how many options were found and how many cover it fully; whether a utility, GOV.UK platform or open-source option covers it; and the range of published costs
 - How many options carried published pricing
 - Every gap from Step 9, stated plainly
+- If you measured by hand, that the figures were not machine-checked, and why
 - Next steps: `/arckit:wardley` to place each capability and decide how to source it, `/arckit:sobc` to appraise value for money, `/arckit:evaluate` to score suppliers, then the other `handoffs`
 
 Do not paste the artefact body into the conversation.
@@ -312,8 +316,8 @@ Do not paste the artefact body into the conversation.
 
 ## Important Notes
 
-- The reader holds `WebSearch`/`WebFetch` and no `Write`; the writer holds `Write` and no network tools; you hold no network tool and write no governed file, only the calculator's input in the temp directory. That separation is the security property of this command — do not collapse it for convenience.
-- Measurement is reproducible because the calculator does it: the same input file gives the same output, byte for byte. Keep the file until the writer has finished, so any figure can be checked by running it again.
+- The reader holds `WebSearch`/`WebFetch` and no `Write`; the writer holds `Write` and no network tools; you hold no network tool and write no governed file, only the calculator's input in `.arckit/tmp/`. That separation is the security property of this command — do not collapse it for convenience.
+- Measurement is reproducible because the calculator does it: the same input file gives the same output, byte for byte. Once the writer has finished, delete the input with `node "${CLAUDE_PLUGIN_ROOT}/scripts/research-measure.mjs" --clean <that file>`; a run in `.arckit/tmp/` also writes a `.gitignore` there so a left-over file is never committed.
 - `/arckit:tenders` grounds the buy side in real awarded contract values. Where a TNDR artefact exists, quote its figures alongside published list prices — a supplier's published price and what government actually paid are rarely the same number.
 
 ## Toolchain

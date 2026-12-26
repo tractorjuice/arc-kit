@@ -4,6 +4,13 @@
  * every time.
  *
  * Usage: node research-measure.mjs <input.json>
+ *        node research-measure.mjs --clean <input.json>
+ *
+ * The input file lives in the project's .arckit/tmp/, never under projects/.
+ * A run there makes sure .arckit/tmp/.gitignore ignores the folder; --clean
+ * deletes the input when the research is done. Those are the only files the
+ * script touches, and --clean refuses anything but a regular file named
+ * research-measure-*.json in a .arckit/tmp/ folder.
  *
  * /arckit:research gathers options through reader subagents, whose payloads
  * are validated against schemas/research-handoff.schema.json. This script
@@ -71,8 +78,8 @@
  * Exit 2: {ok:false, errors:[...]} for bad usage or an unreadable file.
  * Exit 3: {ok:false, errors:[...]} for an internal failure.
  */
-import { readFileSync, realpathSync } from 'node:fs';
-import { dirname, resolve } from 'node:path';
+import { existsSync, lstatSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
+import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { checkHandoff } from './validate-handoff.mjs';
 
@@ -256,9 +263,19 @@ const label = (o) => `${o.vendor_name} / ${o.product_name}`;
 const named = (o) => `${o.product_name} (${o.vendor_name}) [${o.citation_id}]`;
 
 const PERIOD_FACTOR = { month: 36, year: 3, 'one-off': 1 };
-// A tier with no unit takes it from the pricing model only where the model says
-// what it is; anything else leaves the cost unknown.
-const UNIT_FROM_MODEL = { 'per-user': 'per-user', 'per-transaction': 'per-transaction', 'usage-based': 'usage', 'flat-fee': 'flat' };
+// A tier with no unit (the field is optional) takes it from the pricing model.
+// A subscription, perpetual licence or unknown model is costed as one unit,
+// as the old in-conversation rule did, and the basis says so. With no model
+// at all the cost is unknown.
+const UNIT_FROM_MODEL = {
+  'per-user': 'per-user',
+  'per-transaction': 'per-transaction',
+  'usage-based': 'usage',
+  'flat-fee': 'flat',
+  'tiered-subscription': 'one-unit',
+  'perpetual-licence': 'one-unit',
+  unknown: 'one-unit',
+};
 export const PRICE_FIELDS = ['pricing_model', 'pricing_currency', 'pricing_tiers', 'published_setup_fee'];
 
 /** 3-year cost of one tier in GBP, or null with the reason. */
@@ -279,7 +296,11 @@ export function tierCost(tier, evidence, ctx) {
   if (!currency) return { gbp: null, note: 'currency not recorded' };
   if (rate === null) return { gbp: null, note: currency === 'other' ? 'currency other than GBP, EUR or USD' : `no ${currency} rate given` };
   const native = tier.price * PERIOD_FACTOR[tier.period] * units + (evidence.published_setup_fee ?? 0);
-  return { gbp: round(native * rate, 2), note: currency === 'GBP' ? '' : `converted from ${currency} at ${rate}` };
+  const notes = [
+    unit === 'one-unit' ? 'no unit recorded, costed as one unit' : '',
+    currency === 'GBP' ? '' : `converted from ${currency} at ${rate}`,
+  ];
+  return { gbp: round(native * rate, 2), note: notes.filter(Boolean).join('; ') };
 }
 
 /** The option's 3-year cost: the figure, the basis, and every tier's own figure. */
@@ -616,8 +637,44 @@ function dedupeErrors(errors) {
 
 export const INTERNAL_FAILURE = { code: 3, output: { ok: false, errors: ['internal failure in research-measure.mjs'] } };
 
+const INPUT_NAME = /^research-measure-[A-Za-z0-9-]{1,64}\.json$/;
+const USAGE = { code: 2, output: { ok: false, errors: ['usage: research-measure.mjs [--clean] <input.json>'] } };
+
+/** Whether a path is a regular file in a .arckit/tmp/ folder. */
+function inArckitTmp(file) {
+  const dir = dirname(resolve(file));
+  return basename(dir) === 'tmp' && basename(dirname(dir)) === '.arckit';
+}
+
+/** Keep the scratch folder out of version control, as fetch-gcloud-prices.mjs does for its cache. */
+function ignoreTmp(file) {
+  if (!inArckitTmp(file)) return;
+  const marker = resolve(dirname(resolve(file)), '.gitignore');
+  try {
+    if (!existsSync(marker)) writeFileSync(marker, '*\n');
+  } catch {
+    // Housekeeping only: a read-only folder doesn't stop the measurement.
+  }
+}
+
+export function clean(file) {
+  let stat;
+  try {
+    stat = lstatSync(file);
+  } catch {
+    return { code: 0, output: { ok: true, removed: false } };
+  }
+  if (!stat.isFile() || !INPUT_NAME.test(basename(file)) || !inArckitTmp(file)) {
+    return { code: 2, output: { ok: false, errors: ['--clean removes only .arckit/tmp/research-measure-*.json'] } };
+  }
+  unlinkSync(file);
+  return { code: 0, output: { ok: true, removed: true } };
+}
+
 export function run(argv, { measureImpl = measure } = {}) {
-  if (argv.length !== 1) return { code: 2, output: { ok: false, errors: ['usage: research-measure.mjs <input.json>'] } };
+  if (argv[0] === '--clean') return argv.length === 2 ? clean(argv[1]) : USAGE;
+  if (argv.length !== 1) return USAGE;
+  ignoreTmp(argv[0]);
   let input;
   try {
     input = JSON.parse(readFileSync(argv[0], 'utf8'));

@@ -9,7 +9,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -168,11 +168,44 @@ test('a chosen tier that is not in the evidence leaves the cost unknown', () => 
   assert.match(caly.tco_basis, /not in the evidence/);
 });
 
-test('the script reads one file and does nothing else', () => {
+test('the script reads its input and touches only its own scratch files', () => {
   const source = readFileSync(script, 'utf8');
-  for (const banned of ['child_process', 'node:http', 'node:https', 'node:net', 'fetch(', 'eval(', 'new Function', 'process.env', 'Date', 'writeFile', 'localeCompare', 'import(']) {
+  for (const banned of ['child_process', 'node:http', 'node:https', 'node:net', 'fetch(', 'eval(', 'new Function', 'process.env', 'Date', 'localeCompare', 'import(', 'rmSync', 'mkdirSync']) {
     assert.ok(!source.includes(banned), `research-measure.mjs must not use ${banned}`);
   }
+  assert.equal(source.match(/writeFileSync\(/g).length, 1, 'one write: the .gitignore marker');
+  assert.match(source, /writeFileSync\(marker, '\*\\n'\)/);
+  assert.equal(source.match(/unlinkSync\(/g).length, 1, 'one delete: --clean');
+});
+
+test('a run in .arckit/tmp ignores the folder, and --clean removes only its own input', () => {
+  const project = scratch();
+  const tmp = join(project, '.arckit', 'tmp');
+  mkdirSync(tmp, { recursive: true });
+  const input = join(tmp, 'research-measure-001-20261226.json');
+  writeFileSync(input, readFileSync(fixture));
+  assert.equal(run(input).status, 0);
+  assert.equal(readFileSync(join(tmp, '.gitignore'), 'utf8'), '*\n');
+
+  const elsewhere = join(scratch(), 'research-measure-001.json');
+  writeFileSync(elsewhere, readFileSync(fixture));
+  assert.equal(run(elsewhere).status, 0);
+  assert.ok(!existsSync(join(dirname(elsewhere), '.gitignore')), 'no marker outside .arckit/tmp');
+
+  const cleanUp = (file) => spawnSync('node', [script, '--clean', file], { encoding: 'utf8' });
+  assert.equal(cleanUp(elsewhere).status, 2, 'refuses a file outside .arckit/tmp');
+  assert.ok(existsSync(elsewhere));
+  const other = join(tmp, 'notes.json');
+  writeFileSync(other, '{}');
+  assert.equal(cleanUp(other).status, 2, 'refuses another name');
+  assert.ok(existsSync(other));
+  const link = join(tmp, 'research-measure-link.json');
+  symlinkSync(elsewhere, link);
+  assert.equal(cleanUp(link).status, 2, 'refuses a link');
+  assert.ok(existsSync(elsewhere));
+  assert.equal(cleanUp(input).status, 0);
+  assert.ok(!existsSync(input));
+  assert.equal(cleanUp(input).status, 0, 'already gone is fine');
 });
 
 // ── Review fixes (PR #1315) ───────────────────────────────────────────
@@ -198,13 +231,19 @@ test('a tier with no unit takes it from the pricing model, else stays unknown', 
   const tiers = [{ tier_name: 'Standard', price: 10, period: 'month' }];
   const perUser = only(withOptions([product('SEAT-1', { pricing_model: 'per-user', pricing_currency: 'GBP', pricing_tiers: tiers })], { user_count: 500 }));
   assert.equal(perUser.tco_3yr_gbp, 180000, '500 users x 10 a month x 36, not 360');
-  for (const model of ['per-transaction', 'usage-based', 'tiered-subscription', undefined]) {
+  for (const model of ['per-transaction', 'usage-based', undefined]) {
     const evidence = { pricing_currency: 'GBP', pricing_tiers: tiers, ...(model ? { pricing_model: model } : {}) };
     const o = only(withOptions([product('SEAT-1', evidence)]));
     assert.equal(o.tco_3yr_gbp, null, String(model));
   }
   const flat = only(withOptions([product('SEAT-1', { pricing_model: 'flat-fee', pricing_currency: 'GBP', pricing_tiers: tiers })]));
   assert.equal(flat.tco_3yr_gbp, 360);
+  assert.doesNotMatch(flat.tco_basis, /costed as one unit/);
+  for (const model of ['tiered-subscription', 'perpetual-licence', 'unknown']) {
+    const o = only(withOptions([product('SEAT-1', { pricing_model: model, pricing_currency: 'USD', pricing_tiers: tiers })], { fx: { USD: 0.5 } }));
+    assert.equal(o.tco_3yr_gbp, 180, `${model}: 10 x 36 at 0.5, one unit`);
+    assert.match(o.tco_basis, /no unit recorded, costed as one unit; converted from USD at 0\.5/);
+  }
 });
 
 test('duplicates take the pricing fields as one group from one record', () => {
