@@ -1,9 +1,13 @@
 """Release process guardrails."""
 
 import json
+import os
 from pathlib import Path
 import re
+import sys
 import tomllib
+
+import pytest
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
@@ -321,3 +325,84 @@ def test_claude_plugin_user_config_entries_have_titles():
                 failures.append(f"{manifest_path.relative_to(REPO_ROOT)}:{key}")
 
     assert not failures, "Claude plugin userConfig entries missing titles:\n" + "\n".join(failures)
+
+
+# ── Home page architecture picture (#1284) ──────────────────────────────────
+#
+# The picture's figures are counted from the repository when bump-version.sh
+# redraws it, and between releases it may lag by design, so these two checks
+# run only at release: docs/RELEASING.md runs this file with
+# ARCKIT_RELEASE_CHECKS=1 after the bump. tests/plugin/test_architecture_picture.py
+# keeps the checks that hold between releases.
+
+release_only = pytest.mark.skipif(
+    not os.environ.get("ARCKIT_RELEASE_CHECKS"),
+    reason="release check: set ARCKIT_RELEASE_CHECKS=1 after scripts/bump-version.sh",
+)
+CORE = REPO_ROOT / "plugins" / "arckit-claude"
+ARCH_PAGE = REPO_ROOT / "docs" / "index.html"
+ARCH_STILL = REPO_ROOT / "docs" / "arckit-architecture.svg"
+
+
+def _load_arch_script():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "arch_picture_release", REPO_ROOT / "scripts" / "generate-arckit-architecture-hero.py")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules["arch_picture_release"] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+def _arch_svgs() -> list[str]:
+    script = _load_arch_script()
+    page = ARCH_PAGE.read_text(encoding="utf-8")
+    block = page[page.index(script.START):page.index(script.END)]
+    still = ARCH_STILL.read_text(encoding="utf-8")
+    return re.findall(r"<svg\b.*?</svg>", block, re.S) + re.findall(r"<svg\b.*?</svg>", still, re.S)
+
+
+def _arch_expected_facts() -> dict[str, str]:
+    """Each figure the picture states, counted here rather than by the script."""
+    doc_types = (CORE / "config" / "doc-types.mjs").read_text(encoding="utf-8")
+    block = doc_types[doc_types.index("export const DOC_TYPES = {"):]
+    block = block[:block.index("\n};")]
+    overlays = 0
+    for entry in json.loads(ROOT_CLAUDE_MARKETPLACE.read_text(encoding="utf-8"))["plugins"]:
+        manifest = json.loads((REPO_ROOT / entry["source"] / ".claude-plugin" / "plugin.json").read_text())
+        overlays += any(d.get("name") == "arckit" for d in manifest.get("dependencies") or [])
+    servers = json.loads((CORE / ".mcp.json").read_text(encoding="utf-8"))["mcpServers"]
+    return {
+        "version": "v" + (CORE / "VERSION").read_text(encoding="utf-8").strip(),
+        "commands": str(len(list((CORE / "commands").glob("*.md")))),
+        "agents": str(len(list((CORE / "agents").glob("*.md")))),
+        "doc-types": str(len(re.findall(r"^\s*'[A-Z0-9-]+':\s*\{", block, re.M))),
+        "overlays": str(overlays),
+        "sources": str(sum(1 for s in servers.values() if s.get("alwaysLoad"))),
+        "assistants": str(1 + len(list((REPO_ROOT / "extensions").glob("*/VERSION")))),
+    }
+
+
+@release_only
+def test_architecture_picture_figures_match_the_repository():
+    want = _arch_expected_facts()
+    svgs = _arch_svgs()
+    assert len(svgs) == 3, "expected the wide and narrow page pictures and the still SVG"
+    for svg in svgs:
+        stated = dict(re.findall(r'data-fact="([a-z-]+)"[^>]*>([^<]+)<', svg))
+        assert stated == want, (
+            f"picture states {stated}, repository has {want}: "
+            "run scripts/generate-arckit-architecture-hero.py --png")
+
+
+@release_only
+def test_architecture_picture_is_what_the_script_draws_now():
+    """Catches a renamed overlay, assistant or source, which the counts alone miss."""
+    script = _load_arch_script()
+    block, still = script.render(script.read_facts())
+    page = ARCH_PAGE.read_text(encoding="utf-8")
+    assert script.page_with(block, page) == page, \
+        "docs/index.html is stale: run scripts/generate-arckit-architecture-hero.py --png"
+    assert ARCH_STILL.read_text(encoding="utf-8") == still, \
+        "docs/arckit-architecture.svg is stale: run scripts/generate-arckit-architecture-hero.py --png"

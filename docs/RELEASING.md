@@ -26,7 +26,7 @@ ArcKit ships in multiple formats, each with its own version file. They are all b
 - `extensions/arckit-paperclip/VERSION` + `extensions/arckit-paperclip/package.json`
 - `extensions/arckit-opencode/VERSION`, `extensions/arckit-codex/VERSION`, `extensions/arckit-copilot/VERSION`, `extensions/arckit-vibe/VERSION`, `extensions/arckit-kimi/VERSION` and `extensions/arckit-antigravity/VERSION`
 
-`scripts/bump-version.sh <version>` updates all of these in one go, plus the README badges, `docs/README.md` and the `softwareVersion` in `docs/index.html`. It does not touch the `=X.Y.Z` core pin written as prose in `README.md` and `plugins/arckit-oaa/README.md`; change those by hand (step 4 below).
+`scripts/bump-version.sh <version>` updates all of these in one go, plus the README badges, `docs/README.md` and the `softwareVersion` in `docs/index.html`. It also redraws the home page's architecture picture with `scripts/generate-arckit-architecture-hero.py --png`, and runs `uv run scripts/generate-site-pages.py` to redate the home page in the sitemap (without `uv`, run that by hand). The picture shows the release and counts commands, agents, document types, overlays, live sources and assistants from the repo. Those counts are refreshed only here, so between releases the picture may lag the repo by design. `ARCKIT_RELEASE_CHECKS=1` in step 7 turns on the checks in `tests/plugin/test_release_process.py` that recount them and compare the page with what the script draws. The PNG needs a local Chrome or Chromium: without one, or if Chrome fails, the bump carries on with a warning, and `tests/plugin/test_architecture_picture.py` fails until you regenerate it with `--png` where Chrome is installed. The bump script does not touch the `=X.Y.Z` core pin written as prose in `README.md` and `plugins/arckit-oaa/README.md`; change those by hand (step 4 below).
 
 ## Release Helpers
 
@@ -49,7 +49,7 @@ Releases were cut on GNU/Linux until v6.13.0, and the helper scripts grew Linux 
 
   ```bash
   uv run --no-project --python 3.12 --with pyyaml python scripts/converter.py
-  uv run --no-project --python 3.12 --with pytest --with pyyaml --with jsonschema \
+  ARCKIT_RELEASE_CHECKS=1 uv run --no-project --python 3.12 --with pytest --with pyyaml --with jsonschema \
     python -m pytest tests/codex/test_codex_extension.py \
     tests/gemini tests/opencode tests/copilot \
     tests/vibe/test_vibe_extension.py \
@@ -137,7 +137,7 @@ python scripts/converter.py
 python scripts/sync-claude-plugin-layout.py
 
 # 7. Validate generated extension outputs
-pytest tests/codex/test_codex_extension.py \
+ARCKIT_RELEASE_CHECKS=1 pytest tests/codex/test_codex_extension.py \
   tests/gemini tests/opencode tests/copilot \
   tests/vibe/test_vibe_extension.py \
   tests/paperclip/test_commands_json.py \
