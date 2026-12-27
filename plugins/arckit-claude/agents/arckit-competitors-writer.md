@@ -51,7 +51,7 @@ you never derive, compute, or synthesise either:
    - `data_current_as_of?` (optional — absent when `get_status` did not return)
    - `sources` — `[{ source, health, coverage_to?, releases_total? }]`
    - `suppliers[]` — `{ name, awarded_value_total_gbp?, award_count?,
-     share_pct?, buyers?[], sample_notices?[]{ title?, buyer?, value_gbp?,
+     share_pct? or share_of_listed_pct?, buyers?[], sample_notices?[]{ title?, buyer?, value_gbp?,
      award_date?, notice_url, cpv? } }`
    - `buyers` — `[{ name, awarded_value_total_gbp?, award_count?, top_suppliers?[] }]`
    - `aggregates` — `{ median_award_value_gbp?, total_awarded_value_gbp?,
@@ -60,16 +60,23 @@ you never derive, compute, or synthesise either:
    - `caveats` — `string[]`
    - `degraded_sources` — `string[]`
 
-2. **Orchestrator-derived fields** the orchestrator computes and adds before
-   dispatching you. These are NOT in the handoff schema:
-   - `concentration_flag` — `HIGH` / `MEDIUM` / `LOW`
+2. **Derived fields** from the bundled calculator (`tenders-measure.mjs`),
+   which the orchestrator passes on. These are NOT in the handoff schema
+   (the calculator also replaced each `share_pct` and the `aggregates` share
+   figures, and leaves one out where it is unknown; a share of the listed
+   suppliers only comes as `share_of_listed_pct`, never `share_pct`):
+   - `concentration_flag` — `HIGH` / `MEDIUM` / `LOW` / `NOT MEASURED`
+   - `award_count_total` — sum of the award trend's counts, or `null`
+   - `measurement_note` — present only when the orchestrator worked these
+     out by hand
    - `source_health` — joined `"{source} ({health})"` string
    - `key_findings[]` — 3–5 factual restatement strings
    - `citations[]` — `[{ citation_id, notice_url, description }]`
    - `head_to_head[]` — `[{ rival_name, awarded_value_total_gbp?,
      award_count?, shared_buyers?[], recent_win? }]` (empty/absent on a
      capability-focus run)
-   - `focal` — `{ name, awarded_value_total_gbp?, award_count?, share_pct? }`
+   - `focal` — `{ name, awarded_value_total_gbp?, award_count?, share_pct?
+     or share_of_listed_pct? }`
      (the focal supplier, present only on a supplier-focus run)
    - `rival_detail_narrative` — per-rival buyer-relationship / recent-win prose
    - plus the Document Control fields `document_id`, `project_path`,
@@ -242,7 +249,7 @@ Notes on optional groups:
    - `[RIVAL_NAME_n]` ← `name`
    - `[RIVAL_VALUE_n]` ← `awarded_value_total_gbp`
    - `[RIVAL_AWARDS_n]` ← `award_count`
-   - `[RIVAL_SHARE_n]` ← `share_pct`
+   - `[RIVAL_SHARE_n]` ← `share_pct`, or `{share_of_listed_pct}% of listed suppliers` when the row has `share_of_listed_pct` instead (`not measured` when absent)
    - `[RIVAL_BUYERS_n]` ← `buyers[]` comma-joined
 
    Drop unused template rows.
@@ -262,9 +269,13 @@ Notes on optional groups:
    - `[RIVAL_DETAIL_NARRATIVE]` ← `rival_detail_narrative`
 
    **Concentration**
-   - `[TOP1_SHARE]` ← `aggregates.top1_share_pct`
-   - `[TOP3_SHARE]` ← `aggregates.top3_share_pct`
+   - `[TOP1_SHARE]` ← `aggregates.top1_share_pct` (`not measured` when absent)
+   - `[TOP3_SHARE]` ← `aggregates.top3_share_pct` (`not measured` when absent)
    - `[CONCENTRATION_FLAG]` ← `concentration_flag`
+
+   A share or concentration figure the calculator left out is unknown:
+   render it as `not measured`, and never make up a share or a figure from
+   the other numbers.
 
    **Representative Notices** — flatten `suppliers[].sample_notices[]` into
    bullets, one per notice: `[NOTICE_TITLE_n]` ← `title`; `[NOTICE_BUYER_n]`
@@ -286,7 +297,8 @@ Notes on optional groups:
 
 5. **Caveats section.** The template's mandatory blockquote caveat (`Awarded
    value is not actual spend …`) must always be present. Render any
-   additional entries from `caveats[]` as further blockquote lines beneath it.
+   additional entries from `caveats[]`, then `measurement_note` when given,
+   as further blockquote lines beneath it.
 
 6. **Verify quality checks.** Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **CMPT** per-type checks pass. Fix any failures before writing. Every figure you correct must come from the orchestrator payload — never introduce a supplier, value or buyer at render time.
 
@@ -315,10 +327,10 @@ Notes on optional groups:
       - **Date range** ← earliest–latest `sample_notices[].award_date` (else
         `unknown`)
       - **Top buyers** ← `buyers[]` comma-joined (else `unknown`)
-      - **Incumbency** ← a short note when this rival is the focal / top-share
-        supplier for a buyer (`share_pct` ≥ 50 against a buyer in scope), else
-        a neutral line; never re-derive shares — restate the payload's
-        `share_pct`
+      - **Incumbency** ← a short note only when this rival's `share_pct` (a
+        share of the market) is over 50, else a neutral line, which it also
+        is for a `share_of_listed_pct` or no share; never re-derive shares —
+        restate the payload's `share_pct`
       - **Sample awards** ← one bullet per `sample_notices[]` entry: `{title}
         — {buyer}, £{value_gbp}, {award_date} ({notice_url})`; `{none on
         record}` if absent

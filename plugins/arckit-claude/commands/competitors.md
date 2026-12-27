@@ -18,6 +18,12 @@ allowed-tools:
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/validate-handoff.mjs" *)
   - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs *)
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs" *)
+  - Bash(node ${CLAUDE_PLUGIN_ROOT}/scripts/tenders-measure.mjs *)
+  - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/tenders-measure.mjs" *)
+runtime-assets:
+  - scripts/tenders-measure.mjs
+  - scripts/validate-handoff.mjs
+  - schemas/tenders-handoff.schema.json
 ---
 
 # Competitor Landscape
@@ -34,8 +40,8 @@ You are the **orchestrator tier** of the competitors three-tier subagent
 split. You execute in the main session, dispatch the
 **`arckit-tenders-reader`** subagent (via the `Agent` tool) to fetch
 procurement market evidence from the UK Tenders MCP, validate its output
-against the JSON Schema, compute a set of deterministic derived fields
-(including the supplier-rivalry head-to-head), then dispatch the
+against the JSON Schema, work out the derived fields (including the
+supplier-rivalry head-to-head) with the bundled calculator, then dispatch the
 **`arckit-competitors-writer`** subagent to render the final artefact.
 
 This is the supplier-centric sibling of `/arckit:tenders`: it shares the same
@@ -67,17 +73,13 @@ writer agents are dispatched normally.
   remains DRAFT.
 - **Write-tool isolation.** You do not write the artefact yourself — only
   the writer subagent does.
-- **No ad-hoc helper scripts.** Do **NOT** write `cmpt-rank.mjs`,
-  `cmpt-build-writer-input.mjs`, `head-to-head.sh`, or any other helper
-  file to perform scope parsing, ranking, head-to-head construction,
-  concentration flagging, derived string assembly, or writer-input shaping.
-  The only executables this command calls are (a) the bundled
-  `validate-handoff.mjs` validator and (b) the bundled `scripts/bash/*.sh`
-  helpers. **Every other data manipulation happens directly in this
-  conversation** — JSON parsing, ranking, set intersection, concentration
-  maths, derived-string assembly, payload assembly. Writing helper scripts
-  triggers per-file permission prompts, doesn't get checked into the
-  plugin, and adds nothing to reproducibility.
+- **Bundled calculator, no scripts of your own.** Ranking, shares, the
+  focal supplier, the head-to-head, concentration, the derived strings and
+  the writer's fields come from the bundled `tenders-measure.mjs` (Step 5),
+  which re-validates the payload against the schema, does arithmetic only
+  and never runs anything from it. Don't write a helper or redo its
+  arithmetic by hand. The only other executables are `validate-handoff.mjs`,
+  `generate-document-id.mjs` and the `scripts/bash/*.sh` helpers.
 - **Mandatory caveat.** The exact string `Awarded value is not actual
   spend; figures are for market context and benchmarking, not the costed
   Economic Case.` MUST appear in the artefact. It is in the template
@@ -98,7 +100,7 @@ writer subagent on your behalf, containing:
    each rival (shared buyers, the rival's most recent win). On a
    capability-focus run this section renders not-applicable.
 4. **Per-rival buyer relationships & recent wins** — short prose per rival.
-5. **Concentration** — top-1 / top-3 share and a `HIGH`/`MEDIUM`/`LOW` flag.
+5. **Concentration** — top-1 / top-3 share and a `HIGH`/`MEDIUM`/`LOW` flag (`NOT MEASURED` when the shares aren't known).
 6. **Representative notices** — sample notices with their `notice_url`.
 7. **Data freshness & source health** — or a freshness-unavailable note.
 8. **Caveats** — including the mandatory awarded-value caveat.
@@ -203,94 +205,76 @@ install is incomplete.
    and report the validator errors to the user — do not loop further and do
    not hand un-validated data to the writer.
 
-### Step 5: Compute derived fields (directly, no scripts)
+### Step 5: Work out the derived fields with the bundled calculator
 
-Compute these **directly in this conversation** — do not write a helper
-script. Each is a small, deterministic transform of the validated payload.
+The calculator gives the same fields for the same payload on every run. It
+does arithmetic and joins strings, with no weighting and no judgement.
 
-From the validated payload:
+1. **Save its input** as one JSON file at
+   `.arckit/tmp/tenders-measure-{P}-{YYYYMMDDHHMMSS}.json` in the working
+   directory, never under `projects/`:
+   `{ "command": "competitors", "payload": <the validated payload, unchanged> }`.
+2. **Run it:** `node "${CLAUDE_PLUGIN_ROOT}/scripts/tenders-measure.mjs" <that file>`.
+   - Exit 0 prints `writer_fields`, everything Step 7 passes the writer
+     besides Document Control, and `measurement`, counts for your summary
+     (with `focal_match` on a supplier-focus run).
+   - Exit 1 prints `errors[]` by position. `kind: "payload"` means the
+     payload failed the schema: never edit it; treat it as a Step 4
+     validation failure. `kind: "input"` means a field you wrote: fix it and
+     run again.
+   - Exit 2 means the file is missing or isn't JSON: fix it once. Exit 3
+     means the calculator itself failed: don't run it again.
+3. **Use its output as printed.** Don't round, recompute, reorder or reword
+   it.
 
-- **Rank `suppliers[]`** by `share_pct` descending (fall back to
-  `awarded_value_total_gbp` descending if `share_pct` is absent). These
-  ranked entries **are the rivals**. The writer renders rows in array order,
-  so rank by reordering the array.
+**If the file can't be written, Node can't run it, or it exits 2 twice or 3
+once,** work the fields out by hand by the rules below and add
+`measurement_note` to the writer input: "Shares, concentration and findings
+were worked out by hand, not by the calculator, and were not
+machine-checked", with the reason. Say the same to the user in Step 8.
 
-- **`focal`** — only on a `supplier`-focus run. Find the entry in
-  `suppliers[]` whose `name` matches `query.supplier` (case-insensitive
-  `contains`). If found, set `focal` to `{ name, awarded_value_total_gbp,
-  award_count, share_pct }` from that entry. If **not** found, set `focal`
-  to `null` and note it (you will surface that note in `key_findings`). On a
-  `capability`-focus run, omit `focal` entirely.
+The rules, which the script's header states in full:
 
-- **`head_to_head`** — only on a `supplier`-focus run **with** a found
-  `focal`. For each **other** supplier in `suppliers[]` (every entry except
-  the focal one), build:
-  - `rival_name` ← that supplier's `name`
-  - `awarded_value_total_gbp` ← its `awarded_value_total_gbp`
-  - `award_count` ← its `award_count`
-  - `shared_buyers` ← the set intersection of that supplier's `buyers[]` with
-    the focal supplier's `buyers[]` (case-sensitive exact match; empty array
-    if no overlap)
-  - `recent_win` ← the title + award_date of the latest (most-recent
-    `award_date`) entry in that supplier's `sample_notices[]`, e.g.
-    `"Managed IaaS — DEFRA, £1.45 m, 2024-11-02"`; omit if it has no sample
-    notices.
-
-  On a `capability`-focus run (or a supplier-focus run where the focal was
-  not found), leave `head_to_head` as an empty array `[]` — the writer
-  renders the not-applicable line.
-
-- **`concentration_flag`** — from `aggregates`:
-  - `HIGH` if `aggregates.top1_share_pct > 50` **OR**
-    `aggregates.top3_share_pct > 80`;
-  - else `MEDIUM` if `aggregates.top3_share_pct > 60`;
-  - else `LOW`.
-
-  If `aggregates` is absent or both share fields are absent, set
-  `concentration_flag` to `LOW` and note in `key_findings` that
-  concentration could not be measured.
-
-- **`source_health`** — join `sources[]` as `"{source} ({health})"`,
-  comma-separated (e.g. `"fts (green), contracts_finder (amber)"`). If
-  `sources[]` is empty or absent (i.e. `get_status` was down), use the
-  literal string `"unavailable"`.
-
-- **`citations`** — flatten `suppliers[].sample_notices[]` into an array of
-  `{ citation_id, notice_url, description }`. Assign `citation_id` as
-  `"CMPT-1"`, `"CMPT-2"`, … in flatten order. `description` is built from
-  the notice `title` and `buyer` (e.g. `"Managed IaaS multi-year — DEFRA"`).
-  Each `notice_url` comes straight from the notice. **Deduplicate by
-  `notice_url`.**
-
-- **`key_findings`** — 3–5 deterministic bullet strings:
-  - the market leader (top-ranked rival) and its `share_pct`;
-  - on a supplier-focus run, the focal supplier against the leader (e.g.
-    `"Acme Cloud Ltd (the focal supplier) trails the leader Globex Hosting
-    plc by 5.4 points"`), or — if the focal was **not found** in awards — a
-    line saying so;
-  - the `concentration_flag` with the top-3 share;
-  - optionally the nearest rival's share.
-
-  These are factual restatements, not judgments — every number traces to the
-  payload.
-
-- **`rival_detail_narrative`** — short per-rival prose built from the data:
-  each rival's buyer relationships (`buyers[]`) and most-recent win (latest
-  `sample_notices[]`). Pure restatement of the payload — no judgment.
-
-- **Surface reader failures into `key_findings`.** If the validated
-  payload's `errors[]` is non-empty **or** `degraded_sources[]` is
-  non-empty, the run saw only partial data — say so in the rendered artefact
-  rather than letting it look complete. Append a `key_findings` bullet that
-  names which MCP tools failed (from `errors[].tool`) and which source feeds
-  were degraded (from `degraded_sources[]`), e.g. `"Partial data: get_status
-  failed and the contracts_finder feed is degraded — figures may be
-  incomplete."` **Do NOT pass the reader's raw `errors[]` to the writer** —
-  surface it via `key_findings` only.
-
-These are pure functions of the payload — no LLM judgment. If you find
-yourself reasoning about whether a rival is "better", you have made a
-mistake; recompute from the numbers.
+- **`suppliers`** (the rivals) ranked by awarded value, highest first, then
+  name. Each `share_pct` is worked out from awarded value, never taken from
+  the reader: over the market total (`aggregates.total_awarded_value_gbp`, else the
+  sum of `aggregates.total_by_group`, unknown if `rows_returned` reaches
+  `limit` or a group appears twice), or, when there is
+  no total or it is smaller, over the listed suppliers' sum (a share of them
+  only, never of the market), to one decimal place, adding to 100.0 with any
+  unlisted rest. A share of the listed suppliers only is written
+  `share_of_listed_pct`, never `share_pct`. A supplier with no awarded
+  value has no share and ranks last.
+- **`focal`**, on a supplier-focus run only: the supplier whose name equals
+  `query.supplier` ignoring case, else the one name that contains it, as
+  `{ name, awarded_value_total_gbp, award_count, share_pct }`; `null` when
+  none or several match. Omitted on a capability-focus run.
+- **`head_to_head`**, with a focal supplier only, else `[]`: per other
+  supplier, `rival_name`, its value and award count, `shared_buyers` (exact
+  matches with the focal supplier's `buyers[]`) and `recent_win` (title,
+  buyer, value and date of its latest-dated sample notice).
+- **`aggregates`**: median as the reader gave it, the market total as
+  `total_awarded_value_gbp` (never the groups); `top1_share_pct`, `top3_share_pct` and `hhi` from those shares.
+- **The leader** is named only when the shares are of the total and nothing
+  is unlisted, three or more rows from `top_suppliers` have a value (a
+  supplier added from a search doesn't count), or the top supplier
+  holds more than all the unlisted value. Otherwise the sentences call it
+  the top supplier listed and say the leader isn't known.
+- **`concentration_flag`**, only where the leader is named: `HIGH` if top-1
+  > 50, else `MEDIUM` if top-3 > 60, else `LOW` (top-3 alone never gives
+  `HIGH`, as a shared award counts in full for each of its suppliers); with fewer
+  than three listed and some value unlisted, `HIGH` if top-1 > 50, else
+  `NOT MEASURED`. Wherever the leader isn't named, or the shares are of the
+  listed suppliers only, it is `NOT MEASURED` and top-1, top-3 and HHI are
+  left out. An unknown is never `LOW`.
+- **`source_health`** (`"fts (green), pcs (amber)"`, or `"unavailable"`),
+  **`rival_detail_narrative`** (one line per rival: buyers and most recent
+  win), **`key_findings`** (3 to 5: the leader, the focal supplier against
+  it, concentration, any failed tools and degraded feeds, suppliers with no
+  value, the nearest rival), **`citations`** (`CMPT-1`, `CMPT-2`, … from the
+  sample notices, deduplicated by `notice_url`), and a caveat saying what the
+  shares are of.
+- The reader's `errors[]` reaches the artefact only through `key_findings`.
 
 ### Step 6: Generate the document ID (multi-instance)
 
@@ -316,21 +300,12 @@ mkdir -p "{project_path}/research"
 
 **Document Control options.** The writer doesn't receive the Project Context, so add `organisation_name`, `governance_framework` and `classification_scheme` to the writer input, each taken from the Resolved ArcKit options, or from the plugin option (`${user_config.organisation_name}`, `${user_config.governance_framework}`, `${user_config.classification_scheme}`) when they list none. A key the options list as blank or `[PENDING]` never takes the plugin option: pass it to the writer as `blank` or `[PENDING]`. Leave out a key that has no value anywhere. Set `classification` from `default_classification` the same way: pass `[PENDING]` as it is, and use `OFFICIAL` only when neither the options nor the plugin option give a level.
 
-Assemble the **complete** writer input, which must match
-`arckit-competitors-writer`'s documented `## Input` field-for-field. It
-carries three groups:
-
-1. **Document Control** — `project_path`, `project_id`, `project_name`,
-   `document_id`, `version`, `date_iso`, `classification`.
-2. **RAW validated fields** passed straight through under their exact
-   schema names — `query`, `data_current_as_of` (only if present),
-   `sources`, `suppliers` (ranked in Step 5), `buyers`, `aggregates`,
-   `time_series`, `caveats`, and `degraded_sources` (when present).
-3. **Derived fields** from Step 5 — `concentration_flag`, `source_health`,
-   `key_findings`, `citations`, `focal` (supplier-focus only),
-   `head_to_head`, `rival_detail_narrative`.
-
-`classification` as above. `date_iso` = today (ISO `YYYY-MM-DD`).
+Assemble the writer input documented in `arckit-competitors-writer`'s
+`## Input`: the Document Control fields `project_path`, `project_id`,
+`project_name`, `document_id`, `version`, `date_iso` (today, `YYYY-MM-DD`)
+and `classification` (as above), then every key of the calculator's
+`writer_fields` unchanged, plus `measurement_note` if you worked the fields
+out by hand.
 
 ```json
 {
@@ -342,35 +317,37 @@ carries three groups:
   "date_iso": "<today>",
   "classification": "[the resolved level, or [PENDING]; else the plugin option; else OFFICIAL]",
 
-  "query": { "focus": "supplier", "supplier": "Acme Cloud Ltd", "cpv": "72200000", "keywords": ["cloud hosting"], "date_from": "2023-01-01", "date_to": "2026-05-31" },
+  "query": { "focus": "supplier", "supplier": "Acme Cloud Ltd", "cpv": "72200000", "keywords": ["cloud hosting"] },
   "data_current_as_of": "2026-06-01T12:00:00Z",
-  "sources": [ { "source": "fts", "health": "green", "coverage_to": "2026-05-31T00:00:00Z", "releases_total": 4120 } ],
-  "suppliers": [ /* ranked SupplierRecord[] from the validated payload */ ],
-  "buyers": [ /* BuyerRecord[] from the validated payload */ ],
+  "sources": [ { "source": "fts", "health": "green" } ],
+  "suppliers": [ /* ranked, with share_pct, from writer_fields */ ],
   "aggregates": { "median_award_value_gbp": 375000, "total_awarded_value_gbp": 11780000, "top1_share_pct": 38.2, "top3_share_pct": 71.4, "hhi": 1980 },
   "time_series": [ { "period": "2024-25", "awarded_value_gbp": 4900000, "award_count": 13 } ],
-  "caveats": [ "Awarded value is not actual spend; figures are for market context and benchmarking, not the costed Economic Case." ],
-  "degraded_sources": [],
-
+  "award_count_total": 31,
+  "caveats": [ "Awarded value is not actual spend; figures are for market context and benchmarking, not the costed Economic Case.", "Shares are of the £11.78 m total awarded value in scope: …" ],
   "concentration_flag": "MEDIUM",
-  "source_health": "fts (green), contracts_finder (amber)",
-  "key_findings": [ "Globex Hosting plc leads with 22.1% of awarded value.", "Acme Cloud Ltd (focal) holds 38.2% across 12 awards." ],
-  "citations": [ { "citation_id": "CMPT-1", "notice_url": "https://www.find-tender.service.gov.uk/Notice/001", "description": "Cloud hosting framework call-off — HMRC" } ],
+  "source_health": "fts (green)",
   "focal": { "name": "Acme Cloud Ltd", "awarded_value_total_gbp": 4500000, "award_count": 12, "share_pct": 38.2 },
   "head_to_head": [ { "rival_name": "Globex Hosting plc", "awarded_value_total_gbp": 2600000, "award_count": 7, "shared_buyers": ["HMRC"], "recent_win": "Managed IaaS — DEFRA, £1.45 m, 2024-11-02" } ],
-  "rival_detail_narrative": "Globex Hosting plc serves HMRC and DEFRA; its most recent win is the £1.45 m DEFRA managed-IaaS award (Nov 2024)."
+  "rival_detail_narrative": "- Globex Hosting plc: buyers HMRC, DEFRA; most recent win Managed IaaS — DEFRA, £1.45 m, 2024-11-02.",
+  "key_findings": [ "Acme Cloud Ltd leads with 38.2% of awarded value across 12 awards." ],
+  "citations": [ { "citation_id": "CMPT-1", "notice_url": "https://www.find-tender.service.gov.uk/Notice/001", "description": "Cloud hosting framework call-off — HMRC" } ]
 }
 ```
 
-Omit `data_current_as_of` from the writer input when it is absent from the
-validated payload (the writer renders the freshness-unavailable line in that
-case). Omit `focal` and leave `head_to_head` as `[]` on a capability-focus
-run (the writer renders the not-applicable head-to-head line). Dispatch the
+`writer_fields` has no `data_current_as_of` when the payload had none (the
+writer then renders the freshness-unavailable line), no `focal` on a
+capability-focus run, and `head_to_head: []` without a focal supplier (the
+writer renders the not-applicable line). Dispatch the
 writer using the `Agent` tool with
 `subagent_type: "arckit:arckit-competitors-writer"`, `run_in_background: false` and this JSON as the prompt. The
 writer renders the CMPT artefact, enriches any matching vendor profile's
 `## Government Award History`, and returns a one-line summary with the file
-path, word count, and number of vendor profiles enriched.
+path, word count, and number of vendor profiles enriched. Then delete the
+calculator's input with
+`node "${CLAUDE_PLUGIN_ROOT}/scripts/tenders-measure.mjs" --clean <that file>`;
+a run in `.arckit/tmp/` also writes a `.gitignore` there, so a left-over file
+is never committed.
 
 ### Step 8: Return summary
 
@@ -383,19 +360,21 @@ Return ONLY a concise summary to the user:
 - `concentration_flag`.
 - Vendor profiles enriched (from the writer's return).
 - Data freshness — `data_current_as_of` if present, else "unavailable".
+- If you worked the fields out by hand, that they were not machine-checked,
+  and why.
 - Next steps (`/arckit:research`, `/arckit:score`, `/arckit:risk`).
 
 ## Edge Cases
 
-- **Capability focus**: no focal supplier and no head-to-head — `head_to_head`
-  is `[]`, `focal` is omitted, and the writer renders the head-to-head
-  section's not-applicable line. The competitive set, concentration, notices
+- **Capability focus**: no focal supplier and no head-to-head — the
+  calculator gives `head_to_head: []` and no `focal`, and the writer renders
+  the head-to-head section's not-applicable line. The competitive set, concentration, notices
   and freshness all still render normally.
 - **Focal supplier not found in awards**: a supplier-focus run where
-  `query.supplier` matches no entry in `suppliers[]`. Set `focal` to `null`,
-  leave `head_to_head` as `[]`, add a `key_findings` line stating the focal
-  supplier had no awards in scope, and **still render** the rival
-  (capability) set so the user sees who is winning.
+  `query.supplier` matches no entry in `suppliers[]`, or several. The
+  calculator sets `focal` to `null` and `head_to_head` to `[]` and says so in
+  `key_findings`; **still render** the rival set so the user sees who is
+  winning.
 - **Tenders endpoint down**: the reader returns `degraded_sources` and/or
   `errors`, omits `data_current_as_of`, and populates what it can. Still
   dispatch the writer — the artefact renders with the
@@ -404,16 +383,16 @@ Return ONLY a concise summary to the user:
 - **Reader returns non-JSON, or fails validation twice**: stop and report
   the validator errors to the user. Do not hand un-validated data to the
   writer.
-- **Reader returns zero rivals**: a valid outcome, not a failure. Write the
-  artefact noting that no awards matched the scope (`concentration_flag` =
-  `LOW`, `head_to_head` = `[]`, and a `key_findings` line saying no rivals
-  were found for the scope).
+- **Reader returns zero rivals**: a valid outcome, not a failure. The
+  calculator says no rivals were found in `key_findings` and
+  `rival_detail_narrative`, gives `head_to_head: []` and sets
+  `concentration_flag` to `NOT MEASURED`. Write the artefact.
 
 ## Toolchain
 
 - **Template** — `${CLAUDE_PLUGIN_ROOT}/templates/competitors-template.md` (read by writer)
 - **Schema** — `${CLAUDE_PLUGIN_ROOT}/schemas/tenders-handoff.schema.json` (the **shared** tenders schema — there is no competitors-specific schema)
-- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/validate-handoff.mjs` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs`
+- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/validate-handoff.mjs` · `${CLAUDE_PLUGIN_ROOT}/scripts/tenders-measure.mjs` (derived fields) · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs`
 - **Subagents dispatched** — `arckit-tenders-reader` (shared reader: fetch + extract) · `arckit-competitors-writer` (final render + vendor-profile enrichment)
 - **External tools** — none directly (delegated to reader)
 - **Related commands** — `/arckit:research` (market options, with the competitive set) · `/arckit:score` (rival award history as Company Experience evidence) · `/arckit:risk` (supplier-concentration risk)

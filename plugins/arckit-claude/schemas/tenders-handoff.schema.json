@@ -95,6 +95,7 @@
         "awarded_value_total_gbp": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
         "award_count": { "type": "integer", "minimum": 0, "maximum": 10000000 },
         "share_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+        "from_top_suppliers": { "type": "boolean" },
         "buyers": { "type": "array", "maxItems": 30, "items": { "type": "string", "maxLength": 256 } },
         "sample_notices": { "type": "array", "maxItems": 5, "items": { "$ref": "#/$defs/Notice" } }
       }
@@ -116,9 +117,34 @@
       "properties": {
         "median_award_value_gbp": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
         "total_awarded_value_gbp": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
+        "total_by_group": { "$ref": "#/$defs/GroupTotals" },
         "top1_share_pct": { "type": "number", "minimum": 0, "maximum": 100 },
         "top3_share_pct": { "type": "number", "minimum": 0, "maximum": 100 },
         "hhi": { "type": "number", "minimum": 0, "maximum": 10000 }
+      }
+    },
+    "GroupTotals": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["dimension", "limit", "rows_returned", "groups"],
+      "properties": {
+        "dimension": { "type": "string", "enum": ["year", "quarter", "month", "regime", "source"] },
+        "limit": { "type": "integer", "minimum": 1, "maximum": 1000 },
+        "rows_returned": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "groups": {
+          "type": "array",
+          "maxItems": 1000,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["group", "awarded_value_gbp"],
+            "properties": {
+              "group": { "type": "string", "maxLength": 64 },
+              "awarded_value_gbp": { "type": "integer", "minimum": 0, "maximum": 1000000000000 },
+              "award_count": { "type": "integer", "minimum": 0, "maximum": 10000000 }
+            }
+          }
+        }
       }
     },
     "Notice": {
