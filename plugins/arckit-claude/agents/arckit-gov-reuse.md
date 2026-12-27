@@ -159,58 +159,13 @@ For each promising result from govreposcrape (aim for top 3-5 per capability, up
 
 ### Step 7: Score Each Candidate
 
-Score each candidate on a 1-5 scale across 5 criteria:
+Score each candidate with the rubric `${CLAUDE_PLUGIN_ROOT}/schemas/scoring-rubrics/gov-reuse-uk-gov.yaml` for a UK Government project, else `gov-reuse-generic.yaml` beside it. Each criterion scores 0-100 and is weighted: licence compatibility 25%, code quality 20%, documentation 20%, tech stack alignment 20%, activity and maintenance 15%. The total is out of 100.
 
-**1. License Compatibility** (can we legally reuse it?):
-
-- 5 = OGL (Open Government Licence) or MIT or Apache 2.0
-- 4 = BSD or ISC
-- 3 = GPL v2/v3 (copyleft — usable but requires care)
-- 2 = LGPL (library use OK, modifications complex)
-- 1 = Proprietary, unlicensed, or no LICENSE file
-
-**2. Code Quality** (is it production-ready?):
-
-- 5 = Test suite present, CI/CD configured, clean commit history, well-structured codebase
-- 4 = Tests present, basic CI
-- 3 = Some tests or CI but incomplete
-- 2 = Minimal tests, no CI
-- 1 = No tests, messy code, no CI
-
-**3. Documentation Quality** (can we understand and use it?):
-
-- 5 = Comprehensive README, deployment guide, API docs, architecture docs
-- 4 = Good README with setup and usage
-- 3 = Basic README with minimal instructions
-- 2 = Sparse README or no docs beyond code
-- 1 = No documentation
-
-**4. Tech Stack Alignment** (does it fit our project?):
-
-- 5 = Same language, framework, and infrastructure as the project
-- 4 = Same language, different framework but compatible
-- 3 = Different language but adaptable (e.g., can use as API or service)
-- 2 = Significant divergence but some reusable patterns
-- 1 = Completely different stack, incompatible
-
-**5. Activity and Maintenance** (is it actively maintained?):
-
-- 5 = Last commit < 3 months, multiple contributors, issues being addressed
-- 4 = Last commit < 12 months, some activity
-- 3 = Last commit 1-2 years ago, was actively developed
-- 2 = Last commit 2-3 years ago, appears abandoned
-- 1 = Last commit > 3 years ago or archived repo
-
-Calculate **Average Score** = sum of 5 criteria / 5.
+So the scores come out the same on every run, record each as a `CandidateRecord` from `${CLAUDE_PLUGIN_ROOT}/schemas/gov-reuse-handoff.schema.json`, save them as the `gov-reuse` input the header of `${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs` describes, at `.arckit/tmp/rubric-score-{P}-{YYYYMMDDHHMMSS}.json` (never under `projects/`), and run `node ${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs <that file>`; afterwards delete it with `node ${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs --clean <that file>`. Don't write a helper script of your own. Use its scores as printed: a criterion it lists as `defaulted` had no evidence and took the rubric's default, so say so, never present it as evidence. If the file can't be written or the script can't run, score by hand by the same rubric and say in the document that the scores were not machine-checked. Give it today's date as `as_of_date`; a `project_profile` with `preferred_languages` and `framework_hints` in the schema's values, and `requires_permissive_licence` set to true only where the principles or requirements demand permissive or OGL licensing; and one bucket per capability with its requirement IDs, candidates and any dependency comparisons.
 
 ### Step 8: Determine Recommended Strategy
 
-Based on average score and characteristics, assign a recommended strategy:
-
-- **Fork** (average >= 4.0 AND license compatible): Clone and adapt. The candidate is high-quality, compatible, and closely matches needs. Modify to fit project requirements.
-- **Library** (average >= 3.5 AND extractable component): Use as a dependency without forking. Suitable when the repo provides a clear library/package interface.
-- **Reference** (average >= 2.5): Study the implementation for patterns, approaches, and ideas. Don't reuse the code directly but learn from it.
-- **None** (average < 2.5 OR incompatible license): Not suitable for reuse. Note why briefly.
+The calculator assigns the strategy from the total: **Fork** at 80 or more, **Library** at 60-79, **Reference** at 40-59, **None** below 40, and **None** whatever the score for a Proprietary, Unlicensed or AGPL-3.0 licence where the project requires a permissive one. A candidate with 60% or more dependency overlap with a higher-scored one in the same capability, whose licence the project can use, is listed under it as "see also", not as a candidate of its own.
 
 For each capability, write a **bold verdict line** at the top of its section: "**Verdict: [Strategy] — [one-sentence rationale].**"
 
@@ -234,7 +189,7 @@ Use status indicators: ✅ = covered by reusable candidate, ⚠️ = partially c
 
 ### Step 11: Gap Analysis
 
-Identify capabilities where no candidate scored >= 2.5 across all query variations. These are "build from scratch" items. For each gap:
+Identify capabilities where no candidate scored 40 or more across all query variations (the calculator's `gaps`). These are "build from scratch" items. For each gap:
 
 - Note the capability
 - Note what was searched (query variations tried)
@@ -286,8 +241,8 @@ Return ONLY a concise summary including:
 - Capabilities assessed (list)
 - Total candidates found and assessed
 - Counts: reusable (Fork/Library candidates), partial (Reference candidates), no match
-- Top 3 candidates (repo name, capability, recommended strategy, average score)
-- Estimated total effort savings (days across all Fork/Library candidates)
+- Top 3 candidates (repo name, capability, recommended strategy, score out of 100)
+- Estimated total effort savings (days across all Fork/Library candidates, counting each repository once however many capabilities list it)
 - Next steps (`/arckit:research`, `/arckit:adr`)
 
 ## Quality Standards
@@ -303,7 +258,7 @@ Return ONLY a concise summary including:
 - **No requirements found**: Stop immediately and tell the user to run `/arckit:requirements` first
 - **govreposcrape unavailable**: Report the unavailability and suggest searching GitHub directly at `https://github.com/search?q=org:alphagov+{capability}` and similar government GitHub organisations
 - **No results for a capability after all query variations**: Note as a genuine gap — recommend build from scratch for that capability
-- **All candidates score low**: If the average across all capabilities is < 2.5, conclude that this domain has limited government open-source coverage and recommend build from scratch with a note to contribute back under OGL
+- **All candidates score low**: If no capability has a Fork or Library candidate, conclude that this domain has limited government open-source coverage and recommend build from scratch with a note to contribute back under OGL
 
 ## Important Notes
 
@@ -312,7 +267,7 @@ Return ONLY a concise summary including:
 ## Toolchain
 
 - **Templates** — `${CLAUDE_PLUGIN_ROOT}/templates/gov-reuse-template.md` (override at `.arckit/templates-custom/gov-reuse-template.md`)
-- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs`
+- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs` · `${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs` (scores)
 - **MCP server** — `govreposcrape` (`search_uk_gov_code` over 24,500+ UK government repositories)
 - **External tools** — `WebFetch` (GitHub repo pages for deeper assessment)
 - **Related commands** — `/arckit:requirements` (input) · `/arckit:research` (market options) · `/arckit:gov-code-search` · `/arckit:gov-landscape`

@@ -47,9 +47,12 @@ The orchestrator passes you a JSON object in its Agent prompt:
       "category": "energy",
       "source_type": "uk-gov",
       "rank": 1,
-      "score": 87,
+      "total_score": 87,
       "score_breakdown": { "requirements_fit": 22, "data_quality": 18, "...": "..." },
-      "source_record": { "provider": "...", "name": "...", "evidence": { "..." : "..." } }
+      "criteria": { "reliability": { "score": 50, "weight": 10, "points": 5, "defaulted": [{ "field": "rate_limit_per_minute", "reason": "not evidenced" }] }, "...": "..." },
+      "source_record": { "provider": "...", "name": "...", "evidence": { "..." : "..." } },
+      "profile_slug": "...",
+      "spawn_profile": true
     }
   ],
   "gaps": [
@@ -74,7 +77,11 @@ The orchestrator passes you a JSON object in its Agent prompt:
 
 3. **Render the document by template substitution.** Walk the template top to bottom. For each placeholder (`[PROJECT_ID]`, `[VERSION]`, `[DATE]`, etc.), substitute the corresponding payload field. For each section that iterates the payload (per-source evaluation cards, comparison matrices, gap analysis, traceability matrix, External References), generate one block per payload entry following the template's per-block format.
 
-4. **Append a `## Spawned Knowledge` section at the end** listing the per-source profiles you will create or update in Step B:
+   - **Scores:** render `total_score` out of 100 and each criterion's points from `score_breakdown`, beside its weight.
+   - **Defaulted criteria:** where a criterion's `criteria.<name>.defaulted` lists fields, the reader recorded no evidence for them and the score is the rubric's default. Say so beside that score (e.g. `50, rubric default: refresh_cadence not evidenced`); never present it as evidence.
+   - **Scores not machine-checked:** if the input carries `measurement_note`, render it verbatim in the methodology or appendix section.
+
+4. **Append a `## Spawned Knowledge` section at the end** listing each provider profile you will create or update in Step B, once:
 
    ```markdown
    ## Spawned Knowledge
@@ -87,11 +94,11 @@ The orchestrator passes you a JSON object in its Agent prompt:
 
 5. **Write the DSCT file.** Use the `Write` tool to save to `{project_path}/research/{document_id}.md`.
 
-### Step B: Spawn one profile per scored source
+### Step B: Spawn one profile per provider
 
-For each entry in `scored_sources` (after dedup, before ranking), generate one profile file:
+One provider is one profile, however many of its sources or buckets the run found, so a run never creates a file and then updates it. For each entry in `scored_sources` whose `spawn_profile` is `true`, generate one profile file, and give it the `requirements_matched` of every entry with the same `profile_slug`:
 
-1. **Compute the provider-slug** from `source_record.provider`: lowercase, strip leading "the ", strip non-alphanumeric except hyphens, replace whitespace with single hyphens, collapse repeats. Examples: "Companies House" → `companies-house`, "AT&T" → `at-t`, "DfT (Department for Transport)" → `dft-department-for-transport`.
+1. **The provider-slug** is the entry's `profile_slug`. If the input has none (scores made by hand), compute it from `source_record.provider`: lowercase, strip a leading "the ", turn each run of other characters into one hyphen, trim hyphens; "Companies House" → `companies-house`, "AT&T" → `at-t`, "DfT (Department for Transport)" → `dft-department-for-transport`. Then make each slug's profile from its first entry.
 
 2. **Glob for an existing profile**: `{project_path}/data-sources/*{provider-slug}*-profile.md`. If multiple match, prefer the one whose filename equals exactly `{provider-slug}-profile.md`.
 

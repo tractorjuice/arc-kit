@@ -92,11 +92,12 @@ scoring:
         match_score: 100
         compatible_score: 60
         miss_score: 20
-        # The orchestrator interprets "compatible" via a small static
-        # table:
-        #   javascript ↔ typescript = compatible
-        #   python ↔ python = match (no other compatibility)
-        #   java ↔ kotlin/scala = compatible
+        # Languages close enough to adapt; any other pair is a miss.
+        compatible:
+          - { a: javascript, b: typescript }
+          - { a: java, b: kotlin }
+          - { a: java, b: scala }
+          - { a: c, b: cpp }
         weight: 0.6
       - name: framework_overlap
         method: jaccard_overlap

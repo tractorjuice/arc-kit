@@ -219,17 +219,7 @@ Identify domain standards and patterns:
 
 ### Step 11: Maturity Assessment
 
-For each significant repository (top 15), assess maturity across 5 dimensions (1-5 scale):
-
-- **Activity** (1=archived/dead, 5=actively developed, < 3 months since last commit)
-- **Documentation** (1=no docs, 5=comprehensive README, guides, API docs, architecture docs)
-- **Tests** (1=no tests, 5=full test suite with CI and coverage reporting)
-- **CI/CD** (1=no automation, 5=full CI/CD pipeline with automated deployment)
-- **Community** (1=single contributor, 5=multiple departments/organisations contributing)
-
-Calculate **Maturity Score** = average of 5 dimensions.
-
-Classify overall maturity: Production-Grade (4.0+), Mature (3.0-3.9), Developing (2.0-2.9), Experimental (< 2.0)
+Maturity is scored on 5 dimensions (activity, documentation, tests, CI/CD, community) by `${CLAUDE_PLUGIN_ROOT}/schemas/scoring-rubrics/gov-landscape-generic.yaml`, from facts, not impressions. So the scores come out the same on every run, once Step 11b has its advisories record each significant repository (top 15 at least) as a `RepoRecord` from `${CLAUDE_PLUGIN_ROOT}/schemas/gov-repo-handoff.schema.json` (facts only; leave out what you couldn't find), in one payload per organisation or technology search with its `organisations` and `advisories`. Save them as the input the header of `${CLAUDE_PLUGIN_ROOT}/scripts/gov-repo-measure.mjs` describes (`"command": "gov-landscape"`, with the scopes you queried as `vulnerability_scopes`), at `.arckit/tmp/gov-repo-measure-{YYYYMMDDHHMMSS}.json` (never under `projects/`), and run `node ${CLAUDE_PLUGIN_ROOT}/scripts/gov-repo-measure.mjs <that file>`; afterwards delete it with `node ${CLAUDE_PLUGIN_ROOT}/scripts/gov-repo-measure.mjs --clean <that file>`. Report the maturity scores (1-5), dimensions, Production-Grade / Mature / Developing / Experimental bands, median, counts and exposure totals it prints; a scope it lists with no data has unknown exposure. Give no overall maturity grade for the domain. If the file can't be written or the script can't run, score by hand by the rubric and say in the report that the scores were not machine-checked.
 
 ### Step 11b: Supply-Chain & Vulnerability Exposure
 
@@ -365,7 +355,7 @@ Return ONLY a concise summary including:
 ## Toolchain
 
 - **Templates** — `${CLAUDE_PLUGIN_ROOT}/templates/gov-landscape-template.md` (override at `.arckit/templates-custom/gov-landscape-template.md`)
-- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs`
+- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs` · `${CLAUDE_PLUGIN_ROOT}/scripts/gov-repo-measure.mjs` (maturity scores and counts)
 - **MCP server** — `govreposcrape` — `search_uk_gov_code` (domain discovery over 24,500+ UK government repositories) · `vulnerability_exposure` (known-CVE blast-radius per org/package via the SBOM graph + OSV.dev)
 - **External tools** — `WebFetch` (organisation profiles, contributor pages, repo READMEs)
 - **Related commands** — `/arckit:gov-reuse` (capability-driven reuse) · `/arckit:gov-code-search` (focused queries)

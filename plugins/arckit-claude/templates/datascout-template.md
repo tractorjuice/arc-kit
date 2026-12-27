@@ -150,12 +150,12 @@ This document presents data source discovery findings for the **[PROJECT_NAME]**
 
 | Criterion | Weight | Score | Weighted |
 |-----------|--------|-------|----------|
-| Requirements Fit | 25% | [/10] | [/25] |
-| Data Quality | 20% | [/10] | [/20] |
-| License & Cost | 15% | [/10] | [/15] |
-| API Quality | 15% | [/10] | [/15] |
-| Compliance | 15% | [/10] | [/15] |
-| Reliability | 10% | [/10] | [/10] |
+| Requirements Fit | 25% | [/100] | [/25] |
+| Data Quality | 20% | [/100] | [/20] |
+| License & Cost | 15% | [/100] | [/15] |
+| API Quality | 15% | [/100] | [/15] |
+| Compliance | 15% | [/100] | [/15] |
+| Reliability | 10% | [/100] | [/10] |
 | **Total** | **100%** | | **[/100]** |
 
 ---
