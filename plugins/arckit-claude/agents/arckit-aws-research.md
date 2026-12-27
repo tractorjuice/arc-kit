@@ -209,6 +209,8 @@ For each requirement category, use MCP tools extensively (or their STANDALONE eq
 - Calculate based on projected usage with eu-west-2 pricing
 - Include optimization: Reserved Instances, Savings Plans, Spot, Graviton, S3 Intelligent-Tiering
 
+So the ratings and costs come out the same on every run, record each service as a `ServiceRecord`, and each region you checked as a `regional_availability` row, from `${CLAUDE_PLUGIN_ROOT}/schemas/cloud-research-handoff.schema.json` (facts from the documentation only; leave out what it didn't state), in one payload per requirement category. Choose the price line and the monthly quantity for each service from the requirements, and save them with the payloads as the input the header of `${CLAUDE_PLUGIN_ROOT}/scripts/cloud-research-measure.mjs` describes (`cloud-research-uk-gov` for a UK Government project, else `cloud-research-generic`), at `.arckit/tmp/cloud-research-measure-{PROJECT_ID}-{YYYYMMDDHHMMSS}.json` (never under `projects/`). Run `node ${CLAUDE_PLUGIN_ROOT}/scripts/cloud-research-measure.mjs <that file>`; afterwards delete it with `node ${CLAUDE_PLUGIN_ROOT}/scripts/cloud-research-measure.mjs --clean <that file>`. Use its pillar scores and stars for the Well-Architected table, its region gate (a service not available in a required region is excluded; an unchecked region is a gap, not unavailable; with no required region, nothing was checked), its UK flags, and its costs as printed: an unknown cost stays unknown, never 0. If the file can't be written or the script can't run, apply the rubric and do the arithmetic by hand and say in the report that the figures were not machine-checked.
+
 ### Step 7b: Government Implementation Patterns
 
 Search govreposcrape for existing UK government implementations using the AWS services recommended above:
@@ -306,7 +308,7 @@ Return ONLY a concise summary including:
 ## Toolchain
 
 - **Templates** — `${CLAUDE_PLUGIN_ROOT}/templates/aws-research-template.md` (override at `.arckit/templates-custom/aws-research-template.md`)
-- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs`
+- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs` · `${CLAUDE_PLUGIN_ROOT}/scripts/cloud-research-measure.mjs` (pillar ratings, region gate and costs)
 - **MCP server** — `aws-knowledge` (search, read, regional availability, list regions, retrieve skill)
 - **External tools** — `WebSearch` · `WebFetch` (STANDALONE-mode fallback when MCP unavailable)
 - **Related commands** — `/arckit:requirements` (input) · `/arckit:research` (cross-cloud comparison) · `/arckit:azure-research` · `/arckit:gcp-research`

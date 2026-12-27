@@ -45,8 +45,10 @@ The orchestrator passes you a JSON object in its Agent prompt:
   "rubric_used": "gov-code-search-generic",
   "original_query": "FHIR patient data integration",
   "query_variations": [
-    { "query": "FHIR patient data integration", "kind": "original", "total_hits": 41, "returned": 20 },
-    { "query": "NHS FHIR R4 API client", "kind": "narrowed", "total_hits": 12, "returned": 12 }
+    { "bucket": "FHIR patient data integration", "bucket_type": "query-variation", "variation_kind": "original",
+      "total_hits": 41, "returned": 20, "repositories_returned": 20 },
+    { "bucket": "NHS FHIR R4 API client", "bucket_type": "query-variation", "variation_kind": "narrowed",
+      "total_hits": 12, "returned": 12, "repositories_returned": 12 }
   ],
   "scored_repositories": [
     {
@@ -67,7 +69,8 @@ The orchestrator passes you a JSON object in its Agent prompt:
     { "org": "nhsdigital", "org_type": "nhs", "repo_count": 214, "repo_hits": 6, "citation_id": "NHSD-1" }
   ],
   "patterns": [
-    { "pattern": "govuk-frontend for the presentation layer", "repo_count": 7, "citation_ids": ["A-1", "B-1"] }
+    { "field": "framework_hints", "value": "govuk-frontend", "pattern": "govuk-frontend for the presentation layer",
+      "repo_count": 7, "citation_ids": ["A-1", "B-1"] }
   ],
   "coverage_gaps": [
     "No local-authority repositories appeared in any variation",
@@ -75,7 +78,8 @@ The orchestrator passes you a JSON object in its Agent prompt:
   ],
   "suggested_followups": ["FHIR bundle validation service", "HL7 v2 to FHIR mapping"],
   "citations": [{ "id": "NHSD-1", "url": "https://github.com/nhsdigital/…" }],
-  "reader_errors": [{ "url": "https://…", "reason": "repository page returned 404" }]
+  "reader_errors": [{ "url": "https://…", "reason": "repository page returned 404" }],
+  "measurement_note": "only when the orchestrator scored by hand"
 }
 ```
 
@@ -89,10 +93,10 @@ The orchestrator passes you a JSON object in its Agent prompt:
 
    - **Relevance rendering:** render `relevance_band` with its numeric, e.g. `High (82/100)`. Group repositories under their band heading in `rank` order. Never re-grade a band.
    - **Why it ranked:** render `score_rationale` verbatim, followed by the `score_breakdown` as a per-criterion list. The whole point of this artefact is that a reader can see why a repository placed where it did.
-   - **Query variations:** render the full list including `total_hits` and `returned` per variation. A variation that returned nothing still gets a row — it is evidence about the index.
+   - **Query variations:** render the full list, one row per entry: `bucket` is the query, `variation_kind` its kind, with `total_hits` and `returned`. A `null` is `[NOT KNOWN]`, never 0. A variation that returned nothing still gets a row — it is evidence about the index.
    - **Sort order:** `scored_repositories` are pre-ranked. Render in `rank` order.
 
-4. **Render a `## Coverage and Limits` section** from `coverage_gaps`, `reader_errors` and the `query_variations` hit counts. State plainly what the search did not reach. If the total distinct repository count across all variations is under 10, say so in the Executive Summary as well, so a reader skimming the top does not mistake a thin result for a survey of government practice.
+4. **Render a `## Coverage and Limits` section** from `coverage_gaps`, `reader_errors`, `measurement_note` (verbatim, when given) and the `query_variations` hit counts. A repository's `when_missing_used` names facts the reader didn't find: say they weren't found, not that the repository lacks them. State plainly what the search did not reach. If the total distinct repository count across all variations is under 10, say so in the Executive Summary as well, so a reader skimming the top does not mistake a thin result for a survey of government practice.
 
 5. **Render the External References section** from `citations`, one row per entry with its `id` and `url`.
 
