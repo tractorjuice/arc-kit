@@ -90,6 +90,7 @@ This command creates a **Strategic Outline Business Case (SOBC)** following HM T
    - Read any **enterprise standards** in `projects/000-global/external/` — extract enterprise investment frameworks, strategic business plans, cross-project portfolio investment context
    - If no external docs exist but they would improve the business case, ask: "Do you have any budget documents, financial forecasts, or market research? I can read PDFs directly. Place them in `projects/{project-dir}/external/` and re-run, or skip."
    - **Citation traceability**: When referencing content from external documents, follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`. Place inline citation markers (e.g., `[PP-C1]`) next to findings informed by source documents and populate the "External References" section in the template.
+   - **Unverified sources** (citation instructions, "Unverified Sources"): give each meeting transcript, AI summary or unconfirmed notes an unverified Type, and add the `**Needs confirmation**` line to each driver or benefit cited only to such sources, naming the stakeholder role who should confirm it. Confirm each mark you suggested from a cue with the `Source` question in step 5. Before suggesting marks, read the Document Register of the latest `projects/{project-dir}/ARC-{PROJECT_ID}-SOBC-v*.md`, if one exists: where a row's Type ends `(confirmed)`, keep that Type for the same file (match Filename and Source Location, never Doc ID), and don't suggest or ask about it again.
 
 4. **Determine project context**:
    - If user mentions "UK Government", "public sector", "department", "ministry" → Use full Green Book format
@@ -116,6 +117,11 @@ This command creates a **Strategic Outline Business Case (SOBC)** following HM T
    - **Strategic estimates (Recommended)**: Rough Order of Magnitude costs and qualitative benefits — appropriate for SOBC stage
    - **Semi-quantitative**: ROM costs with quantified key benefits and basic NPV — when some financial data is available
    - **Full quantitative**: Detailed costs, quantified benefits, NPV, BCR, sensitivity analysis — typically for OBC/FBC stage, but may be required for large investments
+
+   **Question 3** — header: `Source`, multiSelect: false. Only for a source given a suggested mark from a cue: one question per source while the call has room (four questions in all); the rest keep the suggestion.
+   > "Has anyone who was there checked `{filename}`?"
+   - **{suggested Type} (Recommended)**: nobody has checked it
+   - **Confirmed**: someone who was there has checked it, which you write as the Type with `(confirmed)`, e.g. `Transcript (confirmed)`
 
    Apply the user's selections: the option count determines how many alternatives are analyzed in Part B (Economic Case). The appraisal depth determines the level of financial detail, whether NPV/BCR calculations are included, and whether sensitivity analysis is performed.
 
@@ -452,6 +458,10 @@ After writing the file, show this summary and nothing else:
 **Total Length**: [X] pages (ready for review by the approving authority)
 
 **Traceability**: [X] of [Y] stakeholder goals addressed; all [N] benefits traced to goals in `ARC-{PROJECT_ID}-STKE-v*.md`; [M] risks linked to the stakeholder conflict analysis
+
+**Needs Confirmation**: [N] drivers and benefits cited only to unverified sources, each with the role to confirm it (omit if none)
+
+**Assumptions**: [Each default taken, including each source mark that stood without an answer] (omit if none)
 
 **Checks still failing**: [None, or each checklist check that still fails after one fix]
 

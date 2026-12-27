@@ -79,6 +79,7 @@ This command creates a **comprehensive risk register** following HM Treasury Ora
    - Read any **enterprise standards** in `projects/000-global/external/` — extract enterprise risk frameworks, threat intelligence reports
    - If no external risk docs exist but they would improve the assessment, ask: "Do you have a risk appetite statement, previous risk assessments, or external threat reports? I can read PDFs directly. Place them in `projects/000-global/policies/` and re-run, or skip."
    - **Citation traceability**: When referencing content from external documents, follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`. Place inline citation markers (e.g., `[PP-C1]`) next to findings informed by source documents and populate the "External References" section in the template.
+   - **Unverified sources** (citation instructions, "Unverified Sources"): give each meeting transcript, AI summary or unconfirmed notes an unverified Type, and add the `**Needs confirmation**` line to each risk cited only to such sources, naming the stakeholder role who should confirm it. If you suggested a mark from a cue, use the AskUserQuestion tool to ask, in one call, one question per such source (header `Source`; the first four, the rest keep the suggestion): "{suggested Type} (Recommended)" or "Confirmed", meaning someone who was there has checked it, which you write as the Type with `(confirmed)`, e.g. `Transcript (confirmed)` (`${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`). Before suggesting marks, read the Document Register of the latest `projects/{project-dir}/ARC-{PROJECT_ID}-RISK-v*.md`, if one exists: where a row's Type ends `(confirmed)`, keep that Type for the same file (match Filename and Source Location, never Doc ID), and don't suggest or ask about it again. Ask nothing if no source is left with a cue. With no answer, keep the suggestion and list it as an assumption.
 
 4. **Determine project context**:
    - If user mentions "UK Government", "public sector", "department", "ministry" → Include regulatory/parliamentary risks
@@ -442,6 +443,8 @@ Provide:
    - "Overall residual risk score: [X]/500 ([Y]% reduction from inherent)"
    - "All [X] risks have owners from stakeholder RACI matrix"
    - "[N] risks require immediate escalation (exceed appetite or critical)"
+   - "[N] risks need confirmation (cited only to unverified sources)", each with the role to confirm it (omit if none)
+   - "Assumptions: [each source mark that stood without an answer]" (omit if none)
 3. **Top 3 Risks**:
    - "1. R-001 (STRATEGIC, Critical 20): [Title] - Owner: [Name]"
    - "2. R-002 (TECHNOLOGY, High 16): [Title] - Owner: [Name]"
