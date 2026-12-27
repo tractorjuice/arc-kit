@@ -65,6 +65,7 @@ The orchestrator passes you a JSON object in its Agent prompt:
         "historic_traction": 8,
         "match_funding_burden": 6
       },
+      "criteria": { "historic_traction": { "score": 50, "weight": 10, "points": 5, "defaulted": [{ "field": "success_rate_pct", "reason": "not evidenced" }] }, "...": "..." },
       "score_rationale": "Round open 29 June to 14 October 2026; university partnership fits the delivery plan; partner contributes to project costs.",
       "programme_record": { "funder": "Innovate UK", "programme_name": "...", "...": "..." }
     }
@@ -81,8 +82,7 @@ The orchestrator passes you a JSON object in its Agent prompt:
   "application_calendar": [
     { "date_iso": "2026-10-14", "action": "Submission deadline", "programme": "Innovate UK Knowledge Transfer Partnerships" }
   ],
-  "total_potential_funding_gbp_min": 350000,
-  "total_potential_funding_gbp_max": 1700000
+  "total_potential_funding": { "gbp_min": 350000, "gbp_max": 1700000, "high_band_programmes": 3, "missing_award_min": [], "missing_award_max": ["Example Fund (Example Trust)"] }
 }
 ```
 
@@ -96,12 +96,10 @@ The orchestrator passes you a JSON object in its Agent prompt:
 
 3. **Render the document by template substitution.** Walk the template top to bottom. For each placeholder (`[PROJECT_NAME]`, `[VERSION]`, `[DATE]`, `[GRANT_NAME]`, `[FUNDER]`, etc.), substitute the corresponding payload field. For each section that iterates the payload (per-programme cards, comparison matrix, traceability matrix, application calendar, gap analysis, External References), generate one block per payload entry following the template's per-block format.
 
-   - **Score Band rendering:** map `total_score` to `Eligibility Score`:
-     - `>= 70` → `High`
-     - `40-69` → `Medium`
-     - `< 40` → `Low`
-
-     Render both band and numeric (e.g. `High (82/100)`).
+   - **Score Band rendering:** render `score_band` with `total_score`, e.g. `High (82/100)`.
+   - **Defaulted criteria:** where a criterion's `criteria.<name>.defaulted` lists fields, the reader recorded no evidence for them and the score is the rubric's default. Say so beside that score (e.g. `50, rubric default: refresh_cadence not evidenced`); never present it as evidence.
+   - **Total potential funding:** render `total_potential_funding.gbp_min` to `gbp_max` across its `high_band_programmes`. Name every programme in `missing_award_min` or `missing_award_max` as left out of that figure because it publishes none; a `null` figure is `[NOT PUBLISHED]`, never £0.
+   - **Scores not machine-checked:** if the input carries `measurement_note`, render it verbatim in the methodology or appendix section.
 
    - **Funding range rendering:** if `award_min_gbp == award_max_gbp`, render as a single figure (`£250,000`). Otherwise render as a range (`£100,000 — £500,000`).
 

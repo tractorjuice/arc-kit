@@ -1,0 +1,149 @@
+{
+  "command": "grants",
+  "rubric": "grants-uk-gov",
+  "as_of_date": "2026-05-07",
+  "project_profile": {
+    "sector": "health",
+    "sectors": [
+      "health",
+      "data",
+      "ai"
+    ],
+    "organisation_type": "sme",
+    "trl": 5,
+    "budget_gbp_min": 100000,
+    "budget_gbp_max": 400000,
+    "start_date_iso": "2026-09-01",
+    "key_objectives": [
+      "Book appointments online"
+    ]
+  },
+  "buckets": [
+    {
+      "funder_category": "government-rd",
+      "programmes": [
+        {
+          "funder": "Innovate UK",
+          "programme_name": "Smart Grants",
+          "funder_type": "innovate-uk",
+          "fetched_from_url": "https://www.ukri.org/opportunity/innovate-uk-smart-grants/",
+          "fetched_at_iso": "2026-05-07T10:00:00Z",
+          "citation_id": "IUK-SMART-1",
+          "confidence": "high",
+          "evidence": {
+            "award_min_gbp": 100000,
+            "award_max_gbp": 500000,
+            "match_funding_required": true,
+            "match_funding_pct": 30,
+            "application_status": "open",
+            "deadline_iso": "2026-07-15",
+            "eligible_organisation_types": [
+              "sme",
+              "consortium"
+            ],
+            "eligible_sectors": [
+              "digital",
+              "ai",
+              "advanced-manufacturing",
+              "cross-sector"
+            ],
+            "trl_min": 3,
+            "trl_max": 7,
+            "geography": "uk-wide",
+            "application_complexity": "high",
+            "success_rate_pct": 8,
+            "programme_url": "https://www.ukri.org/opportunity/innovate-uk-smart-grants/",
+            "guidance_url": "https://apply-for-innovation-funding.service.gov.uk/competition/search",
+            "partnership_required": false,
+            "delivery_partner_categories": [
+              "academic",
+              "sme",
+              "large-enterprise"
+            ],
+            "historical_grants_count": 4200
+          }
+        }
+      ]
+    },
+    {
+      "funder_category": "charitable",
+      "programmes": [
+        {
+          "funder": "Wellcome Trust",
+          "programme_name": "Digital Technology Development Awards",
+          "funder_type": "charitable-foundation",
+          "fetched_from_url": "https://wellcome.org/grant-funding/schemes/digital-technology-development-awards",
+          "fetched_at_iso": "2026-05-07T10:15:00Z",
+          "citation_id": "WT-DTD-1",
+          "confidence": "high",
+          "evidence": {
+            "award_min_gbp": 250000,
+            "award_max_gbp": 1500000,
+            "match_funding_required": false,
+            "application_status": "rolling",
+            "eligible_organisation_types": [
+              "academic",
+              "research-organisation",
+              "charity"
+            ],
+            "eligible_sectors": [
+              "health",
+              "biotech",
+              "data",
+              "ai"
+            ],
+            "trl_min": 2,
+            "trl_max": 5,
+            "geography": "international",
+            "application_complexity": "high",
+            "programme_url": "https://wellcome.org/grant-funding/schemes/digital-technology-development-awards",
+            "partnership_required": false,
+            "historical_grants_count": 180
+          }
+        },
+        {
+          "funder": "Nesta",
+          "programme_name": "Healthier Lives Data Fund",
+          "funder_type": "charitable-foundation",
+          "fetched_from_url": "https://www.nesta.org.uk/project/healthier-lives-data-fund/",
+          "fetched_at_iso": "2026-05-07T10:25:00Z",
+          "citation_id": "NES-HLD-1",
+          "confidence": "medium",
+          "evidence": {
+            "award_min_gbp": 50000,
+            "award_max_gbp": 200000,
+            "match_funding_required": true,
+            "match_funding_pct": 50,
+            "application_status": "opening-soon",
+            "deadline_iso": "2026-09-30",
+            "eligible_organisation_types": [
+              "sme",
+              "charity",
+              "public-sector"
+            ],
+            "eligible_sectors": [
+              "health",
+              "data",
+              "social-care"
+            ],
+            "trl_min": 4,
+            "trl_max": 8,
+            "geography": "uk-wide",
+            "application_complexity": "medium",
+            "programme_url": "https://www.nesta.org.uk/project/healthier-lives-data-fund/",
+            "partnership_required": true,
+            "delivery_partner_categories": [
+              "academic",
+              "nhs",
+              "charity"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "funder_category": "accelerator",
+      "programmes": []
+    }
+  ]
+}

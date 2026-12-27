@@ -136,11 +136,9 @@ For each relevant grant found, collect via WebSearch/WebFetch:
 
 ### Step 6: Score Eligibility
 
-Rate each grant against the project funding profile:
+Score each grant against the project funding profile with the rubric `${CLAUDE_PLUGIN_ROOT}/schemas/scoring-rubrics/grants-uk-gov.yaml` for a UK Government project, else `grants-generic.yaml` beside it: eligibility fit 35%, funding size fit 20%, timing 15%, application complexity 10%, track record 10%, match funding 10%. The band is **High** at 70 or more, **Medium** at 40-69 and **Low** below 40.
 
-- **High** — project meets all eligibility criteria, sector and TRL align, organisation type qualifies
-- **Medium** — project meets most criteria, may need minor adaptation or partner involvement
-- **Low** — partial match, significant gaps in eligibility or sector mismatch
+So the scores come out the same on every run, record each as a `ProgrammeRecord` from `${CLAUDE_PLUGIN_ROOT}/schemas/grants-handoff.schema.json`, save them as the `grants` input the header of `${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs` describes, at `.arckit/tmp/rubric-score-{P}-{YYYYMMDDHHMMSS}.json` (never under `projects/`), and run `node ${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs <that file>`; afterwards delete it with `node ${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs --clean <that file>`. Don't write a helper script of your own. Use its scores as printed: a criterion it lists as `defaulted` had no evidence and took the rubric's default, so say so, never present it as evidence. If the file can't be written or the script can't run, score by hand by the same rubric and say in the document that the scores were not machine-checked. Give it today's date as `as_of_date`, and the Step 2 profile as `project_profile`, with `organisation_type`, `sectors`, `trl`, `budget_gbp_min` and `budget_gbp_max` in the schema's values (`null` where unknown). Its ranking, deadline order and High-band funding total come out the same way; a programme that publishes no award figure is left out of that total and named.
 
 Include a rationale for each score explaining what matches and what gaps exist.
 
@@ -157,7 +155,7 @@ Include a rationale for each score explaining what matches and what gaps exist.
 
 4. Write the complete report to `projects/{project-dir}/research/ARC-{PROJECT_ID}-GRNT-{NNN}-v1.0.md` using the **Write tool**, and summarise it in the reply rather than printing it.
 
-Sort grant opportunities by eligibility score (High first, then Medium, then Low).
+Order grant opportunities by the calculator's rank (highest score first).
 
 ### Step 8: Spawn Knowledge
 
@@ -230,6 +228,6 @@ Return ONLY a concise summary including:
 ## Toolchain
 
 - **Templates** — `${CLAUDE_PLUGIN_ROOT}/templates/grants-template.md` (override at `.arckit/templates-custom/grants-template.md`)
-- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs`
+- **Helpers** — `${CLAUDE_PLUGIN_ROOT}/scripts/bash/create-project.sh` · `${CLAUDE_PLUGIN_ROOT}/scripts/generate-document-id.mjs` · `${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs` (scores)
 - **External tools** — `WebSearch` · `WebFetch` (no MCP)
 - **Related commands** — `/arckit:requirements` (input) · `/arckit:stakeholders` (input) · `/arckit:sobc` (downstream business case)
