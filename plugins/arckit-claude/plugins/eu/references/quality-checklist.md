@@ -37,6 +37,7 @@ All artifacts must pass these 10 checks:
 - Context, Decision, and Consequences sections are all present and substantive
 - Alternatives considered with pros/cons for each option
 - Links to related ADRs included if superseding or related
+- A decision or decision driver cited only to unverified sources (`citation-instructions.md`) carries the `**Needs confirmation**` line with a stakeholder role
 
 ### RSCH -- Research
 
@@ -55,6 +56,7 @@ All artifacts must pass these 10 checks:
 - Preferred way forward (the preferred option, from OBC stage) clearly identified with rationale
 - Executive Summary opens with the Go/No-Go recommendation and the recommended option, and every figure in it appears in the five cases
 - Every option in the options appraisal, including business as usual (BAU) and rejected options, has its own costs, benefits, **Risks** and pros/cons
+- A driver or benefit cited only to unverified sources (`citation-instructions.md`) carries the `**Needs confirmation**` line with a stakeholder role
 
 ### STKE -- Stakeholder Analysis
 
@@ -70,6 +72,7 @@ All artifacts must pass these 10 checks:
 - Each risk has likelihood, impact, and overall risk score
 - Mitigation strategies defined with named owners and target dates
 - Residual risk assessed after mitigations applied
+- A risk cited only to unverified sources (`citation-instructions.md`) carries the `**Needs confirmation**` line with a stakeholder role
 
 ### DATA -- Data Model
 
@@ -202,6 +205,7 @@ All artifacts must pass these 10 checks:
 - Privacy risks assessed with likelihood and severity
 - Mitigation measures proposed for each identified risk
 - DPO consultation requirements noted
+- A privacy risk cited only to unverified sources (`citation-instructions.md`) carries the `**Needs confirmation**` line with a stakeholder role
 - Where the project has AAGR, AAOV or AAGI documents: section 15.4 fills or flags all nine agent-sourced fields, every tool, sub-agent and model-provider flow appears in the processing flows, and every external recipient in those flows is in the processor and sub-processor table
 - Where an agent takes a significant decision based solely on automated processing, the human intervention point and the route to contest it are named
 - Every regulatory or ICO statement in section 15.4 carries a provenance label (Enacted / Official guidance / Proposal / Commentary)

@@ -71,16 +71,16 @@
 
 **Reusability Assessment**:
 
-| Criteria | Score (1-5) | Notes |
-|----------|-------------|-------|
-| **License Compatibility** | [1-5] | [OGL v3.0 / MIT / Apache 2.0 — compatible with project needs?] |
-| **Code Quality** | [1-5] | [Test coverage, code style, maintainability indicators] |
-| **Documentation Quality** | [1-5] | [README, API docs, deployment guides present?] |
-| **Tech Stack Alignment** | [1-5] | [Does it match project tech choices?] |
-| **Activity / Maintenance** | [1-5] | [Recent commits, open issues addressed, active community?] |
-| **Overall** | **[Avg]** | |
+| Criteria | Weight | Score (0-100) | Points | Notes |
+|----------|--------|---------------|--------|-------|
+| **License Compatibility** | 25% | [0-100] | [/25] | [OGL v3.0 / MIT / Apache 2.0 — compatible with project needs?] |
+| **Code Quality** | 20% | [0-100] | [/20] | [Test coverage, code style, maintainability indicators] |
+| **Documentation Quality** | 20% | [0-100] | [/20] | [README, API docs, deployment guides present?] |
+| **Tech Stack Alignment** | 20% | [0-100] | [/20] | [Does it match project tech choices?] |
+| **Activity / Maintenance** | 15% | [0-100] | [/15] | [Recent commits, open issues addressed, active community?] |
+| **Total** | **100%** | | **[/100]** | |
 
-**Recommended Strategy**: [Direct reuse / Fork and adapt / Use as reference / Discard]
+**Recommended Strategy**: [Fork / Library / Reference / None]
 
 **Estimated Effort Saved**: [X person-days if reused vs built from scratch]
 

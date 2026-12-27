@@ -1190,6 +1190,7 @@ If YES, also complete `/arckit:ai-playbook` and `/arckit:atrs` assessments.
 
 > This section provides traceability from generated content back to source documents.
 > Follow citation instructions in the project's citation reference guide.
+> A source nobody has checked, such as an AI-made transcript, takes an unverified Type, and a statement cited only to such sources carries a **Needs confirmation** line naming the role who should confirm it.
 
 ### Document Register
 

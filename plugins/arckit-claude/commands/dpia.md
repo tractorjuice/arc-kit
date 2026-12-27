@@ -53,10 +53,24 @@ $ARGUMENTS
 - Read any **enterprise standards** in `projects/000-global/external/` — extract enterprise data protection standards, privacy impact templates, cross-project DPIA benchmarks
 - If no external data protection docs exist, ask: "Do you have any existing DPIAs, data processing agreements, or privacy policies? I can read PDFs directly. Place them in `projects/{project-dir}/external/` and re-run, or skip."
 - **Citation traceability**: When referencing content from external documents, follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`. Place inline citation markers (e.g., `[PP-C1]`) next to findings informed by source documents and populate the "External References" section in the template.
+- **Unverified sources** (citation instructions, "Unverified Sources"): give each meeting transcript, AI summary or unconfirmed notes an unverified Type, and add the `**Needs confirmation**` line to each privacy risk cited only to such sources, naming the stakeholder role who should confirm it. Confirm each mark you suggested from a cue with the `Source` question in Step 1b.
 
-### Step 0c: Interactive Configuration
+### Step 1: Identify or Create Project
 
-Before generating the DPIA, use the **AskUserQuestion** tool to gather the assessment scope. **Skip if the user has already specified scope in their arguments.**
+Identify the target project from the hook context. If the user specifies a project that doesn't exist yet, create a new project:
+
+1. Use Glob to list `projects/*/` directories and find the highest `NNN-*` number (or start at `001` if none exist)
+2. Calculate the next number (zero-padded to 3 digits, e.g., `002`)
+3. Slugify the project name (lowercase, replace non-alphanumeric with hyphens, trim)
+4. Use the Write tool to create `projects/{NNN}-{slug}/README.md` with the project name, ID, and date — the Write tool will create all parent directories automatically
+5. Also create `projects/{NNN}-{slug}/external/README.md` with a note to place external reference documents here
+6. Set `PROJECT_ID` = the 3-digit number, `PROJECT_PATH` = the new directory path
+
+### Step 1b: Interactive Configuration
+
+First read the Document Register of the latest `projects/{project-dir}/ARC-{PROJECT_ID}-DPIA-v*.md`, if one exists: where a row's Type ends `(confirmed)`, keep that Type for the same file (match Filename and Source Location, never Doc ID), and drop any mark you suggested for it, so it isn't asked about.
+
+Before generating the DPIA, use the **AskUserQuestion** tool to gather the assessment scope. **Skip any question the user has already answered in their arguments** (a scope there settles Question 1 only).
 
 **Gathering rules** — the one-message interview in `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`:
 
@@ -79,18 +93,13 @@ Before generating the DPIA, use the **AskUserQuestion** tool to gather the asses
 - **Workshops**: Facilitated sessions with representative data subjects — collaborative and thorough
 - **Not applicable**: Data subjects cannot reasonably be consulted (e.g., law enforcement, national security)
 
+**Question 3** — header: `Source`, multiSelect: false. Only for a source given a suggested mark from a cue: one question per source while the call has room (four questions in all); the rest keep the suggestion.
+> "Has anyone who was there checked `{filename}`?"
+
+- **{suggested Type} (Recommended)**: nobody has checked it
+- **Confirmed**: someone who was there has checked it, which you write as the Type with `(confirmed)`, e.g. `Transcript (confirmed)`
+
 Apply the user's selections: the scope determines which data model entities and processing activities to assess. The consultation approach is documented in Section 3 (Consultation) of the DPIA.
-
-### Step 1: Identify or Create Project
-
-Identify the target project from the hook context. If the user specifies a project that doesn't exist yet, create a new project:
-
-1. Use Glob to list `projects/*/` directories and find the highest `NNN-*` number (or start at `001` if none exist)
-2. Calculate the next number (zero-padded to 3 digits, e.g., `002`)
-3. Slugify the project name (lowercase, replace non-alphanumeric with hyphens, trim)
-4. Use the Write tool to create `projects/{NNN}-{slug}/README.md` with the project name, ID, and date — the Write tool will create all parent directories automatically
-5. Also create `projects/{NNN}-{slug}/external/README.md` with a note to place external reference documents here
-6. Set `PROJECT_ID` = the 3-digit number, `PROJECT_PATH` = the new directory path
 
 ### Step 2: Read Source Artifacts
 
@@ -375,6 +384,10 @@ If YES:
 3. DPIA-003: {risk description} - {severity}
 
 **Mitigations Proposed**: {N} technical, organizational, and procedural controls
+
+**Needs Confirmation**: {N} risks cited only to unverified sources, each with the role to confirm it (omit if none)
+
+**Assumptions**: {each default taken, including each source mark that stood without an answer} (omit if none)
 
 {Only if agent artefacts were read: **Agentic Processing**: {N} agents, {N} processing flows, {N} processors and sub-processors, {N} fields flagged, {N} significant automated decisions}
 
