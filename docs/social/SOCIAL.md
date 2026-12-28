@@ -15,9 +15,9 @@ One job per channel, and never the same text in two places. Decided 30 September
 | Channel | Address | Its job | What goes there | Voice |
 |---|---|---|---|---|
 | LinkedIn group | linkedin.com/groups/17641034 | **Main place to reach people** | Findings, asks for feedback, the adopter ask, office hours. Posts appear under the maintainer's name | Maintainer's voice |
-| LinkedIn page | linkedin.com/company/**arckit-org** | The official record | Releases and articles, with one image or carousel each. **Not** linkedin.com/company/arckit, which is an unrelated education firm in Dublin | Maintainer's voice |
+| LinkedIn page | linkedin.com/company/**arckit-org** | The official record | Articles, release articles included, with one image or carousel each. **Not** linkedin.com/company/arckit, which is an unrelated education firm in Dublin | Maintainer's voice |
 | Maintainer's own LinkedIn | — | Reach | A reshare of the page post with a line of the maintainer's own. The maintainer's call each time, and theirs to post | Theirs |
-| Discord #announcements | ArcKit server (read-only) | For existing users | Releases and "what changed for you", short, linked | Maintainer's voice, short |
+| Discord #announcements | ArcKit server (read-only) | For existing users | Release articles and "what changed for you", short, linked | Maintainer's voice, short |
 | Discord #show-your-working | ArcKit server (open) | Conversation | Results, adopter chat, help; the private route for adopters who can't post a public GitHub issue | Informal |
 | Medium | medium.com/arckit | Article mirrors | The article, unchanged | Maintainer's voice |
 | YouTube | youtube.com/@**arckitorg** (`@arckit` was taken) | Video guides | Narrated guides and explainers, grouped in playlists. Titles carry "(experimental)" while we test AI narration | Maintainer's voice in descriptions and narration |
@@ -25,10 +25,12 @@ One job per channel, and never the same text in two places. Decided 30 September
 
 **Order for each new piece:**
 
+A release with no article gets only its X notice (step 5). Steps 1 to 4 are for articles, release articles included (the maintainer's decision, 28 December 2026).
+
 1. Post it on the ArcKit page.
 2. The same day, post the group's version, worded differently.
 3. The maintainer reshares it on their own profile, if they choose to.
-4. Post in Discord #announcements only if it changes something for people who already use ArcKit, such as a release or template fixes.
+4. Post in Discord #announcements only if it changes something for people who already use ArcKit, such as a release article or template fixes.
 5. For a release or an article, post the notice on X the same day.
 
 The primary audience (UK public sector architects) is on LinkedIn and in the cross-government architecture community, not on TikTok or Instagram. The chef kit needed seven platforms because diners are everywhere; ArcKit needs two done well. **YouTube Shorts is the one addition worth trying**, for the 30-second video below, because a Short can be embedded in the landing page and linked from LinkedIn.
@@ -770,3 +772,11 @@ The same text went up a second time a minute later, as <https://x.com/arckitorg/
 ### Q77. ArcKit 2026 year in review: Discord #announcements — posted 26 December
 
 Posted: <https://discord.com/channels/1470672254831689893/1552141762754121738/1586345353303822436>. The link to the arckit.org article and nothing else. Discord's preview card shows the article's title, description and hero. It went up after the other channels because a Discord "Terms of Service and Policy Updates" box covered the channel until the maintainer accepted it.
+
+### Q78. ArcKit 6.31.0 — X, x.com/arckitorg (maintainer's voice) — posted 27 December
+
+Posted: <https://x.com/arckitorg/status/2137245055509561717>. 6.31.0 has no article. 276 characters, where X allows 280 and counts the link as 23. The release notes mention no security fix, so it links them. Read against the checks in the marketing plugin's `brand-review` skill before it went up: the first draft said a statement resting only on an AI meeting transcript "is marked", which overclaims, since the mark needs the user to confirm the source is a transcript; the reviewed text says it "gets a line naming who should confirm it". A sentence on `/arckit:start` was cut for length.
+
+> ArcKit 6.31.0: research commands now work out scores, costs and market shares with built-in calculators, so the same evidence gives the same numbers every run. Anything resting only on an AI meeting transcript gets a line naming who should confirm it.
+>
+> https://github.com/tractorjuice/arc-kit/releases/tag/v6.31.0
