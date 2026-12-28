@@ -197,7 +197,8 @@ MD = MarkdownIt("commonmark", {"html": True, "linkify": True}).enable(["table", 
 
 def unlink_markdown_file_names(state) -> None:
     # .md is Moldova's domain, so the linkifier reads SAFETY.md or CLAUDE.md in
-    # prose as a web address and links it to http://SAFETY.md. Put the text back.
+    # prose as a web address and links it to http://SAFETY.md (or SAFETY.md#x,
+    # CLAUDE.md?raw=1, SKILL.md:12). When the host is a *.md name, put the text back.
     for block in state.tokens:
         if block.type != "inline" or not block.children:
             continue
@@ -206,7 +207,7 @@ def unlink_markdown_file_names(state) -> None:
             tok = kids[i]
             if (tok.type == "link_open" and tok.markup == "linkify" and i + 2 < len(kids)
                     and kids[i + 2].type == "link_close"
-                    and re.fullmatch(r"https?://[^/?#]+\.md", str(tok.attrGet("href") or ""), re.I)):
+                    and re.fullmatch(r"https?://[^/?#:]+\.md(?:[:/?#].*)?", str(tok.attrGet("href") or ""), re.I | re.S)):
                 out.append(kids[i + 1])
                 i += 3
                 continue

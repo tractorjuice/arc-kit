@@ -475,13 +475,14 @@ def test_a_markdown_file_name_is_not_a_link():
     gen = load_generator()
     site = gen.Site(guides=frozenset(), articles=frozenset())
     page = gen.Page("guide", "guide/risk.html", "docs/guides/risk.md")
-    body = gen.render_body("Read SAFETY.md, CLAUDE.md and SAFETY-PLAN.md, then GOV.UK and claude.ai/code.\n", page, site)
-    assert ".md\"" not in body and "SAFETY.md, CLAUDE.md and SAFETY-PLAN.md" in body
+    names = "SAFETY.md, CLAUDE.md, SAFETY-PLAN.md, SAFETY.md#hazards, CLAUDE.md?raw=1, SKILL.md:12 and SKILL.md/x"
+    body = gen.render_body(f"Read {names}, then GOV.UK and claude.ai/code.\n", page, site)
+    assert not re.search(r'href="https?://[^"/?#:]+\.md', body) and names in body
     assert 'href="http://GOV.UK"' in body and 'href="http://claude.ai/code"' in body
 
 
 def test_no_page_links_a_markdown_file_name_as_a_web_address():
     pages = sorted(DOCS.glob("guide/**/*.html")) + sorted(DOCS.glob("share/*.html"))
     bad = [f"{p.relative_to(DOCS)}: {m}" for p in pages
-           for m in re.findall(r'href="https?://[^"/]+\.md"', p.read_text(encoding="utf-8"))]
+           for m in re.findall(r'href="https?://[^"/?#:]+\.md(?:[:/?#][^"]*)?"', p.read_text(encoding="utf-8"))]
     assert not bad, "\n".join(bad)
