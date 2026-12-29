@@ -1766,3 +1766,120 @@ def test_codex_reference_skill_names_arckit_files_with_the_plugin_note():
     assert "${CLAUDE_PLUGIN_ROOT}" not in text
     assert "`.arckit/references/interview-pattern.md`" in text
     assert text.count(converter.CODEX_PLUGIN_FILES_NOTE) == 1
+
+
+# #1326: the Codex skill picker sends a plugin skill as
+# `$arckit-codex:arckit-<name>`, sometimes as a Markdown link to its SKILL.md.
+# The graph pre-processors matched only `$arckit-<name>` and `/arckit:<name>`,
+# so a command chosen from the picker got no report.
+PICKER_SKILL_PATH = "/home/u/.codex/plugins/cache/arckit/arckit-codex/6.100.2/skills/arckit-{command}/SKILL.md"
+GRAPH_PROMPT_FORMS = {
+    "markdown-link": "[$arckit-codex:arckit-{command}](" + PICKER_SKILL_PATH + ") {arg}",
+    "namespaced": "$arckit-codex:arckit-{command} {arg}",
+    "skill": "$arckit-{command} {arg}",
+    "slash": "/arckit:{command} {arg}",
+}
+GRAPH_BLOCK_HEADINGS = {
+    "navigator": "## Navigator Pre-processor Complete (hook)",
+    "health": "## Health Pre-processor Complete (hook)",
+    "traceability": "## Traceability Pre-processor Complete (hook)",
+    "analyze": "## Governance Scan Pre-processor Complete",
+    "search": "## Search Pre-processor Complete (hook)",
+    "impact": "## Impact Pre-processor Complete (hook)",
+    "graph-report": "## Graph Report Pre-processor Complete (hook)",
+}
+
+
+def _two_project_repo(tmp_path):
+    for project in ("001-alpha", "002-beta"):
+        project_dir = tmp_path / "projects" / project
+        project_dir.mkdir(parents=True)
+        number = project[:3]
+        (project_dir / f"ARC-{number}-REQ-v1.0.md").write_text(
+            "# Requirements\n\n| Field | Value |\n|-------|-------|\n| Status | Draft |\n\nBR-001 user need\n",
+            encoding="utf-8",
+        )
+    return tmp_path
+
+
+def _hook_context(repo, prompt):
+    output = run_codex_hook(
+        "UserPromptSubmit",
+        {"hook_event_name": "UserPromptSubmit", "cwd": str(repo), "prompt": prompt},
+    )
+    return output.get("hookSpecificOutput", {}).get("additionalContext", "")
+
+
+@pytest.mark.parametrize("form", sorted(GRAPH_PROMPT_FORMS))
+@pytest.mark.parametrize("wanted,other", [("001-alpha", "002-beta"), ("002-beta", "001-alpha")])
+def test_codex_navigator_runs_for_every_invocation_form_and_picks_the_project(tmp_path, form, wanted, other):
+    repo = _two_project_repo(tmp_path)
+    prompt = GRAPH_PROMPT_FORMS[form].format(command="navigator", arg=wanted[:3])
+
+    context = _hook_context(repo, prompt)
+
+    heading = GRAPH_BLOCK_HEADINGS["navigator"]
+    assert heading in context
+    # The hook joins its blocks with a rule; the general project list, which
+    # names every project, is a separate block.
+    block = context[context.index(heading):].split("\n\n---\n\n")[0]
+    assert wanted in block
+    # The picker path holds "100" (from 6.100.2); it must not be read as the project.
+    assert other not in block
+
+
+@pytest.mark.parametrize("form", ["markdown-link", "namespaced"])
+@pytest.mark.parametrize("command", sorted(GRAPH_BLOCK_HEADINGS))
+def test_codex_graph_preprocessors_run_for_picker_invocations(tmp_path, form, command):
+    repo = _two_project_repo(tmp_path)
+    arg = "BR-001" if command in {"search", "impact"} else "001"
+    prompt = GRAPH_PROMPT_FORMS[form].format(command=command, arg=arg)
+
+    context = _hook_context(repo, prompt)
+
+    assert GRAPH_BLOCK_HEADINGS[command] in context
+
+
+def test_codex_pages_runs_for_a_markdown_link_invocation(tmp_path):
+    repo = _two_project_repo(tmp_path)
+    prompt = GRAPH_PROMPT_FORMS["markdown-link"].format(command="pages", arg="").strip()
+
+    context = _hook_context(repo, prompt)
+
+    assert "Pages Pre-processor Complete (hook)" in context
+
+
+def test_codex_navigator_picks_the_project_when_the_skill_path_has_parentheses(tmp_path):
+    # CODEX_HOME can sit in a folder such as "Codex (work)" (#1329 review).
+    repo = _two_project_repo(tmp_path)
+    path = "/Users/u/Codex (work)/plugins/cache/arckit/arckit-codex/6.100.2/skills/arckit-navigator/SKILL.md"
+    context = _hook_context(repo, f"[$arckit-codex:arckit-navigator]({path}) 002")
+
+    heading = GRAPH_BLOCK_HEADINGS["navigator"]
+    assert heading in context
+    block = context[context.index(heading):].split("\n\n---\n\n")[0]
+    assert "002-beta" in block
+    assert "001-alpha" not in block
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        # A question that opens with a link to the guide is not a picker invocation (#1269, #1277).
+        "[$arckit-pages](https://arckit.org/guide/pages.html) why does this leave docs/ empty?",
+        # A link to another skill's SKILL.md doesn't run this one.
+        "[$arckit-codex:arckit-pages](/x/skills/arckit-health/SKILL.md)",
+        # The link ends at its own ")": a SKILL.md path later in the question
+        # must not stretch it over the question (second #1329 review).
+        "[$arckit-pages](https://arckit.org/guide/pages.html) why does it skip"
+        " (see plugins/x/skills/arckit-pages/SKILL.md)?",
+        "[$arckit-pages](/docs/guide.md) and (see /x/skills/arckit-pages/SKILL.md)",
+    ],
+)
+def test_codex_pages_ignores_a_link_that_is_not_its_own_picker_entry(tmp_path, prompt):
+    repo = _two_project_repo(tmp_path)
+
+    context = _hook_context(repo, prompt)
+
+    assert "Pages Pre-processor Complete (hook)" not in context
+    assert not (repo / "docs").exists()
