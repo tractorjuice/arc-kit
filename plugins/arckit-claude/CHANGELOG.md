@@ -11,6 +11,8 @@ Releases before 6.27.0 are in the [changelog archive](https://github.com/tractor
 
 ### Changed
 
+- **Twenty-six more commands report any quality check they couldn't pass** (#1216). `/arckit:adr`, `/arckit:analyze`, `/arckit:diagram`, `/arckit:hld-review`, `/arckit:wardley` and 21 other core commands now work as `/arckit:requirements` and `/arckit:sobc` do: they fill Document Control before writing, fix a failing check once and check again, and list anything still failing under "Checks still failing" in the summary rather than retrying. Each ends with a **Done when** list, and every gate stays.
+
 - **`/arckit:gov-reuse` counts effort saved once per capability.** A repository that covers two capabilities saves both builds, so the estimate now counts it for each; 6.31.0 counted it once.
 
 ## [6.31.0] — 2026-12-27

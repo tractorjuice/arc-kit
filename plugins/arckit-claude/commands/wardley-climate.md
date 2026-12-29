@@ -362,9 +362,7 @@ Create the climate assessment document using the template:
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -552,26 +550,21 @@ Selective relevance assessment is a quality signal. An assessment that declares 
 
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus any applicable **WARD** per-type checks pass. Fix any failures before proceeding.
+## Step 11: Check, then write
 
-## Final Output
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **WARD** per-type checks that apply to a climate assessment. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project_number}-{project_name}/wardley-maps/ARC-{PROJECT_ID}-WCLM-{NUM}-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-Generate a comprehensive Wardley Climate Assessment document saved to:
+**Done when**: the file is written; each pattern assessed carries specific evidence and its evidence quality level, and each pattern judged not relevant says why; the impact matrix maps patterns to the map's actual components; predictions give P[what] and P[when] separately for the key components; the Peace/War/Wonder position has supporting evidence and a strategic posture; every inertia point has a type, severity and mitigation, or the document states that none was detected; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-**`projects/{project_number}-{project_name}/wardley-maps/ARC-{PROJECT_ID}-WCLM-{NUM}-v{VERSION}.md`**
+## Step 12: Show Summary Only
 
-The document must be:
-
-- Evidence-grounded (patterns supported by specific evidence, not generic descriptions)
-- Component-specific (impact matrix maps patterns to actual map components)
-- Predictive (structured P[what]/P[when] forecasts for key components)
-- Phase-positioned (War/Peace/Wonder assessment with strategic posture)
-- Inertia-mapped (all inertia points identified with type, severity, mitigation)
-
-After creating the document, provide a summary to the user:
+After writing the file, show this summary and nothing else:
 
 ```text
 Wardley Climate Assessment Complete: {document_name}
+
+[If any check is still failing, use this heading instead: `## Wardley Climate Assessment Written: [N] Checks Failing`]
 
 Location: projects/{project}/wardley-maps/ARC-{PROJECT_ID}-WCLM-{NUM}-v{VERSION}.md
 
@@ -592,6 +585,8 @@ Key Predictions:
 Wave Position: {Peace/War/Wonder} — {one-sentence rationale}
 
 Inertia Risk: {High/Medium/Low} — {key inertia points if any}
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 Next Steps:
 - /arckit:wardley-gameplay — Select plays informed by this climate assessment

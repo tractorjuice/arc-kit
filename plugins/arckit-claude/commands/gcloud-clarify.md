@@ -173,11 +173,20 @@ Fill the template's **Service Risk Assessment** block for each service. It ships
 - 🔵 **MEDIUM**: 1 MUST ambiguous OR 3+ SHOULD missing → PROCEED WITH CAUTION
 - 🟢 **LOW**: All MUST confirmed, few SHOULD missing → PROCEED TO DEMO
 
----
+### 6. Fill the Document
 
-**CRITICAL - Auto-Populate Document Control Fields**:
+Populate the template read in Step 3b:
 
-Before completing the document, populate ALL document control fields in the header:
+- **Executive Summary** — services analysed, total questions raised by priority, and the headline recommendation.
+- **Service N** blocks — one per service, each with its Gap Summary, the four question priority groups, the Service Risk Assessment, and the Email Template for Supplier. The template ships two service blocks and says to repeat the structure; add as many as there are services.
+- **Service Comparison - Risk Summary** — the cross-service view.
+- **Next Steps** — immediate actions, what happens on receiving responses, and the decision point. Name owners and dates rather than leaving the week labels bare.
+- **Gap Detection Reference** — the gap coverage status, ambiguous-claims detection, priority levels and risk levels used in this assessment, so a reader can audit the judgements.
+- **Referenced Documents** and **External References** — every requirement artefact and supplier service page the assessment drew on. Follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`: inline citation markers next to claims taken from a supplier's page, and each source registered in the External References tables.
+
+### 7. **Populate Document Control**
+
+Give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -231,42 +240,21 @@ The footer should be populated with:
 
 ---
 
-### 6. Write the Document
+### 8. Check, then write
 
-Populate the template read in Step 3b:
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **GCLC** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/[project]/procurement/ARC-{PROJECT_ID}-GCLC-v{VERSION}.md`; it creates parent directories. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-- **Executive Summary** — services analysed, total questions raised by priority, and the headline recommendation.
-- **Service N** blocks — one per service, each with its Gap Summary, the four question priority groups, the Service Risk Assessment, and the Email Template for Supplier. The template ships two service blocks and says to repeat the structure; add as many as there are services.
-- **Service Comparison - Risk Summary** — the cross-service view.
-- **Next Steps** — immediate actions, what happens on receiving responses, and the decision point. Name owners and dates rather than leaving the week labels bare.
-- **Gap Detection Reference** — the gap coverage status, ambiguous-claims detection, priority levels and risk levels used in this assessment, so a reader can audit the judgements.
-- **Referenced Documents** and **External References** — every requirement artefact and supplier service page the assessment drew on. Follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`: inline citation markers next to claims taken from a supplier's page, and each source registered in the External References tables.
+**Done when**: the file is written; every MUST requirement has been analysed against every service; each gap has a specific, actionable question that names its requirement ID and the evidence needed; every service has a completed Service Risk Assessment and Email Template for Supplier; the next steps name owners and dates; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-**CRITICAL**: Use the **Write tool** to save the completed document to
-`projects/[project]/procurement/ARC-{PROJECT_ID}-GCLC-v{VERSION}.md`. Don't print it in
-the reply as well. The Write tool creates parent directories.
+### 9. Report Completion
 
-Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **GCLC** per-type checks pass. Fix any failures before proceeding.
+After writing the file, show this summary and nothing else:
 
-### 7. Quality Validation
-
-Before finalizing, validate output:
-
-- ✅ All MUST requirements analyzed
-- ✅ Each gap has a corresponding question
-- ✅ Questions are specific and actionable
-- ✅ Evidence requirements are clear
-- ✅ Priority levels are appropriate
-- ✅ Risk assessment is accurate
-- ✅ Email templates are complete
-- ✅ Next steps are actionable
-
-### 8. Report Completion
-
-Output to user:
-
-```text
+```markdown
 ✅ Generated G-Cloud clarification questions for [PROJECT_NAME]
+
+[If any check is still failing, use this heading instead: `## G-Cloud Clarification Questions Written: [N] Checks Failing`]
 
 Services Analyzed: [N]
 Document: projects/[project]/procurement/ARC-{PROJECT_ID}-GCLC-v{VERSION}.md
@@ -288,7 +276,9 @@ Next Steps:
 4. Schedule follow-up to review responses
 5. Use /arckit:evaluate after receiving responses to score and compare
 
-Important: Do not award contracts to services with CRITICAL gaps until gaps are resolved.
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
+Do not award contracts to services with CRITICAL gaps until gaps are resolved.
 ```
 
 ## Key Principles

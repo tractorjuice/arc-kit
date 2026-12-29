@@ -165,13 +165,7 @@ $ARGUMENTS
    - Include submission instructions and deadline
    - Specify format requirements (e.g., "proposals must be PDF")
 
-9. **Write the output**:
-   - Write to `projects/{project-dir}/ARC-{PROJECT_ID}-SOW-v${VERSION}.md`
-   - Use the exact template structure
-
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+9. **Populate Document Control**: give every field in the header a value before you write.
 
 ### Step 0: Detect Version
 
@@ -246,12 +240,7 @@ The footer should be populated with:
 | 1.0 | 2025-10-29 | ArcKit AI | Initial creation from `/arckit:sow` command | [PENDING] | [PENDING] |
 ```
 
-10. **Summarize what you created**:
-
-- Key scope items
-- Major deliverables
-- Suggested timeline
-- Next steps (e.g., "Now run `/arckit:evaluate` to create vendor evaluation framework")
+10. **Check, write and summarise**, as the Output Instructions below set out.
 
 ## Example Usage
 
@@ -271,15 +260,14 @@ You should:
   - Vendor quals: PCI-DSS experience, financial services references
   - Evaluation: 60% technical, 40% cost
   - Contract: Milestone-based payments, 90-day warranty
-- **CRITICAL - Token Efficiency**: Use the **Write tool** to create `projects/001-payment-gateway-modernization/ARC-001-SOW-v1.0.md`
-  - **DO NOT** output the full document in your response (it is in the file; printing it as well doubles the output)
+- Write `projects/001-payment-gateway-modernization/ARC-001-SOW-v1.0.md`
 - Show summary only (see Output Instructions below)
 
 ## Important Notes
 
 - **UK Government procurement**: The [Sourcing Playbook](https://www.gov.uk/government/publications/the-sourcing-and-consultancy-playbooks) expects outcome-based specifications, should-cost modelling, social value weighting (minimum 10%), and SME access. See `docs/guides/codes-of-practice.md` for the full Commercial Playbooks mapping.
 - This SOW becomes the legal basis for vendor contracts
-- Requirements MUST be complete before generating SOW
+- Requirements must be complete before generating the SOW
 - All "MUST" requirements are mandatory; vendors failing to meet them are disqualified
 - Include realistic timelines with review gates
 - Make acceptance criteria objective and measurable
@@ -290,26 +278,26 @@ You should:
 
 ## Output Instructions
 
-**CRITICAL - Token Efficiency**:
+Save the document once, to the file, and reply with a summary.
 
-### 1. Generate SOW Document
+### 1. Check the Draft
 
-Create the comprehensive Statement of Work following the template structure.
+Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **SOW** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **SOW** per-type checks pass. Fix any failures before proceeding.
+### 2. Write the File
 
-### 2. Write Directly to File
+Use the Write tool to create `projects/[PROJECT]/ARC-{PROJECT_ID}-SOW-v${VERSION}.md`, keeping the template's structure. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-**Use the Write tool** to create `projects/[PROJECT]/ARC-{PROJECT_ID}-SOW-v${VERSION}.md` with the complete SOW.
-
-**DO NOT** output the full document in your response: it is in the file, and printing it as well doubles the output.
+**Done when**: the file is written; every requirement in the requirements document is in it with its ID; scope in and out is listed explicitly; the evaluation criteria give their weightings and the mandatory qualifications are pass/fail; the timeline has the HLD and DLD review gates; or each item that still falls short is named under "Checks still failing" in the summary below.
 
 ### 3. Show Summary Only
 
-After writing the file, show ONLY a concise summary:
+After writing the file, show this summary and nothing else:
 
 ```markdown
 ## SOW Complete ✅
+
+[If any check is still failing, use this heading instead: `## SOW Written: [N] Checks Failing`]
 
 **Project**: [Project Name]
 **File Created**: `projects/[PROJECT]/ARC-{PROJECT_ID}-SOW-v{VERSION}.md`
@@ -382,6 +370,10 @@ After writing the file, show ONLY a concise summary:
 
 **Total Length**: [X] pages (ready for RFP release)
 
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
 ### Next Steps
 
 - Review `ARC-{PROJECT_ID}-SOW-v{VERSION}.md` for full SOW document
@@ -390,14 +382,3 @@ After writing the file, show ONLY a concise summary:
 - Publish to Digital Marketplace (if UK Gov)
 - Run `/arckit:evaluate` to create vendor evaluation framework
 ```
-
-**Statistics to Include**:
-
-- Total requirements
-- Number of deliverables
-- Timeline duration (weeks)
-- Number of vendor qualifications
-- Number of evaluation criteria
-- Page count
-
-Generate the SOW now, write to file using Write tool, and show only the summary above.

@@ -20,7 +20,7 @@ $ARGUMENTS
 > **Note**: The ArcKit Project Context hook has already detected all projects, artifacts, external documents, and global policies. Use that context below — no need to scan directories manually.
 
 1. **Understand ATRS requirements**:
-   - ATRS is **MANDATORY** for all central government departments and arm's length bodies
+   - ATRS is mandatory for all central government departments and arm's length bodies
    - Two-tier structure: Tier 1 (public summary) + Tier 2 (detailed technical)
    - Published records on GOV.UK repository
    - Must be clear, accurate, and comprehensive
@@ -210,13 +210,13 @@ $ARGUMENTS
 
 **For HIGH-RISK algorithmic tools** (affecting rights, benefits, healthcare):
 
-- **CRITICAL**: DPIA is MANDATORY before deployment
-- **CRITICAL**: EqIA is MANDATORY
-- Human-in-the-loop STRONGLY RECOMMENDED
-- Bias testing across ALL protected characteristics REQUIRED
-- ATRS publication on GOV.UK MANDATORY
-- Quarterly reviews RECOMMENDED
-- Independent audit STRONGLY RECOMMENDED
+- DPIA required before deployment (a blocker)
+- EqIA required (a blocker)
+- Human-in-the-loop strongly recommended
+- Bias testing across every protected characteristic required
+- ATRS publication on GOV.UK mandatory
+- Quarterly reviews recommended
+- Independent audit strongly recommended
 
 **For MEDIUM-RISK tools**:
 
@@ -224,7 +224,7 @@ $ARGUMENTS
 - EqIA recommended
 - Human oversight required (human-on-the-loop minimum)
 - Bias testing recommended
-- ATRS publication MANDATORY
+- ATRS publication mandatory
 - Annual reviews
 
 **For LOW-RISK tools**:
@@ -232,7 +232,7 @@ $ARGUMENTS
 - DPIA assessment (may determine not required)
 - Basic fairness checks
 - Human oversight recommended
-- ATRS publication MANDATORY
+- ATRS publication mandatory
 - Periodic reviews
 
 9. **Link to existing ArcKit artifacts**:
@@ -262,9 +262,7 @@ $ARGUMENTS
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+11. **Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -318,37 +316,42 @@ The footer should be populated with:
 
 ---
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **ATRS** per-type checks pass. Fix any failures before proceeding.
+12. **Check, then write**:
 
-11. **Generate comprehensive ATRS record**:
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **ATRS** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-ATRS-v{VERSION}.md`, following the structure of the template (`uk-gov-atrs-template.md`). Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+- Format: Tier 1 in clear, simple, jargon-free language; Tier 2 with technical detail sufficient for specialists; all mandatory fields completed; links to supporting documentation; the publication checklist at the end.
 
-Output location: `projects/{project-dir}/ARC-{PROJECT_ID}-ATRS-v{VERSION}.md`
+**Done when**: the file is written; Tier 1 and all 13 Tier 2 sections are complete; every blocker in step 10 is either met or listed as blocking publication; the record holds no sensitive information (it is published); or each item that still falls short is named under "Checks still failing" in the summary below.
 
-Use the template structure from `uk-gov-atrs-template.md`
+13. **Show summary only**:
 
-**Format**:
+After writing the file, show this summary and nothing else:
 
-- Tier 1: Clear, simple, jargon-free language
-- Tier 2: Technical detail sufficient for specialists
-- All mandatory fields completed
-- Links to supporting documentation
-- Publication checklist at end
+```markdown
+## ATRS Record Complete ✅
 
-12. **Provide publication guidance**:
+[If any check is still failing, use this heading instead: `## ATRS Record Written: [N] Checks Failing`]
 
-After generating the ATRS record:
+**File Created**: `projects/{project-dir}/ARC-{PROJECT_ID}-ATRS-v{VERSION}.md`
+**Risk Level**: [High/Medium/Low]
+**Completeness**: [X]% of fields complete
 
-- Summary of completeness (what percentage of fields are complete)
-- List of blocking issues (must resolve before publication)
-- List of warnings (should address)
-- Next steps:
-  1. Complete missing mandatory fields
-  2. Get SRO approval
-  3. Legal/compliance review
-  4. DPO review
-  5. Publish on GOV.UK ATRS repository
-  6. Publish on department website
-  7. Set review date
+**Blocking issues** (must resolve before publication): [List, or None]
+**Warnings** (should address): [List, or None]
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
+### Next Steps
+
+1. Complete missing mandatory fields
+2. Get SRO approval
+3. Legal/compliance review
+4. DPO review
+5. Publish on GOV.UK ATRS repository
+6. Publish on department website
+7. Set review date
+```
 
 ## Example Usage
 
@@ -388,7 +391,7 @@ You should:
 
 ## Important Notes
 
-- ATRS publication is **MANDATORY** for central government
+- ATRS publication is mandatory for central government
 - Records must be published on GOV.UK ATRS repository: https://www.gov.uk/algorithmic-transparency-records
 - ATRS is PUBLIC - do not include sensitive information (security vulnerabilities, personal data, commercially sensitive details)
 - Use plain English in Tier 1 - imagine explaining to a family member

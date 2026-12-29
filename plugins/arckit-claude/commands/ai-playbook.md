@@ -103,7 +103,7 @@ The headings below are ArcKit's short labels. Each maps, in order, to the playbo
 
 ### Principle 2: Lawful and Ethical Use
 
-- **CRITICAL**: DPIA, EqIA, Human Rights assessment completed
+- DPIA, EqIA and Human Rights assessment completed (a blocking item)
 - UK GDPR compliance
 - Equality Act 2010 compliance
 - Data Ethics Framework applied
@@ -123,7 +123,7 @@ The headings below are ArcKit's short labels. Each maps, in order, to the playbo
 
 ### Principle 4: Human Control
 
-- **CRITICAL for HIGH-RISK**: Human-in-the-loop required
+- Human-in-the-loop required for high-risk AI (a blocking item)
 - Human override capability
 - Escalation process documented
 - Staff trained on AI limitations
@@ -152,7 +152,7 @@ The headings below are ArcKit's short labels. Each maps, in order, to the playbo
 - Cost-benefit analysis
 - AI adds genuine value
 - Success metrics defined
-- NOT using AI just because it's trendy
+- Not using AI just because it's trendy
 
 ### Principle 7: Collaboration
 
@@ -278,9 +278,9 @@ Create detailed report with:
 
 **Risk-Based Decision**:
 
-- **HIGH-RISK**: MUST score ≥90%, ALL principles met, human-in-the-loop REQUIRED
-- **MEDIUM-RISK**: SHOULD score ≥75%, critical principles met
-- **LOW-RISK**: SHOULD score ≥60%, basic safeguards in place
+- **HIGH-RISK**: must score ≥90%, every principle met, human-in-the-loop required
+- **MEDIUM-RISK**: should score ≥75%, critical principles met
+- **LOW-RISK**: should score ≥60%, basic safeguards in place
 
 **Mandatory Documentation Checklist**:
 
@@ -323,13 +323,13 @@ Create detailed report with:
 
 **For HIGH-RISK AI systems**:
 
-- **STOP**: Do NOT deploy without meeting ALL principles
-- Human-in-the-loop MANDATORY (review every decision)
-- ATRS publication MANDATORY where the organisation and tool are in the ATRS mandatory scope (see step 10); encouraged otherwise
-- DPIA, EqIA, Human Rights assessments MANDATORY
-- Quarterly audits REQUIRED
-- AI Governance Board approval REQUIRED
-- Senior leadership sign-off REQUIRED
+- **Stop**: do not deploy until every principle is met
+- Human-in-the-loop required (review every decision)
+- ATRS publication mandatory where the organisation and tool are in the ATRS mandatory scope (see step 10); encouraged otherwise
+- DPIA, EqIA and Human Rights assessments required
+- Quarterly audits required
+- AI Governance Board approval required
+- Senior leadership sign-off required
 
 **For MEDIUM-RISK AI**:
 
@@ -350,35 +350,33 @@ Create detailed report with:
 
 **ATRS (Algorithmic Transparency Recording Standard)**:
 
-- MANDATORY for all government departments
-- MANDATORY for arm's length bodies that deliver public or frontline services, or directly interact with the general public
-- Within those organisations, MANDATORY for algorithmic tools that have a significant influence on a decision-making process with public effect, or directly interact with the general public
+- Mandatory for all government departments
+- Mandatory for arm's length bodies that deliver public or frontline services, or directly interact with the general public
+- Within those organisations, mandatory for algorithmic tools that have a significant influence on a decision-making process with public effect, or directly interact with the general public
 - Not yet a requirement for other ALBs and public sector organisations, which are encouraged to use it
 - Records are published on the GOV.UK ATRS repository, coordinated through the organisation's ATRS single point of contact (SPOC)
 - Update when system changes significantly
 
 **DPIAs (Data Protection Impact Assessments)**:
 
-- MANDATORY where the processing of personal data is likely to result in a high risk (UK GDPR Article 35). AI is "innovative technology" on the ICO's list, so AI processing personal data needs a DPIA whenever it also meets any of the nine screening criteria, as well as in the Article 35(3) cases (run `/arckit:dpia`)
-- Must be completed BEFORE deployment
+- Mandatory where the processing of personal data is likely to result in a high risk (UK GDPR Article 35). AI is "innovative technology" on the ICO's list, so AI processing personal data needs a DPIA whenever it also meets any of the nine screening criteria, as well as in the Article 35(3) cases (run `/arckit:dpia`)
+- Must be completed before deployment
 - Must be reviewed and updated regularly
 
 **Equality Impact Assessments (EqIA)**:
 
-- MANDATORY to assess impact on protected characteristics
+- Mandatory, to assess impact on protected characteristics
 - Must document how discrimination is prevented
 
 **Human Rights Assessments**:
 
-- MANDATORY for decisions affecting rights
+- Mandatory for decisions affecting rights
 - Must consider ECHR (European Convention on Human Rights)
 - Document how rights are protected
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+11. **Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -432,23 +430,33 @@ The footer should be populated with:
 
 ---
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **AIPB** per-type checks pass. Fix any failures before proceeding.
+12. **Check, then write**:
 
-11. **Write comprehensive output**:
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **AIPB** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-AIPB-v{VERSION}.md`, following the structure of the template read in step 3 (`uk-gov-ai-playbook-template.md`). Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-Output location: `projects/{project-dir}/ARC-{PROJECT_ID}-AIPB-v{VERSION}.md`
+**Done when**: the file is written; the risk level is set (step 2); all 10 principles and 6 ethical themes are scored with evidence and gaps; the mandatory documentation checklist (ATRS where in scope, DPIA, EqIA, Human Rights Assessment) is complete; a high-risk system that misses any principle is not cleared to deploy; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-Use template structure from `uk-gov-ai-playbook-template.md`
+13. **Show summary only**:
 
-12. **Provide next steps**:
+After writing the file, show this summary and nothing else:
 
-After assessment:
+```markdown
+## AI Playbook Assessment Complete ✅
 
-- Summary of compliance level
-- Critical blocking issues
-- Recommended actions with priorities
-- Timeline for remediation
-- Next review date
+[If any check is still failing, use this heading instead: `## AI Playbook Assessment Written: [N] Checks Failing`]
+
+**File Created**: `projects/{project-dir}/ARC-{PROJECT_ID}-AIPB-v{VERSION}.md`
+**Risk Level**: [High/Medium/Low]
+**Score**: [X]/160 ([Y]%) — [Excellent/Good/Adequate/Poor]
+**Decision**: [Go/No-Go]
+
+**Critical blocking issues**: [List, or None]
+**Recommended actions**: [Actions with priorities and a remediation timeline]
+**Next review date**: [YYYY-MM-DD]
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+```
 
 ## Example Usage
 
@@ -471,18 +479,18 @@ You should:
   - 10. Organizational: ✅ COMPLIANT - SRO assigned, governance in place
 - Assess 6 ethical themes:
   - 1. Safety: ⚠️ PARTIAL - content filtering but some harmful outputs in testing
-  - 2. Transparency: ❌ NON-COMPLIANT - ATRS not yet published (MANDATORY: run by a government department, and the tool interacts directly with the public)
+  - 2. Transparency: ❌ NON-COMPLIANT - ATRS not yet published (mandatory: run by a government department, and the tool interacts directly with the public)
   - 3. Fairness: ⚠️ PARTIAL - bias testing started, gaps in demographic coverage
   - 4. Accountability: ✅ COMPLIANT - clear ownership, audit trail
   - 5. Contestability: ❌ NON-COMPLIANT - no human review process (BLOCKING)
   - 6. Societal: ✅ COMPLIANT - improves access to benefits advice
 - Calculate score: 92/160 (58%) - **POOR, NON-COMPLIANT**
-- **CRITICAL ISSUES**:
+- **Critical issues**:
   - **BLOCKING-01**: No DPIA completed (legal requirement)
   - **BLOCKING-02**: Fully automated advice (high-risk requires human-in-the-loop)
   - **BLOCKING-03**: No ATRS published (mandatory: government department, public-facing tool)
   - **BLOCKING-04**: No contestability mechanism (right to human review)
-- **DECISION**: ❌ **REJECTED - DO NOT DEPLOY**
+- **Decision**: ❌ **Rejected: do not deploy**
 - **Remediation required**:
   1. Complete DPIA immediately
   2. Implement human-in-the-loop (review all advice before shown to citizens)
@@ -490,17 +498,17 @@ You should:
   4. Create contestability process
   5. Re-assess after remediation
 - Write to `projects/NNN-benefits-chatbot/ARC-NNN-AIPB-v{VERSION}.md`
-- **Summary**: "HIGH-RISK AI system with 4 blocking issues. Cannot deploy until ALL principles met."
+- **Summary**: "HIGH-RISK AI system with 4 blocking issues. Cannot deploy until every principle is met."
 
 ## Important Notes
 
 - The AI Playbook is government guidance: its 10 principles are ones civil servants should uphold when using AI, alongside their organisation's own policies. It points to requirements that are mandatory in their own right, such as the ATRS (where in scope), Secure by Design and the Cyber Security Standard, the Service Standard for services, and data protection law
-- HIGH-RISK AI cannot deploy without meeting ALL principles (ArcKit's rule)
-- ATRS publication is MANDATORY for government departments and in-scope ALBs, for tools that significantly influence decisions with public effect or directly interact with the public
-- DPIAs are MANDATORY where AI processing of personal data is likely to result in a high risk (UK GDPR Article 35)
-- Human oversight is REQUIRED for high-risk decisions
+- HIGH-RISK AI cannot deploy without meeting every principle (ArcKit's rule)
+- ATRS publication is mandatory for government departments and in-scope ALBs, for tools that significantly influence decisions with public effect or directly interact with the public
+- DPIAs are mandatory where AI processing of personal data is likely to result in a high risk (UK GDPR Article 35)
+- Human oversight is required for high-risk decisions
 - Non-compliance can result in legal challenges, ICO fines, public backlash
-- "Move fast and break things" does NOT apply to government AI
+- "Move fast and break things" does not apply to government AI
 - When in doubt, err on side of caution (add more safeguards)
 
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji

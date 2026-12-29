@@ -228,9 +228,7 @@ $ARGUMENTS
 - When starting a re-review, do not mark the previous review SUPERSEDED until the replacement's verdict and conditions record are complete. Health reports an incomplete replacement for a manual check and names the earlier versions whose obligations still need checking, even if they were already marked SUPERSEDED. ARCHIVED or SUPERSEDED on the newest version explicitly retires that review series.
 - If a custom template retains the legacy layout, preserve the user's template and explain that health will request a manual check for a conditional or unreadable verdict until its outcome and conditions are recorded in the supported format. Never mark legacy obligations met just to remove that finding.
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+10. **Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -284,15 +282,33 @@ The footer should be populated with:
 
 ---
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **DLDR** per-type checks pass. Fix any failures before proceeding.
+11. **Check, then write**:
 
-10. **Write outputs**:
-    - `projects/{project-dir}/vendors/{vendor}/ARC-{PROJECT_ID}-DLDR-v{VERSION}.md` - Full review report
-    - Update traceability matrix with implementation details
-    - Create implementation checklist if approved
+    - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **DLDR** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+    - Use the Write tool to create `projects/{project-dir}/vendors/{vendor}/ARC-{PROJECT_ID}-DLDR-v{VERSION}.md`, the full review report. Don't print the document in your reply: it is in the file, and printing it as well doubles the output. DLD reviews can be 700+ lines.
+    - Update the traceability matrix with implementation details, and create an implementation checklist if the design is approved.
 
-    **CRITICAL - Show Summary Only**:
-    After writing the file(s), show ONLY a brief summary with key findings (status, score, blocking items, integrity findings, and how many fresh-eyes findings were added or not accepted). Do NOT output the full review document content in your response, as DLD reviews can be 700+ lines.
+    **Done when**: the file is written; section 1.1 has exactly one Review Verdict, consistent with the Recommendation and the Final Decision; section 2.4 records every HLD blocking condition with its Result and evidence under the HLD review's document ID; section 1.4 lists every condition with ID, Kind, Condition, Status and Evidence, or records NONE, and APPROVED WITH CONDITIONS has at least one BLOCKING condition; every fresh-eyes finding has an outcome in 10.5, or 10.5 says "Not run" and why; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+12. **Show summary only**:
+
+    After writing the file, show this summary and nothing else:
+
+    ```markdown
+    ## DLD Review Complete
+
+    [If any check is still failing, use this heading instead: `## DLD Review Written: [N] Checks Failing`]
+
+    **File Created**: `projects/{project-dir}/vendors/{vendor}/ARC-{PROJECT_ID}-DLDR-v{VERSION}.md`
+    **Review Verdict**: [APPROVED / APPROVED WITH CONDITIONS / REJECTED / PENDING / NEEDS HLD RE-REVIEW]
+    **Overall Score**: [score]
+    **Blocking Items**: [count, and each in one line]
+    **HLD Conditions**: [N] checked: [M] met, [O] still open
+    **Integrity Findings**: [count, or None found]
+    **Fresh-Eyes Review**: [N] findings: [A] added, [R] already raised, [X] not accepted (or Not run: reason)
+
+    **Checks still failing**: [None, or each checklist check that still fails after one fix]
+    ```
 
 ## Example Usage
 
@@ -337,10 +353,10 @@ You should:
 
 ## Important Notes
 
-- DLD review is the FINAL gate before implementation
+- DLD review is the final gate before implementation
 - HLD must be approved before DLD review starts
 - Any architectural changes require HLD re-review
-- DLD must be detailed enough for ANY developer to implement
+- DLD must be detailed enough for any developer to implement
 - All technical decisions must be documented and justified
 - Security and compliance details are critical
 - Test strategy must be comprehensive

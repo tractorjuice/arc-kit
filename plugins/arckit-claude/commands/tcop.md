@@ -109,13 +109,7 @@ Generate a comprehensive TCoP review document by:
    - **Minor increment** (e.g., 1.0 → 1.1): Scope unchanged — refreshed assessments, updated evidence, corrected details
    - **Major increment** (e.g., 1.0 → 2.0): Scope materially changed — new TCoP points assessed, fundamentally different compliance posture, significant project changes
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **TCOP** per-type checks pass. Fix any failures before proceeding.
-
-10. **Save the document**: Write to `projects/[project-folder]/ARC-{PROJECT_ID}-TCOP-v${VERSION}.md`
-
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+10. **Populate Document Control**: give every field in the header a value before you write.
 
 ### Step 1: Construct Document ID
 
@@ -181,6 +175,31 @@ The footer should be populated with:
 | Version | Date | Author | Changes | Approved By | Approval Date |
 |---------|------|--------|---------|-------------|---------------|
 | 1.0 | 2025-10-29 | ArcKit AI | Initial creation from `/arckit:tcop` command | [PENDING] | [PENDING] |
+```
+
+11. **Check, then write**:
+
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **TCOP** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/[project-folder]/ARC-{PROJECT_ID}-TCOP-v${VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+
+**Done when**: the file is written; all 13 TCoP points carry a status with evidence, gaps and actions; the scorecard and GovS 005 alignment mapping are present; the approval route under the Digital Assurance Playbook is recorded; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+12. **Show summary only**:
+
+After writing the file, show this summary and nothing else:
+
+```markdown
+## TCoP Review Complete ✅
+
+[If any check is still failing, use this heading instead: `## TCoP Review Written: [N] Checks Failing`]
+
+**File Created**: `projects/[project-folder]/ARC-{PROJECT_ID}-TCOP-v{VERSION}.md`
+**Overall TCoP Compliance**: [Compliant / Partially Compliant / Non-Compliant]
+**Score**: [X]/13 Compliant ([Y] Partially Compliant, [Z] N/A)
+
+**Critical issues**: [List, with the TCoP point and the phase each one blocks, or None]
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 ```
 
 ## Output Format
@@ -287,8 +306,6 @@ Be aware of:
 - Reference official GOV.UK guidance URLs for each point
 - Consider the project's maturity - don't expect Live compliance in Discovery
 - Provide specific, actionable recommendations rather than generic advice
-
-Generate the TCoP review now based on the project information provided.
 
 ## Important Notes
 

@@ -367,9 +367,7 @@ Create the gameplay analysis document using the template:
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -545,27 +543,21 @@ Some plays must be sequenced carefully:
 
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus any applicable **WARD** per-type checks pass. Fix any failures before proceeding.
+## Step 12: Check, then write
 
-## Final Output
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **WARD** per-type checks that apply to a gameplay analysis. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project_number}-{project_name}/wardley-maps/ARC-{PROJECT_ID}-WGAM-{NUM}-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-Generate a comprehensive Wardley Gameplay Analysis document saved to:
+**Done when**: the file is written with every section from the template; each recommended play is matched to actual map components and their evolution stage, with actionable execution steps; LE and CE plays carry their alignment flags, and no CE play is recommended to apply; conflicting plays are resolved and reinforcing combinations named; all 6 anti-patterns are explicitly checked; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-**`projects/{project_number}-{project_name}/wardley-maps/ARC-{PROJECT_ID}-WGAM-{NUM}-v{VERSION}.md`**
+## Step 13: Show Summary Only
 
-The document must be:
-
-- Complete with all sections from template
-- Specific (plays matched to actual map components, not generic advice)
-- Executable (each recommended play has actionable steps)
-- Ethically annotated (alignment flags for LE/CE plays)
-- Compatible (conflicting plays resolved, reinforcing combinations identified)
-- Anti-pattern checked (all 6 anti-patterns explicitly cleared)
-
-After creating the document, provide a summary to the user:
+After writing the file, show this summary and nothing else:
 
 ```text
 Wardley Gameplay Analysis Complete: {document_name}
+
+[If any check is still failing, use this heading instead: `## Wardley Gameplay Analysis Written: [N] Checks Failing`]
 
 Location: projects/{project}/wardley-maps/ARC-{PROJECT_ID}-WGAM-{NUM}-v{VERSION}.md
 
@@ -586,6 +578,8 @@ Key Risks:
 - {Risk 2}
 
 Anti-Pattern Check: {count}/6 passed — {any warnings}
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 Next Steps:
 - /arckit:wardley-climate — Validate plays against climatic forces (if not done)
