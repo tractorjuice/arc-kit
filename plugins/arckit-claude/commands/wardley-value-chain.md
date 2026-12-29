@@ -264,9 +264,7 @@ Only if no project exists, create one:
 
 ---
 
-**CRITICAL — Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -359,20 +357,23 @@ After generating the OWM code block, generate a Mermaid `wardley-beta` equivalen
 
 9. **Assumptions and Open Questions**: Documented assumptions made during decomposition
 
-**Use the Write tool** to save the document. Do not output the full document to the conversation: it is in the file, and printing it as well doubles the output.
-
----
-
-**Before writing the file**, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** pass. Fix any failures before proceeding.
-
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 0.5 visibility`, `> 0.75 evolution`) to prevent markdown renderers from interpreting them as HTML tags or emoji.
 
-## Final Output
+## Step 8: Check, then write
 
-After saving the file, provide a concise summary to the user:
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** (the checklist has no WVCH section; Step 6 is this command's own check). Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project_number}-{project_name}/wardley-maps/ARC-{PROJECT_ID}-WVCH-{NNN}-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+
+**Done when**: the file is written; the chain starts with a genuine user need and reaches commodity level; every component is an activity, capability or practice, not a person, team or actor, and none is an orphan; visibility ordering agrees with dependency direction; the OWM code and its Mermaid `wardley-beta` equivalent are both present, with no sourcing decorators; the dependency matrix, critical path analysis and completed Step 6 validation checklist are in the document; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+## Step 9: Show Summary Only
+
+After writing the file, show this summary and nothing else:
 
 ```text
 ✅ Value Chain Created: {context_name}
+
+[If any check is still failing, use this heading instead: `## Value Chain Written: [N] Checks Failing`]
 
 📁 Location: projects/{project}/wardley-maps/ARC-{PROJECT_ID}-WVCH-{NNN}-v{VERSION}.md
 
@@ -387,6 +388,8 @@ After saving the file, provide a concise summary to the user:
 ⚠️ Potential Issues:
 - {Any validation warnings, e.g., "No commodity-level components found — chain may be incomplete"}
 - {Any missing prerequisite artifacts}
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 🎯 Next Steps:
 - Run /arckit:wardley to create a full Wardley Map using this value chain
