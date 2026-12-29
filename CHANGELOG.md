@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Codex: the graph commands run when chosen from the skill picker** (#1326, from @chrismckelt). The picker sends a skill as `$arckit-codex:arckit-navigator`, sometimes as a Markdown link to its `SKILL.md`, and the hooks recognised only `$arckit-navigator` and `/arckit:navigator`, so `navigator`, `health`, `traceability`, `analyze`, `search`, `impact` and `graph-report` got no pre-processed report and stopped without one; the link form of `pages` built no site. The Codex hook now reads both picker forms as the short one before it does anything else, and drops the link's path, so a number in it, such as a version folder, is never taken for the project. `tests/codex/test_codex_extension.py` runs all four forms against two projects and checks the requested one is chosen.
 - **arckit.org no longer turns Markdown file names into web links.** `.md` is Moldova's web domain, so the site generator read `SAFETY.md`, `CLAUDE.md` and other file names in a guide or article as addresses, and linked them to sites such as `http://SAFETY.md`. Thirty-two such links on seven guides and six articles are gone; real links, and bare addresses such as GOV.UK, still link. `tests/plugin/test_site_pages.py` fails if one comes back.
 
 ## [6.31.0] — 2026-12-27

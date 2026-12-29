@@ -5,7 +5,7 @@ import { randomBytes } from "node:crypto";
 import { basename, dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { buildProjectContext, sanitizeContextValue } from "./project-context-builder.mjs";
-import { runGraphInjectHook } from "./graph-inject.mjs";
+import { normalizeSkillInvocation, runGraphInjectHook } from "./graph-inject.mjs";
 import { findWriteRoot, gitIgnoredPaths, markDefaultPrinciples, projectRelPath, writeManifest } from "./hook-utils.mjs";
 import { extractFirstHeading } from "./okf-frontmatter.mjs";
 import { runSyncGuidesHook } from "./sync-guides.mjs";
@@ -996,14 +996,18 @@ function buildGraphContext(data, command, prompt) {
   return formatGraphContext(command, scanArtifactGraph(workspaceRoot), prompt);
 }
 
-function handleUserPromptSubmit(data) {
-  const prompt = data.prompt || data.user_prompt || "";
-  const secrets = detectSecrets(prompt);
+function handleUserPromptSubmit(input) {
+  const rawPrompt = input.prompt || input.user_prompt || "";
+  const secrets = detectSecrets(rawPrompt);
   if (secrets.length) {
     blockPrompt(`ArcKit blocked a prompt that appears to contain secret material: ${secrets.join(", ")}. Remove the secret and reference it via an environment variable or secret manager instead.`);
     return;
   }
 
+  // A skill chosen from the picker arrives as `$arckit-codex:arckit-<name>`,
+  // sometimes as a Markdown link; every check below reads the short form (#1326).
+  const prompt = normalizeSkillInvocation(rawPrompt);
+  const data = { ...input, prompt };
   const contexts = [];
   if (promptNeedsArcKitContext(prompt)) {
     contexts.push(buildContext(data));

@@ -149,6 +149,20 @@ const RECIPES = [
   },
 ];
 
+/**
+ * Rewrite a skill chosen from the Codex picker to the short skill form, so
+ * every recipe and argument parser sees one shape (#1326). The picker sends a
+ * plugin skill as `$arckit-codex:arckit-<name>`, sometimes as a Markdown link
+ * to its SKILL.md: `[$arckit-codex:arckit-navigator](/…/SKILL.md) 001`. The
+ * link's path is dropped, so digits in it (a version folder) can't be read as
+ * a project number.
+ */
+export function normalizeSkillInvocation(prompt) {
+  return String(prompt ?? '')
+    .replace(/^(\s*)\[(\$arckit-[a-z0-9:-]+)\]\([^)\n]*\)/i, (_, space, skill) => space + skill)
+    .replace(/^(\s*)\$arckit-codex:arckit-/i, (_, space) => `${space}$arckit-`);
+}
+
 function matchRecipe(prompt) {
   for (const r of RECIPES) {
     if (r.rawRe.test(prompt) || r.expandedRe.test(prompt)) return r;
@@ -1829,7 +1843,7 @@ function formatTraceability(graph, prompt, repoRoot) {
 // ── Hook runner ───────────────────────────────────────────────────────────
 
 export function runGraphInjectHook(data = {}) {
-  const prompt = data.prompt || '';
+  const prompt = normalizeSkillInvocation(data.prompt);
   const recipe = matchRecipe(prompt);
   if (!recipe) return null;
 
