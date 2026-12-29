@@ -634,6 +634,8 @@ Integration Summary:
 - [✅/⚠️] Stakeholder priorities included (ARC-*-STKE-*.md)
 - [✅/⚠️] Cross-referenced with existing SOW (ARC-*-SOW-*.md)
 
+**Assumptions**: [each default taken] (omit if none)
+
 **Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 Document Sections:

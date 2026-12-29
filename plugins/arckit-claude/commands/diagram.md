@@ -1306,6 +1306,8 @@ After writing the file, show this summary and nothing else:
 - TCoP Point 5 (Cloud First): {compliance status}
 - TCoP Point 8 (Share & Reuse): {compliance status}
 
+**Assumptions**: [each default taken] (omit if none)
+
 **Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 🎯 Next Steps:

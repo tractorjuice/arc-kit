@@ -291,6 +291,8 @@ After writing the file, show this summary and nothing else:
 - CLI: `marp --pdf ARC-{PROJECT_ID}-PRES-v{VERSION}.md` (requires [MARP CLI](https://github.com/marp-team/marp-cli))
 - HTML: `marp ARC-{PROJECT_ID}-PRES-v{VERSION}.md` → opens in browser
 
+**Assumptions**: [each default taken] (omit if none)
+
 **Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 ### Next Steps

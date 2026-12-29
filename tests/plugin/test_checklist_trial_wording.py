@@ -480,6 +480,13 @@ def test_rolled_out_command_has_the_trial_shape(name):
     assert text.count("references/quality-checklist.md") == 1
 
 
+@pytest.mark.parametrize("name", sorted(n for n in ROLLOUT_CODES if "references/interview-pattern.md" in ROLLOUT_REFS[n]))
+def test_a_command_that_asks_lists_its_assumptions_in_the_summary(name):
+    # The interview pattern lists each default taken as an assumption in the
+    # closing summary, so a summary shown on its own needs a line for them.
+    assert re.search(r"\*\*Assumptions\*\*: [\[{]each default taken", body(name))
+
+
 @pytest.mark.parametrize("name", sorted(ROLLOUT_CODES))
 def test_rolled_out_command_fills_document_control_before_checking(name):
     text = body(name)

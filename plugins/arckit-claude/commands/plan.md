@@ -514,6 +514,8 @@ After writing the plan, show this summary and nothing else:
 **Gates**: {Number} governance gates with approval criteria
 **Diagrams**: Gantt timeline + Workflow flowchart (Mermaid)
 
+**Assumptions**: [each default taken] (omit if none)
+
 **Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 **Next Steps**:

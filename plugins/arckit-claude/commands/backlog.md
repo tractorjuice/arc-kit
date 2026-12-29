@@ -1535,6 +1535,8 @@ After writing the files, show this confirmation message and nothing else:
   - Total story points: {N}
   - Estimated duration: {N} sprints ({N} weeks at {velocity} points/sprint)
 
+**Assumptions**: [each default taken] (omit if none)
+
 **Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 🎯 Next Steps:

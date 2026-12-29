@@ -463,6 +463,8 @@ After writing the file, show this summary rather than the contract, then go on t
 - Review Cycle: Quarterly
 - Deprecation Policy: 90-day notice + migration support
 
+**Assumptions**: [each default taken] (omit if none)
+
 **Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 ---

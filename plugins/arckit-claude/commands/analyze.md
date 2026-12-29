@@ -1470,6 +1470,8 @@ After writing the file, show this summary rather than the report, then go on to 
 
 **Recommendation**: {PROCEED / RESOLVE CRITICAL ISSUES FIRST / MAJOR REWORK NEEDED}
 
+**Assumptions**: [each default taken] (omit if none)
+
 **Checks still failing**: {None, or each checklist check that still fails after one fix}
 
 **Next Steps**:

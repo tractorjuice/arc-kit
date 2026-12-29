@@ -444,6 +444,8 @@ After writing the file, show this summary and nothing else:
 - Delivers [N] strategic capabilities
 - Mitigates [N] strategic risks
 
+**Assumptions**: [each default taken] (omit if none)
+
 **Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 **File location**: `projects/[PROJECT_ID]/ARC-{PROJECT_ID}-ROAD-v{VERSION}.md`
