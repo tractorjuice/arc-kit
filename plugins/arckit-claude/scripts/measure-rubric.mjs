@@ -65,7 +65,9 @@ function scalar(text) {
   // A plain word must start with a letter or _, so nothing PyYAML would read
   // as a number, date, time or infinity is taken as a string here. It must not
   // hold ": " or end in ":", which PyYAML reads as a mapping or refuses.
-  if (!/^[A-Za-z_]/.test(t) || YAML_11_WORDS.test(t) || /:(?:\s|$)/.test(t)) throw new Error('unsupported YAML scalar');
+  // Nor may it hold a quote, which would have stopped stripComment() removing
+  // a trailing comment ("it's fine # note").
+  if (!/^[A-Za-z_]/.test(t) || YAML_11_WORDS.test(t) || /:(?:\s|$)/.test(t) || /['"]/.test(t)) throw new Error('unsupported YAML scalar');
   return t;
 }
 
@@ -109,7 +111,17 @@ function flow(text) {
       else {
         skip();
         if (s[i] === ',' || s[i] === close) throw new Error('empty YAML flow item');
-        const colon = s.indexOf(':', i);
+        // The key ends at the first ": " before the item ends: {k:v} and
+        // {a, b: 1} read differently in PyYAML, so they are refused.
+        let colon = -1;
+        let q = null;
+        for (let j = i; j < s.length; j++) {
+          const c = s[j];
+          if (q) { if (c === q) q = null; continue; }
+          if (c === '"' || c === "'") q = c;
+          else if (c === ',' || c === '}' || c === '{' || c === '[' || c === ']') break;
+          else if (c === ':' && s[j + 1] === ' ') { colon = j; break; }
+        }
         if (colon === -1) throw new Error('bad YAML flow map');
         const key = keyScalar(s.slice(i, colon));
         i = colon + 1;

@@ -476,6 +476,14 @@ test('the one rubric reader refuses YAML that PyYAML would read differently', ()
   for (const doc of ['a: b: c\n', 'a: word:\n', 'a: {b: c: d}\n', 'a: [1, b: c]\n', "a: 'x' y'\n", 'a: [closed, status: paused]\n']) {
     assert.throws(() => parseRubric(doc), /unsupported YAML scalar/, doc);
   }
+  // Round two: a flow-map colon with no space after it, a flow-map key with no
+  // value, and a quote inside a plain word (which hid a trailing comment).
+  for (const doc of ['a: {k:v}\n', 'a: {x: 1, a, b: 2}\n', 'a: {a, b: 1}\n']) {
+    assert.throws(() => parseRubric(doc), /bad YAML flow map/, doc);
+  }
+  for (const doc of ["a: it's fine # note\n", 'a: the "big one # c\n', "a: won't\n"]) {
+    assert.throws(() => parseRubric(doc), /unsupported YAML scalar/, doc);
+  }
   for (const doc of ['a: [1, ]\n', 'a: [1,,2]\n', 'a: [ , 1]\n', 'a: {b: 1, }\n']) {
     assert.throws(() => parseRubric(doc), /empty YAML flow item/, doc);
   }
