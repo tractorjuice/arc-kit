@@ -163,7 +163,12 @@ const RECIPES = [
  * `[$arckit-pages](https://arckit.org/guide/pages.html) why…`, stays as it is,
  * so a question that opens with one never runs the command (#1269, #1277).
  */
-const PICKER_LINK_RE = /^(\s*)\[\$(?:arckit-codex:)?arckit-([a-z0-9-]+)\]\(<?[^\n]*?[\\/]skills[\\/]arckit-\2[\\/]SKILL\.md>?\)/i;
+//
+// The target is a local path: it holds no "://", and no ")" followed by a
+// space, since that is where the link ends and the question begins. Without
+// those limits a SKILL.md path later in a question would stretch the link
+// over the question itself.
+const PICKER_LINK_RE = /^(\s*)\[\$(?:arckit-codex:)?arckit-([a-z0-9-]+)\]\((?:<[^>\n]*?[\\/]skills[\\/]arckit-\2[\\/]SKILL\.md>|(?:(?!\)\s|:\/\/)[^\n])*?[\\/]skills[\\/]arckit-\2[\\/]SKILL\.md)\)/i;
 
 export function normalizeSkillInvocation(prompt) {
   return String(prompt ?? '')

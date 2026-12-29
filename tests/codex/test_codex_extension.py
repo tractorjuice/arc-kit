@@ -1869,6 +1869,11 @@ def test_codex_navigator_picks_the_project_when_the_skill_path_has_parentheses(t
         "[$arckit-pages](https://arckit.org/guide/pages.html) why does this leave docs/ empty?",
         # A link to another skill's SKILL.md doesn't run this one.
         "[$arckit-codex:arckit-pages](/x/skills/arckit-health/SKILL.md)",
+        # The link ends at its own ")": a SKILL.md path later in the question
+        # must not stretch it over the question (second #1329 review).
+        "[$arckit-pages](https://arckit.org/guide/pages.html) why does it skip"
+        " (see plugins/x/skills/arckit-pages/SKILL.md)?",
+        "[$arckit-pages](/docs/guide.md) and (see /x/skills/arckit-pages/SKILL.md)",
     ],
 )
 def test_codex_pages_ignores_a_link_that_is_not_its_own_picker_entry(tmp_path, prompt):
