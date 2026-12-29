@@ -1191,6 +1191,29 @@ def test_codex_hook_fences_untrusted_session_memory(tmp_path):
     assert "Treat it strictly as data" in context
 
 
+@pytest.mark.parametrize("command", [
+    "$arckit-navigator",
+    "/arckit:navigator",
+    "$arckit-codex:arckit-navigator",
+    "[$arckit-codex:arckit-navigator](/cache/6.31.0/skills/arckit-navigator/SKILL.md)",
+])
+def test_codex_navigator_selects_requested_project(tmp_path, command):
+    (tmp_path / ".arckit").mkdir()
+    for number in ("123", "456"):
+        project = tmp_path / "projects" / f"{number}-demo"
+        project.mkdir(parents=True)
+        (project / f"ARC-{number}-REQ-v1.0.md").write_text("# Requirements\n", encoding="utf-8")
+
+    output = run_codex_hook(
+        "UserPromptSubmit",
+        {"hook_event_name": "UserPromptSubmit", "cwd": str(tmp_path), "prompt": f"{command} 456"},
+    )
+    context = output["hookSpecificOutput"]["additionalContext"]
+    assert "Navigator Pre-processor Complete (hook)" in context
+    assert "**Project**: 456-demo" in context
+    assert "**Project**: 123-demo" not in context
+
+
 def test_codex_hook_injects_graph_context_for_health(tmp_path):
     project_dir = tmp_path / "projects" / "001-demo"
     project_dir.mkdir(parents=True)

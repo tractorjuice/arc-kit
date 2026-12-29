@@ -63,6 +63,9 @@ Restart Codex, open the plugin directory, choose **ArcKit Plugins**, then instal
 and enable **ArcKit**. The plugin manifest points to bundled skills, MCP server
 config, and `hooks/hooks.json`.
 
+For graph commands, select the skill in the picker or type its name. For example,
+`$arckit-codex:arckit-navigator 123` and `$arckit-navigator 123` both select project 123.
+
 The plugin doesn't need `arckit init`. Its skills name ArcKit's files as
 `.arckit/templates/`, `.arckit/references/`, `.arckit/scripts/` and so on, and
 each one tells Codex to use the project's copy when it exists and the plugin's own

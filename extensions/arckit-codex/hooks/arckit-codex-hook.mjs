@@ -798,6 +798,15 @@ function promptNeedsArcKitContext(prompt) {
     || /\bArcKit\b/.test(prompt);
 }
 
+// Strip the picker link before parsing arguments so version digits in the
+// plugin path cannot be mistaken for a project number.
+function normaliseGraphPrompt(prompt) {
+  const match = prompt.match(/^\s*\[\$arckit-codex:arckit-([a-z0-9-]+)\]\([^\r\n)]*\)(?=\s|$)/i)
+    || prompt.match(/^\s*\$arckit-codex:arckit-([a-z0-9-]+)(?=\s|$)/i);
+  if (!match || !GRAPH_COMMANDS.has(match[1].toLowerCase())) return prompt;
+  return '$arckit-' + match[1].toLowerCase() + prompt.slice(match[0].length);
+}
+
 function detectGraphCommand(prompt) {
   const skillMatch = prompt.match(/\$arckit-([a-z0-9-]+)\b/i);
   if (skillMatch && GRAPH_COMMANDS.has(skillMatch[1].toLowerCase())) {
@@ -1009,13 +1018,14 @@ function handleUserPromptSubmit(data) {
     contexts.push(buildContext(data));
   }
 
-  const graphContext = hookAdditionalContext(runGraphInjectHook(data));
+  const graphPrompt = normaliseGraphPrompt(prompt);
+  const graphContext = hookAdditionalContext(runGraphInjectHook({ ...data, prompt: graphPrompt }));
   if (graphContext) {
     contexts.push(graphContext);
   } else {
-    const graphCommand = detectGraphCommand(prompt);
+    const graphCommand = detectGraphCommand(graphPrompt);
     if (graphCommand) {
-      contexts.push(buildGraphContext(data, graphCommand, prompt));
+      contexts.push(buildGraphContext(data, graphCommand, graphPrompt));
     }
   }
 
