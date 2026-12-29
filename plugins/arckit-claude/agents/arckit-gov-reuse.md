@@ -242,7 +242,7 @@ Return ONLY a concise summary including:
 - Total candidates found and assessed
 - Counts: reusable (Fork/Library candidates), partial (Reference candidates), no match
 - Top 3 candidates (repo name, capability, recommended strategy, score out of 100)
-- Estimated total effort savings (days across all Fork/Library candidates, counting each repository once however many capabilities list it)
+- Estimated total effort savings (days across every capability whose best candidate is Fork or Library; a repository that covers two capabilities counts for each, since it saves both builds)
 - Next steps (`/arckit:research`, `/arckit:adr`)
 
 ## Quality Standards

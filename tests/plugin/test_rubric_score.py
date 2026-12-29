@@ -107,9 +107,12 @@ def test_writers_make_one_file_per_provider_or_repository(command, flag, slug):
     assert flag in orchestrator and slug in orchestrator
 
 
-def test_gov_reuse_effort_saved_counts_each_repository_once():
+def test_gov_reuse_effort_saved_counts_each_capability():
+    # The maintainer's decision, 29 Dec 2026: a repository that covers two
+    # capabilities saves the build of both, so it counts for each.
     command = (PLUGIN / "commands/gov-reuse.md").read_text(encoding="utf-8")
     line = next(l for l in command.splitlines() if l.startswith("- Estimated effort saved"))
-    assert "`strategy_summary`" in line and "counts once" in line
+    assert "`capability_summary`" in line and "counts for each" in line and "strategy_summary" not in line
     monolith = (PLUGIN / "agents/arckit-gov-reuse.md").read_text(encoding="utf-8")
-    assert "counting each repository once" in monolith
+    assert "counting each repository once" not in monolith
+    assert "a repository that covers two capabilities counts for each" in monolith

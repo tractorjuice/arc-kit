@@ -186,6 +186,7 @@ test('gov-reuse: the uk-gov rubric, worked by hand', () => {
   assert.equal(notify.total_score, 68);
   assert.deepEqual(out.capabilities[1], { capability: 'notifications', candidates: 2, best_candidate: 'alphagov/notify-thing', best_strategy: 'Library' });
   assert.deepEqual(out.strategy_summary, { Fork: 1, Library: 1, Reference: 0, None: 1 });
+  assert.deepEqual(out.capability_summary, { Fork: 1, Library: 1, Reference: 0, None: 1 });
   assert.deepEqual(out.gaps, [{ capability: 'referral workflow', reason: 'no candidates found' }]);
   assert.deepEqual(out.traceability.map((t) => t.status), ['matched', 'matched', 'build-required', 'unmapped']);
 
@@ -275,6 +276,8 @@ test('each provider or repository makes one file, and is counted once', () => {
   assert.deepEqual(notify.map((c) => [c.capability, c.spawn_tech_note]), [['notifications', true], ['referral workflow', false]]);
   assert.equal(notify[0].tech_note_slug, 'alphagov-notify-thing');
   assert.deepEqual(out.strategy_summary, { Fork: 1, Library: 1, Reference: 0, None: 1 }, 'notify-thing counted once');
+  // Effort saved counts each capability a repository covers (the maintainer's decision, 29 Dec 2026).
+  assert.deepEqual(out.capability_summary, { Fork: 1, Library: 2, Reference: 0, None: 0 }, 'notify-thing counted for both capabilities');
   assert.equal(candidate(out, 'case-notes').spawn_tech_note, false, 'None gets no tech-note');
   assert.equal(candidate(out, 'appointment-checker').spawn_tech_note, true);
 });

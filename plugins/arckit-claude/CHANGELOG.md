@@ -9,6 +9,10 @@ Releases before 6.27.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Changed
+
+- **`/arckit:gov-reuse` counts effort saved once per capability.** A repository that covers two capabilities saves both builds, so the estimate now counts it for each; 6.31.0 counted it once.
+
 ## [6.31.0] — 2026-12-27
 
 ### Added
