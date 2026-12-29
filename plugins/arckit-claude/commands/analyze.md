@@ -42,9 +42,9 @@ Identify inconsistencies, gaps, ambiguities, and compliance issues across all ar
 
 If the hook has injected a `## Governance Scan Pre-processor Complete` section in the context, follow this protocol. If no hook data is present, proceed with Steps 1-2 as normal.
 
-**Rule 1 — Hook tables are primary data.** Use them directly for all detection passes. Do NOT re-read any artifact file listed in the Artifact Inventory table.
+**Rule 1 — Hook tables are primary data.** Use them directly for all detection passes. Don't re-read any artifact file listed in the Artifact Inventory table.
 
-**Rule 2 — Targeted reads only.** When a detection pass needs evidence beyond hook tables, use Grep (search for specific patterns) or Read with offset/limit (specific sections). NEVER read an entire artifact file.
+**Rule 2 — Targeted reads only.** When a detection pass needs evidence beyond hook tables, use Grep (search for specific patterns) or Read with offset/limit (specific sections). Don't read an entire artifact file.
 
 **Rule 3 — Skip Steps 1-2 entirely.** Go directly to Step 3. Still read the template (Step 0) for output formatting.
 
@@ -580,7 +580,7 @@ Focus on high-signal findings. Limit to 50 findings total; aggregate remainder i
 
 **Missing MOD SbD Assessment**:
 
-- Project for MOD but no SbD assessment (MANDATORY to run `/arckit:mod-secure`)
+- Project for MOD but no SbD assessment (running `/arckit:mod-secure` is mandatory)
 
 #### K. Consistency Across Artifacts
 
@@ -656,7 +656,7 @@ Use this heuristic to prioritise findings:
 - UK Gov: TCoP non-compliance for mandatory points
 - UK Gov: AI Playbook blocking issues for high-risk AI
 - UK Gov: Missing mandatory ATRS for central government AI
-- MOD: CAAT not registered (MANDATORY for all programmes)
+- MOD: CAAT not registered (mandatory for all programmes)
 - MOD: No DTSL appointed (required from Discovery phase)
 - MOD: SECRET+ data without classification-specific controls
 - MOD: Supplier attestation missing for vendor-delivered system
@@ -1362,9 +1362,9 @@ FR-025: System SHALL deploy to on-premise servers in corporate datacenter
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
+### 7. Populate Document Control
 
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -1418,13 +1418,10 @@ The footer should be populated with:
 
 ---
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **ANAL** per-type checks pass. Fix any failures before proceeding.
+### 8. Check, then Write Analysis Report to File
 
-### 7. Write Analysis Report to File
-
-Save the complete analysis report generated in Step 6 to:
-
-**`projects/{project-dir}/ARC-{PROJECT_ID}-ANAL-v{VERSION}.md`**
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **ANAL** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to save the complete analysis report from Step 6 to `projects/{project-dir}/ARC-{PROJECT_ID}-ANAL-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output (analysis reports can run to 1000+ lines).
 
 The saved report must include:
 
@@ -1434,13 +1431,16 @@ The saved report must include:
 - ✅ Next steps and suggested commands
 - ✅ Traceability to source artifacts
 
-**CRITICAL - Show Summary Only**:
-After writing the file, show ONLY the concise summary below. Do NOT output the full analysis report content in your response, as analysis reports can be 1000+ lines with detailed findings and metrics tables.
+**Done when**: the report is written with every item in the list above; every finding has a severity from Step 5, a location and a recommendation; every principle violation is rated CRITICAL; no existing artefact was modified; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-After writing the file, provide a summary message to the user:
+### 9. Show Summary Only
+
+After writing the file, show this summary rather than the report, then go on to step 10:
 
 ```text
 ✅ Governance Analysis Complete
+
+[If any check is still failing, use this first line instead: `⚠️ Governance Analysis Written: [N] Checks Failing`]
 
 **Project**: {project-name}
 **Report Location**: projects/{project-dir}/ARC-{PROJECT_ID}-ANAL-v{VERSION}.md
@@ -1470,6 +1470,10 @@ After writing the file, provide a summary message to the user:
 
 **Recommendation**: {PROCEED / RESOLVE CRITICAL ISSUES FIRST / MAJOR REWORK NEEDED}
 
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: {None, or each checklist check that still fails after one fix}
+
 **Next Steps**:
 - {action}
 - {action}
@@ -1478,7 +1482,7 @@ After writing the file, provide a summary message to the user:
 📄 Full analysis report saved to: projects/{project-dir}/ARC-{PROJECT_ID}-ANAL-v{VERSION}.md
 ```
 
-### 8. Provide Remediation Guidance
+### 10. Provide Remediation Guidance
 
 After outputting the report, ask:
 
@@ -1491,7 +1495,7 @@ After outputting the report, ask:
 > 3. Command sequences to address gaps
 > 4. Templates for missing artifacts
 >
-> (I will NOT make changes automatically - you must approve each action)
+> (I won't make changes automatically: you approve each action)
 
 ## Operating Principles
 
@@ -1504,9 +1508,9 @@ After outputting the report, ask:
 
 ### Analysis Guidelines
 
-- **DO NOT modify existing artifacts** (non-destructive analysis)
-- **DO write analysis report** to `projects/{project-dir}/ARC-{PROJECT_ID}-ANAL-v{VERSION}.md`
-- **NEVER hallucinate missing sections** (if absent, report them accurately)
+- **Don't modify existing artifacts** (non-destructive analysis)
+- **Write the analysis report** to `projects/{project-dir}/ARC-{PROJECT_ID}-ANAL-v{VERSION}.md`
+- **Don't invent missing sections** (if absent, report them accurately)
 - **Prioritize principle violations** (these are always CRITICAL)
 - **Prioritize UK Gov compliance issues** (mandatory for public sector)
 - **Use examples over exhaustive rules** (cite specific instances, not generic patterns)

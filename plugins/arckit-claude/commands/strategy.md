@@ -29,9 +29,9 @@ $ARGUMENTS
 **MANDATORY** (warn if missing):
 
 - **PRIN** (Architecture Principles, in 000-global) — Extract: Guiding principles, decision framework, technology standards
-  - If missing: STOP and ask user to run `/arckit:principles` first. Strategy must be grounded in principles.
+  - If missing: stop and ask the user to run `/arckit:principles` first. Strategy must be grounded in principles.
 - **STKE** (Stakeholder Analysis) — Extract: Stakeholder drivers, goals, measurable outcomes, conflicts, engagement strategies
-  - If missing: STOP and ask user to run `/arckit:stakeholders` first. Strategy must address stakeholder drivers.
+  - If missing: stop and ask the user to run `/arckit:stakeholders` first. Strategy must address stakeholder drivers.
 
 **RECOMMENDED** (read if available, note if missing):
 
@@ -150,7 +150,7 @@ Create a comprehensive Architecture Strategy document that synthesises insights 
 
 - Cross-reference the SOBC (ARC-[PROJECT_ID]-SOBC-v*.md) if available
 - Include only: total investment envelope (single figure), investment horizon, and a "See SOBC for detailed financial analysis" note
-- Do NOT duplicate NPV, IRR, BCR, payback, benefits realisation, or year-by-year breakdowns — these belong in the SOBC
+- Don't duplicate NPV, IRR, BCR, payback, benefits realisation, or year-by-year breakdowns — these belong in the SOBC
 
 #### Strategic Risks & Mitigations (from risk register)
 
@@ -221,9 +221,9 @@ Include at least 2 Mermaid diagrams:
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
+### 9. Populate Document Control
 
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -277,26 +277,21 @@ The footer should be populated with:
 
 ---
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **STRAT** per-type checks pass. Fix any failures before proceeding.
+### 10. Check, then Write the Strategy File
 
-### 9. Write the Strategy File
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **STRAT** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- The strategy is long (typically 350-500 lines), so use the Write tool to create `projects/[PROJECT_ID]/ARC-{PROJECT_ID}-STRAT-v{VERSION}.md`, following the template structure. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-**IMPORTANT**: The strategy document will be a LARGE document (typically 350-500 lines). You MUST use the Write tool to create the file, NOT output the full content in chat.
+**Done when**: the file is written; it draws on both the principles and the stakeholder analysis; every strategic theme traces to principles and stakeholder drivers; it has at least the two Mermaid diagrams in step 8; the investment summary gives one envelope figure and points to the SOBC for the detail; any missing recommended artefact is named in a "Gaps" section; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-Create the file at:
+### 11. Show Summary Only
 
-```text
-projects/[PROJECT_ID]/ARC-{PROJECT_ID}-STRAT-v{VERSION}.md
-```
-
-Use the Write tool with the complete strategy content following the template structure.
-
-### 10. Show Summary to User
-
-After writing the file, show a concise summary (NOT the full document):
+After writing the file, show this summary and nothing else:
 
 ```markdown
 ## Architecture Strategy Created
+
+[If any check is still failing, use this heading instead: `## Architecture Strategy Written: [N] Checks Failing`]
 
 **Document**: `projects/[PROJECT_ID]/ARC-{PROJECT_ID}-STRAT-v{VERSION}.md`
 **Document ID**: ARC-[PROJECT_ID]-STRAT-v[VERSION]
@@ -352,31 +347,31 @@ After writing the file, show a concise summary (NOT the full document):
 - Delivers [N] strategic outcomes
 - Mitigates [N] strategic risks
 
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
 **File location**: `projects/[PROJECT_ID]/ARC-{PROJECT_ID}-STRAT-v{VERSION}.md`
 ```
 
 ## Important Notes
 
-1. **Synthesis, Not Generation**: This command synthesises existing artifacts into a coherent narrative. It should NOT generate new information but rather consolidate and present existing strategic decisions.
+1. **Synthesis, Not Generation**: This command synthesises existing artifacts into a coherent narrative. It should not generate new information but rather consolidate and present existing strategic decisions.
 
-2. **Use Write Tool**: The strategy document is typically 350-500 lines. ALWAYS use the Write tool to create it. Never output the full content in chat.
+2. **Mandatory Prerequisites**: Unlike other commands, this command has two mandatory prerequisites (principles and stakeholders). Strategy cannot be created without understanding both the decision framework and the stakeholder drivers.
 
-3. **Mandatory Prerequisites**: Unlike other commands, this command has TWO mandatory prerequisites (principles AND stakeholders). Strategy cannot be created without understanding both the decision framework and the stakeholder drivers.
+3. **Executive Audience**: The strategy document is intended for executive stakeholders (CTO, CIO, Strategy Board). Use appropriate language and focus on business outcomes rather than technical details.
 
-4. **Executive Audience**: The strategy document is intended for executive stakeholders (CTO, CIO, Strategy Board). Use appropriate language and focus on business outcomes rather than technical details.
+4. **Traceability is Critical**: Every element of the strategy should trace back to source documents. This ensures the strategy is grounded in agreed artifacts, not assumptions.
 
-5. **Traceability is Critical**: Every element of the strategy should trace back to source documents. This ensures the strategy is grounded in agreed artifacts, not assumptions.
+5. **Gap Identification**: If recommended documents are missing, include a "Gaps" section noting what additional artifacts would strengthen the strategy (e.g., "A Wardley Map would improve build vs buy decisions").
 
-6. **Gap Identification**: If recommended documents are missing, include a "Gaps" section noting what additional artifacts would strengthen the strategy (e.g., "A Wardley Map would improve build vs buy decisions").
+6. **Principles Compliance**: Show how each strategic theme aligns to specific principles. This demonstrates that strategy is principles-driven.
 
-7. **Principles Compliance**: Show how each strategic theme aligns to specific principles. This demonstrates that strategy is principles-driven.
-
-8. **Integration with Other Commands**:
+7. **Integration with Other Commands**:
    - Strategy feeds into: `/arckit:requirements` (detailed requirements), `/arckit:roadmap` (expanded timeline), `/arckit:plan` (project delivery)
    - Strategy is informed by: `/arckit:principles`, `/arckit:stakeholders`, `/arckit:wardley`, `/arckit:sobc`, `/arckit:risk`
 
-9. **Version Management**: If a strategy already exists (ARC-*-STRAT-v*.md), write the next version beside it rather than overwriting it, as `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` describes: a changed vision, strategic themes or investment envelope is a major increment, refreshed detail a minor one. Strategies should be versioned to track evolution.
+8. **Version Management**: If a strategy already exists (ARC-*-STRAT-v*.md), write the next version beside it rather than overwriting it, as `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` describes: a changed vision, strategic themes or investment envelope is a major increment, refreshed detail a minor one. Strategies should be versioned to track evolution.
 
-10. **Financial Years**: For UK Government, use "FY 2024/25" notation (April-March). For US/other contexts, use appropriate fiscal year notation.
+9. **Financial Years**: For UK Government, use "FY 2024/25" notation (April-March). For US/other contexts, use appropriate fiscal year notation.
 
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji

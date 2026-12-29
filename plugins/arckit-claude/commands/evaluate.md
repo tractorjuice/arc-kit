@@ -114,11 +114,7 @@ If creating a new framework, set the criteria from the requirements, principles 
    - Review timeline
    - Decision criteria (e.g., must score >70 to be considered)
 
----
-
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+4. **Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -170,11 +166,31 @@ The footer should be populated with:
 **Generation Context**: [Brief note about source documents used]
 ```
 
----
+5. **Check, then write**:
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **EVAL** per-type checks pass. Fix any failures before proceeding.
+   - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **EVAL** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+   - Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-EVAL-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-4. **Write output** to `projects/{project-dir}/ARC-{PROJECT_ID}-EVAL-v{VERSION}.md`
+   **Done when**: the file is written; every mandatory qualification is pass/fail and every scoring criterion has an ID; the scoring criteria total 100 points; the decision criteria are stated; nothing in `vendors/` was opened; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+6. **Show summary only**:
+
+   After writing the file, show this summary rather than the framework. If this run is scoring a vendor (Task B step 1 sent you here), show it and go straight on to Task B step 2; otherwise stop after it:
+
+   ```markdown
+   ## Evaluation Framework Complete
+
+   [If any check is still failing, use this heading instead: `## Evaluation Framework Written: [N] Checks Failing`]
+
+   **File Created**: `projects/{project-dir}/ARC-{PROJECT_ID}-EVAL-v{VERSION}.md`
+   **Mandatory Qualifications**: [count]
+   **Scoring Criteria**: [count], weighted [category: points, ...] (100 points total)
+   **Decision Criteria**: [e.g. must score > 70 to be considered]
+
+   **Assumptions**: [each default taken] (omit if none)
+
+   **Checks still failing**: [None, or each checklist check that still fails after one fix]
+   ```
 
 ### Task B: Score a Vendor Proposal
 

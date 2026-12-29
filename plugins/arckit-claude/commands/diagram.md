@@ -48,7 +48,7 @@ Read existing artifacts from the project context to understand what to diagram:
 
 ## Step 1c: Interactive Configuration
 
-**IMPORTANT**: Ask **both** questions below in a **single AskUserQuestion call** so the user sees them together. Do NOT ask Question 1 first and then conditionally decide whether to ask Question 2 — always present both at once.
+Ask **both** questions below in a **single AskUserQuestion call** so the user sees them together. Don't ask Question 1 first and then decide whether to ask Question 2: present both at once.
 
 **Gathering rules** — the one-message interview in `${CLAUDE_PLUGIN_ROOT}/references/interview-pattern.md`:
 
@@ -102,7 +102,7 @@ Load format-specific syntax references based on the output format selected in St
 **Mermaid ERD Rules** (when generating any ER content in Mermaid):
 
 - Valid key types: `PK`, `FK`, `UK` only. For combined primary-and-foreign key, use `PK, FK` (comma-separated). **Never use `PK_FK`** — it is invalid Mermaid syntax.
-- All entities referenced in relationships MUST be declared with attributes.
+- Every entity referenced in a relationship must be declared with attributes.
 
 Apply these principles when generating diagrams in Step 3. In particular:
 
@@ -688,11 +688,11 @@ For each component, annotate with:
 5. Use subgraphs for logical grouping
 6. Add notes for critical decisions or constraints
 7. Keep diagrams focused (split large diagrams into multiple smaller ones)
-8. **IMPORTANT - Mermaid Syntax for Line Breaks**:
-   - **C4 Diagrams**: Support `<br/>` tags in BOTH node labels AND edge labels
+8. **Mermaid syntax for line breaks**:
+   - **C4 Diagrams**: Support `<br/>` tags in both node labels and edge labels
      - ✅ `Person(user, "User<br/>(Role)")` - WORKS
      - ✅ `Rel(user, api, "Uses<br/>HTTPS")` - WORKS
-   - **Flowcharts/Sequence/Deployment**: Support `<br/>` tags in node labels ONLY, NOT in edge labels
+   - **Flowcharts/Sequence/Deployment**: Support `<br/>` tags in node labels only, not in edge labels
      - ✅ `Node["User<br/>(Role)"]` - WORKS in node labels
      - ❌ `Node -->|Uses<br/>HTTPS| Other` - FAILS (causes "Parse error - Expecting 'SQE', got 'PIPE'")
      - ✅ `Node -->|Uses via HTTPS, JWT auth| Other` - WORKS (use comma-separated text in edge labels)
@@ -780,9 +780,7 @@ Create the architecture diagram document using the template:
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -854,7 +852,7 @@ The diagram code block format depends on the selected output format:
 - Include the appropriate C4 library URL (`!include`)
 - Use directional relationships (`Rel_Down`, `Rel_Right`) throughout
 - Add `Lay_Right`/`Lay_Down` constraints for tier alignment
-- **Does NOT render in GitHub markdown or ArcKit Pages** — users render externally via:
+- **Doesn't render in GitHub markdown or ArcKit Pages** — users render externally via:
   - **PlantUML Server**: https://www.plantuml.com/plantuml/uml/ (paste code)
   - **VS Code**: Install PlantUML extension (jebbs.plantuml)
   - **CLI**: `java -jar plantuml.jar diagram.puml`
@@ -1038,7 +1036,7 @@ After generating the diagram, evaluate it against the following quality criteria
 
 ### Iterative Review Loop
 
-**IMPORTANT:** Do not proceed to Step 6 until the quality gate passes. Follow this loop:
+Don't move on to Step 6 until the quality gate passes. Follow this loop:
 
 1. Generate the diagram code
 2. Evaluate all 9 criteria in the quality gate table
@@ -1257,30 +1255,22 @@ The visualization helps:
 ---
 
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji
-- **Mermaid special characters**: In Mermaid node labels, parentheses `()`, braces `{}`, brackets `[]`, and angle brackets `<>` are interpreted as shape delimiters, NOT literal characters. To include them as text, either wrap the entire label in double quotes (e.g., `C3["dim = Σ(var * peso)"]`) or use Mermaid HTML entities: `#40;` for `(`, `#41;` for `)`, `#123;` for `{`, `#125;` for `}`. Always validate that generated Mermaid renders without parse errors before writing the file.
+- **Mermaid special characters**: In Mermaid node labels, parentheses `()`, braces `{}`, brackets `[]`, and angle brackets `<>` are interpreted as shape delimiters, not literal characters. To include them as text, either wrap the entire label in double quotes (e.g., `C3["dim = Σ(var * peso)"]`) or use Mermaid HTML entities: `#40;` for `(`, `#41;` for `)`, `#123;` for `{`, `#125;` for `}`. Always validate that generated Mermaid renders without parse errors before writing the file.
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **DIAG** per-type checks pass. Fix any failures before proceeding.
+## Step 7: Check, then write
 
-## Final Output
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **DIAG** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project_number}-{project_name}/diagrams/ARC-{PROJECT_ID}-DIAG-{NUM}-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-Generate a comprehensive architecture diagram document saved to:
+**Done when**: the file is written with every section from the template; the diagram code is valid syntax (Mermaid: tested at mermaid.live; PlantUML: tested at plantuml.com); it is traceable to requirements and design documents and carries the Wardley Map context; it shows UK Government TCoP and AI Playbook compliance where they apply; the quality gate table from Step 5d is in the output, with any accepted trade-offs written down; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-**`projects/{project_number}-{project_name}/diagrams/ARC-{PROJECT_ID}-DIAG-{NUM}-v{VERSION}.md`**
+## Step 8: Show summary only
 
-The document must be:
-
-- ✅ Complete with all sections from template
-- ✅ Valid syntax (Mermaid: tested at mermaid.live; PlantUML: tested at plantuml.com)
-- ✅ Traceable (linked to requirements and design documents)
-- ✅ Strategic (includes Wardley Map context)
-- ✅ Compliant (UK Government TCoP, AI Playbook if applicable)
-
-After creating the diagram, provide a summary to the user:
-
-**Summary Message**:
+After writing the file, show this summary and nothing else:
 
 ```text
 ✅ Architecture Diagram Created: {diagram_type} - {name}
+[If any check is still failing, use this heading instead: Architecture Diagram Written: [N] Checks Failing]
 
 📁 Location: projects/{project}/diagrams/ARC-{PROJECT_ID}-DIAG-{NUM}-v{VERSION}.md
 
@@ -1316,6 +1306,10 @@ After creating the diagram, provide a summary to the user:
 - TCoP Point 5 (Cloud First): {compliance status}
 - TCoP Point 8 (Share & Reuse): {compliance status}
 
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
 🎯 Next Steps:
 - {next_action_1}
 - {next_action_2}
@@ -1326,7 +1320,3 @@ After creating the diagram, provide a summary to the user:
 - /arckit:traceability - Validate requirements coverage
 - /arckit:analyze - Comprehensive governance quality check
 ```
-
----
-
-**Remember**: Architecture diagrams are living documents. Keep them updated as the architecture evolves, and always maintain traceability to requirements and strategic context (Wardley Map).

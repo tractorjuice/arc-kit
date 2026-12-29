@@ -1325,7 +1325,7 @@ The template owns the document structure. Populate it from Steps 3-12 — do not
 | **Integration with Other ArcKit Commands** | ships complete |
 | **External References** | the document register, citations and unreferenced documents, per the citation instructions read in Step 2b |
 
-Write it with the **Write tool** to `projects/{project-dir}/ARC-{PROJECT_ID}-BKLG-v{VERSION}.md`. A backlog is long, so don't print it in the reply as well.
+Step 15 checks it and writes it to `projects/{project-dir}/ARC-{PROJECT_ID}-BKLG-v{VERSION}.md`.
 
 #### 13.3: CSV Export (if requested)
 
@@ -1453,9 +1453,9 @@ The JSON written in 13.1 (also read by `/arckit:trello`):
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
+### Step 14: **Populate Document Control**
 
-Before completing the document, populate ALL document control fields in the header:
+Give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -1507,31 +1507,22 @@ The footer should be populated with:
 **Generation Context**: [Brief note about source documents used]
 ```
 
----
+### Step 15: Check, then write
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **BKLG** per-type checks pass. Fix any failures before proceeding.
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **BKLG** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create these files in `projects/{project-dir}/`. Don't print the backlog in your reply: it can run to 1,000+ lines, it is in the file, and printing it as well doubles the output.
+  - Always: `ARC-{PROJECT_ID}-BKLG-v{VERSION}.md`, the primary output, and `ARC-{PROJECT_ID}-BKLG-v{VERSION}.json`, the structured record every total is computed from (written first, Step 13.1)
+  - If FORMAT=csv or FORMAT=all: `ARC-{PROJECT_ID}-BKLG-v{VERSION}.csv`
 
-### Step 14: Final Output
+**Done when**: the Markdown and JSON files are written (and the CSV, if FORMAT asks for it); every total in the Markdown matches the JSON it was copied from; every story traces to a requirement; every MUST_HAVE requirement is delivered by a Must Have item, or its `traceability` row records a `priority_change` reason; no sprint breaks a dependency from Step 7.3; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-Write all files to `projects/{project-dir}/`:
+### Step 16: Show summary only
 
-**Always create**:
-
-- `ARC-{PROJECT_ID}-BKLG-v{VERSION}.md` - Primary output
-
-- `ARC-{PROJECT_ID}-BKLG-v{VERSION}.json` - The structured record every total is computed from (written first, Step 13.1)
-
-**Create if FORMAT includes**:
-
-- `ARC-{PROJECT_ID}-BKLG-v{VERSION}.csv` - If FORMAT=csv or FORMAT=all
-
-**CRITICAL - Show Summary Only**:
-After writing the file(s), show ONLY the confirmation message below. Do NOT output the full backlog content in your response. The backlog document can be 1000+ lines, and it is already in the file.
-
-**Confirmation message**:
+After writing the files, show this confirmation message and nothing else:
 
 ```text
 ✅ Product backlog generated successfully!
+[If any check is still failing, use this heading instead: Product Backlog Written: [N] Checks Failing]
 
 📁 Output files:
   - projects/{project-dir}/ARC-{PROJECT_ID}-BKLG-v{VERSION}.md ({N} KB)
@@ -1543,6 +1534,10 @@ After writing the file(s), show ONLY the confirmation message below. Do NOT outp
   - Total epics: {N}
   - Total story points: {N}
   - Estimated duration: {N} sprints ({N} weeks at {velocity} points/sprint)
+
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 🎯 Next Steps:
   1. Review backlog with your team

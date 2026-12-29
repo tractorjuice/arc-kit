@@ -47,19 +47,19 @@ This command:
 
 ### 1. Prerequisites Check
 
-**IMPORTANT**: Check prerequisites before proceeding:
+Check prerequisites before proceeding:
 
-a. **Project with Requirements** (MUST exist):
+a. **Project with Requirements** (required):
 
 - Check if user specified a project name/number
 - Look for `projects/[project]/ARC-*-REQ-v*.md`
-- If NOT found: ERROR "Run /arckit:requirements first to define project needs"
+- If not found: ERROR "Run /arckit:requirements first to define project needs"
 
 b. **Architecture Principles** (RECOMMENDED):
 
 - Check if `projects/000-global/ARC-000-PRIN-*.md` exists
 - If exists: Read it for cloud strategy, security requirements
-- If NOT found: WARN "Consider running /arckit:principles to define cloud governance"
+- If not found: WARN "Consider running /arckit:principles to define cloud governance"
 
 ### 2. Load Project Context
 
@@ -93,11 +93,9 @@ b. **Architecture Principles** (RECOMMENDED):
 - Desirable requirements (from SHOULD priority)
 - Compliance needs (security certifications, data residency)
 
----
+### 3b. **Populate Document Control**
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+Give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -167,7 +165,7 @@ Create directory: `projects/[project]/procurement/`
 Fill **Sections 1-5** from the analysis in Step 3:
 
 - **1. Service Overview** — what is needed and why, from the BR-xxx requirements; strategic alignment against `ARC-000-PRIN-*.md` where it exists; integration context from the INT-xxx requirements.
-- **2. Must-Have Requirements** — the functional, performance, security, compliance and integration requirements a service MUST satisfy, each traced to its source requirement ID.
+- **2. Must-Have Requirements** — the functional, performance, security, compliance and integration requirements a service must satisfy, each traced to its source requirement ID.
 - **3. Desirable Requirements** — the nice-to-haves, with the weighting they carry in Section 5.
 - **4. Success Criteria** — how the buying team will know the chosen service worked.
 - **5. Evaluation Criteria** — the weighted model. The template ships 50/25/15/10; adjust the weights to the project and say why if you do. This model can become award criteria only on the competitive selection route, where price and quality must each carry 10% to 90% (the template's default gives price 5%). On the award without competition route the buyer cannot apply their own criteria or weightings: say so in Section 5, and treat the scores as input to the statement of requirements and the choice of route, not as the award decision.
@@ -176,7 +174,7 @@ Sections 6-9 are filled in Steps 5-7 below, once the search has run.
 
 ### 5. Search Digital Marketplace (WebSearch)
 
-**IMPORTANT**: Now perform **live marketplace search** to find actual services.
+Now run a **live marketplace search** to find actual services.
 
 For each service category identified:
 
@@ -267,7 +265,7 @@ Search-result evidence is external content, so follow the citation instructions 
 
 ### 7. Complete the Closing Sections
 
-Fill the rest of the template, then write the file:
+Fill the rest of the template:
 
 - **9. Next Steps** — immediate actions, supplier engagement, evaluation and contract award. Give each a named owner and a date rather than leaving the template's placeholders in place. Recommend a call-off route (award without competition or competitive selection) and fit the steps to it: on award without competition, supplier engagement is limited to basic clarifications, so drop demonstrations, reference checks and the weighted scoring; on competitive selection, the multi-stage process is the one that allows demonstrations. Close with the transparency notices the G-Cloud 15 buyer guide sets out, such as the UK6 contract award notice and the UK7 contract details notice, published on Find a Tender.
 - **10. Resources and References** — the template ships the Digital Marketplace guidance links, the G-Cloud framework notes and the related ArcKit commands. Add the project's own documents; keep the framework notes.
@@ -275,34 +273,21 @@ Fill the rest of the template, then write the file:
 - **Appendix B: Glossary** — expand any G-Cloud or framework term the buying team will not already know.
 - **External References** — the document register, citations and unreferenced documents, per the citation instructions.
 
-**CRITICAL**: Use the **Write tool** to save the completed document to
-`projects/[project]/procurement/ARC-{PROJECT_ID}-GCLD-v{VERSION}.md`. Don't print it in
-the reply as well. The Write tool creates parent directories.
+### 8. Check, then write
 
-Before writing, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **GCLD** per-type checks pass. Fix any failures before proceeding.
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **GCLD** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/[project]/procurement/ARC-{PROJECT_ID}-GCLD-v{VERSION}.md`; it creates parent directories. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-### 8. Quality Validation
-
-Before finalizing, validate output:
-
-- ✅ All requirements from ARC-*-REQ-*.md are included
-- ✅ Architecture principles referenced (if available)
-- ✅ WebSearch was executed for each major service type
-- ✅ At least 3 services found and compared (or explanation if fewer)
-- ✅ Comparison table is complete
-- ✅ Recommendation has clear rationale
-- ✅ All service links are included
-- ✅ Must-have requirements are checked against each service
-- ✅ Gaps are identified if services don't meet all requirements
-- ✅ Integrity Findings are recorded, or Section 7 states None found
-- ✅ Next steps are actionable
+**Done when**: the file is written; every requirement from ARC-*-REQ-*.md is included and architecture principles are referenced where they exist; WebSearch ran for each major service type; at least 3 services are compared, each with its link and checked against every must-have requirement (or the document says why there are fewer); the recommendation has a clear rationale; Unmet Must-Have Requirements and Integrity Findings are filled, or state that there are none; next steps name owners and dates; or each item that still falls short is named under "Checks still failing" in the summary below.
 
 ### 9. Report Completion
 
-Output to user:
+After writing the file, show this summary and nothing else:
 
-```text
+```markdown
 ✅ Generated G-Cloud service search for [PROJECT_NAME]
+
+[If any check is still failing, use this heading instead: `## G-Cloud Service Search Written: [N] Checks Failing`]
 
 Framework: G-Cloud
 Document: projects/[project]/procurement/ARC-{PROJECT_ID}-GCLD-v{VERSION}.md
@@ -336,7 +321,9 @@ Next Steps:
 5. Complete due diligence checklist (Section 9.2)
 6. Choose the call-off route (award without competition or competitive selection) and award through the Contract Award Service
 
-Important: All shortlisted services should be validated against MUST requirements before selection.
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
+All shortlisted services should be validated against MUST requirements before selection.
 ```
 
 ## Key Principles

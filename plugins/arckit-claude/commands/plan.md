@@ -196,7 +196,7 @@ Create a Gantt chart showing ALL phases with:
 - **Beta gate**: DLD Review milestone, Beta Assessment (Go/No-Go) milestone
 - **Live activities**: Deployment, hypercare, benefits realization
 
-**IMPORTANT Gantt Rules**:
+**Gantt rules**:
 
 - Use `dateFormat YYYY-MM-DD`
 - Activities have format: `description :id, start, duration`
@@ -262,7 +262,7 @@ Create a flowchart showing gates and decision paths:
 - Show feedback loops (Refine HLD, Refine DLD, Fix Issues)
 - End with Live/BAU
 
-**IMPORTANT Flowchart Rules**:
+**Flowchart rules**:
 
 - Use `graph TB` (top to bottom)
 - Phases are rectangles: `Discovery[Discovery Phase<br/>• Activity 1<br/>• Activity 2]`
@@ -402,9 +402,9 @@ Create a section mapping ALL relevant ArcKit commands to the plan:
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
+## Step 4: **Populate Document Control**
 
-Before completing the document, populate ALL document control fields in the header:
+Give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -458,15 +458,15 @@ The footer should be populated with:
 
 ---
 
-## Step 4: Write the Plan
+## Step 5: Check, then Write the Plan
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **PLAN** per-type checks pass. Fix any failures before proceeding.
+1. **Check the draft**: Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **PLAN** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
 
-1. **Determine output location**:
+2. **Write the file**: use the Write tool to create it at the output location. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
    - If project exists: `projects/{project-name}/ARC-{PROJECT_ID}-PLAN-v{VERSION}.md`
    - If no project: `ARC-XXX-PLAN-v1.0.md` (root directory)
 
-2. **Write comprehensive plan** with ALL sections:
+3. **Include every section**:
    - Executive Summary
    - Gantt Timeline (Mermaid)
    - Workflow & Gates Diagram (Mermaid)
@@ -478,18 +478,22 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
    - Timeline Estimates section
    - Risk & Assumptions section
 
-3. **Tailor to context**:
+4. **Tailor to context**:
    - If vendor procurement needed: Add 6-8 weeks to Alpha for SOW/evaluation/selection
    - If compliance heavy (PCI-DSS, GDPR): Add 4-8 weeks for security work
    - If data migration needed: Add 4-12 weeks to Beta
    - If UK Government: Reference GDS Service Manual, TCoP compliance checks
 
-## Step 5: Summarize
+**Done when**: the file is written with every section in item 3; the Gantt chart and the workflow diagram are valid Mermaid; every gate has approval criteria and every phase an activity table; the items under "Quality Checks" below hold; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-After writing the plan, provide a summary:
+## Step 6: Summarize
+
+After writing the plan, show this summary and nothing else:
 
 ```markdown
 ## Project Plan Created ✅
+
+[If any check is still failing, use this heading instead: `## Project Plan Written: [N] Checks Failing`]
 
 **Location**: `projects/{project-name}/ARC-{PROJECT_ID}-PLAN-v{VERSION}.md`
 
@@ -510,6 +514,10 @@ After writing the plan, provide a summary:
 **Gates**: {Number} governance gates with approval criteria
 **Diagrams**: Gantt timeline + Workflow flowchart (Mermaid)
 
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
 **Next Steps**:
 1. Review plan with SRO and stakeholders
 2. Confirm budget and resources
@@ -525,7 +533,6 @@ After writing the plan, provide a summary:
 - **Living Document**: Plan should be updated at each gate based on actual progress
 - **Dependencies**: Respect critical path (HLD blocks DLD, DLD blocks implementation)
 - **Team Sizing**: Small teams for Discovery, larger for Beta, small again for Live
-- **Mermaid Syntax**: Must be valid - test locally before delivering
 - **Realistic Timelines**: Don't compress phases unrealistically - use typical durations
 
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji

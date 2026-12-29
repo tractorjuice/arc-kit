@@ -132,7 +132,7 @@ Apply the user's selections: the escalation level determines the governance foru
 
 ### 6. **Generate comprehensive ADR** following MADR v4.0 + UK Gov framework
 
-   **Document Control** (see "Auto-Populate Document Control Fields" section below for full details):
+   **Document Control** (step 9 has the full details):
 
 - Document ID: `ARC-{PROJECT_ID}-ADR-{NUM}-v{VERSION}` (e.g., `ARC-001-ADR-001-v1.0`)
 - ADR Number: ADR-{NUM} (e.g., ADR-001, ADR-002)
@@ -307,18 +307,9 @@ Apply the user's selections: the escalation level determines the governance foru
 - **Path**: `projects/{PROJECT_ID}-{project-name}/decisions/ARC-{PROJECT_ID}-ADR-{NUM}-v{VERSION}.md`
 - Sequence number auto-assigned from existing files in the directory
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **ADR** per-type checks pass. Fix any failures before proceeding.
+### 9. **Populate Document Control**
 
-### 9. **Use Write tool to create the ADR file**
-
-- **CRITICAL**: Because ADRs are very large documents (500+ lines), you MUST use the Write tool to create the file
-- Do NOT output the full ADR content in your response (it is in the file; printing it as well doubles the output)
-- Use Write tool with the full ADR content
-- Path: `projects/{PROJECT_ID}-{project-name}/decisions/ARC-{PROJECT_ID}-ADR-{NUM}-v${VERSION}.md`
-
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+Give every field in the header a value before you write.
 
 ### Step 0: Detect Version
 
@@ -407,10 +398,21 @@ The footer should be populated with:
 | 1.0 | 2025-10-29 | ArcKit AI | Initial creation from `/arckit:adr` command | [PENDING] | [PENDING] |
 ```
 
-### 10. **Show summary to user** (NOT full document)
+### 10. **Check, then write**
+
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **ADR** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- ADRs are long (often 500+ lines), so use the Write tool to create `projects/{PROJECT_ID}-{project-name}/decisions/ARC-{PROJECT_ID}-ADR-{NUM}-v${VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+
+**Done when**: the file is written; it compares as many options as were chosen in step 2b (the "Do Nothing" baseline and at least one alternative), each with costs; it has a Y-Statement; its decision drivers link to requirements, principles, stakeholder goals and risks (step 7); or each item that still falls short is named under "Checks still failing" in the summary below.
+
+### 11. **Show summary only**
+
+   After writing the file, show this summary rather than the ADR, then go on to step 12:
 
    ```markdown
    ## Architecture Decision Record Created
+
+   [If any check is still failing, use this heading instead: `## Architecture Decision Record Written: [N] Checks Failing`]
 
    **ADR Number**: ADR-{NUM}
    **Title**: {Decision title}
@@ -461,6 +463,8 @@ The footer should be populated with:
 
    **Assumptions**: {each default taken, including each source mark that stood without an answer} (omit if none)
 
+   **Checks still failing**: {None, or each checklist check that still fails after one fix}
+
    ### Next Steps
    - [ ] Stakeholder review and approval
    - [ ] Update status to "Accepted" once approved
@@ -477,7 +481,7 @@ The footer should be populated with:
    **Technology Code of Practice**: Points {A, B, C} addressed
    ```
 
-### 11. **Provide guidance on ADR lifecycle**
+### 12. **Provide guidance on ADR lifecycle**
 
 - **Status transitions**:
   - Proposed → Accepted (after approval)
@@ -490,7 +494,7 @@ The footer should be populated with:
   - Security and compliance approaches
   - Deployment and infrastructure decisions
   - Data management and privacy decisions
-- **When NOT to create ADR**:
+- **When not to create an ADR**:
   - Minor implementation details (variable names, coding style)
   - Temporary workarounds or fixes
   - Decisions that don't affect other teams or systems
@@ -501,7 +505,6 @@ The footer should be populated with:
 
 ## Important Notes
 
-- **Token Limit**: ADRs are very large documents. Always use Write tool to create the file, never output full content
 - **Minimum Options**: Always analyze at least 2-3 options plus "Do Nothing" baseline
 - **Y-Statement**: This is the concise justification format - always include it
 - **Traceability**: Every ADR must link to requirements, principles, stakeholders, risks

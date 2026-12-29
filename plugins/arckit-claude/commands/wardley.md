@@ -471,9 +471,7 @@ Create the Wardley Map document using the template:
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -900,28 +898,21 @@ The visualization helps:
 
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **WARD** per-type checks pass. Fix any failures before proceeding.
+## Step 7: Check, then write
 
-## Final Output
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **WARD** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project_number}-{project_name}/wardley-maps/ARC-{PROJECT_ID}-WARD-{NUM}-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-Generate a comprehensive Wardley Map document saved to:
+**Done when**: the file is written with every section from the template; every component has a visibility, an evolution position and a Source in one of the forms Output Contents accepts, never an invented document ID; the Mermaid block is the converter's output, not hand-written; the interactive HTML map was rendered with no unresolved warnings (unless `--no-html` was passed); build, buy and reuse decisions follow from each component's evolution stage; the map links to requirements and principles, and to TCoP and the AI Playbook where they apply; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-**`projects/{project_number}-{project_name}/wardley-maps/ARC-{PROJECT_ID}-WARD-{NUM}-v{VERSION}.md`**
+## Step 8: Show Summary Only
 
-The document must be:
-
-- ✅ Complete with all sections from template
-- ✅ Actionable (clear build/buy/rent decisions)
-- ✅ Traceable (linked to requirements and principles)
-- ✅ Strategic (evolution predictions and gameplay)
-- ✅ Compliant (UK Government TCoP, AI Playbook if applicable)
-
-After creating the map, provide a summary to the user:
-
-**Summary Message**:
+After writing the file, show this summary and nothing else:
 
 ```text
 ✅ Wardley Map Created: {map_name}
+
+[If any check is still failing, use this heading instead: `## Wardley Map Written: [N] Checks Failing`]
 
 📁 Location: projects/{project}/wardley-maps/ARC-{PROJECT_ID}-WARD-{NUM}-v{VERSION}.md
 📁 Interactive: projects/{project}/wardley-maps/ARC-{PROJECT_ID}-WARD-{NUM}-v{VERSION}.html
@@ -947,6 +938,8 @@ After creating the map, provide a summary to the user:
 - {action_1}
 - {action_2}
 - {action_3}
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 🔗 Recommended Commands:
 - /arckit:sow - Generate RFP for vendor procurement

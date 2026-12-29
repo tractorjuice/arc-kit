@@ -23,11 +23,11 @@ $ARGUMENTS
 
 ### Step 0: Check Prerequisites
 
-**IMPORTANT**: Before generating a data mesh contract, verify that foundational artifacts exist:
+Before generating a data mesh contract, check that the foundational artifacts exist:
 
 1. **Architecture Principles** (REQUIRED):
    - Check if `projects/000-global/ARC-000-PRIN-*.md` exists
-   - If it does NOT exist:
+   - If it doesn't exist:
 
      ```text
      ❌ Architecture principles not found.
@@ -44,7 +44,7 @@ $ARGUMENTS
 
 2. **Data Model** (HIGHLY RECOMMENDED):
    - Check if the project has a `ARC-*-DATA-*.md` file
-   - If it does NOT exist:
+   - If it doesn't exist:
 
      ```text
      ⚠️  Warning: No data model found for this project.
@@ -63,7 +63,7 @@ $ARGUMENTS
 
 3. **Stakeholder Analysis** (RECOMMENDED):
    - Check if the project has `ARC-*-STKE-*.md`
-   - If it does NOT exist:
+   - If it doesn't exist:
 
      ```text
      ⚠️  Warning: No stakeholder analysis found.
@@ -244,7 +244,7 @@ Using the template and context gathered, generate a comprehensive data mesh cont
 
 3. **Schema (Section 2)**:
    - **If ARC-*-DATA-*.md exists**: Map entities → objects, attributes → properties
-   - **If ARC-*-DATA-*.md does NOT exist**: Create schema from scratch based on user description
+   - **If ARC-*-DATA-*.md doesn't exist**: Create schema from scratch based on user description
    - For each object:
      - Object name (e.g., CUSTOMER, TRANSACTION)
      - Source entity reference (if from ARC-*-DATA-*.md)
@@ -352,15 +352,9 @@ Using the template and context gathered, generate a comprehensive data mesh cont
 - **Document ID**: `ARC-{PROJECT_ID}-DMC-{NNN}-v{VERSION}` (e.g., `ARC-001-DMC-001-v1.0`)
 - Sequence number `{NNN}`: Check existing files in `data-contracts/` and use the next number (001, 002, ...)
 
----
+### Step 8: **Populate Document Control**
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
-
-**Construct Document ID**:
-
-- **Document ID**: `ARC-{PROJECT_ID}-DMC-{NNN}-v{VERSION}` (e.g., `ARC-001-DMC-001-v1.0`)
+Give every field in the header a value before you write, using the Document ID from Step 7.
 
 **Populate Required Fields**:
 
@@ -408,28 +402,20 @@ The footer should be populated with:
 **Generation Context**: [Brief note about source documents used]
 ```
 
----
+### Step 9: Check, then write
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **DMC** per-type checks pass. Fix any failures before proceeding.
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **DMC** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `{project_path}/data-contracts/ARC-{PROJECT_ID}-DMC-{NNN}-v1.0.md`, named from the Document ID constructed in Step 7. A contract runs to 2,000-4,000 lines, so don't print it in your reply: it is in the file, and printing it as well doubles the output.
 
-### Step 8: Write the Contract File
+**Done when**: the file is written with all 16 sections from Step 6; the Appendix A ODCS YAML has `apiVersion`, `kind`, `id` and a string `version`, keeps any other key in `customProperties`, and has no top-level `dataQuality` or `sla` keys; every PII field is flagged and the DPIA status is set; the contract links to the data model, requirements, stakeholders and principles where they exist; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-**IMPORTANT**: Use the **Write tool** to create the file. Do NOT output the full document content to the user (it will be 2000-4000 lines, and it is already in the file).
+### Step 10: Show summary only
 
-```text
-Write tool:
-  file_path: {project_path}/data-contracts/ARC-{PROJECT_ID}-DMC-{NNN}-v1.0.md
-  content: {full contract content}
-```
-
-Note: Use the constructed document ID format for the filename.
-
-### Step 9: Show Summary to User
-
-After writing the file, show the user a concise summary (do NOT show the full document):
+After writing the file, show this summary rather than the contract, then go on to Step 11:
 
 ```text
 ✅ Data Mesh Contract Generated
+[If any check is still failing, use this heading instead: Data Mesh Contract Written: [N] Checks Failing]
 
 **Contract**: ARC-{PROJECT_ID}-DMC-{NNN}-v1.0.md
 **Location**: {project_path}/data-contracts/
@@ -477,6 +463,10 @@ After writing the file, show the user a concise summary (do NOT show the full do
 - Review Cycle: Quarterly
 - Deprecation Policy: 90-day notice + migration support
 
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
 ---
 
 ## Next Steps
@@ -499,7 +489,7 @@ After writing the file, show the user a concise summary (do NOT show the full do
 **Full contract**: `{project_path}/data-contracts/ARC-{PROJECT_ID}-DMC-{NNN}-v1.0.md` ({line_count} lines)
 ```
 
-### Step 10: Post-Generation Recommendations
+### Step 11: Post-Generation Recommendations
 
 Based on what artifacts exist, recommend next steps:
 
@@ -542,38 +532,36 @@ Consider running:
 
 ## Important Notes
 
-1. **Token Limit Handling**: ALWAYS use the Write tool for the full document. NEVER output the complete contract to the user (it's 2000-4000 lines). Only show the summary.
+1. **ODCS Compliance**: This contract follows Open Data Contract Standard (ODCS) v3.2.0, released 8 September 2026. In v3.2.0 the required fields are `apiVersion`, `kind`, `id` and `version`; `status` is optional but keep it. `version` must be a string, so write `1.0.0`, not `1.0` (YAML reads `1.0` as a number). The Appendix A contains a YAML export that can be consumed programmatically, and it must validate against the [ODCS v3.2.0 JSON Schema](https://github.com/bitol-io/open-data-contract-standard/blob/main/schema/odcs-json-schema-v3.2.0.json). That schema rejects keys it does not define at the top level and in schema objects, properties, quality rules and SLA entries, so put anything else in `customProperties`.
 
-2. **ODCS Compliance**: This contract follows Open Data Contract Standard (ODCS) v3.2.0, released 8 September 2026. In v3.2.0 the required fields are `apiVersion`, `kind`, `id` and `version`; `status` is optional but keep it. `version` must be a string, so write `1.0.0`, not `1.0` (YAML reads `1.0` as a number). The Appendix A contains a YAML export that can be consumed programmatically, and it must validate against the [ODCS v3.2.0 JSON Schema](https://github.com/bitol-io/open-data-contract-standard/blob/main/schema/odcs-json-schema-v3.2.0.json). That schema rejects keys it does not define at the top level and in schema objects, properties, quality rules and SLA entries, so put anything else in `customProperties`.
-
-3. **UK Government Context**: If this is a UK Government project, ensure:
+2. **UK Government Context**: If this is a UK Government project, ensure:
    - Data stored in UK (London region)
    - UK GDPR compliance
    - Technology Code of Practice alignment
    - National Data Strategy alignment
    - Data Quality Framework coverage
 
-4. **Traceability**: The contract links to:
+3. **Traceability**: The contract links to:
    - Source data model (entities → objects)
    - Requirements (DR-xxx → quality rules, NFR-xxx → SLAs)
    - Stakeholders (→ ownership roles)
    - Architecture principles (→ governance standards)
 
-5. **Versioning**: Use semantic versioning (MAJOR.MINOR.PATCH):
+4. **Versioning**: Use semantic versioning (MAJOR.MINOR.PATCH):
    - MAJOR: Breaking changes (remove field, change type)
    - MINOR: Backward-compatible additions (new field, new object)
    - PATCH: Bug fixes (data quality fixes, documentation)
 
-6. **Federated Ownership**: The domain team owns this contract end-to-end. They are responsible for:
+5. **Federated Ownership**: The domain team owns this contract end-to-end. They are responsible for:
    - SLA adherence
    - Quality monitoring
    - Consumer support
    - Schema evolution
    - Change management
 
-7. **One Contract Per Product**: Don't bundle unrelated datasets. Each domain data product should have its own contract.
+6. **One Contract Per Product**: Don't bundle unrelated datasets. Each domain data product should have its own contract.
 
-8. **Automation is Critical**: The contract is meaningless without observability and automated policy enforcement. Ensure:
+7. **Automation is Critical**: The contract is meaningless without observability and automated policy enforcement. Ensure:
    - Quality rules are executable by data quality engines
    - SLA metrics are monitored in real-time
    - Access controls are enforced via API gateway
@@ -627,7 +615,7 @@ Assistant:
 **If architecture principles don't exist**:
 
 - Stop and tell user to run `/arckit:principles` first
-- Do NOT proceed without principles
+- Don't proceed without principles
 
 **If user provides unclear data product name**:
 

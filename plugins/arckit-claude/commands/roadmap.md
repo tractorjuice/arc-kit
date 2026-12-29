@@ -26,7 +26,7 @@ $ARGUMENTS
 
 - **PRIN** (Architecture Principles, in `projects/000-global/`)
   - Extract: Technology standards, strategic direction, compliance requirements
-  - If missing: STOP and ask user to run `/arckit:principles` first. The roadmap must align to approved principles.
+  - If missing: stop and ask the user to run `/arckit:principles` first. The roadmap must align to approved principles.
 - **REQ** (Requirements) in `projects/{project-dir}/`
   - Extract: Capability needs, BR/FR/NFR IDs, technology constraints
   - If missing: warn user to run `/arckit:requirements` first
@@ -138,7 +138,7 @@ Create a comprehensive multi-year architecture roadmap with the following sectio
   - Use financial year notation: FY 2024/25, FY 2025/26, etc. (if UK Government) OR calendar years
   - Show 4 major phases: Foundation, Migration, Transformation, Optimization
   - Include governance gates as milestones
-  - **IMPORTANT**: Remember Mermaid gantt syntax - no `<br/>` tags in task names
+  - Mermaid gantt syntax: no `<br/>` tags in task names
 
 Example Gantt structure:
 
@@ -200,7 +200,7 @@ Show capability maturity progression over time using a table:
 
 Create a Mermaid flowchart showing initiative dependencies:
 
-- **IMPORTANT**: Flowcharts CANNOT use `<br/>` in edge labels (causes parse errors)
+- Flowcharts can't use `<br/>` in edge labels (causes parse errors)
 - Use comma-separated text in edge labels instead
 - Example: `A -->|Requires completion, dependencies met| B`
 
@@ -298,7 +298,7 @@ If this is a Ministry of Defence project, include:
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/mermaid-syntax/references/gantt.md` and `${CLAUDE_PLUGIN_ROOT}/skills/mermaid-syntax/references/flowchart.md` for official Mermaid syntax — date formats, task statuses, node shapes, edge labels, and styling options.
 
-### 8. Mermaid Diagram Syntax - CRITICAL RULES
+### 8. Mermaid Diagram Syntax Rules
 
 **Gantt Charts**:
 
@@ -309,15 +309,15 @@ Read `${CLAUDE_PLUGIN_ROOT}/skills/mermaid-syntax/references/gantt.md` and `${CL
 
 **Flowcharts**:
 
-- ✅ Node labels: CAN use `<br/>` for multi-line: `Node["Line 1<br/>Line 2"]`
-- ❌ Edge labels: CANNOT use `<br/>` (causes parse error: "Expecting 'SQE', got 'PIPE'")
+- ✅ Node labels: can use `<br/>` for multi-line: `Node["Line 1<br/>Line 2"]`
+- ❌ Edge labels: can't use `<br/>` (causes parse error: "Expecting 'SQE', got 'PIPE'")
 - ✅ Edge labels: Use comma-separated text instead: `A -->|Step 1, Step 2| B`
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
+### 9. Populate Document Control
 
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -371,26 +371,21 @@ The footer should be populated with:
 
 ---
 
-### 9. Write the Roadmap File
+### 10. Check, then Write the Roadmap File
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **ROAD** per-type checks pass. Fix any failures before proceeding.
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **ROAD** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- The roadmap is long (typically 400-600 lines), so use the Write tool to create `projects/[PROJECT_ID]/ARC-{PROJECT_ID}-ROAD-v{VERSION}.md`, following the template structure. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-**IMPORTANT**: The roadmap will be a LARGE document (typically 400-600 lines). You MUST use the Write tool to create the file, NOT output the full content in chat.
+**Done when**: the file is written; it has the Gantt timeline and the dependency flowchart, both valid Mermaid; every roadmap theme links back to stakeholder drivers and architecture principles; capability evolution and governance gates are shown with dates; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-Create the file at:
+### 11. Show Summary Only
 
-```text
-projects/[PROJECT_ID]/ARC-{PROJECT_ID}-ROAD-v{VERSION}.md
-```
-
-Use the Write tool with the complete roadmap content following the template structure.
-
-### 10. Show Summary to User
-
-After writing the file, show a concise summary (NOT the full document):
+After writing the file, show this summary and nothing else:
 
 ```markdown
 ## Strategic Architecture Roadmap Created
+
+[If any check is still failing, use this heading instead: `## Strategic Architecture Roadmap Written: [N] Checks Failing`]
 
 **Document**: `projects/[PROJECT_ID]/ARC-{PROJECT_ID}-ROAD-v{VERSION}.md`
 **Document ID**: ARC-[PROJECT_ID]-ROAD-v[VERSION]
@@ -449,44 +444,46 @@ After writing the file, show a concise summary (NOT the full document):
 - Delivers [N] strategic capabilities
 - Mitigates [N] strategic risks
 
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
 **File location**: `projects/[PROJECT_ID]/ARC-{PROJECT_ID}-ROAD-v{VERSION}.md`
 ```
 
 ## Important Notes
 
-2. **Use Write Tool**: The roadmap document is typically 400-600 lines. ALWAYS use the Write tool to create it. Never output the full content in chat.
-
-3. **Strategic vs Tactical**:
+1. **Strategic vs Tactical**:
    - Roadmap = Multi-year, multi-initiative, capability-focused, executive communication
    - Plan (arckit.plan) = Single project, detailed tasks, delivery-focused, team execution
 
-4. **Financial Years**:
+2. **Financial Years**:
    - UK Government: Use "FY 2024/25" notation (April-March)
    - US/Other: Can use calendar years or fiscal years as appropriate
 
-5. **Capability Maturity**: Use 5-level model (L1: Initial, L2: Repeatable, L3: Defined, L4: Managed, L5: Optimized)
+3. **Capability Maturity**: Use 5-level model (L1: Initial, L2: Repeatable, L3: Defined, L4: Managed, L5: Optimized)
 
-6. **Governance**: Roadmaps require heavier governance than project plans (ARB, Programme Board, Steering Committee, Quarterly reviews)
+4. **Governance**: Roadmaps require heavier governance than project plans (ARB, Programme Board, Steering Committee, Quarterly reviews)
 
-7. **Integration**: Roadmap feeds into:
+5. **Integration**: Roadmap feeds into:
    - `/arckit:plan` - Detailed plans for each phase
    - `/arckit:sobc` - Business case aligned to roadmap investment
    - `/arckit:backlog` - User stories prioritized by roadmap timeline
    - `/arckit:traceability` - Full traceability matrix
 
-8. **Mermaid Diagrams**: Include 2 diagrams minimum:
-   - Gantt chart for timeline (shows WHEN)
-   - Flowchart for dependencies (shows SEQUENCE)
+6. **Mermaid Diagrams**: Include 2 diagrams minimum:
+   - Gantt chart for timeline (shows when)
+   - Flowchart for dependencies (shows sequence)
 
-9. **Realistic Timelines**:
+7. **Realistic Timelines**:
    - Foundation phase: 3-6 months
    - Migration phase: 6-18 months
    - Transformation phase: 12-24 months
    - Optimization phase: 6-12 months
    - Total typical roadmap: 2-5 years
 
-10. **Investment Realism**: Show investment increasing in middle years (migration/transformation), then decreasing in optimization phase
+8. **Investment Realism**: Show investment increasing in middle years (migration/transformation), then decreasing in optimization phase
 
-11. **Traceability**: Link every roadmap theme back to stakeholder drivers and architecture principles to show strategic alignment
+9. **Traceability**: Link every roadmap theme back to stakeholder drivers and architecture principles to show strategic alignment
 
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji

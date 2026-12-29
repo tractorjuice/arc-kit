@@ -192,15 +192,7 @@ Generate a comprehensive Secure by Design assessment document by:
     - **Minor increment** (e.g., 1.0 → 1.1): Scope unchanged — refreshed assessments, updated control status, corrected details
     - **Major increment** (e.g., 1.0 → 2.0): Scope materially changed — new CAF objectives assessed, fundamentally different security posture, significant architecture changes
 
-16. **Save the document**:
-
-    Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **SECD** per-type checks pass. Fix any failures before proceeding.
-
-    Write to `projects/[project-folder]/ARC-{PROJECT_ID}-SECD-v${VERSION}.md`
-
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+16. **Populate Document Control**: give every field in the header a value before you write.
 
 ### Step 1: Construct Document ID
 
@@ -268,6 +260,33 @@ The footer should be populated with:
 | 1.0 | 2025-10-29 | ArcKit AI | Initial creation from `/arckit:secure` command | [PENDING] | [PENDING] |
 ```
 
+17. **Check, then write**:
+
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **SECD** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/[project-folder]/ARC-{PROJECT_ID}-SECD-v${VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+
+**Done when**: the file is written; all 14 CAF principles and the 5 Cyber Essentials controls carry a status with evidence; UK GDPR is assessed where personal data is processed; every phase blocker in "Critical Security Issues" below that applies is marked Critical; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+18. **Show summary only**:
+
+After writing the file, show this summary and nothing else:
+
+```markdown
+## Secure by Design Assessment Complete ✅
+
+[If any check is still failing, use this heading instead: `## Secure by Design Assessment Written: [N] Checks Failing`]
+
+**File Created**: `projects/[project-folder]/ARC-{PROJECT_ID}-SECD-v{VERSION}.md`
+**CAF Score**: [X]/14 principles achieved
+**Cyber Essentials**: [Status]
+**UK GDPR**: [Status, or N/A]
+
+**Critical issues (phase blockers)**: [List, or None]
+**Top recommendations**: [Critical and high priority actions with owners]
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+```
+
 ## Assessment Guidelines
 
 ### Status Indicators
@@ -279,7 +298,7 @@ The footer should be populated with:
 
 ### Critical Security Issues (Phase Blockers)
 
-Mark as CRITICAL if:
+Mark an issue as **Critical** (a phase blocker) if:
 
 - No UK GDPR compliance for personal data processing
 - No DPIA for high-risk processing
@@ -441,7 +460,7 @@ Responsibilities:
 **Status**: ⚠️ Partially Achieved
 **Evidence**: TLS 1.3 in transit, AES-256 at rest, but DPIA not completed...
 **Gaps**:
-- Complete DPIA before Beta (CRITICAL - blocker for Beta phase)
+- Complete DPIA before Beta (CRITICAL: blocker for Beta phase)
 - Implement Data Loss Prevention (HIGH - 90 days)
 
 ## Cyber Essentials
@@ -512,5 +531,3 @@ Responsibilities:
 - UK GDPR: https://ico.org.uk/for-organisations/guide-to-data-protection/
 - Government Security Classifications: https://www.gov.uk/government/publications/government-security-classifications
 - NCSC Guidance: https://www.ncsc.gov.uk/guidance
-
-Generate the UK Government Secure by Design assessment now based on the project information provided.

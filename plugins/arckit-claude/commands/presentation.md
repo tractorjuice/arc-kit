@@ -186,21 +186,16 @@ Build the slide deck by extracting key content from each artifact:
 - Use `<!-- fit -->` for headings that need auto-sizing
 - Tables should have no more than 5 rows per slide
 
-**Mermaid label rules** (applies to ALL Mermaid diagrams, especially `quadrantChart`):
+**Mermaid label rules** (applies to all Mermaid diagrams, especially `quadrantChart`):
 
 - **No accented characters**: Use ASCII only in labels — replace é→e, í→i, ó→o, ñ→n, ü→u, etc.
 - **No hyphens in data point labels**: Use spaces instead — e.g., `DST Cybersecurity` not `DST-Cybersecurity`
 - **No special characters**: Avoid colons, parentheses, brackets, or quotes in labels
 - These restrictions exist because Mermaid's parser breaks on non-ASCII and certain punctuation
 
-### Step 7: Write the output
+### Step 7: **Populate Document Control**
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **PRES** per-type checks pass. Fix any failures before proceeding.
-
-- Write to `projects/{project-dir}/ARC-{PROJECT_ID}-PRES-v${VERSION}.md`
-- Use the exact template structure with MARP frontmatter
-
-**CRITICAL - Auto-Populate Document Control Fields**:
+Give every field in the header a value before you write.
 
 #### Step 7a: Detect Version
 
@@ -253,9 +248,60 @@ Follow `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md` for `ARC-{PROJECT
 **Generation Context**: [Brief note about source documents used]
 ```
 
-### Step 8: Summarize what you created
+### Step 8: Check, then write
 
-Show ONLY a concise summary after writing the file.
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **PRES** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-PRES-v${VERSION}.md`, keeping the exact template structure with its MARP frontmatter. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+
+**Done when**: the file is written with MARP frontmatter and `---` slide separators; the slide count and focus match the choices from Step 3; every slide's content comes from an existing artifact, with no new analysis; the classification in the MARP footer and title slide matches the Document Control header; every Mermaid label follows the label rules in Step 6; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+### Step 9: Show summary only
+
+After writing the file, show this summary and nothing else:
+
+```markdown
+## Presentation Complete ✅
+
+[If any check is still failing, use this heading instead: `## Presentation Written: [N] Checks Failing`]
+
+**Project**: [Project Name]
+**File Created**: `projects/[PROJECT]/ARC-{PROJECT_ID}-PRES-v{VERSION}.md`
+
+### Presentation Summary
+
+**Focus**: [Executive / Technical / Stakeholder / Procurement]
+**Slides**: [N] slides
+**Theme**: [default / gaia / uncover]
+
+**Content Sources**:
+- [List artifacts read and what was extracted from each]
+
+**Slide Deck**:
+1. Title — [Project name, date, classification]
+2. Context & Objectives — [Key points]
+3. Stakeholder Landscape — [Key stakeholders]
+4. Architecture Overview — [Current → Target]
+5. Key Requirements — [N] total ([N] BR, [N] FR, [N] NFR)
+6. Risk Summary — [N] risks ([N] high, [N] medium, [N] low)
+7. Roadmap — [Duration], [N] milestones
+8. Next Steps — [N] actions, [N] decisions
+
+**Rendering**:
+- VS Code: Install [MARP for VS Code](https://marketplace.visualstudio.com/items?itemName=marp-team.marp-vscode) → Open file → Preview
+- CLI: `marp --pdf ARC-{PROJECT_ID}-PRES-v{VERSION}.md` (requires [MARP CLI](https://github.com/marp-team/marp-cli))
+- HTML: `marp ARC-{PROJECT_ID}-PRES-v{VERSION}.md` → opens in browser
+
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+
+### Next Steps
+
+- Review slides for accuracy and completeness
+- Customize MARP theme if needed (`theme: gaia` or `theme: uncover`)
+- Export to PDF/PPTX: `marp --pdf` or `marp --pptx`
+- Run `/arckit:story` for a full narrative companion document
+```
 
 ## Example Usage
 
@@ -287,61 +333,3 @@ You should:
 - [MARP CLI](https://github.com/marp-team/marp-cli)
 - [MARP Themes](https://github.com/marp-team/marp-core/tree/main/themes)
 - [Mermaid Diagram Syntax](https://mermaid.js.org/)
-
-## Output Instructions
-
-**CRITICAL - Token Efficiency**:
-
-### 1. Generate Presentation
-
-Create the MARP slide deck following the template structure and user's focus/slide preferences.
-
-### 2. Write Directly to File
-
-**Use the Write tool** to create `projects/[PROJECT]/ARC-{PROJECT_ID}-PRES-v${VERSION}.md` with the complete presentation.
-
-**DO NOT** output the full document in your response: it is in the file, and printing it as well doubles the output.
-
-### 3. Show Summary Only
-
-After writing the file, show ONLY a concise summary:
-
-```markdown
-## Presentation Complete ✅
-
-**Project**: [Project Name]
-**File Created**: `projects/[PROJECT]/ARC-{PROJECT_ID}-PRES-v{VERSION}.md`
-
-### Presentation Summary
-
-**Focus**: [Executive / Technical / Stakeholder / Procurement]
-**Slides**: [N] slides
-**Theme**: [default / gaia / uncover]
-
-**Content Sources**:
-- [List artifacts read and what was extracted from each]
-
-**Slide Deck**:
-1. Title — [Project name, date, classification]
-2. Context & Objectives — [Key points]
-3. Stakeholder Landscape — [Key stakeholders]
-4. Architecture Overview — [Current → Target]
-5. Key Requirements — [N] total ([N] BR, [N] FR, [N] NFR)
-6. Risk Summary — [N] risks ([N] high, [N] medium, [N] low)
-7. Roadmap — [Duration], [N] milestones
-8. Next Steps — [N] actions, [N] decisions
-
-**Rendering**:
-- VS Code: Install [MARP for VS Code](https://marketplace.visualstudio.com/items?itemName=marp-team.marp-vscode) → Open file → Preview
-- CLI: `marp --pdf ARC-{PROJECT_ID}-PRES-v{VERSION}.md` (requires [MARP CLI](https://github.com/marp-team/marp-cli))
-- HTML: `marp ARC-{PROJECT_ID}-PRES-v{VERSION}.md` → opens in browser
-
-### Next Steps
-
-- Review slides for accuracy and completeness
-- Customize MARP theme if needed (`theme: gaia` or `theme: uncover`)
-- Export to PDF/PPTX: `marp --pdf` or `marp --pptx`
-- Run `/arckit:story` for a full narrative companion document
-```
-
-Generate the presentation now, write to file using Write tool, and show only the summary above.

@@ -90,9 +90,9 @@ This command generates DOS-compliant procurement documentation from your existin
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
+### 2b. **Populate Document Control**
 
-Before completing the document, populate ALL document control fields in the header:
+Give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -150,9 +150,7 @@ The footer should be populated with:
 
 Create directory: `projects/[project]/procurement/`
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **DOS** per-type checks pass. Fix any failures before proceeding.
-
-Generate `projects/[project]/procurement/ARC-{PROJECT_ID}-DOS-v{VERSION}.md`:
+Draft `projects/[project]/procurement/ARC-{PROJECT_ID}-DOS-v{VERSION}.md` with this structure:
 
 ```markdown
 # Digital Outcomes and Specialists 7 (DOS7): Requirements
@@ -601,18 +599,22 @@ Vendors must provide:
 
 ```
 
-### 4. Quality Validation
+### 4. Check, then write
 
-Before finalizing, validate output:
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **DOS** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/[project]/procurement/ARC-{PROJECT_ID}-DOS-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-- ✅ All requirements from ARC-*-REQ-*.md are included with IDs
-- ✅ Architecture principles are referenced and enforced
-- ✅ Stakeholder priorities are reflected (if available)
-- ✅ Success criteria are measurable and technology-agnostic
-- ✅ Evaluation criteria are fair and transparent
-- ✅ Links to gov.uk guidance are correct
-- ✅ Traceability to requirement IDs maintained (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx)
-- ✅ No implementation details leaked (no specific frameworks, languages, products)
+**Done when**: the file is written, and:
+
+- all requirements from ARC-*-REQ-*.md are included with their IDs (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx)
+- architecture principles are referenced and enforced
+- stakeholder priorities are reflected (if available)
+- success criteria are measurable and technology-agnostic
+- evaluation criteria are fair and transparent
+- links to gov.uk guidance are correct
+- no implementation details leaked (no specific frameworks, languages, products)
+
+or each item that still falls short is named under "Checks still failing" in the summary below.
 
 ### 5. Report Completion
 
@@ -620,6 +622,8 @@ Output to user:
 
 ```text
 ✅ Generated DOS procurement documentation for [PROJECT_NAME]
+
+[If any check is still failing, use this heading instead: `DOS Requirements Written: [N] Checks Failing`]
 
 Framework: Digital Outcomes and Specialists 7 (DOS7, RM1043.9)
 Document: projects/[project]/procurement/ARC-{PROJECT_ID}-DOS-v{VERSION}.md
@@ -629,6 +633,10 @@ Integration Summary:
 - ✅ Architecture principles enforced
 - [✅/⚠️] Stakeholder priorities included (ARC-*-STKE-*.md)
 - [✅/⚠️] Cross-referenced with existing SOW (ARC-*-SOW-*.md)
+
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 Document Sections:
 - ✅ Executive Summary (strategic alignment)
@@ -666,7 +674,7 @@ Important: Keep an audit trail of every procurement decision, and publish the aw
 6. **Traceability**: Maintain requirement IDs (BR-xxx, FR-xxx, NFR-xxx, INT-xxx, DR-xxx) throughout
 7. **Audit-Ready**: Structure supports procurement audit and the Procurement Act 2023 notices
 8. **Gov.uk Aligned**: Use official terminology and link to authoritative guidance
-9. **DOS-Focused**: This is ONLY for custom development - no G-Cloud content
+9. **DOS-Focused**: This is only for custom development - no G-Cloud content
 
 ## Error Handling
 

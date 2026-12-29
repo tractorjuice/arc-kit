@@ -261,8 +261,6 @@ flowchart LR
 
 Mermaid 11.15.0 added a `datastore` shape, a rectangle with only its top and bottom borders, which matches the Yourdon store: `D1@{ shape: datastore, label: "D1: Transactions" }`. Older Mermaid versions reject it, so use it only when the user asks for it or the target renderer is known to run Mermaid 11.15.0 or later; otherwise keep the cylinder.
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **DFD** per-type checks pass. Fix any failures before proceeding.
-
 ## Step 4: Generate the Output Document
 
 **File Location**: `projects/{project_number}-{project_name}/diagrams/ARC-{PROJECT_ID}-DFD-{NNN}-v1.0.md`
@@ -311,9 +309,9 @@ The output document must include:
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
+## Step 5: **Populate Document Control**
 
-Before completing the document, populate ALL document control fields in the header:
+Give every field in the header a value before you write.
 
 **Populate Required Fields**:
 
@@ -359,13 +357,13 @@ Before completing the document, populate ALL document control fields in the head
 **DFD Level**: [Context / Level 1 / Level 2 / All Levels]
 ```
 
-## Step 5: Validation
+## Step 6: Validation
 
 Before finalizing, validate the DFD:
 
 ### Yourdon-DeMarco Rules
 
-- [ ] Every process has at least one input AND one output data flow
+- [ ] Every process has at least one input and one output data flow
 - [ ] No process has only inputs (black hole) or only outputs (miracle)
 - [ ] Data stores have at least one read and one write flow
 - [ ] Data flows are named (no unnamed arrows)
@@ -380,12 +378,20 @@ Before finalizing, validate the DFD:
 - [ ] No new external entities introduced at lower levels
 - [ ] Data stores may appear at Level 1 that weren't visible at Level 0 (this is correct)
 
-## Step 6: Summary
+## Step 7: Check, then write
 
-After creating the DFD, provide a summary:
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **DFD** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project_number}-{project_name}/diagrams/ARC-{PROJECT_ID}-DFD-{NNN}-v1.0.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+
+**Done when**: the file is written with the seven sections listed in Step 4; the DFD appears in both the `data-flow-diagram` DSL and Mermaid; every Yourdon-DeMarco and balancing rule in Step 6 holds; every DFD element traces to a requirement (DR, INT, FR) where one exists; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+## Step 8: Summary
+
+After writing the file, show this summary and nothing else:
 
 ```text
 DFD Created: {level} - {system_name}
+[If any check is still failing, use this heading instead: DFD Written: [N] Checks Failing]
 
 Location: projects/{project}/diagrams/ARC-{PROJECT_ID}-DFD-{NUM}-v{VERSION}.md
 
@@ -402,6 +408,10 @@ DFD Summary:
 - Processes: {count}
 - Data Stores: {count}
 - Data Flows: {count}
+
+**Assumptions**: [each default taken] (omit if none)
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 Next Steps:
 - /arckit:dfd level 1 — Decompose into sub-processes (if context diagram)

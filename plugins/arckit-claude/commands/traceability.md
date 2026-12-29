@@ -31,7 +31,7 @@ $ARGUMENTS
    > 3. Computed coverage analysis: covered vs orphan requirements, coverage by category and priority
    > 4. Detected existing TRAC version for version numbering
    >
-   > Use the hook's pre-extracted data directly. **Do NOT re-read REQ, ADR, or review files for requirement IDs.**
+   > Use the hook's pre-extracted data directly. **Don't re-read REQ, ADR, or review files for requirement IDs.**
    >
    > You may still need to Read vendor HLD/DLD files for component/module names (the hook extracted req ID references but not detailed component descriptions).
    >
@@ -48,7 +48,7 @@ $ARGUMENTS
    > **Tip**: Users can customize templates with `/arckit:customize traceability`
 
 3. **Read external documents** (if needed):
-   - The hook has NOT read external documents or vendor prose — Read these if needed for component names, test evidence, or implementation details
+   - The hook has not read external documents or vendor prose — Read these if needed for component names, test evidence, or implementation details
    - Read any **enterprise standards** in `projects/000-global/external/` if relevant
    - If no external docs found but they would improve traceability coverage, ask the user
    - **Citation traceability**: When referencing content from external documents, follow the citation instructions in `${CLAUDE_PLUGIN_ROOT}/references/citation-instructions.md`. Place inline citation markers (e.g., `[PP-C1]`) next to findings informed by source documents and populate the "External References" section in the template.
@@ -119,7 +119,7 @@ $ARGUMENTS
    - Breakdown by category (Business, Functional, Non-Functional, Integration, Data)
    - Breakdown by MoSCoW priority (`MUST_HAVE`, `SHOULD_HAVE`, `COULD_HAVE`, `WONT_HAVE`, and `UNSPECIFIED` when any requirement has no priority)
 
-   **Do NOT recalculate these metrics.** Enrich the metrics with additional context:
+   **Don't recalculate these metrics.** Enrich the metrics with additional context:
    - **Implementation Coverage**: % of requirements with implementation evidence (from vendor HLD/DLD prose)
    - **Test Coverage**: % of requirements with test references (from project artifacts)
 
@@ -168,17 +168,7 @@ $ARGUMENTS
    - Non-blocking gaps (fix in next sprint)
    - Technical debt to track
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **TRAC** per-type checks pass. Fix any failures before proceeding.
-
-9. **Write output**:
-   - `projects/{project-dir}/ARC-{PROJECT_ID}-TRAC-v${VERSION}.md` - Full traceability matrix including coverage metrics and gap analysis (all in one document)
-
-   **CRITICAL - Show Summary Only**:
-   After writing the file, show ONLY a brief summary with coverage metrics and key gaps. Do NOT output the full traceability matrix content in your response, as matrices can be 800+ lines with detailed requirement-to-test mappings.
-
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+9. **Populate Document Control**: give every field in the header a value before you write.
 
 ### Step 0: Detect Version
 
@@ -204,7 +194,7 @@ The hook provides the existing TRAC version and a suggested next version. Use th
 - `[DOCUMENT_TYPE_NAME]` → "Requirements Traceability Matrix"
 - `ARC-[PROJECT_ID]-TRAC-v[VERSION]` → Construct using format from Step 1
 - `[COMMAND]` → "arckit.traceability"
-- `{ARCKIT_VERSION}` → Use the ArcKit Version from the hook's Project section (do NOT search for VERSION files)
+- `{ARCKIT_VERSION}` → Use the ArcKit Version from the hook's Project section (don't search for VERSION files)
 
 **User-provided fields** (extract from project metadata or user input):
 
@@ -257,6 +247,30 @@ The footer should be populated with:
 | 1.0 | 2025-10-29 | ArcKit AI | Initial creation from `/arckit:traceability` command | [PENDING] | [PENDING] |
 ```
 
+10. **Check, then write**:
+
+    - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **TRAC** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+    - Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-TRAC-v${VERSION}.md`: the full traceability matrix, coverage metrics and gap analysis, all in one document. Don't print the document in your reply: it is in the file, and printing it as well doubles the output (matrices can run to 800+ lines).
+
+    **Done when**: the file is written; every requirement from the hook's table (or the REQ files) has a row in the matrix; coverage is broken down by category and by MoSCoW priority; every uncovered MUST_HAVE requirement is flagged CRITICAL and every orphan requirement (except WONT_HAVE ones, which are listed but not reported as gaps, step 6) and every orphan design element is listed in the gap analysis; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+11. **Show summary only**:
+
+    After writing the file, show this summary and nothing else:
+
+    ```markdown
+    ## Traceability Matrix Complete ✅
+
+    [If any check is still failing, use this heading instead: `## Traceability Matrix Written: [N] Checks Failing`]
+
+    **File Created**: `projects/{project-dir}/ARC-{PROJECT_ID}-TRAC-v{VERSION}.md`
+    **Overall Score**: [0-100] — [Recommendation]
+    **Coverage**: [covered]/[total] ([%]); MUST_HAVE [%], SHOULD_HAVE [%]
+    **Key Gaps**: [Orphan requirements, orphan design elements, untested requirements: the most important first]
+
+    **Checks still failing**: [None, or each checklist check that still fails after one fix]
+    ```
+
 ## Example Usage
 
 User: `/arckit:traceability Generate traceability matrix for payment gateway project`
@@ -283,7 +297,7 @@ You should:
 ## Important Notes
 
 - Traceability is required for compliance (ISO, FDA, automotive, etc.)
-- Every MUST_HAVE requirement MUST be traced to tests (non-negotiable)
+- Every MUST_HAVE requirement must be traced to tests (non-negotiable)
 - Orphan design elements may indicate scope creep (investigate!)
 - Orphan requirements may indicate incomplete design (blocking issue!)
 - Traceability matrix should be updated throughout project lifecycle
@@ -292,6 +306,6 @@ You should:
   - Audit trail for compliance
   - Impact analysis for change requests
   - Test coverage verification
-- A requirement is only "done" when it's implemented AND tested
+- A requirement is only "done" when it's implemented and tested
 - Missing traceability = missing accountability
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3 seconds`, `> 99.9% uptime`) to prevent markdown renderers from interpreting them as HTML tags or emoji

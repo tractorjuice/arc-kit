@@ -20,7 +20,7 @@ $ARGUMENTS
 
 ## Context
 
-Since August 2023, ALL Defence capabilities, technology infrastructure, and digital services **MUST** follow the Secure by Design (SbD) approach mandated in JSP 440 Leaflet 5C. This represents a fundamental shift from legacy RMADS (Risk Management and Accreditation Documentation Set) to **continuous risk management** throughout the capability lifecycle.
+Since August 2023, all Defence capabilities, technology infrastructure, and digital services must follow the Secure by Design (SbD) approach mandated in JSP 440 Leaflet 5C. This represents a fundamental shift from legacy RMADS (Risk Management and Accreditation Documentation Set) to **continuous risk management** throughout the capability lifecycle.
 
 **Key MOD Security References**:
 
@@ -238,9 +238,7 @@ Generate a comprehensive Secure by Design assessment document using the **contin
 
 ---
 
-**CRITICAL - Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+10. **Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -294,9 +292,31 @@ The footer should be populated with:
 
 ---
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **SECD-MOD** per-type checks pass. Fix any failures before proceeding.
+11. **Check, then write**:
 
-10. **Save the document**: Write to `projects/[project-folder]/ARC-{PROJECT_ID}-SECD-MOD-v{VERSION}.md`
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **SECD-MOD** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/[project-folder]/ARC-{PROJECT_ID}-SECD-MOD-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+
+**Done when**: the file is written; all 7 MOD Secure by Design principles, the NIST Cybersecurity Framework functions and the Three Lines of Defence are assessed with evidence; every deployment blocker in "Critical Security Issues" below that applies is marked Critical; each recommendation has an owner and due date; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+12. **Show summary only**:
+
+After writing the file, show this summary and nothing else:
+
+```markdown
+## MOD Secure by Design Assessment Complete ✅
+
+[If any check is still failing, use this heading instead: `## MOD Secure by Design Assessment Written: [N] Checks Failing`]
+
+**File Created**: `projects/[project-folder]/ARC-{PROJECT_ID}-SECD-MOD-v{VERSION}.md`
+**Overall Risk Level**: [Low/Medium/High/Very High]
+**SbD Maturity (CAAT)**: [Level]
+
+**Critical issues (deployment blockers)**: [List, or None]
+**Top recommendations**: [Critical and high priority actions with owners and due dates]
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
+```
 
 ## Assessment Guidelines
 
@@ -308,7 +328,7 @@ Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklis
 
 ### Critical Security Issues (Deployment Blockers)
 
-Mark as CRITICAL if:
+Mark an issue as **Critical** (a deployment blocker) if:
 
 - Data classified SECRET or above without appropriate controls
 - No encryption for data at rest or in transit
@@ -494,7 +514,7 @@ Target Level 3+ for operational systems.
 **Status**: ❌ Non-Compliant
 **Evidence**: Network segmentation incomplete, no IDS/IPS deployed...
 **Gaps**:
-- Deploy network segmentation (CRITICAL - deployment blocker)
+- Deploy network segmentation (CRITICAL: deployment blocker)
 - Implement IDS/IPS (HIGH PRIORITY)
 
 ## Critical Issues
@@ -545,5 +565,3 @@ Target Level 3+ for operational systems.
 - NCSC CAF: https://www.ncsc.gov.uk/collection/caf
 - NCSC Secure Design Principles: https://www.ncsc.gov.uk/collection/cyber-security-design-principles
 - Defence Digital: https://www.gov.uk/government/organisations/defence-digital
-
-Generate the MOD Secure by Design assessment now based on the project information provided.
