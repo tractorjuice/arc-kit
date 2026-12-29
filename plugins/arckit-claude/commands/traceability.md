@@ -252,7 +252,7 @@ The footer should be populated with:
     - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **TRAC** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
     - Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-TRAC-v${VERSION}.md`: the full traceability matrix, coverage metrics and gap analysis, all in one document. Don't print the document in your reply: it is in the file, and printing it as well doubles the output (matrices can run to 800+ lines).
 
-    **Done when**: the file is written; every requirement from the hook's table (or the REQ files) has a row in the matrix; coverage is broken down by category and by MoSCoW priority; every uncovered MUST_HAVE requirement is flagged CRITICAL and every orphan requirement and orphan design element is listed in the gap analysis; or each item that still falls short is named under "Checks still failing" in the summary below.
+    **Done when**: the file is written; every requirement from the hook's table (or the REQ files) has a row in the matrix; coverage is broken down by category and by MoSCoW priority; every uncovered MUST_HAVE requirement is flagged CRITICAL and every orphan requirement (except WONT_HAVE ones, which are listed but not reported as gaps, step 6) and every orphan design element is listed in the gap analysis; or each item that still falls short is named under "Checks still failing" in the summary below.
 
 11. **Show summary only**:
 

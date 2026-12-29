@@ -1435,7 +1435,7 @@ The saved report must include:
 
 ### 9. Show Summary Only
 
-After writing the file, show this summary and nothing else:
+After writing the file, show this summary rather than the report, then go on to step 10:
 
 ```text
 ✅ Governance Analysis Complete

@@ -161,7 +161,7 @@ ROLLOUT_RULES: dict[str, list[str]] = {
         'Always analyze at least 2-3 options plus "Do Nothing" baseline',
         'Every ADR must link to requirements, principles, stakeholders, risks',
         'Never reuse numbers (even if ADR is superseded)',
-        'it compares at least two options plus the "Do Nothing" baseline',
+        'it compares as many options as were chosen in step 2b (the "Do Nothing" baseline and at least one alternative)',
     ],
     "ai-playbook": [
         'all 10 principles and 6 ethical themes are scored with evidence and gaps',
@@ -323,7 +323,7 @@ ROLLOUT_RULES: dict[str, list[str]] = {
         "Don't recalculate these metrics",
         'Every MUST_HAVE requirement must be traced to tests (non-negotiable)',
         'do not report them as gaps',
-        'every uncovered MUST_HAVE requirement is flagged CRITICAL and every orphan requirement and orphan design element is listed in the gap analysis',
+        'every uncovered MUST_HAVE requirement is flagged CRITICAL and every orphan requirement (except WONT_HAVE ones, which are listed but not reported as gaps, step 6) and every orphan design element is listed in the gap analysis',
     ],
     "wardley": [
         '**Do not re-author the wardley-beta block by hand.**',

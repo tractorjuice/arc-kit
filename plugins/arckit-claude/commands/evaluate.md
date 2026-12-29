@@ -175,7 +175,7 @@ The footer should be populated with:
 
 6. **Show summary only**:
 
-   After writing the file, show this summary and nothing else:
+   After writing the file, show this summary rather than the framework. If this run is scoring a vendor (Task B step 1 sent you here), show it and go straight on to Task B step 2; otherwise stop after it:
 
    ```markdown
    ## Evaluation Framework Complete

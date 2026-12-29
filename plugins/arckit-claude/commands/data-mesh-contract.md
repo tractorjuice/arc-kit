@@ -411,7 +411,7 @@ The footer should be populated with:
 
 ### Step 10: Show summary only
 
-After writing the file, show this summary and nothing else:
+After writing the file, show this summary rather than the contract, then go on to Step 11:
 
 ```text
 ✅ Data Mesh Contract Generated

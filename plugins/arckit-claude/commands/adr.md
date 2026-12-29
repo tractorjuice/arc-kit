@@ -403,11 +403,11 @@ The footer should be populated with:
 - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **ADR** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
 - ADRs are long (often 500+ lines), so use the Write tool to create `projects/{PROJECT_ID}-{project-name}/decisions/ARC-{PROJECT_ID}-ADR-{NUM}-v${VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-**Done when**: the file is written; it compares at least two options plus the "Do Nothing" baseline, each with costs; it has a Y-Statement; its decision drivers link to requirements, principles, stakeholder goals and risks (step 7); or each item that still falls short is named under "Checks still failing" in the summary below.
+**Done when**: the file is written; it compares as many options as were chosen in step 2b (the "Do Nothing" baseline and at least one alternative), each with costs; it has a Y-Statement; its decision drivers link to requirements, principles, stakeholder goals and risks (step 7); or each item that still falls short is named under "Checks still failing" in the summary below.
 
 ### 11. **Show summary only**
 
-   After writing the file, show this summary and nothing else:
+   After writing the file, show this summary rather than the ADR, then go on to step 12:
 
    ```markdown
    ## Architecture Decision Record Created
