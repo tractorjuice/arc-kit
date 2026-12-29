@@ -194,6 +194,30 @@ MONTHS = ["January", "February", "March", "April", "May", "June", "July",
 
 MD = MarkdownIt("commonmark", {"html": True, "linkify": True}).enable(["table", "strikethrough", "linkify"])
 
+
+def unlink_markdown_file_names(state) -> None:
+    # .md is Moldova's domain, so the linkifier reads SAFETY.md or CLAUDE.md in
+    # prose as a web address and links it to http://SAFETY.md (or SAFETY.md#x,
+    # CLAUDE.md?raw=1, SKILL.md:12). When the host is a *.md name, put the text back.
+    for block in state.tokens:
+        if block.type != "inline" or not block.children:
+            continue
+        kids, out, i = block.children, [], 0
+        while i < len(kids):
+            tok = kids[i]
+            if (tok.type == "link_open" and tok.markup == "linkify" and i + 2 < len(kids)
+                    and kids[i + 2].type == "link_close"
+                    and re.fullmatch(r"https?://[^/?#:]+\.md(?:[:/?#].*)?", str(tok.attrGet("href") or ""), re.I | re.S)):
+                out.append(kids[i + 1])
+                i += 3
+                continue
+            out.append(tok)
+            i += 1
+        block.children = out
+
+
+MD.core.ruler.after("linkify", "unlink_markdown_file_names", unlink_markdown_file_names)
+
 CARD_RE = re.compile(r'<article class="app-article-card">(.*?)</article>', re.S)
 CARD_SLUG_RE = re.compile(r'href="(?:article-viewer\.html\?a=|share/)([A-Za-z0-9_-]+)(?:\.html)?"')
 CARD_IMG_RE = re.compile(r'<img src="([^"]+)"(?:\s+alt="([^"]*)")?')

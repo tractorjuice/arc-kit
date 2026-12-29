@@ -505,7 +505,7 @@
 <tr>
 <td><code>SAFETY.md</code></td>
 <td>Front-door anchor</td>
-<td>Required <a href="http://SAFETY.md">SAFETY.md</a> fields (product-name, version, standard, CSO, organisation, role, status, hazard-log-url, applicable-standards, last-reviewed) + ArcKit Document Control + Summary</td>
+<td>Required SAFETY.md fields (product-name, version, standard, CSO, organisation, role, status, hazard-log-url, applicable-standards, last-reviewed) + ArcKit Document Control + Summary</td>
 </tr>
 <tr>
 <td><code>SAFETY-CASE.md</code></td>
@@ -684,15 +684,15 @@
 <h2 id="filename-convention-deviation">Filename convention deviation</h2>
 <p>The Marcus Baw 3-file outputs (<code>SAFETY.md</code>, <code>SAFETY-CASE.md</code>, <code>HAZARD-LOG.md</code> plus the <code>deployment/</code> variants) <strong>deliberately do not carry the <code>ARC-</code> prefix</strong>. This is intentional:</p>
 <ul>
-<li>Marcus's <a href="http://SAFETY.md">SAFETY.md</a> spec is convention-driven (like <code>README.md</code>, <code>LICENSE</code>, <code>SECURITY.md</code>) — clinicians, MHRA reviewers, Notified Body assessors, and NHS procurement staff who don't use ArcKit should still be able to find and read these files</li>
+<li>Marcus's SAFETY.md spec is convention-driven (like <code>README.md</code>, <code>LICENSE</code>, <code>SECURITY.md</code>) — clinicians, MHRA reviewers, Notified Body assessors, and NHS procurement staff who don't use ArcKit should still be able to find and read these files</li>
 <li>The <code>validate-arc-filename</code> hook ignores non-<code>ARC-</code> files, so they pass through untouched</li>
 <li>They do not appear in the ArcKit manifest (<code>docs/manifest.json</code>) as discrete ARC artefacts</li>
 <li>Other artefacts (DTAC, MDR, project risk register, traceability) cross-reference them by <strong>relative path</strong> (<code>clinical-safety/SAFETY-CASE.md</code>) rather than by document ID</li>
 </ul>
 <p>DTAC and MDR classification <em>do</em> follow ArcKit naming (<code>ARC-{NNN}-NHSDTAC-v1.0.md</code>, <code>ARC-{NNN}-NHSMDR-v1.0.md</code>) because no equivalent open-source convention exists for those documents.</p>
 <hr />
-<h2 id="safetymd-spec-version-and-deviations"><a href="http://SAFETY.md">SAFETY.md</a> spec version and deviations</h2>
-<p>The DCB0129 and DCB0160 commands follow the <a href="http://SAFETY.md">SAFETY.md</a> specification <strong>version 2.0.0-draft, as at commit <a href="https://github.com/pacharanero/SAFETY.md/blob/af405498/spec/specification.md"><code>af405498</code></a> (22 July 2026)</strong>. The spec has no tagged release yet, and its required fields changed in July 2026 under the same version label (<code>role</code> and <code>applicable-standards</code> were added, and <code>organisation</code> now means the organisation responsible for the safety file). The <code>SAFETY.md</code> required fields and the <code>HAZARD-LOG.md</code> YAML schema match that text.</p>
+<h2 id="safetymd-spec-version-and-deviations">SAFETY.md spec version and deviations</h2>
+<p>The DCB0129 and DCB0160 commands follow the SAFETY.md specification <strong>version 2.0.0-draft, as at commit <a href="https://github.com/pacharanero/SAFETY.md/blob/af405498/spec/specification.md"><code>af405498</code></a> (22 July 2026)</strong>. The spec has no tagged release yet, and its required fields changed in July 2026 under the same version label (<code>role</code> and <code>applicable-standards</code> were added, and <code>organisation</code> now means the organisation responsible for the safety file). The <code>SAFETY.md</code> required fields and the <code>HAZARD-LOG.md</code> YAML schema match that text.</p>
 <p>Deliberate deviations from the spec:</p>
 <table>
 <thead>
@@ -806,7 +806,7 @@
 </tbody>
 </table>
 <hr />
-<h2 id="tiering-marcuss-safetymd-spec">Tiering (Marcus's <a href="http://SAFETY.md">SAFETY.md</a> spec)</h2>
+<h2 id="tiering-marcuss-safetymd-spec">Tiering (Marcus's SAFETY.md spec)</h2>
 <table>
 <thead>
 <tr>
@@ -852,7 +852,7 @@
 <li>UK MDR 2002 (as amended) — <a href="https://www.legislation.gov.uk/uksi/2002/618">https://www.legislation.gov.uk/uksi/2002/618</a></li>
 <li>EU MDR 2017/745 — <a href="https://eur-lex.europa.eu/eli/reg/2017/745">https://eur-lex.europa.eu/eli/reg/2017/745</a></li>
 <li>MHRA Software and AI as a Medical Device Programme — <a href="https://www.gov.uk/government/publications/software-and-artificial-intelligence-ai-as-a-medical-device">https://www.gov.uk/government/publications/software-and-artificial-intelligence-ai-as-a-medical-device</a></li>
-<li>Marcus Baw <a href="http://SAFETY.md">SAFETY.md</a> spec — <a href="https://github.com/pacharanero/SAFETY.md">https://github.com/pacharanero/SAFETY.md</a> (followed at commit <a href="https://github.com/pacharanero/SAFETY.md/blob/af405498/spec/specification.md"><code>af405498</code></a>, 22 July 2026)</li>
+<li>Marcus Baw SAFETY.md spec — <a href="https://github.com/pacharanero/SAFETY.md">https://github.com/pacharanero/SAFETY.md</a> (followed at commit <a href="https://github.com/pacharanero/SAFETY.md/blob/af405498/spec/specification.md"><code>af405498</code></a>, 22 July 2026)</li>
 <li>Marcus Baw DCB0129 templated — <a href="https://github.com/turva-uk/dcb0129-template">https://github.com/turva-uk/dcb0129-template</a></li>
 <li>Marcus Baw DCB0129 markdown — <a href="https://github.com/turva-uk/dcb0129-markdown">https://github.com/turva-uk/dcb0129-markdown</a></li>
 <li>ArcKit issue <a href="https://github.com/tractorjuice/arc-kit/issues/424">#424</a> — Community overlay recruitment thread and design context</li>

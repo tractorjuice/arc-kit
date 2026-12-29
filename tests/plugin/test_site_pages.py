@@ -466,3 +466,23 @@ def test_on_github_charts_start_on_the_next_monday():
     for first, monday in (("2026-10-20", "26 October 2026"), ("2026-10-19", "26 October 2026"), ("2026-10-25", "26 October 2026")):
         data["history"] = [dict(data["history"][0], week=first)]
         assert gen.on_github_blocks(data)["trend-note"].endswith(f"on {monday}.")
+
+
+def test_a_markdown_file_name_is_not_a_link():
+    # .md is Moldova's domain, so the linkifier read SAFETY.md and CLAUDE.md in
+    # prose as web addresses and linked them to http://SAFETY.md. Bare domains
+    # such as GOV.UK and claude.ai/code must still link.
+    gen = load_generator()
+    site = gen.Site(guides=frozenset(), articles=frozenset())
+    page = gen.Page("guide", "guide/risk.html", "docs/guides/risk.md")
+    names = "SAFETY.md, CLAUDE.md, SAFETY-PLAN.md, SAFETY.md#hazards, CLAUDE.md?raw=1, SKILL.md:12 and SKILL.md/x"
+    body = gen.render_body(f"Read {names}, then GOV.UK and claude.ai/code.\n", page, site)
+    assert not re.search(r'href="https?://[^"/?#:]+\.md', body) and names in body
+    assert 'href="http://GOV.UK"' in body and 'href="http://claude.ai/code"' in body
+
+
+def test_no_page_links_a_markdown_file_name_as_a_web_address():
+    pages = sorted(DOCS.glob("guide/**/*.html")) + sorted(DOCS.glob("share/*.html"))
+    bad = [f"{p.relative_to(DOCS)}: {m}" for p in pages
+           for m in re.findall(r'href="https?://[^"/?#:]+\.md(?:[:/?#][^"]*)?"', p.read_text(encoding="utf-8"))]
+    assert not bad, "\n".join(bad)
