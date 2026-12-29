@@ -214,7 +214,7 @@ The calculator has done these, the same way every run:
 - Within a capability, a candidate with `overlap_pct >= 60` to a higher-ranked one whose licence the project can use is a near-duplicate: it moves into that candidate's `see_also` with the overlap, and is not ranked or counted again. Don't count it toward the effort-saved estimate.
 - Each Fork or Library repository gets one tech-note, however many capabilities list it: `spawn_tech_note` is `true` on the listing with its best strategy (the first, if equal), and `strategy_summary` counts it once, at that strategy.
 - Candidates are ranked within each capability by score, then by repository name.
-- `capabilities` gives each capability's best usable candidate and strategy; `gaps` lists capabilities with none (no candidate, none scoring 40 or more, or only ones whose licence the project can't use); `traceability` maps every requirement to its capability, best candidate, strategy and status (`matched`, `reference-only`, `build-required` or `unmapped`); `strategy_summary` counts each repository once; `dependency_comparisons` keeps those between candidates of the same capability.
+- `capabilities` gives each capability's best usable candidate and strategy; `gaps` lists capabilities with none (no candidate, none scoring 40 or more, or only ones whose licence the project can't use); `traceability` maps every requirement to its capability, best candidate, strategy and status (`matched`, `reference-only`, `build-required` or `unmapped`); `strategy_summary` counts each repository once; `capability_summary` counts each capability once, at its best strategy, so a repository that covers two capabilities counts for each; `dependency_comparisons` keeps those between candidates of the same capability.
 
 Add to `gaps` the readers' errors for any capability with no candidates.
 
@@ -301,7 +301,7 @@ Return ONLY a concise summary to the user:
 - Top 3-5 ranked candidates with strategy and rationale
 - **Spawned knowledge** — `tech-notes/{repo-slug}.md` files: N created, M updated (verbatim from the writer's return value)
 - Number of gaps identified (capabilities with no Fork/Library candidate)
-- Estimated effort saved (rough: `strategy_summary` Fork + Library × typical capability build effort; each repository counts once, however many capabilities list it)
+- Estimated effort saved (rough: `capability_summary` Fork + Library × typical capability build effort; a repository that covers two capabilities counts for each, since it saves both builds)
 - Rubric used
 - If you scored by hand, that the scores were not machine-checked, and why
 - Next steps (`/arckit:research`, `/arckit:adr`, `/arckit:requirements`)

@@ -79,7 +79,9 @@
  * Library (the first listing with that strategy). Two providers or
  * repositories whose names give the same slug get distinct ones ("-2" on the
  * second). `strategy_summary` counts each repository once, at that best
- * strategy.
+ * strategy. `capability_summary` counts each capability once, at its best
+ * strategy, so a repository that covers two capabilities counts for each:
+ * the effort-saved estimate is built from it.
  *
  * Exit 0: the scores as JSON on stdout.
  * Exit 1: {ok:false, errors:[{path, msg, kind}]} for input that fails a check.
@@ -920,10 +922,13 @@ function finishGovReuse({ spec, rubric, buckets, profile, asOf, unmapped }) {
     summary[p.recommended_strategy] += 1;
     if (p.recommended_strategy === 'Fork' || p.recommended_strategy === 'Library') p.spawn_tech_note = true;
   }
+  const bestByCapability = { Fork: 0, Library: 0, Reference: 0, None: 0 };
+  for (const c of capabilities) bestByCapability[c.best_strategy] += 1;
   return {
     scored_candidates: candidates,
     capabilities,
     strategy_summary: summary,
+    capability_summary: bestByCapability,
     dependency_comparisons: [...comparisons.values()],
     traceability,
     gaps,

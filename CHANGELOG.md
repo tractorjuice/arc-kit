@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`/arckit:gov-reuse` counts effort saved once per capability.** A repository that covers two capabilities saves both builds, so the estimate now counts it for each; 6.31.0 counted it once. The calculator gives a new `capability_summary`, the number of capabilities at each best strategy, and the estimate is built from it. `strategy_summary` still counts each repository once, for the tech notes.
+
 ### Fixed
 
 - **arckit.org no longer turns Markdown file names into web links.** `.md` is Moldova's web domain, so the site generator read `SAFETY.md`, `CLAUDE.md` and other file names in a guide or article as addresses, and linked them to sites such as `http://SAFETY.md`. Thirty-two such links on seven guides and six articles are gone; real links, and bare addresses such as GOV.UK, still link. `tests/plugin/test_site_pages.py` fails if one comes back.
