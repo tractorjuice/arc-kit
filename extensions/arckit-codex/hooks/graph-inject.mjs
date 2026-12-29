@@ -156,10 +156,18 @@ const RECIPES = [
  * to its SKILL.md: `[$arckit-codex:arckit-navigator](/…/SKILL.md) 001`. The
  * link's path is dropped, so digits in it (a version folder) can't be read as
  * a project number.
+ *
+ * A link is unwrapped only when it points at the same skill's SKILL.md. The
+ * path may hold parentheses (a CODEX_HOME such as "Codex (work)"), so the
+ * match runs to that file name, not to the first ")". Any other link, such as
+ * `[$arckit-pages](https://arckit.org/guide/pages.html) why…`, stays as it is,
+ * so a question that opens with one never runs the command (#1269, #1277).
  */
+const PICKER_LINK_RE = /^(\s*)\[\$(?:arckit-codex:)?arckit-([a-z0-9-]+)\]\(<?[^\n]*?[\\/]skills[\\/]arckit-\2[\\/]SKILL\.md>?\)/i;
+
 export function normalizeSkillInvocation(prompt) {
   return String(prompt ?? '')
-    .replace(/^(\s*)\[(\$arckit-[a-z0-9:-]+)\]\([^)\n]*\)/i, (_, space, skill) => space + skill)
+    .replace(PICKER_LINK_RE, (_, space, name) => `${space}$arckit-${name}`)
     .replace(/^(\s*)\$arckit-codex:arckit-/i, (_, space) => `${space}$arckit-`);
 }
 

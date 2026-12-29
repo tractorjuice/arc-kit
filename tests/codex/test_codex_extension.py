@@ -1847,3 +1847,34 @@ def test_codex_pages_runs_for_a_markdown_link_invocation(tmp_path):
     context = _hook_context(repo, prompt)
 
     assert "Pages Pre-processor Complete (hook)" in context
+
+
+def test_codex_navigator_picks_the_project_when_the_skill_path_has_parentheses(tmp_path):
+    # CODEX_HOME can sit in a folder such as "Codex (work)" (#1329 review).
+    repo = _two_project_repo(tmp_path)
+    path = "/Users/u/Codex (work)/plugins/cache/arckit/arckit-codex/6.100.2/skills/arckit-navigator/SKILL.md"
+    context = _hook_context(repo, f"[$arckit-codex:arckit-navigator]({path}) 002")
+
+    heading = GRAPH_BLOCK_HEADINGS["navigator"]
+    assert heading in context
+    block = context[context.index(heading):].split("\n\n---\n\n")[0]
+    assert "002-beta" in block
+    assert "001-alpha" not in block
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        # A question that opens with a link to the guide is not a picker invocation (#1269, #1277).
+        "[$arckit-pages](https://arckit.org/guide/pages.html) why does this leave docs/ empty?",
+        # A link to another skill's SKILL.md doesn't run this one.
+        "[$arckit-codex:arckit-pages](/x/skills/arckit-health/SKILL.md)",
+    ],
+)
+def test_codex_pages_ignores_a_link_that_is_not_its_own_picker_entry(tmp_path, prompt):
+    repo = _two_project_repo(tmp_path)
+
+    context = _hook_context(repo, prompt)
+
+    assert "Pages Pre-processor Complete (hook)" not in context
+    assert not (repo / "docs").exists()
