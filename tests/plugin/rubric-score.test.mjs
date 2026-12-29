@@ -471,6 +471,15 @@ test('the one rubric reader refuses YAML that PyYAML would read differently', ()
   assert.throws(() => parseRubric('bands:\n  1: low\n'), /unsupported YAML key/, 'a number is never a key');
   assert.throws(() => parseRubric('m: { yes: 1 }\n'), /unsupported YAML key/);
   assert.throws(() => parseRubric('l: [yes, 1]\n'), /unsupported YAML scalar/);
+  // Plain text holding a mapping, a stray quote, or an empty flow item: PyYAML
+  // reads these as maps, raises, or drops the item, so they are refused here.
+  for (const doc of ['a: b: c\n', 'a: word:\n', 'a: {b: c: d}\n', 'a: [1, b: c]\n', "a: 'x' y'\n", 'a: [closed, status: paused]\n']) {
+    assert.throws(() => parseRubric(doc), /unsupported YAML scalar/, doc);
+  }
+  for (const doc of ['a: [1, ]\n', 'a: [1,,2]\n', 'a: [ , 1]\n', 'a: {b: 1, }\n']) {
+    assert.throws(() => parseRubric(doc), /empty YAML flow item/, doc);
+  }
+  assert.deepEqual(parseRubric("a: 'it''s'\nb: [x, 'y z']\nc: {k: v}\n"), { a: "it's", b: ['x', 'y z'], c: { k: 'v' } });
   assert.deepEqual(parseRubric('a: 0\nb: -3\nc: 1.5\nd: true\ne: null\nf: "yes"\ng: word # note\n"NO": 2\n'),
     { a: 0, b: -3, c: 1.5, d: true, e: null, f: 'yes', g: 'word', NO: 2 });
 });
