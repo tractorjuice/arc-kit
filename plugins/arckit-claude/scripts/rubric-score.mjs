@@ -93,6 +93,7 @@
 import { existsSync, lstatSync, readFileSync, realpathSync, unlinkSync, writeFileSync } from 'node:fs';
 import { basename, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseRubric } from './measure-rubric.mjs';
 import { checkHandoff } from './validate-handoff.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
@@ -100,99 +101,19 @@ const SCHEMAS = resolve(__dirname, '..', 'schemas');
 
 // ── Rubric YAML ────────────────────────────────────────────────────────
 //
-// The rubrics are plugin data, not evidence, and use a small part of YAML:
-// block maps and lists, one-line { key: value } maps, comments, plain words,
-// integers (signed), decimals, null, true and false. Anything else is refused,
-// so a rubric edit that needs more YAML fails loudly instead of being misread.
-// tests/plugin/test_rubric_score_yaml.py checks this reader against PyYAML.
+// The rubrics are plugin data, not evidence. They are read with the one rubric
+// YAML reader the calculators share, parseRubric() in measure-rubric.mjs, which
+// refuses any YAML it doesn't read as PyYAML does; tests/plugin/
+// test_measure_rubrics.py holds it to PyYAML on every rubric.
 
 class RubricError extends Error {}
-
-const PLAIN = /^[A-Za-z0-9_.+-]+$/;
-const YAML_11_BOOLS = /^(?:y|n|yes|no|on|off)$/i;
-
-function scalar(text, line) {
-  if (text === 'null' || text === '~') return null;
-  if (text === 'true') return true;
-  if (text === 'false') return false;
-  if (/^[+-]?(?:0|[1-9][0-9]*)$/.test(text)) return Number(text);
-  if (/^[+-]?[0-9]+\.[0-9]+$/.test(text)) return Number(text);
-  if (!PLAIN.test(text) || YAML_11_BOOLS.test(text)) throw new RubricError(`unsupported value on line ${line}`);
-  return text;
-}
-
-function key(text, line) {
-  if (!PLAIN.test(text) || YAML_11_BOOLS.test(text) || /^[+-]?[0-9]/.test(text)) throw new RubricError(`unsupported key on line ${line}`);
-  return text;
-}
-
-function flowMap(text, line) {
-  if (!text.endsWith('}')) throw new RubricError(`unclosed map on line ${line}`);
-  const out = {};
-  for (const part of text.slice(1, -1).split(',')) {
-    const m = /^\s*([^:\s]+):\s+(\S+)\s*$/.exec(part);
-    if (!m) throw new RubricError(`unsupported map on line ${line}`);
-    const k = key(m[1], line);
-    if (Object.hasOwn(out, k)) throw new RubricError(`duplicate key on line ${line}`);
-    out[k] = scalar(m[2], line);
-  }
-  return out;
-}
-
-export function parseRubricYaml(text) {
-  const lines = [];
-  text.split('\n').forEach((raw, n) => {
-    const line = raw.replace(/\r$/, '');
-    if (/^\s*(?:#.*)?$/.test(line)) return;
-    const lead = /^ */.exec(line)[0].length;
-    if (line[lead] === '\t') throw new RubricError(`tab indent on line ${n + 1}`);
-    if (/\s#/.test(line)) throw new RubricError(`trailing comment on line ${n + 1}`);
-    lines.push({ indent: lead, text: line.slice(lead), n: n + 1 });
-  });
-  let i = 0;
-  const block = (indent) => (lines[i].text.startsWith('- ') ? list(indent) : map(indent));
-  function map(indent) {
-    const out = {};
-    while (i < lines.length && lines[i].indent === indent && !lines[i].text.startsWith('- ')) {
-      const { text: t, n } = lines[i];
-      const m = /^([^:\s]+):(?:\s+(.+))?$/.exec(t);
-      if (!m) throw new RubricError(`unsupported line ${n}`);
-      const k = key(m[1], n);
-      if (Object.hasOwn(out, k)) throw new RubricError(`duplicate key on line ${n}`);
-      i += 1;
-      if (m[2] !== undefined) out[k] = m[2].startsWith('{') ? flowMap(m[2], n) : scalar(m[2], n);
-      else if (i < lines.length && lines[i].indent > indent) out[k] = block(lines[i].indent);
-      else out[k] = null;
-    }
-    if (i < lines.length && lines[i].indent > indent) throw new RubricError(`unexpected indent on line ${lines[i].n}`);
-    return out;
-  }
-  function list(indent) {
-    const out = [];
-    while (i < lines.length && lines[i].indent === indent && lines[i].text.startsWith('- ')) {
-      const { text: t, n } = lines[i];
-      const rest = t.slice(2).trimStart();
-      if (rest.startsWith('{')) {
-        out.push(flowMap(rest, n));
-        i += 1;
-      } else {
-        lines[i] = { indent: indent + (t.length - rest.length), text: rest, n };
-        out.push(map(lines[i].indent));
-      }
-    }
-    return out;
-  }
-  const doc = lines.length ? map(0) : {};
-  if (i !== lines.length) throw new RubricError(`unexpected indent on line ${lines[i].n}`);
-  return doc;
-}
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** The rubric with its parent merged in: weights, criteria and bonuses. */
 export function loadRubric(name, allowed) {
   if (!allowed.includes(name)) throw new RubricError('rubric not allowed');
-  const raw = parseRubricYaml(readFileSync(resolve(SCHEMAS, 'scoring-rubrics', `${name}.yaml`), 'utf8'));
+  const raw = parseRubric(readFileSync(resolve(SCHEMAS, 'scoring-rubrics', `${name}.yaml`), 'utf8'));
   if (raw.name !== name) throw new RubricError('rubric name does not match its file');
   let scoring = isObject(raw.scoring) ? raw.scoring : {};
   let weights = raw.weights;

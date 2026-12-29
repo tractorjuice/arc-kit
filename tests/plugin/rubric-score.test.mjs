@@ -15,7 +15,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, symlinkS
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { dayNumber, loadRubric, parseRubricYaml, run, score } from '../../plugins/arckit-claude/scripts/rubric-score.mjs';
+import { dayNumber, loadRubric, run, score } from '../../plugins/arckit-claude/scripts/rubric-score.mjs';
+import { parseRubric } from '../../plugins/arckit-claude/scripts/measure-rubric.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..', '..');
@@ -453,9 +454,25 @@ test('an internal failure has its own exit code and quotes nothing', () => {
   assert.equal(outcome.code, 3);
   assert.ok(!JSON.stringify(outcome.output).includes('boom'));
   assert.throws(() => loadRubric('cloud-research-uk-gov', ['generic', 'uk-gov']), /not allowed/);
-  assert.throws(() => parseRubricYaml('a: "quoted"\n'), /unsupported value/);
-  assert.throws(() => parseRubricYaml('country:\n  NO: 5\n'), /unsupported key/, 'a YAML 1.1 boolean is never read as a word');
-  assert.throws(() => parseRubricYaml('a: 1 # note\n'), /trailing comment/);
+});
+
+test('the one rubric reader refuses YAML that PyYAML would read differently', () => {
+  // rubric-score.mjs reads its rubrics with measure-rubric.mjs's parser. Where
+  // PyYAML reads a plain word or number as something else, the parser refuses
+  // it rather than guess: YAML 1.1 booleans and nulls in any case, leading
+  // zeros (octal), and the number forms it doesn't read itself.
+  for (const v of ['yes', 'No', 'ON', 'off', 'y', 'N', 'True', 'FALSE', 'Null', 'NULL']) {
+    assert.throws(() => parseRubric(`a: ${v}\n`), /unsupported YAML scalar/, v);
+  }
+  for (const v of ['007', '010', '-01', '0x1F', '.5', '1_000', '12:30', '1e5', '2026-01-01', '+.inf']) {
+    assert.throws(() => parseRubric(`a: ${v}\n`), /unsupported YAML scalar/, v);
+  }
+  assert.throws(() => parseRubric('country:\n  NO: 5\n'), /unsupported YAML key/, 'a YAML 1.1 boolean is never read as a word');
+  assert.throws(() => parseRubric('bands:\n  1: low\n'), /unsupported YAML key/, 'a number is never a key');
+  assert.throws(() => parseRubric('m: { yes: 1 }\n'), /unsupported YAML key/);
+  assert.throws(() => parseRubric('l: [yes, 1]\n'), /unsupported YAML scalar/);
+  assert.deepEqual(parseRubric('a: 0\nb: -3\nc: 1.5\nd: true\ne: null\nf: "yes"\ng: word # note\n"NO": 2\n'),
+    { a: 0, b: -3, c: 1.5, d: true, e: null, f: 'yes', g: 'word', NO: 2 });
 });
 
 test('every enum value a rubric maps is in its map', () => {
