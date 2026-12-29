@@ -25,6 +25,7 @@ allowed-tools:
   - Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs" *)
 runtime-assets:
   - scripts/rubric-score.mjs
+  - scripts/measure-rubric.mjs
   - scripts/validate-handoff.mjs
   - schemas/gov-reuse-handoff.schema.json
   - schemas/scoring-rubrics/gov-reuse-generic.yaml

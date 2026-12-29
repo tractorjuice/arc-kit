@@ -149,6 +149,33 @@ const RECIPES = [
   },
 ];
 
+/**
+ * Rewrite a skill chosen from the Codex picker to the short skill form, so
+ * every recipe and argument parser sees one shape (#1326). The picker sends a
+ * plugin skill as `$arckit-codex:arckit-<name>`, sometimes as a Markdown link
+ * to its SKILL.md: `[$arckit-codex:arckit-navigator](/…/SKILL.md) 001`. The
+ * link's path is dropped, so digits in it (a version folder) can't be read as
+ * a project number.
+ *
+ * A link is unwrapped only when it points at the same skill's SKILL.md. The
+ * path may hold parentheses (a CODEX_HOME such as "Codex (work)"), so the
+ * match runs to that file name, not to the first ")". Any other link, such as
+ * `[$arckit-pages](https://arckit.org/guide/pages.html) why…`, stays as it is,
+ * so a question that opens with one never runs the command (#1269, #1277).
+ */
+//
+// The target is a local path: it holds no "://", and no ")" followed by a
+// space, since that is where the link ends and the question begins. Without
+// those limits a SKILL.md path later in a question would stretch the link
+// over the question itself.
+const PICKER_LINK_RE = /^(\s*)\[\$(?:arckit-codex:)?arckit-([a-z0-9-]+)\]\((?:<[^>\n]*?[\\/]skills[\\/]arckit-\2[\\/]SKILL\.md>|(?:(?!\)\s|:\/\/)[^\n])*?[\\/]skills[\\/]arckit-\2[\\/]SKILL\.md)\)/i;
+
+export function normalizeSkillInvocation(prompt) {
+  return String(prompt ?? '')
+    .replace(PICKER_LINK_RE, (_, space, name) => `${space}$arckit-${name}`)
+    .replace(/^(\s*)\$arckit-codex:arckit-/i, (_, space) => `${space}$arckit-`);
+}
+
 function matchRecipe(prompt) {
   for (const r of RECIPES) {
     if (r.rawRe.test(prompt) || r.expandedRe.test(prompt)) return r;
@@ -1829,7 +1856,7 @@ function formatTraceability(graph, prompt, repoRoot) {
 // ── Hook runner ───────────────────────────────────────────────────────────
 
 export function runGraphInjectHook(data = {}) {
-  const prompt = data.prompt || '';
+  const prompt = normalizeSkillInvocation(data.prompt);
   const recipe = matchRecipe(prompt);
   if (!recipe) return null;
 
