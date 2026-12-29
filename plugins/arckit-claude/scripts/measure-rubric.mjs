@@ -1,12 +1,16 @@
 /**
  * Rubric scoring and scratch-file handling for the bundled calculators
- * gov-repo-measure.mjs and cloud-research-measure.mjs.
+ * gov-repo-measure.mjs and cloud-research-measure.mjs, and the one rubric
+ * YAML reader every calculator uses (rubric-score.mjs reads its rubrics with
+ * parseRubric too).
  *
  * A rubric is one of the YAML files in schemas/scoring-rubrics/. Only the
  * files a calculator names are read, never a path from its input, so the
  * input cannot change a weight or a band. parseRubric() reads the small
  * YAML subset those files use (block maps and lists, one-line flow maps and
- * lists, plain and quoted scalars, comments); anything else throws, and
+ * lists, plain and quoted scalars, comments); anything else throws, and so
+ * does a plain word or number PyYAML would read differently (yes, No, 010,
+ * 0x1F, 12:30, a date), and
  * tests/plugin/test_measure_rubrics.py checks it against PyYAML for every
  * rubric the calculators read.
  *
@@ -36,17 +40,43 @@ function stripComment(line) {
   return line;
 }
 
+// Plain words PyYAML (YAML 1.1) reads as a boolean or null: refused, in any
+// case, unless written exactly as true, false or null.
+const YAML_11_WORDS = /^(?:y|n|yes|no|on|off|true|false|null)$/i;
+
 function scalar(text) {
   const t = text.trim();
   if (t === '' || t === 'null' || t === '~') return null;
   if (t === 'true') return true;
   if (t === 'false') return false;
-  if (/^[-+]?\d+$/.test(t)) return Number.parseInt(t, 10);
-  if (/^[-+]?\d+\.\d+$/.test(t)) return Number.parseFloat(t);
-  if (t.length >= 2 && t[0] === '"' && t.at(-1) === '"') return JSON.parse(t);
-  if (t.length >= 2 && t[0] === "'" && t.at(-1) === "'") return t.slice(1, -1).replace(/''/g, "'");
-  if (/^[[\]{}&*!|>%@`"']/.test(t)) throw new Error('unsupported YAML scalar');
+  // No leading zero: PyYAML reads 010 as octal 8.
+  if (/^[-+]?(?:0|[1-9]\d*)$/.test(t)) return Number.parseInt(t, 10);
+  if (/^[-+]?(?:0|[1-9]\d*)\.\d+$/.test(t)) return Number.parseFloat(t);
+  if (t.length >= 2 && t[0] === '"' && t.at(-1) === '"') {
+    // JSON's escapes are a subset of YAML's; anything else (a stray quote, a
+    // YAML-only escape) fails to parse and is refused.
+    try { return JSON.parse(t); } catch { throw new Error('unsupported YAML scalar'); }
+  }
+  if (t.length >= 2 && t[0] === "'" && t.at(-1) === "'") {
+    // Inside single quotes a quote is written twice; a lone one ends the string early.
+    if (!/^'(?:[^']|'')*'$/.test(t)) throw new Error('unsupported YAML scalar');
+    return t.slice(1, -1).replace(/''/g, "'");
+  }
+  // A plain word must start with a letter or _, so nothing PyYAML would read
+  // as a number, date, time or infinity is taken as a string here. It must not
+  // hold ": " or end in ":", which PyYAML reads as a mapping or refuses.
+  // Nor may it hold a quote, which would have stopped stripComment() removing
+  // a trailing comment ("it's fine # note").
+  if (!/^[A-Za-z_]/.test(t) || YAML_11_WORDS.test(t) || /:(?:\s|$)/.test(t) || /['"]/.test(t)) throw new Error('unsupported YAML scalar');
   return t;
+}
+
+/** A mapping key: a quoted string, or a plain word; never a number, boolean or null. */
+function keyScalar(text) {
+  const t = text.trim();
+  const quoted = t.length >= 2 && (t[0] === '"' || t[0] === "'") && t.at(-1) === t[0];
+  if (!quoted && (!/^[A-Za-z_]/.test(t) || YAML_11_WORDS.test(t))) throw new Error('unsupported YAML key');
+  return scalar(t);
 }
 
 /** One-line flow collection: [a, b] or { k: v }, scalars inside. */
@@ -66,6 +96,8 @@ function flow(text) {
       else if (stops.includes(c)) break;
       i++;
     }
+    // [1, ], [1,,2] and [ , 1]: PyYAML drops the first and refuses the others.
+    if (s.slice(start, i).trim() === '') throw new Error('empty YAML flow item');
     return scalar(s.slice(start, i));
   };
   const collection = () => {
@@ -78,9 +110,20 @@ function flow(text) {
       if (open === '[') out.push(atom(',]'));
       else {
         skip();
-        const colon = s.indexOf(':', i);
+        if (s[i] === ',' || s[i] === close) throw new Error('empty YAML flow item');
+        // The key ends at the first ": " before the item ends: {k:v} and
+        // {a, b: 1} read differently in PyYAML, so they are refused.
+        let colon = -1;
+        let q = null;
+        for (let j = i; j < s.length; j++) {
+          const c = s[j];
+          if (q) { if (c === q) q = null; continue; }
+          if (c === '"' || c === "'") q = c;
+          else if (c === ',' || c === '}' || c === '{' || c === '[' || c === ']') break;
+          else if (c === ':' && s[j + 1] === ' ') { colon = j; break; }
+        }
         if (colon === -1) throw new Error('bad YAML flow map');
-        const key = scalar(s.slice(i, colon));
+        const key = keyScalar(s.slice(i, colon));
         i = colon + 1;
         if (Object.hasOwn(out, key)) throw new Error('duplicate YAML key');
         out[key] = atom(',}');
@@ -112,7 +155,7 @@ export function parseRubric(text) {
   const keyOf = (t) => {
     const m = /^("[^"]*"|'[^']*'|[^\s:][^:]*?)\s*:(?:\s+(.*))?$/.exec(t);
     if (!m) throw new Error('bad YAML mapping line');
-    return [scalar(m[1]), m[2] ?? ''];
+    return [keyScalar(m[1]), m[2] ?? ''];
   };
   const block = (indent) => (isItem(lines[i]) ? seq(indent) : map(indent));
   // A key's value on the following lines: deeper lines, or a list at the key's own indent.

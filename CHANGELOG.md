@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- **The bundled calculators read their scoring rubrics with one YAML reader.** `rubric-score.mjs` (datascout, grants, gov-reuse) used its own; it now uses `measure-rubric.mjs`'s, which the gov-repo and cloud calculators already used. That reader now also refuses any plain word or number PyYAML would read as something else (`yes`, `No`, `010`, `0x1F`, `12:30`, a date), as `rubric-score.mjs`'s did, so a rubric edit can't change a score silently. Scores don't change: the six rubrics `rubric-score.mjs` reads parse exactly as before, and all ten still match PyYAML. The three commands now ship `measure-rubric.mjs` too.
+
 - **`/arckit:gov-reuse` counts effort saved once per capability.** A repository that covers two capabilities saves both builds, so the estimate now counts it for each; 6.31.0 counted it once. The calculator gives a new `capability_summary`, the number of capabilities at each best strategy, and the estimate is built from it. `strategy_summary` still counts each repository once, for the tech notes.
 
 ### Fixed

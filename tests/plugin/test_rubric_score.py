@@ -1,15 +1,14 @@
 """rubric-score.mjs, the calculator /arckit:datascout, /arckit:grants and
 /arckit:gov-reuse score with.
 
-It reads the scoring rubrics with its own small YAML reader, because the plugin
-ships with no npm dependencies, so that reader is held to PyYAML on every rubric
-it scores with: a rubric edit it would misread fails here instead of changing a
-score. The commands and the prompts other runtimes inline must run it, ship it,
+It reads the scoring rubrics with the shared YAML reader in measure-rubric.mjs,
+because the plugin ships with no npm dependencies; test_measure_rubrics.py holds
+that reader to PyYAML on every rubric, so a rubric edit it would misread fails
+there instead of changing a score. The commands and the prompts other runtimes inline must run it, ship it,
 and no longer tell the model to do the arithmetic in the conversation.
 """
 
 import json
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -21,20 +20,12 @@ RUBRICS = REPO_ROOT / "plugins/arckit-claude/schemas/scoring-rubrics"
 SCORED = ["generic", "uk-gov", "grants-generic", "grants-uk-gov", "gov-reuse-generic", "gov-reuse-uk-gov"]
 
 
-def node_parse(path: Path):
-    code = (
-        f"import {{ parseRubricYaml }} from {json.dumps(SCRIPT.as_uri())};"
-        "import { readFileSync } from 'node:fs';"
-        f"process.stdout.write(JSON.stringify(parseRubricYaml(readFileSync({json.dumps(str(path))}, 'utf8'))));"
-    )
-    out = subprocess.run(["node", "--input-type=module", "-e", code], capture_output=True, text=True, check=True)
-    return json.loads(out.stdout)
-
-
-@pytest.mark.parametrize("name", SCORED)
-def test_reader_matches_pyyaml(name):
-    path = RUBRICS / f"{name}.yaml"
-    assert node_parse(path) == yaml.safe_load(path.read_text(encoding="utf-8"))
+def test_reads_rubrics_with_the_shared_reader():
+    # One YAML reader for every calculator: measure-rubric.mjs's parseRubric,
+    # which test_measure_rubrics.py holds to PyYAML on every rubric.
+    body = SCRIPT.read_text(encoding="utf-8")
+    assert "from './measure-rubric.mjs'" in body and "parseRubric" in body
+    assert "function parseRubricYaml" not in body and "function flowMap" not in body
 
 
 COMMANDS = {
@@ -59,6 +50,7 @@ def test_command_runs_and_ships_the_calculator(command):
     assert 'Bash(node "${CLAUDE_PLUGIN_ROOT}/scripts/rubric-score.mjs" *)' in front["allowed-tools"]
     assert set(front["runtime-assets"]) == {
         "scripts/rubric-score.mjs",
+        "scripts/measure-rubric.mjs",
         "scripts/validate-handoff.mjs",
         f"schemas/{schema}",
         *(f"schemas/scoring-rubrics/{r}.yaml" for r in rubrics),
