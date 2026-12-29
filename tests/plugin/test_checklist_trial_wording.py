@@ -499,7 +499,11 @@ def body(name: str) -> str:
     return read(COMMANDS / f"{name}.md")
 
 
-OLD_BLOCK_RE = re.compile(r"CRITICAL\s*[-\u2014]\s*Auto-Populate Document (?:Control|Information) Fields")
+OLD_BLOCK_RE = re.compile(r"CRITICAL\s*[-\u2013\u2014]+\s*Auto-Populate Document (?:Control|Information) Fields")
+# The same block headed IMPORTANT. These commands keep the old wording for now; the list is
+# explicit so a new command with the block, or a rolled-out one losing it, is noticed.
+IMPORTANT_BLOCK_RE = re.compile(r"IMPORTANT\s*[-\u2013\u2014]+\s*Auto-Populate Document (?:Control|Information) Fields")
+NOT_YET_ROLLED_OUT = {"data-model", "jsp-936", "principles", "risk", "servicenow", "stakeholders"}
 
 
 def test_rollout_covers_every_command_with_the_old_block():
@@ -507,6 +511,9 @@ def test_rollout_covers_every_command_with_the_old_block():
     carrying = sorted(p.stem for p in COMMANDS.glob("*.md") if OLD_BLOCK_RE.search(read(p)))
     assert carrying == [], f"commands still carrying the old block: {carrying}"
     assert COMMON_ONLY <= set(ROLLOUT_CODES)
+    important = {p.stem for p in COMMANDS.glob("*.md") if IMPORTANT_BLOCK_RE.search(read(p))}
+    assert important == NOT_YET_ROLLED_OUT, (
+        f"commands carrying the IMPORTANT block changed: {sorted(important ^ NOT_YET_ROLLED_OUT)}")
     assert set(ROLLOUT_REFS) == set(ROLLOUT_CODES) == set(ROLLOUT_RULES)
 
 
