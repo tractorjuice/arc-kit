@@ -141,10 +141,15 @@ ROLLOUT_REFS = {
     "traceability": ['references/citation-instructions.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/traceability-matrix-template.md'],
     "wardley-climate": ['references/citation-instructions.md', 'references/quality-checklist.md', 'skills/wardley-mapping/references/climatic-patterns.md', 'skills/wardley-mapping/references/mathematical-models.md', 'templates/_partials/RENDERING.md', 'templates/wardley-climate-template.md'],
     "wardley-gameplay": ['references/citation-instructions.md', 'references/quality-checklist.md', 'skills/wardley-mapping/references/gameplay-patterns.md', 'templates/_partials/RENDERING.md', 'templates/wardley-gameplay-template.md'],
+    "wardley-value-chain": ['hooks/validate-wardley-math.mjs', 'references/citation-instructions.md', 'references/quality-checklist.md', 'skills/wardley-mapping/references/evolution-stages.md', 'templates/_partials/RENDERING.md', 'templates/wardley-value-chain-template.md'],
+    "wardley-doctrine": ['references/quality-checklist.md', 'references/version-detection.md', 'skills/wardley-mapping/references/doctrine.md', 'templates/_partials/RENDERING.md', 'templates/wardley-doctrine-template.md'],
+    "glossary": ['references/citation-instructions.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/glossary-template.md'],
+    "maturity-model": ['references/citation-instructions.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/maturity-model-template.md'],
     "wardley": ['hooks/owm-tidy.mjs', 'hooks/validate-wardley-math.mjs', 'references/citation-instructions.md', 'references/quality-checklist.md', 'scripts/owm-to-html.mjs', 'scripts/owm-to-mermaid.mjs', 'skills/wardley-mapping/references/climatic-patterns.md', 'skills/wardley-mapping/references/doctrine.md', 'skills/wardley-mapping/references/gameplay-patterns.md', 'skills/wardley-mapping/references/mapping-examples.md', 'templates/_partials/RENDERING.md', 'templates/wardley-map-template.md'],
 }
 
 # The per-type checklist section each command names. Two Wardley commands name WARD's.
+# A command whose type has no section (CODE_ONLY_COMMON) checks the Common Checks alone.
 ROLLOUT_CODES = {
     "adr": "ADR", "ai-playbook": "AIPB", "analyze": "ANAL", "atrs": "ATRS", "backlog": "BKLG",
     "data-mesh-contract": "DMC", "dfd": "DFD", "diagram": "DIAG", "dld-review": "DLDR",
@@ -152,8 +157,13 @@ ROLLOUT_CODES = {
     "hld-review": "HLDR", "mod-secure": "SECD-MOD", "plan": "PLAN", "presentation": "PRES",
     "roadmap": "ROAD", "secure": "SECD", "sow": "SOW", "strategy": "STRAT", "tcop": "TCOP",
     "traceability": "TRAC", "wardley-climate": "WARD", "wardley-gameplay": "WARD",
-    "wardley": "WARD",
+    "wardley": "WARD", "wardley-value-chain": "WVCH", "wardley-doctrine": "WDOC",
+    "glossary": "GLOS", "maturity-model": "MMOD",
 }
+
+# Types with no Per-Type Checks section in the checklist: the command checks the Common
+# Checks and says the checklist has no section for its type.
+COMMON_ONLY = {"wardley-value-chain", "wardley-doctrine", "maturity-model"}
 
 # Completion criteria and gates each command carried before the rollout, as it now words them.
 ROLLOUT_RULES: dict[str, list[str]] = {
@@ -332,6 +342,36 @@ ROLLOUT_RULES: dict[str, list[str]] = {
         'a Source in one of the forms Output Contents accepts, never an invented document ID',
         'the interactive HTML map was rendered with no unresolved warnings (unless `--no-html` was passed)',
     ],
+    "wardley-value-chain": [
+        'Chain starts with a genuine user need (not a solution or capability)',
+        'no sourcing decorators are used (build/buy analysis has not been performed yet)',
+        'Stop at the level where strategic decisions occur',
+        'the chain starts with a genuine user need and reaches commodity level',
+        'every component is an activity, capability or practice, not a person, team or actor',
+    ],
+    "wardley-doctrine": [
+        'Do not rely on general knowledge of doctrine',
+        'a re-run writes the next version beside the earlier assessment, never over it',
+        'score it 2 (ad hoc) and note the evidence gap',
+        'A score of 1-2 on any Phase I principle is automatically a top-5 gap',
+        'every principle in the doctrine reference file is scored 1-5 with its evidence basis',
+        'If this is an initial assessment, state: "This is the initial assessment.',
+    ],
+    "glossary": [
+        'It should not invent new terms or definitions not grounded in the project artifacts',
+        'note it as "Inferred from context"',
+        'flag the inconsistency and use the most authoritative source',
+        'Terms within each category must be sorted alphabetically',
+        'every term has a definition, a category and the Document ID of its source artefact',
+        'create a consolidated glossary in `projects/000-global/`',
+    ],
+    "maturity-model": [
+        "Don't use a generic CMMI-style framework",
+        'Every maturity level must include concrete, measurable evidence criteria',
+        'achievable within a 6-12 month improvement cycle',
+        'recommend running `/arckit:principles` first',
+        'every dimension has 5 levels, each with measurable evidence criteria',
+    ],
     "wardley-climate": [
         'each pattern judged not relevant says why',
         'predictions give P[what] and P[when] separately',
@@ -409,6 +449,10 @@ ROLLOUT_ALLOWED: dict[str, list[str]] = {
         'CRITICAL: BR-003',
     ],
     "wardley": [],
+    "wardley-value-chain": [],
+    "wardley-doctrine": [],
+    "glossary": [],
+    "maturity-model": [],
     "wardley-climate": [],
     "wardley-gameplay": [],
 }
@@ -455,10 +499,21 @@ def body(name: str) -> str:
     return read(COMMANDS / f"{name}.md")
 
 
+OLD_BLOCK_RE = re.compile(r"CRITICAL\s*[-\u2013\u2014]+\s*Auto-Populate Document (?:Control|Information) Fields")
+# The same block headed IMPORTANT. These commands keep the old wording for now; the list is
+# explicit so a new command with the block, or a rolled-out one losing it, is noticed.
+IMPORTANT_BLOCK_RE = re.compile(r"IMPORTANT\s*[-\u2013\u2014]+\s*Auto-Populate Document (?:Control|Information) Fields")
+NOT_YET_ROLLED_OUT = {"data-model", "jsp-936", "principles", "risk", "servicenow", "stakeholders"}
+
+
 def test_rollout_covers_every_command_with_the_old_block():
-    old_block = "CRITICAL - Auto-Populate Document Control Fields"
-    carrying = sorted(p.stem for p in COMMANDS.glob("*.md") if old_block in read(p))
+    # The block came in three spellings: a hyphen, an em dash, and "Document Information".
+    carrying = sorted(p.stem for p in COMMANDS.glob("*.md") if OLD_BLOCK_RE.search(read(p)))
     assert carrying == [], f"commands still carrying the old block: {carrying}"
+    assert COMMON_ONLY <= set(ROLLOUT_CODES)
+    important = {p.stem for p in COMMANDS.glob("*.md") if IMPORTANT_BLOCK_RE.search(read(p))}
+    assert important == NOT_YET_ROLLED_OUT, (
+        f"commands carrying the IMPORTANT block changed: {sorted(important ^ NOT_YET_ROLLED_OUT)}")
     assert set(ROLLOUT_REFS) == set(ROLLOUT_CODES) == set(ROLLOUT_RULES)
 
 
@@ -466,7 +521,13 @@ def test_rollout_covers_every_command_with_the_old_block():
 def test_rolled_out_command_has_the_trial_shape(name):
     text = body(name)
     code = ROLLOUT_CODES[name]
-    assert f"the **{code}** per-type checks" in text
+    if name in COMMON_ONLY:
+        assert f"the checklist has no {code} section" in text
+        assert "per-type checks" not in text
+    else:
+        assert f"the **{code}** per-type checks" in text
+    assert not any(re.search(r"CRITICAL\s*[-\u2014]", line) for _, line in prose_lines(text)), \
+        "CRITICAL heading came back"
     assert not any("CRITICAL -" in line for _, line in prose_lines(text)), "CRITICAL heading came back"
     assert "**Done when**" in text
     assert "**Checks still failing**" in text
@@ -525,3 +586,14 @@ def test_rolled_out_command_keeps_its_frontmatter_fields(name):
 
 def code_for_doctype(name: str) -> str:
     return {"wardley-climate": "WCLM", "wardley-gameplay": "WGAM"}.get(name, ROLLOUT_CODES[name])
+
+
+@pytest.mark.parametrize("name", ["glossary", "maturity-model"])
+def test_document_control_is_described_once(name):
+    """These two filled Document Control in a numbered step and again in a block after the
+    summary, with the write rule restated three times. Each is now said once."""
+    text = body(name)
+    assert text.count("**Populate Document Control**") == 1
+    assert text.count("**Construct Document ID**") == 1
+    assert "## Output Instructions" not in text
+    assert "Use Write Tool" not in text

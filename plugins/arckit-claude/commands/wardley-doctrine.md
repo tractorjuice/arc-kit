@@ -49,7 +49,7 @@ $ARGUMENTS
 
 ## Step 2: Read Reference Material
 
-**MANDATORY** — Read the full doctrine framework:
+Read the full doctrine framework before you score anything:
 
 Read `${CLAUDE_PLUGIN_ROOT}/skills/wardley-mapping/references/doctrine.md`
 
@@ -61,7 +61,7 @@ This file contains:
 - A scoring rubric and evidence-gathering checklist
 - YAML assessment template
 
-You must read this file before scoring any principles. Do not rely on general knowledge of doctrine — use the reference file as the authoritative source.
+Do not rely on general knowledge of doctrine — use the reference file as the authoritative source.
 
 ## Step 3: Assess Strategy Cycle Context
 
@@ -266,9 +266,7 @@ Only if no project exists, create one:
 
 ---
 
-**CRITICAL — Auto-Populate Document Control Fields**:
-
-Before completing the document, populate ALL document control fields in the header:
+**Populate Document Control**: give every field in the header a value before you write.
 
 **Construct Document ID**:
 
@@ -342,20 +340,23 @@ The doctrine assessment document must include:
 
 9. **Traceability**: Links to PRIN, WARD, and STKE artifacts
 
-**Use the Write tool** to save the document. Do not output the full document to the conversation: it is in the file, and printing it as well doubles the output.
-
----
-
-**Before writing the file**, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** pass. Fix any failures before proceeding.
-
 - **Markdown escaping**: When writing less-than or greater-than comparisons, always include a space after `<` or `>` (e.g., `< 3.0 score`, `> 4.0 maturity`) to prevent markdown renderers from interpreting them as HTML tags or emoji.
 
-## Final Output
+## Step 10: Check, then write
 
-After saving the file, provide a concise summary to the user:
+- Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** (the checklist has no WDOC section). Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+- Use the Write tool to create `projects/{project_number}-{project_name}/wardley-maps/ARC-{PROJECT_ID}-WDOC-v{VERSION}.md`, at the version Step 9 worked out. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
+
+**Done when**: the file is written; every principle in the doctrine reference file is scored 1-5 with its evidence basis, and each one below 4 has an improvement action; each phase has its average score and status, and the overall score has its maturity label; the top 5 critical gaps take Phase I principles scoring 1-2 first, as Step 7 orders them, and each has its business impact and first action; the roadmap addresses Phase I gaps before later phases; a re-assessment has its trend table, or an initial assessment says it is one; or each item that still falls short is named under "Checks still failing" in the summary below.
+
+## Step 11: Show Summary Only
+
+After writing the file, show this summary and nothing else:
 
 ```text
 ✅ Doctrine Assessment Complete: {context_name}
+
+[If any check is still failing, use this heading instead: `## Doctrine Assessment Written: [N] Checks Failing`]
 
 📁 Location: projects/{project}/wardley-maps/ARC-{PROJECT_ID}-WDOC-v{VERSION}.md
 
@@ -375,6 +376,8 @@ After saving the file, provide a concise summary to the user:
 - Immediate (0-3m): {Top immediate action}
 - Short-term (3-12m): {Top short-term action}
 - Long-term (12-24m): {Top long-term goal}
+
+**Checks still failing**: [None, or each checklist check that still fails after one fix]
 
 🔗 Recommended Commands:
 - /arckit:wardley — Create or refine Wardley Map informed by doctrine gaps
