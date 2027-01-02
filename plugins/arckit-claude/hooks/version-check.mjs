@@ -111,8 +111,8 @@ if (clientVersion && compareVersions(clientVersion, MIN_CLAUDE_CODE_VERSION) < 0
     `- Plugin loading fixes that hit ArcKit's exact layout: \`/reload-plugins\` counted 0 skills for plugins defining skills under \`skills/*/SKILL.md\`, hook error messages showed a literal \`\${CLAUDE_PLUGIN_ROOT}\` instead of the resolved path, the plugin cache created duplicate SHA-named directories, and \`claude plugin update <bare-name>\` failed (needs v2.1.246)\n` +
     `- File tools no longer follow a symlink swapped inside the working directory after the permission check, and Grep/Glob honour \`Read()\` deny rules through symlinked paths — the same class of bypass the v2.1.222–v2.1.224 fixes closed for Bash (needs v2.1.251)\n` +
     `- Opus 5 at \`effort: xhigh\`/\`max\` with thinking disabled is sent as \`high\` instead of failing, so ArcKit's \`effort: max\` commands complete on thinking-off sessions rather than erroring (needs v2.1.251)\n` +
-    `- Claude Opus 5.5 — the default Opus model; it always thinks, so \`effort: max\` commands cannot be sent as \`high\` by a thinking-off session and the provenance Effective Effort row is accurate (needs v2.1.280)\n` +
-    `- Claude Sonnet 5.5 — the default Sonnet model on the Anthropic API; like Opus 5.5 it always thinks, so \`effort: max\` commands run at \`max\` on it (needs v2.1.284)\n` +
+    `- Claude Opus 5.5 — it always thinks, so \`effort: max\` commands cannot be sent as \`high\` by a thinking-off session and the provenance Effective Effort row is accurate (needs v2.1.280)\n` +
+    `- Claude Sonnet 5.5 — like Opus 5.5 it always thinks, so \`effort: max\` commands run at \`max\` on it (needs v2.1.284)\n` +
     `- Plugin SessionStart hooks now run in new cloud sessions, so ArcKit's session-start hooks run there too (needs v2.1.287)\n` +
     `- A check on an ArcKit artefact stops the write when it can't run, instead of letting it through (needs v2.1.295)\n` +
     `- An artefact written just as you send a new message still gets its provenance block and its entry in the published index; earlier clients skipped both and nothing showed it afterwards (needs v2.1.319)\n` +

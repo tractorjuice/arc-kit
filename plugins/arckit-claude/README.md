@@ -75,10 +75,12 @@ claude --plugin-dir /path/to/arckit-claude
 >
 > **Models**
 >
-> - **v2.1.284** adds **Claude Sonnet 5.5** (`claude-sonnet-5-5`), the default Sonnet model on the Anthropic API, with 1M context; earlier clients cannot select it. Like Opus 5.5 it always thinks and defaults to `effort: medium`, so ArcKit's `effort: max` commands run at `max` on it.
-> - **v2.1.280** adds **Claude Opus 5.5** (`claude-opus-5-5`), the default Opus model. It always thinks, so ArcKit's `effort: max` commands can no longer be quietly sent as `high` by a session with thinking off, and the Effective Effort row in each artefact's Build Provenance is accurate.
-> - **v2.1.219** adds **Claude Opus 5** (`claude-opus-5`) with 1M context and fast mode (superseded as the default by Opus 5.5).
+> - **v2.1.284** adds **Claude Sonnet 5.5** (`claude-sonnet-5-5`), with 1M context; earlier clients cannot select it. Like Opus 5.5 it always thinks and defaults to `effort: medium`, so ArcKit's `effort: max` commands run at `max` on it.
+> - **v2.1.280** adds **Claude Opus 5.5** (`claude-opus-5-5`). It always thinks, so ArcKit's `effort: max` commands can no longer be quietly sent as `high` by a session with thinking off, and the Effective Effort row in each artefact's Build Provenance is accurate.
+> - **v2.1.219** adds **Claude Opus 5** (`claude-opus-5`) with 1M context and fast mode (superseded as the default by later Opus models).
 > - **v2.1.197** makes Claude Sonnet 5 the default, with native 1M context.
+>
+> Above the floor, **v2.1.354** adds **Claude Opus 5.6** (`claude-opus-5-6`) and **Claude Sonnet 5.6** (`claude-sonnet-5-6`), each with 1M context and now the default Opus and Sonnet on most plans and providers. ArcKit doesn't need them, but you need v2.1.354 to select them. Both always think and default to `effort: medium`, as the 5.5 models do. Enterprise plans still default to Opus 5.5, and an admin turns the 5.6 models on.
 >
 > **Security and permissions**
 >

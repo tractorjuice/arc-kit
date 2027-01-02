@@ -320,8 +320,8 @@
     "text_sha256": "bc3fba85aef28653fa6dcfbe1377b083f7e83642f30a0953b329ceb717e5da11"
   },
   "guide/custom-commands.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "3e0c2cdd712ed1e0f74f2dabd33db1b9f11931a2faec59ca572b976a708d3fd4"
+    "lastmod": "2027-01-02",
+    "text_sha256": "a159096d39ccaf3238776894409682c0e883f6b7c695d4e3f1bb9b2805344cfa"
   },
   "guide/customize.html": {
     "lastmod": "2026-09-27",
@@ -380,8 +380,8 @@
     "text_sha256": "3363356cae1d722b0470d7e4c63e9f7fe705ea5461bcea0cf5d990c1658e8f52"
   },
   "guide/enterprise-scale.html": {
-    "lastmod": "2026-12-12",
-    "text_sha256": "b12aee8e1d3d922ac4a8bac845b144cccec5b8f0954edb806f82b66404db1e6a"
+    "lastmod": "2027-01-02",
+    "text_sha256": "fa2b13199045bb5fa82519a0400c5562914e04402d4f854d9abbf40b57160241"
   },
   "guide/eu-ai-act.html": {
     "lastmod": "2026-12-25",
@@ -588,8 +588,8 @@
     "text_sha256": "4636735712c2c538aa13b8b38f94ea5725c5d75842bed9f08dc8642da6a1567f"
   },
   "guide/mod-secure.html": {
-    "lastmod": "2026-11-25",
-    "text_sha256": "c698a6684d50bdacf9be8685e08b8ca8f51f58453617c075afc831c73d507653"
+    "lastmod": "2027-01-02",
+    "text_sha256": "9c23b825d1e92c5dbd436e2ea15b904be0c88aec1aec1b5f2f7848f920201513"
   },
   "guide/national-data-strategy.html": {
     "lastmod": "2026-03-02",
@@ -820,8 +820,8 @@
     "text_sha256": "418208c3b4d0a3f0a806badd1314d643398a377d0bc322b7c5567ef2aafc6a83"
   },
   "guide/secure.html": {
-    "lastmod": "2026-10-25",
-    "text_sha256": "1cb3adaefc9cc89d7444277d00675b012af3d3afc67b4973e4e600afa066b8ee"
+    "lastmod": "2027-01-02",
+    "text_sha256": "68e16a4d3a455d4f47f1720e07f5cb6f66ec1e396a001347100b0c785a25ef25"
   },
   "guide/security-hooks.html": {
     "lastmod": "2026-11-30",

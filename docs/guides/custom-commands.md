@@ -73,7 +73,7 @@ $ARGUMENTS
 | `description` | Yes | Imperative, one line. Used as the slash-command description in every target. |
 | `doc-type` | Yes | The doc-type code the command writes, registered in `plugins/arckit-claude/config/doc-types.mjs`: a single code (`doc-type: REQ`), a `[A, B]` list for a command that writes more than one artefact, or `none` for a command that writes no `ARC-*` artefact. Stripped from other targets by the converter. |
 | `argument-hint` | Recommended | Shown in Claude Code autocomplete. Short hint showing the expected shape of input. |
-| `effort` | No | `low` / `medium` / `high` / `xhigh` / `max`. Without it the command runs at the session default, which is `medium` on Opus 5.5 and Sonnet 5.5, so set it on any command that needs more depth. Claude Code only — stripped from other targets by the converter. |
+| `effort` | No | `low` / `medium` / `high` / `xhigh` / `max`. Without it the command runs at the session default, which is `medium` on Opus 5.5 and later and Sonnet 5.5 and later, so set it on any command that needs more depth. Claude Code only — stripped from other targets by the converter. |
 | `handoffs` | No | List of `{command, description}` entries suggesting follow-on commands. Rendered into a handoffs section in generated outputs. |
 | `paths` | No | Claude-only. Stripped from other targets. |
 | `keep-coding-instructions` | No | Claude-only. Stripped from other targets. |
