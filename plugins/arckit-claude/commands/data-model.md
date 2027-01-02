@@ -33,7 +33,7 @@ $ARGUMENTS
    **MANDATORY** (warn if missing):
    - **REQ** (Requirements)
      - Extract: All DR (data requirements), NFR-SEC (security/privacy), INT (integration/data exchange), BR (data-related business requirements)
-     - If missing: STOP and warn user to run `/arckit:requirements` first — data model MUST be based on DR-xxx requirements
+     - If missing: stop and warn the user to run `/arckit:requirements` first: the data model is built from the DR-xxx requirements
 
    **RECOMMENDED** (read if available, note if missing):
    - **STKE** (Stakeholder Analysis)
@@ -85,7 +85,7 @@ $ARGUMENTS
 
    - Valid key types: `PK`, `FK`, `UK` only. To put more than one key on an attribute, **comma-separate** them: `uuid tenant_id FK, UK "One assignment per tenant"`. Space-separating (`FK UK`) and concatenating (`PK_FK`) are both parse errors — Mermaid reports `Expecting 'BLOCK_STOP', 'ATTRIBUTE_WORD', ',', 'COMMENT'` and the whole block silently fails to render (#435).
    - Attribute comments are double-quoted and go last on the line. A comment cannot itself contain a `"`, and an unclosed quote breaks the block.
-   - All entities referenced in relationships MUST be declared with attributes.
+   - Every entity referenced in a relationship must be declared with attributes.
 
 7. **Generate comprehensive data model**:
 
@@ -201,7 +201,7 @@ $ARGUMENTS
      ```
 
    - Show how every DR-xxx requirement maps to entities/attributes
-   - Flag any DR-xxx requirements NOT yet modeled (gaps)
+   - Flag any DR-xxx requirement not yet modelled as a gap
 
    **J. Implementation Guidance**:
    - **Database Technology Recommendation**:
@@ -221,60 +221,105 @@ $ARGUMENTS
    - **ICO Data Protection**: Reference ICO guidance for public sector
    - **National Cyber Security Centre (NCSC)**: Data security patterns
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **DATA** per-type checks pass. Fix any failures before proceeding.
+9. **Populate Document Control**: give every field in the header a value before you write.
 
-9. **Write the output**:
-   - Write to `projects/{project-dir}/ARC-{PROJECT_ID}-DATA-v{VERSION}.md`. Work out `{VERSION}` first with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: a re-run writes the next version beside the earlier model, never over it. Entities added or removed is a major increment
-   - Use the exact template structure from `data-model-template.md`
-   - Include Mermaid ERD at the top for quick visualization
-   - Include all sections even if some are TBD
-   - Create comprehensive entity catalog with ALL attributes
+   - `[PROJECT_ID]` → Extract from project path (e.g., "001")
+   - `[VERSION]` → from `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: "1.0" only when no earlier `ARC-{PROJECT_ID}-DATA-v*.md` exists; a re-run writes the next version beside the earlier model, never over it. Entities added or removed is a major increment
+   - `[DATE]` / `[YYYY-MM-DD]` → Current date in YYYY-MM-DD format
+   - `[DOCUMENT_TYPE_NAME]` → Document purpose
+   - `ARC-[PROJECT_ID]-DATA-v[VERSION]` → Generated document ID
+   - `[STATUS]` → "DRAFT" for new documents
+   - **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
+   - `[PROJECT_NAME]` → Full project name (user-provided)
+   - `[OWNER_NAME_AND_ROLE]` → Document owner (user-provided)
+   - `[REVIEWER_NAME]` → `[PENDING]` until a person reviews it
+   - `[APPROVER_NAME]` → `[PENDING]` until a person approves it
+   - `[DISTRIBUTION_LIST]` → "Project Team, Architecture Team", or `[PENDING]`
 
-**IMPORTANT - Auto-Populate Document Information Fields**:
+   Revision History:
 
-Before completing the document, populate document information fields:
+   ```markdown
+   | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:data-model` command | [PENDING] | [PENDING] |
+   ```
 
-### Auto-populated fields
+   Generation Metadata Footer:
 
-- `[PROJECT_ID]` → Extract from project path (e.g., "001")
-- `[VERSION]` → from `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: "1.0" only when no earlier `ARC-{PROJECT_ID}-DATA-v*.md` exists
-- `[DATE]` / `[YYYY-MM-DD]` → Current date in YYYY-MM-DD format
-- `[DOCUMENT_TYPE_NAME]` → Document purpose
-- `ARC-[PROJECT_ID]-DATA-v[VERSION]` → Generated document ID
-- `[STATUS]` → "DRAFT" for new documents
-- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
+   ```markdown
+   **Generated by**: ArcKit `/arckit:data-model` command
+   **Generated on**: {DATE}
+   **ArcKit Version**: {ARCKIT_VERSION}
+   **Project**: {PROJECT_NAME} (Project {PROJECT_ID})
+   **AI Model**: [Actual model name]
+   ```
 
-### User-provided fields
+10. **Check, then write**:
 
-- `[PROJECT_NAME]` → Full project name
-- `[OWNER_NAME_AND_ROLE]` → Document owner
+    - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **DATA** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+    - Use the exact template structure from `data-model-template.md`, with the Mermaid ERD at the top for quick visualisation and every attribute in the entity catalog. Fill every section; where information is missing, mark it `[PENDING: what is needed]` and list it under Pending in the summary.
+    - Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-DATA-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-### Revision History
+    **Done when**: the file is written; the Mermaid ERD and the entity catalog are present, each entity with its attributes, types and constraints; every entity traces to at least one DR-xxx requirement, and every DR-xxx requirement is mapped to an entity or flagged as a gap; every PII attribute is flagged with its GDPR handling; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-```markdown
-| 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:data-model` command |
-```
+11. **Show summary only**:
 
-### Generation Metadata Footer
+    After writing the file, show this summary and nothing else:
 
-```markdown
-**Generated by**: ArcKit `/arckit:data-model` command
-**Generated on**: {DATE}
-**ArcKit Version**: {ARCKIT_VERSION}
-**Project**: {PROJECT_NAME} (Project {PROJECT_ID})
-**AI Model**: [Actual model name]
-```
+    ```markdown
+    ## Data Model Complete ✅
 
-10. **Summarize what you created**:
+    [If any check is still failing, use this heading instead: `## Data Model Written: [N] Checks Failing`]
 
-- How many entities defined (E-001, E-002, etc.)
-- How many total attributes across all entities
-- How many entities contain PII (privacy-sensitive)
-- Data classification breakdown (Public/Internal/Confidential/Restricted)
-- GDPR compliance status (compliant / needs DPIA / gaps identified)
-- Key data governance stakeholders identified
-- Requirements coverage (% of DR-xxx requirements modeled)
-- Suggested next steps (e.g., "Review data model with data protection officer before proceeding to HLD" or "Run `/arckit:hld-review` to validate database technology choices")
+    **Project**: [Project Name]
+    **File Created**: `projects/[PROJECT]/ARC-{PROJECT_ID}-DATA-v{VERSION}.md`
+
+    ### Data Model Summary
+
+    **Entities**: [Number] entities modeled
+    - Core Entities: [List main entities, e.g., Customer, Order, Payment]
+    - Supporting Entities: [List supporting entities]
+    - Lookup/Reference Data: [List reference tables]
+
+    **Relationships**: [Number] relationships defined
+    - One-to-Many: [Number]
+    - Many-to-Many: [Number]
+    - One-to-One: [Number]
+
+    **Attributes**: [Number] total attributes across all entities
+    - PII Attributes: [Number] (GDPR-sensitive)
+    - Encrypted Attributes: [Number]
+    - Indexed Attributes: [Number] (for performance)
+
+    **Data Classification**: [Public / Internal / Confidential / Restricted counts]
+
+    **GDPR Compliance**:
+    - PII Entities: [List entities containing PII]
+    - Legal Basis: [e.g., Consent, Contract, Legitimate Interest]
+    - DPIA Required: [Yes/No]
+    - Retention Periods: [Range, e.g., 6 months to 7 years]
+
+    **Data Governance**:
+    - Data Owners: [Number] stakeholders assigned as data owners
+    - CRUD Matrix: [Number] roles/systems defined
+    - Access Controls: [Summary of who can access what]
+
+    **Compliance Requirements**:
+    - [List: GDPR, PCI-DSS, HIPAA, SOX, etc. as applicable]
+
+    **Requirements Traceability**:
+    - Data Requirements Mapped: [Number] DR-xxx requirements ([%] of all DR-xxx)
+    - Unmapped Requirements: [Number] (need clarification)
+
+    **Pending**: [each `[PENDING: ...]` left in the document, or None]
+
+    **Checks still failing**: [None, or each checklist check that still fails after one fix]
+
+    ### Next Steps
+
+    - Review `ARC-{PROJECT_ID}-DATA-v{VERSION}.md` for full ERD and entity details
+    - Validate with data owners and stakeholders, and with the data protection officer before the HLD
+    - Run `/arckit:research` to research database technologies
+    - Run `/arckit:hld-review` after HLD is created
+    ```
 
 ## Example Usage
 
@@ -293,15 +338,14 @@ You should:
   - CRUD matrix: Payment API can create transactions, Admin can read all, Reporting read-only
   - PCI-DSS compliance: Payment card data encrypted, tokenized, not stored long-term
   - Requirements traceability: All DR-001 through DR-008 mapped to entities
-- **CRITICAL - Token Efficiency**: Use the **Write tool** to create `projects/001-payment-gateway-modernization/ARC-001-DATA-v1.0.md`
-  - **DO NOT** output the full document in your response (it is in the file; printing it as well doubles the output)
-- Show summary only (see Output Instructions below)
+- Use the Write tool to create `projects/001-payment-gateway-modernization/ARC-001-DATA-v1.0.md`
+- Show the summary only (step 11)
 
 ## Important Notes
 
 - **Data model drives database schema, API contracts, and data governance policies**
-- **GDPR compliance is MANDATORY for any PII - identify and protect it**
-- **Every entity MUST trace back to at least one DR-xxx requirement**
+- **GDPR compliance applies to every PII field: identify and protect it**
+- **Every entity traces back to at least one DR-xxx requirement**
 - **Data ownership is critical - assign business owners from stakeholder RACI matrix**
 - **PII requires special handling**: encryption at rest, encryption in transit, access controls, audit logging, retention limits
 - **Use Mermaid ERD syntax** for GitHub-renderable diagrams (not PlantUML or other formats)
@@ -322,93 +366,3 @@ You should:
 - **Output**: Feeds into `/arckit:dld-review` (validates schema design, indexes, query patterns)
 - **Output**: Feeds into `/arckit:sow` (RFP includes data migration, data governance requirements)
 - **Output**: Supports `/arckit:traceability` (DR-xxx → Entity → Attribute → HLD Component)
-
-## Output Instructions
-
-**CRITICAL - Token Efficiency**:
-
-### 1. Generate Data Model
-
-Create the comprehensive data model following the template structure with all sections.
-
-### 2. Write Directly to File
-
-**Use the Write tool** to create `projects/[PROJECT]/ARC-{PROJECT_ID}-DATA-v{VERSION}.md` with the complete data model.
-
-**DO NOT** output the full document in your response: it is in the file, and printing it as well doubles the output.
-
-### 3. Show Summary Only
-
-After writing the file, show ONLY a concise summary:
-
-```markdown
-## Data Model Complete ✅
-
-**Project**: [Project Name]
-**File Created**: `projects/[PROJECT]/ARC-{PROJECT_ID}-DATA-v{VERSION}.md`
-
-### Data Model Summary
-
-**Entities**: [Number] entities modeled
-- Core Entities: [List main entities, e.g., Customer, Order, Payment]
-- Supporting Entities: [List supporting entities]
-- Lookup/Reference Data: [List reference tables]
-
-**Relationships**: [Number] relationships defined
-- One-to-Many: [Number]
-- Many-to-Many: [Number]
-- One-to-One: [Number]
-
-**Attributes**: [Number] total attributes across all entities
-- PII Attributes: [Number] (GDPR-sensitive)
-- Encrypted Attributes: [Number]
-- Indexed Attributes: [Number] (for performance)
-
-**GDPR Compliance**:
-- PII Entities: [List entities containing PII]
-- Legal Basis: [e.g., Consent, Contract, Legitimate Interest]
-- DPIA Required: [Yes/No]
-- Retention Periods: [Range, e.g., 6 months to 7 years]
-
-**Data Governance**:
-- Data Owners: [Number] stakeholders assigned as data owners
-- CRUD Matrix: [Number] roles/systems defined
-- Access Controls: [Summary of who can access what]
-
-**Compliance Requirements**:
-- [List: GDPR, PCI-DSS, HIPAA, SOX, etc. as applicable]
-
-**Requirements Traceability**:
-- Data Requirements Mapped: [Number] DR-xxx requirements
-- Unmapped Requirements: [Number] (need clarification)
-
-### What's in the Document
-
-- Entity Relationship Diagram (Mermaid ERD)
-- Detailed Entity Catalog (all attributes, data types, constraints)
-- GDPR Compliance Matrix (PII identification and protection)
-- Data Governance Framework (ownership, CRUD matrix)
-- Data Quality Metrics (accuracy, completeness, timeliness targets)
-- Data Retention Policy (by entity)
-- Encryption and Security Requirements
-- Requirements Traceability Matrix (DR-xxx → Entity mapping)
-
-### Next Steps
-
-- Review `ARC-{PROJECT_ID}-DATA-v{VERSION}.md` for full ERD and entity details
-- Validate with data owners and stakeholders
-- Run `/arckit:research` to research database technologies
-- Run `/arckit:hld-review` after HLD is created
-```
-
-**Statistics to Include**:
-
-- Number of entities
-- Number of relationships
-- Number of PII attributes
-- Number of data requirements mapped
-- Number of data owners assigned
-- DPIA required (yes/no)
-- Compliance frameworks applicable
-
-Generate the data model now, write to file using Write tool, and show only the summary above.

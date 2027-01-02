@@ -75,7 +75,7 @@ Read existing artifacts from the project context:
 
 Read all documents listed in the "Input Context Required" section above before proceeding.
 
-**IMPORTANT**: Parse the user's request for:
+Parse the user's request for:
 
 - Service name/description
 - Service type (Application / Infrastructure / Business Service)
@@ -225,61 +225,9 @@ Generate:
 - ITIL 4 practices implemented
 - Digital Marketplace (G-Cloud) requirements if applicable
 
-### Phase 4: Validation
+### Phase 4: Check, write and summarise
 
-After generation, validate the design:
-
-**Completeness Checks**:
-
-- [ ] Every NFR has a corresponding SLA
-- [ ] Every component in architecture diagrams has a CMDB CI
-- [ ] Every CMDB CI has an owner assigned
-- [ ] Every incident category has an assignment group
-- [ ] Health check endpoints defined for all applications
-- [ ] P1 incident runbook is complete
-- [ ] SLA targets are realistic and measurable
-- [ ] Support coverage hours match service tier
-
-**Quality Checks**:
-
-- [ ] SLA targets are achievable (don't promise 99.99% if NFR says 99.9%)
-- [ ] Incident response times match service criticality
-- [ ] Change approval process balances speed with safety
-- [ ] Monitoring covers all critical components
-- [ ] Escalation paths are clearly defined
-
-**UK Government Checks** (if applicable):
-
-- [ ] WCAG 2.2 AA monitoring mentioned (if public-facing)
-- [ ] UK GDPR considerations in CMDB attributes (PII processing)
-- [ ] ITIL 4 practices correctly implemented
-- [ ] GDS Service Standard points addressed
-
-### Phase 5: Output and Recommendations
-
-After generating the ServiceNow design:
-
-2. **Save the file** to `projects/{project-name}/ARC-{PROJECT_ID}-SNOW-v{VERSION}.md`. Work out `{VERSION}` first with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: a re-run writes the next version beside the earlier design, never over it
-
-3. **Provide a summary** to the user:
-   - Number of CMDB CIs created
-   - Service tier determined (Tier 1/2/3)
-   - Key SLA targets (availability, performance, incident response)
-   - Number of incident categories defined
-   - Support coverage hours
-   - Any warnings or recommendations
-
-4. **Flag any gaps or concerns**:
-   - Missing information (e.g., "No performance NFRs found - defaulted to <1s response time")
-   - Unrealistic targets (e.g., "99.99% SLA may be difficult to achieve with current architecture")
-   - Missing health check endpoints (e.g., "No /health endpoint found in sequence diagrams")
-   - Compliance concerns (e.g., "No DPIA mentioned but service processes PII")
-
-5. **Suggest next steps**:
-   - "Review the SLA targets with the service owner"
-   - "Create ServiceNow CIs in Pre-Production environment for testing"
-   - "Train support team using the runbooks in Section 8"
-   - "Schedule a service transition workshop with operations team"
+Follow the Output Instructions at the end of this command: one check against the checklist and the Validation Checklist, one write, one summary.
 
 ## Output Format
 
@@ -298,7 +246,7 @@ Fill in:
 - All Mermaid diagrams with actual component names
 - All checklists with project-specific items
 
-Do NOT:
+Don't:
 
 - Leave placeholder text like "[TODO]" or "[Fill this in]"
 - Generate generic examples - use actual project components
@@ -370,7 +318,7 @@ Do NOT:
 
 ### 2. Requirements-Driven SLAs
 
-- SLA targets MUST come from NFRs (don't make up numbers)
+- SLA targets must come from NFRs (don't make up numbers)
 - If NFR says 99.9%, SLA says 99.9% (not 99.95%, not 99.5%)
 - If no NFR exists for a metric, state assumption clearly (e.g., "No performance NFR - assuming <1s response time")
 
@@ -398,41 +346,6 @@ Do NOT:
 - Every section should be specific enough for a ServiceNow admin to implement
 - Include URLs, phone numbers, Slack channels (even if placeholder)
 - Runbooks should have actual commands, not just "restart the service"
-
-**IMPORTANT - Auto-Populate Document Information Fields**:
-
-Before completing the document, populate document information fields:
-
-### Auto-populated fields
-
-- `[PROJECT_ID]` → Extract from project path (e.g., "001")
-- `[VERSION]` → from `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: "1.0" only when no earlier `ARC-{PROJECT_ID}-SNOW-v*.md` exists
-- `[DATE]` / `[YYYY-MM-DD]` → Current date in YYYY-MM-DD format
-- `[DOCUMENT_TYPE_NAME]` → Document purpose
-- `ARC-[PROJECT_ID]-SNOW-v[VERSION]` → Generated document ID
-- `[STATUS]` → "DRAFT" for new documents
-- **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
-
-### User-provided fields
-
-- `[PROJECT_NAME]` → Full project name
-- `[OWNER_NAME_AND_ROLE]` → Document owner
-
-### Revision History
-
-```markdown
-| 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:servicenow` command |
-```
-
-### Generation Metadata Footer
-
-```markdown
-**Generated by**: ArcKit `/arckit:servicenow` command
-**Generated on**: {DATE}
-**ArcKit Version**: {ARCKIT_VERSION}
-**Project**: {PROJECT_NAME} (Project {PROJECT_ID})
-**AI Model**: [Actual model name]
-```
 
 ## Common Pitfalls to Avoid
 
@@ -468,7 +381,7 @@ Before completing the document, populate document information fields:
 
 **Purpose**: The heart of ServiceNow - all configuration items and relationships.
 **Key Content**: CI hierarchy (from architecture diagrams), CI inventory table, CI attributes.
-**CRITICAL**: Every component from container/deployment diagrams must have a CI.
+**Rule**: Every component from container/deployment diagrams must have a CI.
 
 ### Section 4: Change Management Plan
 
@@ -479,13 +392,13 @@ Before completing the document, populate document information fields:
 
 **Purpose**: How incidents are detected, responded to, and resolved.
 **Key Content**: Priority matrix (P1-P5), incident categories, assignment groups, runbooks.
-**CRITICAL**: P1 incident response runbook must be complete.
+**Rule**: P1 incident response runbook must be complete.
 
 ### Section 6: SLA Definitions
 
 **Purpose**: Measurable commitments to service availability and performance.
 **Key Content**: Availability SLA (from NFRs), performance SLA (from NFRs), incident resolution SLA.
-**CRITICAL**: SLA targets must match NFRs exactly.
+**Rule**: SLA targets must match NFRs exactly.
 
 ### Section 7: Monitoring & Alerting Plan
 
@@ -511,11 +424,11 @@ Before completing the document, populate document information fields:
 
 **Purpose**: Address UK Gov compliance and best practices.
 **Key Content**: GDS Service Standard, ITIL 4, G-Cloud requirements.
-**CRITICAL**: Only include if TCoP assessment exists.
+**Rule**: Only include if TCoP assessment exists.
 
 ## Validation Checklist
 
-Before presenting the ServiceNow design to the user, verify:
+The check in step 2 of the Output Instructions uses this list:
 
 ### Completeness (ALL must be YES)
 
@@ -544,12 +457,16 @@ Before presenting the ServiceNow design to the user, verify:
 - [ ] Tables are fully populated (no empty cells)
 - [ ] Runbooks have specific commands (not generic instructions)
 - [ ] URLs, phone numbers, Slack channels specified (even if placeholder)
+- [ ] SLA targets are realistic and measurable for the architecture
+- [ ] Change approval process balances speed with safety
+- [ ] Monitoring covers all critical components
+- [ ] Escalation paths are clearly defined
 
 ### UK Government (if applicable)
 
 - [ ] GDS Service Standard points addressed
 - [ ] ITIL 4 practices correctly implemented
-- [ ] UK GDPR compliance mentioned (if PII processing)
+- [ ] UK GDPR compliance mentioned, including in CMDB attributes (if PII processing)
 - [ ] WCAG 2.2 AA monitoring mentioned (if public-facing)
 - [ ] ATRS transparency mentioned (if algorithmic decision-making)
 
@@ -577,55 +494,82 @@ Before presenting the ServiceNow design to the user, verify:
 
 ## Output Instructions
 
-Before writing the file, read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and verify all **Common Checks** plus the **SNOW** per-type checks pass. Fix any failures before proceeding.
+1. **Populate Document Control**: give every field in the header a value before you write.
 
-**CRITICAL - Use Write Tool for Large Documents**:
+   - `[PROJECT_ID]` → Extract from project path (e.g., "001")
+   - `[VERSION]` → from `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: "1.0" only when no earlier `ARC-{PROJECT_ID}-SNOW-v*.md` exists; a re-run writes the next version beside the earlier design, never over it
+   - `[DATE]` / `[YYYY-MM-DD]` → Current date in YYYY-MM-DD format
+   - `[DOCUMENT_TYPE_NAME]` → Document purpose
+   - `ARC-[PROJECT_ID]-SNOW-v[VERSION]` → Generated document ID
+   - `[STATUS]` → "DRAFT" for new documents
+   - **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
+   - `[PROJECT_NAME]` → Full project name (user-provided)
+   - `[OWNER_NAME_AND_ROLE]` → Document owner (user-provided)
+   - `[REVIEWER_NAME]` → `[PENDING]` until a person reviews it
+   - `[APPROVER_NAME]` → `[PENDING]` until a person approves it
+   - `[DISTRIBUTION_LIST]` → "Project Team, Architecture Team", or `[PENDING]`
 
-ServiceNow designs are typically very large documents (500+ lines) due to the comprehensive nature of CMDB structures, SLAs, incident management, and runbooks.
+   Revision History:
 
-Save it once, to the file, and keep the reply short:
+   ```markdown
+   | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:servicenow` command | [PENDING] | [PENDING] |
+   ```
 
-1. **ALWAYS use the Write tool** to create the file at `projects/{project-name}/ARC-{PROJECT_ID}-SNOW-v{VERSION}.md`
-2. **Do NOT output the full document** in your response to the user
-3. **Only show a summary** (use the template below)
+   Generation Metadata Footer:
 
-This ensures the complete document is written to the file system, and the user sees a concise summary without overwhelming token usage.
+   ```markdown
+   **Generated by**: ArcKit `/arckit:servicenow` command
+   **Generated on**: {DATE}
+   **ArcKit Version**: {ARCKIT_VERSION}
+   **Project**: {PROJECT_NAME} (Project {PROJECT_ID})
+   **AI Model**: [Actual model name]
+   ```
 
-## Final Output Message Template
+2. **Check, then write**:
 
-After generating the ServiceNow design, provide this summary:
+   - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **SNOW** per-type checks, and against the Validation Checklist above. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
+   - ServiceNow designs are usually long (500+ lines), so save the design once, to the file, and keep the reply short. Use the Write tool to create `projects/{project-name}/ARC-{PROJECT_ID}-SNOW-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
-```text
-✅ ServiceNow design generated successfully!
+   **Done when**: the file is written; every item under Completeness and Accuracy in the Validation Checklist holds; or each item that still falls short is named under "Checks still failing" in the summary below.
 
-**Service**: [Service Name]
-**Service Tier**: [Tier 1/2/3]
-**Availability SLA**: [X.XX%]
-**Performance SLA**: [Xms p95]
-**Support Coverage**: [24/7 / Business Hours]
+3. **Show summary only**:
 
-**CMDB Structure**:
-- [N] Configuration Items created
-- [N] CI relationships defined
-- Service hierarchy mapped from architecture diagrams
+   After writing the file, show this summary and nothing else:
 
-**Incident Management**:
-- P1 response time: [Xmin]
-- [N] incident categories defined
-- Assignment groups: [list key groups]
+   ```markdown
+   ## ServiceNow Design Complete ✅
 
-**Key Files Created**:
-- projects/{project-name}/ARC-{PROJECT_ID}-SNOW-v{VERSION}.md
+   [If any check is still failing, use this heading instead: `## ServiceNow Design Written: [N] Checks Failing`]
 
-**Next Steps**:
-1. Review SLA targets with service owner
-2. Create CMDB CIs in ServiceNow Pre-Production
-3. Configure incident categories and assignment groups
-4. Set up monitoring and alerting (Section 7)
-5. Train support team using runbooks (Section 8)
+   **Service**: [Service Name]
+   **Service Tier**: [Tier 1/2/3]
+   **Availability SLA**: [X.XX%]
+   **Performance SLA**: [Xms p95]
+   **Support Coverage**: [24/7 / Business Hours]
 
-[Any warnings or recommendations here]
-```
+   **CMDB Structure**:
+   - [N] Configuration Items created
+   - [N] CI relationships defined
+   - Service hierarchy mapped from architecture diagrams
+
+   **Incident Management**:
+   - P1 response time: [Xmin]
+   - [N] incident categories defined
+   - Assignment groups: [list key groups]
+
+   **File Created**: `projects/{project-name}/ARC-{PROJECT_ID}-SNOW-v{VERSION}.md`
+
+   **Checks still failing**: [None, or each checklist check that still fails after one fix]
+
+   **Next Steps**:
+   1. Review SLA targets with service owner
+   2. Create CMDB CIs in ServiceNow Pre-Production
+   3. Configure incident categories and assignment groups
+   4. Set up monitoring and alerting (Section 7)
+   5. Train support team using runbooks (Section 8)
+
+   **Gaps and concerns**: [Missing information and the default taken, unrealistic targets, missing health check endpoints, compliance concerns such as PII with no DPIA, or None]
+   ```
 
 ## Remember
 
