@@ -9,6 +9,10 @@ Releases before 6.27.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+### Changed
+
+- **The docs cover Claude Opus 5.6 and Sonnet 5.6** (#1109), the default models on most plans and providers from Claude Code v2.1.354. Enterprise plans still default to Opus 5.5 until an admin changes it. ArcKit's minimum stays v2.1.319.
+
 ## [6.32.0] — 2027-01-02
 
 ### Changed

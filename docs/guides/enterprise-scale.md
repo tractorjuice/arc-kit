@@ -327,6 +327,7 @@ Use a narrow pilot before broad installation:
 
 | Version | Enterprise-relevant change | ArcKit impact |
 |---------|----------------------------|---------------|
+| v2.1.354 | Claude Opus 5.6 (`claude-opus-5-6`, $4/$20 per MTok) and Claude Sonnet 5.6 (`claude-sonnet-5-6`, $2/$10) added, each with 1M context, as the default Opus and Sonnet on most plans and providers. On Enterprise plans both are off until an admin turns them on, and the default stays on Opus 5.5. Both default to `effort: medium`, and a level saved for the 5.5 models doesn't carry over. Sonnet 5.6 returns an error if `CLAUDE_CODE_EXTRA_BODY` sets thinking to `disabled` or `between_tools` | Above ArcKit's floor and not required. ArcKit pins no model, so commands move to the 5.6 models with the session default. Both always think, so `effort: max` commands run at `max` and the provenance Effective Effort row is accurate. Remove a thinking override from `CLAUDE_CODE_EXTRA_BODY` before you allow Sonnet 5.6 |
 | v2.1.321 | A marketplace name declared in managed `extraKnownMarketplaces` can't be added from another source; an entry of that name from elsewhere is hidden, and plugins the declared marketplace lists are reinstalled from it | A user can't point the managed `arckit-claude` name at a fork. It doesn't hide the differently named `arc-kit` marketplace; use the allowlist or `blockedMarketplaces` for that |
 | v2.1.319 | PostToolUse hooks run, with up to 10 seconds, on a tool call that finishes after a new message interrupts the turn; three permission and sandbox bypasses closed (a crafted Bash environment prefix, `sed` in accept-edits and auto mode, worktree creation); Bash deny and ask rules match commands written with quoted words; a plugin update installs a dependency the new version adds; `permissions.denyInsteadOfPrompting` added | An artefact written as the user sends a new message still gets its provenance block and manifest entry. Deny rules a fleet writes match what they were written for. Overlays keep their core dependency across updates. This is ArcKit's floor |
 | v2.1.295 | `onFailure: "block"`: a command hook that can't start, times out or exits with an unexpected code stops the action | Gates on ArcKit's own artefacts and supplier documents fail closed, so those need Node on `PATH`. Other paths are unaffected |
@@ -687,13 +688,23 @@ model overrides to stay inside the approved list.
 
 ArcKit does not pin a model in its commands. Commands inherit the Claude Code
 session default, so a centrally managed model policy is the right control point
-for regulated deployments. Claude Code starts on Claude Opus 5.5 (v2.1.280+),
-and the `sonnet` alias resolves to Claude Sonnet 5.5 on the Anthropic API from
-v2.1.284 (Sonnet 4.6 on Claude Platform on AWS, Sonnet 4.5 on Bedrock, Google
-Cloud and Foundry). ArcKit runs on either: Sonnet 5.5 costs less per token and
-suits well-scoped commands, while Opus 5.5 is the better choice for long
-research runs and `/arckit:build`. Both always think and both default to
-`effort: medium`; ArcKit's heavier commands set their own `effort:`. Allow
+for regulated deployments. From v2.1.354 Claude Code starts on Claude Opus 5.6
+on most plans and providers, and the `sonnet` alias resolves to Claude Sonnet
+5.6. Four cases differ:
+
+- **Enterprise plans** start on Opus 5.5, and the 5.6 models stay off until an
+  admin turns them on.
+- **Microsoft Foundry** starts on Sonnet 5.6.
+- **Amazon Bedrock** uses an older Opus and Sonnet on the Mantle endpoint and in
+  regions with no 5.6 profile.
+- **A Claude apps gateway** stays on the 5.5 models until an admin lists the 5.6
+  ones.
+
+ArcKit runs on either model: Sonnet costs less per token and suits well-scoped
+commands, while Opus is the better choice for long research runs and
+`/arckit:build`. ArcKit's own effort tests were run on Opus 5.5 and Sonnet 5.5,
+not yet on 5.6. All four models always think and default to `effort: medium`;
+ArcKit's heavier commands set their own `effort:`. Allow
 Claude Fable 5.2 (the default Fable model since Claude Code v2.1.321) only
 where the tenant exposes it and the work justifies the higher tier. Behind a
 Claude apps gateway, check which model the `fable` and `best` aliases resolve
@@ -707,7 +718,7 @@ Five newer settings sit alongside `enforceAvailableModels`:
   when `availableModels` allows them.
 - `availableModelsMatch: "exact"` (v2.1.283+, managed) makes each
   `availableModels` entry allow only the version it names, so a new release
-  such as Sonnet 5.5 stays blocked until you list it. Use it when a new model
+  such as Sonnet 5.6 stays blocked until you list it. Use it when a new model
   must pass your own evaluation before users can select it.
 
 - `ANTHROPIC_DEFAULT_MODEL` (Claude Code v2.1.236+) sets the model new
@@ -720,14 +731,16 @@ Five newer settings sit alongside `enforceAvailableModels`:
   and discount multiplier to `/cost`, the status line and telemetry cost
   figures instead of list price.
 
-**Security content and model fallback.** Opus 5.5 and Sonnet 5.5 run safety
+**Security content and model fallback.** The Opus and Sonnet 5.5 and 5.6 models run safety
 classifiers that most often flag cybersecurity and biology content. ArcKit's
 security commands (`/arckit:secure`, `/arckit:mod-secure`, `/arckit:jsp-936`)
 discuss threats and attacks, so they are the likeliest to be flagged. When a
 cybersecurity request is flagged, Claude Code re-runs it on an older model
-(Sonnet 5 from Sonnet 5.5, Opus 4.8 from Opus 5.5), shows a notice, and the
-session continues on that model until you switch back with `/model`. A
-biology-flagged request on Sonnet 5.5 has no fallback and ends in a refusal.
+(Sonnet 5 from Sonnet 5.5 or 5.6, Opus 4.8 from Opus 5.5 or 5.6), shows a
+notice, and the session continues on that model until you switch back with
+`/model`. A biology-flagged request re-runs on Opus 5 from either Opus model and
+on Sonnet 5.5 from Sonnet 5.6; on Sonnet 5.5 it has no fallback and ends in a
+refusal.
 The artefact's Build Provenance records the model that wrote it, so a fallback
 is visible in the audit trail. If `availableModels` blocks the fallback model,
 the flagged request ends in a refusal instead, so keep Sonnet 5 or Opus 4.8

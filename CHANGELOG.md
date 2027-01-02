@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **The docs cover Claude Opus 5.6 and Sonnet 5.6** (#1109), the default models on most plans and providers from Claude Code v2.1.354. The README, the core plugin's README and the enterprise guide say who gets them by default, what Enterprise admins must turn on and which older model a flagged security request falls back to, and the `/arckit:secure` and `/arckit:mod-secure` guides name the same fallbacks. `CLAUDE.md` gives effort support as ranges rather than a list of models, and its fast-mode paragraph covers Opus 5.6 and Google Cloud. ArcKit's minimum stays v2.1.319, and no command, template or check changes.
+
 ## [6.32.0] — 2027-01-02
 
 ### Changed
