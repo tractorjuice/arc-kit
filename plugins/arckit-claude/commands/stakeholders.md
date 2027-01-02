@@ -142,7 +142,7 @@ $ARGUMENTS
    Revision History:
 
    ```markdown
-   | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:stakeholders` command |
+   | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:stakeholders` command | [PENDING] | [PENDING] |
    ```
 
    Generation Metadata Footer:

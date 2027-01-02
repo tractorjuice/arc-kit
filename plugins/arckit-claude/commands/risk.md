@@ -405,7 +405,7 @@ This command creates a **comprehensive risk register** following HM Treasury Ora
     Revision History:
 
     ```markdown
-    | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:risk` command |
+    | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:risk` command | [PENDING] | [PENDING] |
     ```
 
     Generation Metadata Footer:

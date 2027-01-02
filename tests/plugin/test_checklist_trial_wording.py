@@ -666,6 +666,19 @@ def test_document_control_leaves_the_approvers_pending(name):
         assert f"{field} → `[PENDING]`" in fill, f"{name} doesn't leave {field} pending"
 
 
+@pytest.mark.parametrize("name", ["data-model", "jsp-936", "principles", "risk", "servicenow", "stakeholders"])
+def test_revision_history_row_has_all_six_columns(name):
+    row = next(line for line in body(name).splitlines()
+               if line.strip().startswith("| 1.0 | {DATE} | ArcKit AI | Initial creation"))
+    assert row.strip().count("|") == 7, f"{name}'s Revision History row needs six cells: {row.strip()}"
+
+
+def test_jsp_936_has_one_summary_and_claims_no_compliance():
+    text = body("jsp-936")
+    assert "## Example Output Summary" not in text
+    assert "demonstrates full compliance" not in text
+
+
 def test_servicenow_checks_and_summarises_once():
     text = body("servicenow")
     assert "### Phase 4: Validation" not in text

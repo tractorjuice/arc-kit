@@ -512,7 +512,7 @@ The check in step 2 of the Output Instructions uses this list:
    Revision History:
 
    ```markdown
-   | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:servicenow` command |
+   | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:servicenow` command | [PENDING] | [PENDING] |
    ```
 
    Generation Metadata Footer:

@@ -239,7 +239,7 @@ $ARGUMENTS
    Revision History:
 
    ```markdown
-   | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:data-model` command |
+   | 1.0 | {DATE} | ArcKit AI | Initial creation from `/arckit:data-model` command | [PENDING] | [PENDING] |
    ```
 
    Generation Metadata Footer:
