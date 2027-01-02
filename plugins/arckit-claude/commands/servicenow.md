@@ -225,61 +225,9 @@ Generate:
 - ITIL 4 practices implemented
 - Digital Marketplace (G-Cloud) requirements if applicable
 
-### Phase 4: Validation
+### Phase 4: Check, write and summarise
 
-After generation, validate the design:
-
-**Completeness Checks**:
-
-- [ ] Every NFR has a corresponding SLA
-- [ ] Every component in architecture diagrams has a CMDB CI
-- [ ] Every CMDB CI has an owner assigned
-- [ ] Every incident category has an assignment group
-- [ ] Health check endpoints defined for all applications
-- [ ] P1 incident runbook is complete
-- [ ] SLA targets are realistic and measurable
-- [ ] Support coverage hours match service tier
-
-**Quality Checks**:
-
-- [ ] SLA targets are achievable (don't promise 99.99% if NFR says 99.9%)
-- [ ] Incident response times match service criticality
-- [ ] Change approval process balances speed with safety
-- [ ] Monitoring covers all critical components
-- [ ] Escalation paths are clearly defined
-
-**UK Government Checks** (if applicable):
-
-- [ ] WCAG 2.2 AA monitoring mentioned (if public-facing)
-- [ ] UK GDPR considerations in CMDB attributes (PII processing)
-- [ ] ITIL 4 practices correctly implemented
-- [ ] GDS Service Standard points addressed
-
-### Phase 5: Output and Recommendations
-
-After generating the ServiceNow design:
-
-2. **Save the file** to `projects/{project-name}/ARC-{PROJECT_ID}-SNOW-v{VERSION}.md`. Work out `{VERSION}` first with `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: a re-run writes the next version beside the earlier design, never over it
-
-3. **Provide a summary** to the user:
-   - Number of CMDB CIs created
-   - Service tier determined (Tier 1/2/3)
-   - Key SLA targets (availability, performance, incident response)
-   - Number of incident categories defined
-   - Support coverage hours
-   - Any warnings or recommendations
-
-4. **Flag any gaps or concerns**:
-   - Missing information (e.g., "No performance NFRs found - defaulted to <1s response time")
-   - Unrealistic targets (e.g., "99.99% SLA may be difficult to achieve with current architecture")
-   - Missing health check endpoints (e.g., "No /health endpoint found in sequence diagrams")
-   - Compliance concerns (e.g., "No DPIA mentioned but service processes PII")
-
-5. **Suggest next steps**:
-   - "Review the SLA targets with the service owner"
-   - "Create ServiceNow CIs in Pre-Production environment for testing"
-   - "Train support team using the runbooks in Section 8"
-   - "Schedule a service transition workshop with operations team"
+Follow the Output Instructions at the end of this command: one check against the checklist and the Validation Checklist, one write, one summary.
 
 ## Output Format
 
@@ -509,12 +457,16 @@ The check in step 2 of the Output Instructions uses this list:
 - [ ] Tables are fully populated (no empty cells)
 - [ ] Runbooks have specific commands (not generic instructions)
 - [ ] URLs, phone numbers, Slack channels specified (even if placeholder)
+- [ ] SLA targets are realistic and measurable for the architecture
+- [ ] Change approval process balances speed with safety
+- [ ] Monitoring covers all critical components
+- [ ] Escalation paths are clearly defined
 
 ### UK Government (if applicable)
 
 - [ ] GDS Service Standard points addressed
 - [ ] ITIL 4 practices correctly implemented
-- [ ] UK GDPR compliance mentioned (if PII processing)
+- [ ] UK GDPR compliance mentioned, including in CMDB attributes (if PII processing)
 - [ ] WCAG 2.2 AA monitoring mentioned (if public-facing)
 - [ ] ATRS transparency mentioned (if algorithmic decision-making)
 
@@ -545,7 +497,7 @@ The check in step 2 of the Output Instructions uses this list:
 1. **Populate Document Control**: give every field in the header a value before you write.
 
    - `[PROJECT_ID]` → Extract from project path (e.g., "001")
-   - `[VERSION]` → from `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: "1.0" only when no earlier `ARC-{PROJECT_ID}-SNOW-v*.md` exists
+   - `[VERSION]` → from `${CLAUDE_PLUGIN_ROOT}/references/version-detection.md`: "1.0" only when no earlier `ARC-{PROJECT_ID}-SNOW-v*.md` exists; a re-run writes the next version beside the earlier design, never over it
    - `[DATE]` / `[YYYY-MM-DD]` → Current date in YYYY-MM-DD format
    - `[DOCUMENT_TYPE_NAME]` → Document purpose
    - `ARC-[PROJECT_ID]-SNOW-v[VERSION]` → Generated document ID
@@ -553,6 +505,9 @@ The check in step 2 of the Output Instructions uses this list:
    - **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
    - `[PROJECT_NAME]` → Full project name (user-provided)
    - `[OWNER_NAME_AND_ROLE]` → Document owner (user-provided)
+   - `[REVIEWER_NAME]` → `[PENDING]` until a person reviews it
+   - `[APPROVER_NAME]` → `[PENDING]` until a person approves it
+   - `[DISTRIBUTION_LIST]` → "Project Team, Architecture Team", or `[PENDING]`
 
    Revision History:
 
@@ -613,7 +568,7 @@ The check in step 2 of the Output Instructions uses this list:
    4. Set up monitoring and alerting (Section 7)
    5. Train support team using runbooks (Section 8)
 
-   [Any warnings or recommendations here]
+   **Gaps and concerns**: [Missing information and the default taken, unrealistic targets, missing health check endpoints, compliance concerns such as PII with no DPIA, or None]
    ```
 
 ## Remember

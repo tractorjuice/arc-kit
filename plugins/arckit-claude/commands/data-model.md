@@ -232,6 +232,9 @@ $ARGUMENTS
    - **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
    - `[PROJECT_NAME]` → Full project name (user-provided)
    - `[OWNER_NAME_AND_ROLE]` → Document owner (user-provided)
+   - `[REVIEWER_NAME]` → `[PENDING]` until a person reviews it
+   - `[APPROVER_NAME]` → `[PENDING]` until a person approves it
+   - `[DISTRIBUTION_LIST]` → "Project Team, Architecture Team", or `[PENDING]`
 
    Revision History:
 
@@ -252,7 +255,7 @@ $ARGUMENTS
 10. **Check, then write**:
 
     - Read `${CLAUDE_PLUGIN_ROOT}/references/quality-checklist.md` and check the draft against the **Common Checks** plus the **DATA** per-type checks. Fix what fails and check once more. If a check still fails, write the file anyway and name each failing check under "Checks still failing" in the summary. Don't loop.
-    - Use the exact template structure from `data-model-template.md`, with the Mermaid ERD at the top for quick visualisation and every attribute in the entity catalog. Fill every section; where information is missing, mark it `[PENDING: what is needed]`.
+    - Use the exact template structure from `data-model-template.md`, with the Mermaid ERD at the top for quick visualisation and every attribute in the entity catalog. Fill every section; where information is missing, mark it `[PENDING: what is needed]` and list it under Pending in the summary.
     - Use the Write tool to create `projects/{project-dir}/ARC-{PROJECT_ID}-DATA-v{VERSION}.md`. Don't print the document in your reply: it is in the file, and printing it as well doubles the output.
 
     **Done when**: the file is written; the Mermaid ERD and the entity catalog are present, each entity with its attributes, types and constraints; every entity traces to at least one DR-xxx requirement, and every DR-xxx requirement is mapped to an entity or flagged as a gap; every PII attribute is flagged with its GDPR handling; or each item that still falls short is named under "Checks still failing" in the summary below.
@@ -305,6 +308,8 @@ $ARGUMENTS
     **Requirements Traceability**:
     - Data Requirements Mapped: [Number] DR-xxx requirements ([%] of all DR-xxx)
     - Unmapped Requirements: [Number] (need clarification)
+
+    **Pending**: [each `[PENDING: ...]` left in the document, or None]
 
     **Checks still failing**: [None, or each checklist check that still fails after one fix]
 

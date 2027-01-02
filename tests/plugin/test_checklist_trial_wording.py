@@ -387,6 +387,8 @@ ROLLOUT_RULES: dict[str, list[str]] = {
         'Every entity traces back to at least one DR-xxx requirement',
         'GDPR compliance applies to every PII field',
         'every DR-xxx requirement is mapped to an entity or flagged as a gap',
+        'list it under Pending in the summary',
+        '**Pending**: [each `[PENDING: ...]` left in the document, or None]',
     ],
     "jsp-936": [
         'a re-run writes the next version beside the earlier assurance pack, never over it',
@@ -419,11 +421,15 @@ ROLLOUT_RULES: dict[str, list[str]] = {
         'Only include if TCoP assessment exists.',
         'Do not invent components - only use what exists in diagrams/requirements',
         'every item under Completeness and Accuracy in the Validation Checklist holds',
+        'a re-run writes the next version beside the earlier design, never over it',
+        'Escalation paths are clearly defined',
     ],
     "stakeholders": [
         'a re-run writes the next version beside the earlier analysis, never over it',
         'do not give any stakeholder a spend control role or list CDDO as a stakeholder',
         'mark it `[PENDING: what is needed]`',
+        'list it under Pending in the summary',
+        '**Pending**: [each `[PENDING: ...]` left in the document, or None]',
         'every driver traces to a goal and every goal to an outcome',
         'every driver, goal or decision cited only to unverified sources carries the `**Needs confirmation**` line',
     ],
@@ -648,6 +654,23 @@ def test_rolled_out_command_keeps_its_frontmatter_fields(name):
 
 def code_for_doctype(name: str) -> str:
     return {"wardley-climate": "WCLM", "wardley-gameplay": "WGAM"}.get(name, ROLLOUT_CODES[name])
+
+
+@pytest.mark.parametrize("name", ["data-model", "jsp-936", "principles", "risk", "servicenow", "stakeholders"])
+def test_document_control_leaves_the_approvers_pending(name):
+    """Told to give every header field a value, a command must also say which ones wait for a
+    person, or a draft's Approved By gets a made-up name."""
+    text = body(name)
+    fill = text[text.index("**Populate Document Control**"):text.index("references/quality-checklist.md")]
+    for field in ("`[REVIEWER_NAME]`", "`[APPROVER_NAME]`"):
+        assert f"{field} → `[PENDING]`" in fill, f"{name} doesn't leave {field} pending"
+
+
+def test_servicenow_checks_and_summarises_once():
+    text = body("servicenow")
+    assert "### Phase 4: Validation" not in text
+    assert "Provide a summary" not in text
+    assert text.count("Use the Write tool") == 1
 
 
 @pytest.mark.parametrize("name", ["glossary", "maturity-model"])

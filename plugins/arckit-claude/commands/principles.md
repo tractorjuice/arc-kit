@@ -85,6 +85,9 @@ $ARGUMENTS
    - **Classification** → comes from the resolved Document Control header, not from a placeholder. `_partials/RENDERING.md` fixes the ladder from the artefact's own regime; Where that regime falls through to user config, `default_classification` from the Resolved ArcKit options applies; use `${user_config.default_classification}` only when they list none.
    - `[PROJECT_NAME]` → Full project name (user-provided)
    - `[OWNER_NAME_AND_ROLE]` → Document owner (user-provided)
+   - `[REVIEWER_NAME]` → `[PENDING]` until a person reviews it
+   - `[APPROVER_NAME]` → `[PENDING]` until a person approves it
+   - `[DISTRIBUTION_LIST]` → "Project Team, Architecture Team", or `[PENDING]`
 
    Revision History:
 
