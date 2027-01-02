@@ -9,6 +9,8 @@ Releases before 6.27.0 are in the [changelog archive](https://github.com/tractor
 
 ## [Unreleased]
 
+## [6.32.0] — 2027-01-02
+
 ### Changed
 
 - **Twenty-six more commands report any quality check they couldn't pass** (#1216). `/arckit:adr`, `/arckit:analyze`, `/arckit:diagram`, `/arckit:hld-review`, `/arckit:wardley` and 21 other core commands now work as `/arckit:requirements` and `/arckit:sobc` do: they fill Document Control before writing, fix a failing check once and check again, and list anything still failing under "Checks still failing" in the summary rather than retrying. Each ends with a **Done when** list, and every gate stays.
