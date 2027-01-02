@@ -107,7 +107,7 @@ def test_sobc_keeps_its_gates():
 # --- The rollout (#1216) ---------------------------------------------------------------
 #
 # The trial's wording now runs in every core command that carried the
-# "CRITICAL - Auto-Populate Document Control Fields" block. Each is held to the trial's
+# "CRITICAL - Auto-Populate Document Control Fields" block, or the same block headed IMPORTANT. Each is held to the trial's
 # shape. Rules the old text carried are pinned in ROLLOUT_RULES; each command must still
 # reference every plugin file it referenced before the rollout (templates, the checklist,
 # citation, interview and version-detection references, schemas, scripts, hooks).
@@ -145,6 +145,12 @@ ROLLOUT_REFS = {
     "wardley-doctrine": ['references/quality-checklist.md', 'references/version-detection.md', 'skills/wardley-mapping/references/doctrine.md', 'templates/_partials/RENDERING.md', 'templates/wardley-doctrine-template.md'],
     "glossary": ['references/citation-instructions.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/glossary-template.md'],
     "maturity-model": ['references/citation-instructions.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/maturity-model-template.md'],
+    "data-model": ['references/citation-instructions.md', 'references/quality-checklist.md', 'references/version-detection.md', 'skills/mermaid-syntax/references/entityRelationshipDiagram.md', 'templates/_partials/RENDERING.md', 'templates/data-model-template.md'],
+    "jsp-936": ['references/citation-instructions.md', 'references/interview-pattern.md', 'references/quality-checklist.md', 'references/version-detection.md', 'skills/mermaid-syntax/references/flowchart.md', 'templates/_partials/RENDERING.md', 'templates/jsp-936-template.md'],
+    "principles": ['references/citation-instructions.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/architecture-principles-template.md'],
+    "risk": ['references/citation-instructions.md', 'references/interview-pattern.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/risk-register-template.md'],
+    "servicenow": ['references/citation-instructions.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/servicenow-design-template.md'],
+    "stakeholders": ['references/citation-instructions.md', 'references/interview-pattern.md', 'references/quality-checklist.md', 'references/version-detection.md', 'templates/_partials/RENDERING.md', 'templates/stakeholder-drivers-template.md'],
     "wardley": ['hooks/owm-tidy.mjs', 'hooks/validate-wardley-math.mjs', 'references/citation-instructions.md', 'references/quality-checklist.md', 'scripts/owm-to-html.mjs', 'scripts/owm-to-mermaid.mjs', 'skills/wardley-mapping/references/climatic-patterns.md', 'skills/wardley-mapping/references/doctrine.md', 'skills/wardley-mapping/references/gameplay-patterns.md', 'skills/wardley-mapping/references/mapping-examples.md', 'templates/_partials/RENDERING.md', 'templates/wardley-map-template.md'],
 }
 
@@ -159,6 +165,8 @@ ROLLOUT_CODES = {
     "traceability": "TRAC", "wardley-climate": "WARD", "wardley-gameplay": "WARD",
     "wardley": "WARD", "wardley-value-chain": "WVCH", "wardley-doctrine": "WDOC",
     "glossary": "GLOS", "maturity-model": "MMOD",
+    "data-model": "DATA", "jsp-936": "JSP936", "principles": "PRIN", "risk": "RISK",
+    "servicenow": "SNOW", "stakeholders": "STKE",
 }
 
 # Types with no Per-Type Checks section in the checklist: the command checks the Common
@@ -372,6 +380,53 @@ ROLLOUT_RULES: dict[str, list[str]] = {
         'recommend running `/arckit:principles` first',
         'every dimension has 5 levels, each with measurable evidence criteria',
     ],
+    "data-model": [
+        'If missing: stop and warn the user to run `/arckit:requirements` first: the data model is built from the DR-xxx requirements',
+        'Every entity referenced in a relationship must be declared with attributes.',
+        'a re-run writes the next version beside the earlier model, never over it',
+        'Every entity traces back to at least one DR-xxx requirement',
+        'GDPR compliance applies to every PII field',
+        'every DR-xxx requirement is mapped to an entity or flagged as a gap',
+    ],
+    "jsp-936": [
+        'a re-run writes the next version beside the earlier assurance pack, never over it',
+        'Check that every row of the compliance matrix is addressed (5 principles + risk classification + governance + the 8 ArcKit phases + approval + monitoring)',
+        'Ask every remaining question in **one** call. There is no second round.',
+        'every AI component has a risk classification and is assessed against the five ethical principles',
+        'every row of the compliance matrix is addressed',
+    ],
+    "principles": [
+        'Principles must be **technology-agnostic**',
+        "Don't use the legacy filename `architecture-principles.md`",
+        'Clear principle statement with MUST/SHOULD/MAY (technology-agnostic)',
+        '000 indicates global/cross-project document',
+        'every principle has a statement, a rationale, implications and validation gates, and none names a specific vendor, product or technology',
+    ],
+    "risk": [
+        'every risk needs an owner',
+        'If missing: stop and warn the user to run `/arckit:stakeholders` first: every risk must have an owner',
+        'Every risk must have a risk owner from stakeholder analysis',
+        "Don't proceed with the risk register",
+        'a re-run writes the next version beside the earlier register, never over it',
+        'Do not describe the register itself as "Orange Book compliant"',
+        'every risk has an R-xxx ID, a category, likelihood, impact and score, an owner from the stakeholder analysis, a treatment and a residual score',
+    ],
+    "servicenow": [
+        "SLA targets must come from NFRs (don't make up numbers)",
+        'Every component from container/deployment diagrams must have a CI.',
+        'P1 incident response runbook must be complete.',
+        'SLA targets must match NFRs exactly.',
+        'Only include if TCoP assessment exists.',
+        'Do not invent components - only use what exists in diagrams/requirements',
+        'every item under Completeness and Accuracy in the Validation Checklist holds',
+    ],
+    "stakeholders": [
+        'a re-run writes the next version beside the earlier analysis, never over it',
+        'do not give any stakeholder a spend control role or list CDDO as a stakeholder',
+        'mark it `[PENDING: what is needed]`',
+        'every driver traces to a goal and every goal to an outcome',
+        'every driver, goal or decision cited only to unverified sources carries the `**Needs confirmation**` line',
+    ],
     "wardley-climate": [
         'each pattern judged not relevant says why',
         'predictions give P[what] and P[when] separately',
@@ -453,6 +508,18 @@ ROLLOUT_ALLOWED: dict[str, list[str]] = {
     "wardley-doctrine": [],
     "glossary": [],
     "maturity-model": [],
+    "data-model": [],
+    "jsp-936": [],
+    "principles": [
+        'MUST/SHOULD/MAY',
+        '"All applications MUST',
+        '"Authentication MUST',
+        '"Databases MUST',
+        '"APIs MUST',
+    ],
+    "risk": [],
+    "servicenow": [],
+    "stakeholders": [],
     "wardley-climate": [],
     "wardley-gameplay": [],
 }
@@ -499,21 +566,16 @@ def body(name: str) -> str:
     return read(COMMANDS / f"{name}.md")
 
 
-OLD_BLOCK_RE = re.compile(r"CRITICAL\s*[-\u2013\u2014]+\s*Auto-Populate Document (?:Control|Information) Fields")
-# The same block headed IMPORTANT. These commands keep the old wording for now; the list is
-# explicit so a new command with the block, or a rolled-out one losing it, is noticed.
-IMPORTANT_BLOCK_RE = re.compile(r"IMPORTANT\s*[-\u2013\u2014]+\s*Auto-Populate Document (?:Control|Information) Fields")
-NOT_YET_ROLLED_OUT = {"data-model", "jsp-936", "principles", "risk", "servicenow", "stakeholders"}
+# The block was headed CRITICAL or IMPORTANT, with a hyphen or a dash, and named the
+# fields "Document Control" or "Document Information".
+OLD_BLOCK_RE = re.compile(
+    r"(?:CRITICAL|IMPORTANT)\s*[-\u2013\u2014]+\s*Auto-Populate Document (?:Control|Information) Fields")
 
 
 def test_rollout_covers_every_command_with_the_old_block():
-    # The block came in three spellings: a hyphen, an em dash, and "Document Information".
     carrying = sorted(p.stem for p in COMMANDS.glob("*.md") if OLD_BLOCK_RE.search(read(p)))
     assert carrying == [], f"commands still carrying the old block: {carrying}"
     assert COMMON_ONLY <= set(ROLLOUT_CODES)
-    important = {p.stem for p in COMMANDS.glob("*.md") if IMPORTANT_BLOCK_RE.search(read(p))}
-    assert important == NOT_YET_ROLLED_OUT, (
-        f"commands carrying the IMPORTANT block changed: {sorted(important ^ NOT_YET_ROLLED_OUT)}")
     assert set(ROLLOUT_REFS) == set(ROLLOUT_CODES) == set(ROLLOUT_RULES)
 
 

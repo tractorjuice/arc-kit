@@ -13,6 +13,7 @@ Releases before 6.27.0 are in the [changelog archive](https://github.com/tractor
 
 - **Twenty-six more commands report any quality check they couldn't pass** (#1216). `/arckit:adr`, `/arckit:analyze`, `/arckit:diagram`, `/arckit:hld-review`, `/arckit:wardley` and 21 other core commands now work as `/arckit:requirements` and `/arckit:sobc` do: they fill Document Control before writing, fix a failing check once and check again, and list anything still failing under "Checks still failing" in the summary rather than retrying. Each ends with a **Done when** list, and every gate stays.
 - **`/arckit:wardley-value-chain`, `/arckit:wardley-doctrine`, `/arckit:glossary` and `/arckit:maturity-model` work the same way** (#1216): they fix a failing check once, list anything still failing under "Checks still failing" in the summary, and end with a **Done when** list. A glossary or maturity model is now due for review in three months, to match its quarterly review cycle, not 30 days.
+- **`/arckit:data-model`, `/arckit:jsp-936`, `/arckit:principles`, `/arckit:risk`, `/arckit:servicenow` and `/arckit:stakeholders` work the same way** (#1216), so every core command that carried the old Document Control block now does. A data model or stakeholder analysis marks a gap `[PENDING: what is needed]` instead of leaving it TBD, and `/arckit:jsp-936` ends with a short summary.
 
 - **`/arckit:gov-reuse` counts effort saved once per capability.** A repository that covers two capabilities saves both builds, so the estimate now counts it for each; 6.31.0 counted it once.
 
